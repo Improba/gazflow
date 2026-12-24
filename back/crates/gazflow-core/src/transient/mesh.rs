@@ -44,7 +44,8 @@ pub fn default_max_cell_length_m(
 
 /// Same rule with the sound speed of the selected pipe storage: `c_T` for
 /// [`PipeStorage::Isothermal`], the adiabatic `c_s` of the EOS at each declared pressure
-/// and the reference temperature for [`PipeStorage::Isentropic`].
+/// and the reference temperature for [`PipeStorage::Isentropic`] and
+/// [`PipeStorage::ThermalRelaxation`].
 pub fn default_max_cell_length_m_for_storage(
     network: &Network,
     config: &SteadyConfig<'_>,
@@ -64,7 +65,11 @@ pub fn default_max_cell_length_m_for_storage(
                 .gradient()[0]
                 .recip()
                 .sqrt(),
-            PipeStorage::Isentropic => gas.isentropic_sound_speed(pressure)?,
+            // The relaxation is adiabatic for a stage short against the exchange time:
+            // the fastest possible speed is c_s, as in its inverse-CFL floor.
+            PipeStorage::Isentropic | PipeStorage::ThermalRelaxation => {
+                gas.isentropic_sound_speed(pressure)?
+            }
         };
         sound_speed = sound_speed.min(speed);
     }

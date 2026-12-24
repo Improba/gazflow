@@ -1,7 +1,7 @@
 //! Time-discrete pipe boxes with separate pressure and oriented mass flow at both ports.
 
 use crate::{
-    elements::pipe::{ElementError, IsothermalGas, PipeCell, cross_section},
+    elements::pipe::{ElementError, IsothermalGas, PipeCell, ThermalResponse, cross_section},
     gas::eos::Eos,
     real::{Dual, Real},
 };
@@ -90,17 +90,55 @@ pub enum MomentumModel {
     QuasiSteady,
 }
 
-/// Masse volumique du terme de stockage à un port : isotherme sans origine, sinon sur
-/// l'isentrope issue de la pression d'origine du point (`pipe_storage: isentropic`).
+/// Loi de stockage d'un port de maille sur un étage implicite (`model_options.pipe_storage`).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) enum StorageLaw {
+    /// `ρ(p, T_réf)`.
+    #[default]
+    Isothermal,
+    /// Isentrope issue de `(origin_pa, T_réf)`.
+    Isentropic { origin_pa: f64 },
+    /// `ρ(p, T_réf + θ(p))` avec la réponse en température de l'étage.
+    Relaxation(ThermalResponse),
+}
+
+/// Loi de stockage enregistrée dans l'état accepté pour les deux côtés d'une maille.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) enum CellStorage {
+    #[default]
+    Isothermal,
+    /// Origines isentropiques des deux ports.
+    Isentropic([f64; 2]),
+    /// Écarts de température `θ` des deux côtés, en K.
+    Relaxation([f64; 2]),
+}
+
+impl CellStorage {
+    /// Loi figée à l'état enregistré : sa masse volumique au port est celle de cet état.
+    pub(crate) fn frozen(self, side: usize, pressure_pa: f64) -> StorageLaw {
+        match self {
+            Self::Isothermal => StorageLaw::Isothermal,
+            Self::Isentropic(origin) => StorageLaw::Isentropic {
+                origin_pa: origin[side],
+            },
+            Self::Relaxation(offset) => {
+                StorageLaw::Relaxation(ThermalResponse::frozen(pressure_pa, offset[side]))
+            }
+        }
+    }
+}
+
+/// Masse volumique du terme de stockage à un port selon sa loi.
 #[inline]
 pub(crate) fn storage_density<R: Real, E: Eos + ?Sized>(
     gas: &IsothermalGas<'_, E>,
     pressure: R,
-    reference_pa: Option<f64>,
+    law: &StorageLaw,
 ) -> Result<R, ElementError> {
-    match reference_pa {
-        None => gas.density_only(pressure),
-        Some(reference) => gas.isentropic_density(pressure, reference),
+    match law {
+        StorageLaw::Isothermal => gas.density_only(pressure),
+        StorageLaw::Isentropic { origin_pa } => gas.isentropic_density(pressure, *origin_pa),
+        StorageLaw::Relaxation(response) => gas.relaxed_density(pressure, response),
     }
 }
 
@@ -111,19 +149,20 @@ pub fn inverse_cfl_bound_seconds(
     gas: &IsothermalGas<'_, impl Eos + ?Sized>,
     model: MomentumModel,
 ) -> Result<f64, ElementError> {
-    inverse_cfl_bound_with_storage(cell, current, gas, model, None)
+    inverse_cfl_bound_with_storage(cell, current, gas, model, [StorageLaw::Isothermal; 2])
 }
 
-/// Même borne avec la loi de stockage des deux ports, dont dépend la célérité.
+/// Même borne avec la loi de stockage des deux ports, dont dépend la célérité. Avec la
+/// relaxation thermique, la célérité retenue est la plus rapide possible, `c_s(p, T_réf)`.
 pub(crate) fn inverse_cfl_bound_with_storage(
     cell: &PipeCell,
     current: PipePorts<f64>,
     gas: &IsothermalGas<'_, impl Eos + ?Sized>,
     model: MomentumModel,
-    reference: Option<[f64; 2]>,
+    laws: [StorageLaw; 2],
 ) -> Result<f64, ElementError> {
     inverse_cfl_bound_by(cell, current, model, |port, p| {
-        cfl_properties(gas, p, reference.map(|r| r[port]))
+        cfl_properties(gas, p, &laws[port])
     })
 }
 
@@ -131,9 +170,13 @@ pub(crate) fn inverse_cfl_bound_with_storage(
 fn cfl_properties(
     gas: &IsothermalGas<'_, impl Eos + ?Sized>,
     pressure: f64,
-    reference: Option<f64>,
+    law: &StorageLaw,
 ) -> Result<(f64, f64), ElementError> {
-    let density = storage_density(gas, Dual::<1>::variable(pressure, 0), reference)?;
+    if let StorageLaw::Relaxation(_) = law {
+        let (density, values) = gas.density(pressure)?;
+        return Ok((density, values.speed_of_sound_m_s));
+    }
+    let density = storage_density(gas, Dual::<1>::variable(pressure, 0), law)?;
     Ok((density.value(), density.gradient()[0].recip().sqrt()))
 }
 
@@ -142,16 +185,26 @@ fn cfl_properties(
 /// the subsonic check still apply separately at both ports of every cell.
 pub(crate) struct CflSweep<'a, 'gas, E: Eos + ?Sized> {
     gas: &'a IsothermalGas<'gas, E>,
+    /// Isothermal or, for the thermal relaxation, adiabatic sound speed.
+    law: StorageLaw,
     last: Option<(u64, f64, f64)>,
     #[cfg(test)]
     evaluations: usize,
 }
 
 impl<'a, 'gas, E: Eos + ?Sized> CflSweep<'a, 'gas, E> {
+    #[cfg(test)]
     pub(crate) fn new(gas: &'a IsothermalGas<'gas, E>) -> Self {
+        Self::with_law(gas, StorageLaw::Isothermal)
+    }
+
+    /// Sweep for a law whose sound speed depends on pressure alone.
+    pub(crate) fn with_law(gas: &'a IsothermalGas<'gas, E>, law: StorageLaw) -> Self {
         debug_assert!(gas.has_pressure_spline());
+        debug_assert!(!matches!(law, StorageLaw::Isentropic { .. }));
         Self {
             gas,
+            law,
             last: None,
             #[cfg(test)]
             evaluations: 0,
@@ -174,7 +227,7 @@ impl<'a, 'gas, E: Eos + ?Sized> CflSweep<'a, 'gas, E> {
             {
                 self.evaluations += 1;
             }
-            let (rho, sound) = cfl_properties(self.gas, p, None)?;
+            let (rho, sound) = cfl_properties(self.gas, p, &self.law)?;
             self.last = Some((p.to_bits(), rho, sound));
             Ok((rho, sound))
         })
@@ -273,8 +326,8 @@ pub(crate) struct PipeForcing {
     seconds: Option<f64>,
     old_flux: f64,
     old_momentum_rate: f64,
-    /// Origines isentropiques des deux ports, absentes en stockage isotherme.
-    storage_reference: Option<[f64; 2]>,
+    /// Loi de stockage des deux ports sur cet étage.
+    storage: [StorageLaw; 2],
 }
 
 impl PipeForcing {
@@ -290,14 +343,18 @@ impl PipeForcing {
             seconds: Some(seconds),
             old_flux: 0.0,
             old_momentum_rate: 0.0,
-            storage_reference: None,
+            storage: [StorageLaw::Isothermal; 2],
         }
     }
 
-    /// Place le stockage des deux ports sur leurs isentropes (`pipe_storage: isentropic`).
-    pub fn with_storage_reference(mut self, reference: Option<[f64; 2]>) -> Self {
-        self.storage_reference = reference;
+    /// Fixe la loi de stockage des deux ports (`model_options.pipe_storage`).
+    pub(crate) fn with_storage(mut self, storage: [StorageLaw; 2]) -> Self {
+        self.storage = storage;
         self
+    }
+
+    pub(crate) fn storage(&self) -> [StorageLaw; 2] {
+        self.storage
     }
 
     pub fn equilibrium(history: PipeHistory) -> Self {
@@ -475,18 +532,19 @@ pub(crate) fn box_with_forcing<R: Real, E: Eos + ?Sized>(
             old.area,
         )
     } else {
-        let reference = forcing.storage_reference;
+        let [inlet, outlet] = &forcing.storage;
         let density = [
-            storage_density(gas, p_in, reference.map(|r| r[0]))?,
-            storage_density(gas, p_out, reference.map(|r| r[1]))?,
+            storage_density(gas, p_in, inlet)?,
+            storage_density(gas, p_out, outlet)?,
         ];
         let (spatial, inertia, area) = spatial_momentum(cell, current, density, gas, model)?;
         (density, spatial, inertia, area)
     };
-    // The ideal isothermal shortcut ρ = p/χ does not hold on an isentrope.
+    // The ideal isothermal shortcut ρ = p/χ holds only for the isothermal storage.
     let ideal_chi = forcing
-        .storage_reference
-        .is_none()
+        .storage
+        .iter()
+        .all(|law| *law == StorageLaw::Isothermal)
         .then(|| gas.ideal_isothermal_coefficient())
         .flatten();
     let density_change = forcing.density_change(current.pressure_pa_abs, density, ideal_chi);

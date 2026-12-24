@@ -157,10 +157,14 @@ impl Study {
                         ));
                     }
                 }
-                if model.pipe_storage == PipeStorage::Isentropic && model.thermal {
+                if !model.pipe_storage.is_isothermal() && model.thermal {
                     return Err(Problem::input(
                         "model_options.pipe_storage",
-                        "le stockage isentropique exclut la thermique couplée, qui ajoute déjà le travail de pression",
+                        if model.pipe_storage == PipeStorage::Isentropic {
+                            "le stockage isentropique exclut la thermique couplée, qui ajoute déjà le travail de pression"
+                        } else {
+                            "le stockage à relaxation thermique exclut pour l'instant la thermique couplée, qui ajoute déjà le travail de pression"
+                        },
                     ));
                 }
                 for (field, enabled, present) in [

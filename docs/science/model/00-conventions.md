@@ -36,7 +36,7 @@ s’appliquent aussi aux valeurs explicites.
 | `convective_term` | `false` | Terme convectif de quantité de mouvement. |
 | `thermal` | `false` | Couplage hydraulique et thermique. |
 | `quality` | `false` | Transport de la composition. |
-| `pipe_storage` | `isothermal` | Loi de stockage des conduites en transitoire : `isothermal` (célérité `c_T`) ou `isentropic` (célérité adiabatique `c_s` du gaz réel, transitoires rapides, sans `thermal`). Omis de l'estampille à sa valeur par défaut. [Stockage isentropique](02-pipe.md#stockage-isentropique-des-transitoires-rapides) |
+| `pipe_storage` | `isothermal` | Loi de stockage des conduites en transitoire : `isothermal` (célérité `c_T`), `thermal_relaxation` (écart de température du gaz relaxé vers la paroi avec un temps d'échange calculé : `c_s` pour une variation rapide, `c_T` pour une variation lente) ou `isentropic` (limite sans échange, origine fixe). Les deux dernières excluent `thermal`. Omis de l'estampille à sa valeur par défaut. [Stockage à relaxation thermique](02-pipe.md#stockage-à-relaxation-thermique) |
 | `reference_conditions` | 273,15 K, 101 325 Pa | Température et pression absolue pour le volume de référence. |
 
 | Champ de `solver_options` | Défaut | Sens |

@@ -599,6 +599,13 @@ pub(crate) fn cross_section(diameter: f64) -> f64 {
 }
 
 mod isentropic;
+mod relaxation;
+
+pub(crate) use relaxation::ThermalResponse;
+pub use relaxation::{
+    CONDUCTION_NUSSELT, ExchangeRates, FREE_CONVECTION_COEFFICIENT, GAS_PRANDTL,
+    MAX_TEMPERATURE_OFFSET_K,
+};
 
 #[cfg(test)]
 mod prepared_tests;

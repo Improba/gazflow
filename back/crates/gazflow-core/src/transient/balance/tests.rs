@@ -28,6 +28,7 @@ fn state(pressure: f64, inlet: f64, outlet: f64) -> TransientState {
         pipe_cell_density_kg_m3: Default::default(),
         pipe_mass_defect_kg: Default::default(),
         pipe_isentropic_reference_pa_abs: Default::default(),
+        pipe_cell_temperature_offset_k: Default::default(),
         stationary_station_values: Default::default(),
         quality: None,
         modes: None,

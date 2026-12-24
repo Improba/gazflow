@@ -20,3 +20,18 @@ pub(crate) enum StageScheme<'a> {
     Trapezoidal,
     Bdf { initial: &'a TransientState },
 }
+
+impl StageScheme<'_> {
+    /// Physical time between the accepted state supplying the history of a stage and the
+    /// instant of that stage, for a stage weight `seconds`. Euler: `Δt`. TR-BDF2 stages both
+    /// receive `γΔt/2`: the trapezoid runs from `tⁿ` to `tⁿ + γΔt`, that is `2 × (γΔt/2)`;
+    /// the BDF stage runs from the intermediate state to `tⁿ + Δt`, that is
+    /// `(1 − γ)Δt = √2 × (γΔt/2)`.
+    pub(crate) fn elapsed_seconds(self, seconds: f64) -> f64 {
+        match self {
+            Self::Euler => seconds,
+            Self::Trapezoidal => 2.0 * seconds,
+            Self::Bdf { .. } => seconds * ((1.0 - TR_BDF2_GAMMA) / IMPLICIT_WEIGHT),
+        }
+    }
+}

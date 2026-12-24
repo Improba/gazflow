@@ -20,7 +20,7 @@ const LOG_PRESSURE_STEP: f64 = 0.02;
 const MAX_STEPS: f64 = 4096.0;
 
 /// Pente isentropique `(∂T/∂p)_s` en K/Pa.
-fn temperature_slope(state: &EosState, temperature_k: f64) -> f64 {
+pub(super) fn temperature_slope(state: &EosState, temperature_k: f64) -> f64 {
     let rho = state.values.density_kg_m3;
     -temperature_k * state.density_gradient.temperature / (rho * rho * state.values.cp_j_kg_k)
 }
@@ -32,7 +32,7 @@ fn density_slope(state: &EosState, temperature_k: f64) -> f64 {
 }
 
 impl<E: Eos + ?Sized> IsothermalGas<'_, E> {
-    fn isentropic_state(
+    pub(super) fn isentropic_state(
         &self,
         pressure_pa: f64,
         temperature_k: f64,

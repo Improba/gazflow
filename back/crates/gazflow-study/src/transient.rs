@@ -899,6 +899,7 @@ impl InitialInput {
             pipe_cell_density_kg_m3: BTreeMap::new(),
             pipe_mass_defect_kg: BTreeMap::new(),
             pipe_isentropic_reference_pa_abs: BTreeMap::new(),
+            pipe_cell_temperature_offset_k: BTreeMap::new(),
             quality: None,
             modes: None,
             logic_stopped_stations: Default::default(),

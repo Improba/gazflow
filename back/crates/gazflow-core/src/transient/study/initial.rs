@@ -80,10 +80,7 @@ pub(in crate::transient) fn initial_equilibrium(
     let compatible_stations = system
         .restore_equilibrium_stations(&mut seed, state, conditions)
         .map_err(report_error)?;
-    let forcing: Vec<_> = old
-        .iter()
-        .map(|h| PipeForcing::equilibrium(h.state))
-        .collect();
+    let forcing: Vec<_> = old.iter().map(|h| h.equilibrium_forcing()).collect();
     let mut evaluation = system.evaluation();
     system
         .assemble_with_modes(
@@ -102,17 +99,13 @@ pub(in crate::transient) fn initial_equilibrium(
     let (pressure, density) = system
         .transient_history_mismatch(&seed, state)
         .map_err(report_error)?;
-    // The isentropic storage anchors each point at this state: its sound speed sets the floor.
-    let floor_history = if stamp.model_options().pipe_storage
-        == crate::options::PipeStorage::Isentropic
-        && state.pipe_isentropic_reference_pa_abs.is_empty()
+    // The first step anchors the selected storage law at this state: its sound speed sets the floor.
+    let floor_history = match state
+        .anchored_storage(stamp.model_options().pipe_storage)
+        .map_err(report_error)?
     {
-        system
-            .transient_seed(&state.with_isentropic_reference())
-            .map_err(report_error)?
-            .1
-    } else {
-        old
+        Some(anchored) => system.transient_seed(&anchored).map_err(report_error)?.1,
+        None => old,
     };
     let options = stamp.solver_options();
     let equilibrium = InitialEquilibrium {
@@ -307,6 +300,7 @@ pub fn initial_state(
         pipe_cell_density_kg_m3,
         pipe_mass_defect_kg: BTreeMap::new(),
         pipe_isentropic_reference_pa_abs: BTreeMap::new(),
+        pipe_cell_temperature_offset_k: BTreeMap::new(),
         quality: None,
     };
     if track_parcels {

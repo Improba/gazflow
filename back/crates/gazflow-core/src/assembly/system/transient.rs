@@ -16,9 +16,9 @@ use crate::{
         CellBalance, PipePointState, TransientState,
         integrator::{INITIAL_BDF_WEIGHT, StageScheme},
         pipe::{
-            CflSweep, MomentumModel, PipeForcing, PipeHistory, PipePorts, PipeSpatial,
-            box_with_forcing, inverse_cfl_bound_seconds, inverse_cfl_bound_with_storage,
-            previous_momentum_rate, storage_density,
+            CellStorage, CflSweep, MomentumModel, PipeForcing, PipeHistory, PipePorts,
+            PipeSpatial, StorageLaw, box_with_forcing, inverse_cfl_bound_seconds,
+            inverse_cfl_bound_with_storage, previous_momentum_rate, storage_density,
         },
     },
 };
@@ -334,15 +334,26 @@ pub(crate) struct CellHistory {
     pub state: PipeHistory,
     pressure_pa_abs: [f64; 2],
     mass_defect_kg: f64,
-    /// Origines isentropiques des deux ports (`pipe_storage: isentropic`).
-    storage_reference: Option<[f64; 2]>,
+    /// Loi de stockage enregistrée des deux côtés (`model_options.pipe_storage`).
+    storage: CellStorage,
 }
 
 impl CellHistory {
     fn forcing(self, seconds: f64) -> PipeForcing {
         PipeForcing::euler(self.state, Some(self.pressure_pa_abs), seconds)
             .carrying(self.mass_defect_kg)
-            .with_storage_reference(self.storage_reference)
+            .with_storage(self.frozen_laws())
+    }
+
+    /// Lois des deux ports figées à l'état accepté. La relaxation thermique remplace la sienne
+    /// par la réponse de l'étage dans [`System::relax_storage`].
+    fn frozen_laws(self) -> [StorageLaw; 2] {
+        [0, 1].map(|side| self.storage.frozen(side, self.pressure_pa_abs[side]))
+    }
+
+    /// Forcing of the initial equilibrium check, with the stored storage law.
+    pub(crate) fn equilibrium_forcing(self) -> PipeForcing {
+        PipeForcing::equilibrium(self.state).with_storage(self.frozen_laws())
     }
 }
 
@@ -415,6 +426,58 @@ impl System<'_> {
         }
     }
 
+    /// Replaces the frozen law of every relaxing port by its thermal response over a stage
+    /// whose instant lies `elapsed_s` after the accepted state of `old`. The exchange time,
+    /// `κ_s` and its pressure slope are evaluated once per port and stage at that state.
+    pub fn relax_storage(
+        &self,
+        old: &[CellHistory],
+        forcing: &mut [PipeForcing],
+        elapsed_s: f64,
+        time_factor: f64,
+    ) -> Result<(), String> {
+        if !old
+            .iter()
+            .any(|h| matches!(h.storage, CellStorage::Relaxation(_)))
+        {
+            return Ok(());
+        }
+        let layout = self.transient.as_ref().expect("transient system");
+        let laws = self.map_cells(|index| {
+            let box_cell = layout.cells[index].as_ref()?;
+            let cell = &self.cells[index];
+            let Law::Pipe(pipe) = &cell.law else {
+                unreachable!("pipe box");
+            };
+            let h = old[box_cell.old_index];
+            let CellStorage::Relaxation(offsets) = h.storage else {
+                return None;
+            };
+            let gas = self.gas_at(cell.element, cell.local_index);
+            let response = |side: usize| {
+                gas.thermal_response(
+                    pipe,
+                    h.pressure_pa_abs[side],
+                    offsets[side],
+                    h.state.mass_flow_kg_s[side],
+                    elapsed_s,
+                    time_factor,
+                )
+                .map(|(response, _)| StorageLaw::Relaxation(response))
+                .map_err(|error| {
+                    let id = &self.network.elements[cell.element].link().id;
+                    format!("{id}[{}]: {error}", cell.local_index + 1)
+                })
+            };
+            Some(response(0).and_then(|inlet| Ok((box_cell.old_index, [inlet, response(1)?]))))
+        });
+        for law in laws.into_iter().flatten() {
+            let (index, laws) = law?;
+            forcing[index] = forcing[index].with_storage(laws);
+        }
+        Ok(())
+    }
+
     pub fn transient_cell_balance(&self, evaluation: &Evaluation) -> CellBalance {
         let layout = self.transient.as_ref().expect("transient system");
         let mut report = CellBalance::default();
@@ -465,7 +528,13 @@ impl System<'_> {
         history: &[CellHistory],
     ) -> Result<Option<crate::transient::InverseCourantFloor>, String> {
         let layout = self.transient.as_ref().expect("transient system");
-        let isentropic = history.iter().any(|h| h.storage_reference.is_some());
+        let isentropic = history
+            .iter()
+            .any(|h| matches!(h.storage, CellStorage::Isentropic(_)));
+        // The thermal relaxation bounds the step with the fastest possible speed, c_s.
+        let adiabatic = history
+            .iter()
+            .any(|h| matches!(h.storage, CellStorage::Relaxation(_)));
         let inputs = |index: usize| {
             let box_cell = layout.cells[index].as_ref()?;
             let cell = &self.cells[index];
@@ -489,7 +558,12 @@ impl System<'_> {
         // Indexed collection preserves the first error and first equal maximum.
         let bounds = if !isentropic && self.cell_gases.is_empty() && self.gas.has_pressure_spline()
         {
-            let init = || CflSweep::new(&self.gas);
+            let law = if adiabatic {
+                CellStorage::Relaxation([0.0; 2]).frozen(0, self.pressure_ref)
+            } else {
+                StorageLaw::Isothermal
+            };
+            let init = || CflSweep::with_law(&self.gas, law);
             let bound = |sweep: &mut CflSweep<'_, '_, _>, index| {
                 let (pipe, ports, model) = inputs(index)?;
                 Some(sweep.bound(pipe, ports, model))
@@ -507,14 +581,12 @@ impl System<'_> {
                 let (pipe, ports, model) = inputs(index)?;
                 let cell = &self.cells[index];
                 let gas = self.gas_at(cell.element, cell.local_index);
-                if !isentropic {
+                if !(isentropic || adiabatic) {
                     return Some(inverse_cfl_bound_seconds(pipe, ports, gas, model));
                 }
                 let box_cell = layout.cells[index].as_ref()?;
-                let reference = history[box_cell.old_index].storage_reference;
-                Some(inverse_cfl_bound_with_storage(
-                    pipe, ports, gas, model, reference,
-                ))
+                let laws = history[box_cell.old_index].frozen_laws();
+                Some(inverse_cfl_bound_with_storage(pipe, ports, gas, model, laws))
             })
         };
         let mut worst = None;
@@ -566,7 +638,7 @@ impl System<'_> {
             let id = &self.network.elements[*edge].link().id;
             for (index, pair) in range.clone().zip(previous.pipes[id].windows(2)) {
                 let cell = &self.cells[index];
-                let reference = previous.storage_reference(id, cell.local_index);
+                let storage = previous.cell_storage(id, cell.local_index);
                 for (((port, point), stored_density), side) in [cell.from, cell.to]
                     .into_iter()
                     .zip(pair)
@@ -578,7 +650,7 @@ impl System<'_> {
                     let expected = storage_density(
                         self.gas_at(*edge, cell.local_index),
                         point.pressure_pa_abs,
-                        reference.map(|r: [f64; 2]| r[side]),
+                        &storage.frozen(side, point.pressure_pa_abs),
                     )
                     .map_err(|error| format!("{id}: {error}"))?;
                     density = density.max(relative(expected, stored_density));
@@ -718,6 +790,20 @@ impl System<'_> {
             {
                 return Err(format!("{id}: invalid isentropic storage reference"));
             }
+            if previous
+                .pipe_cell_temperature_offset_k
+                .get(id)
+                .is_some_and(|values| {
+                    values.len() != range.len()
+                        || values.iter().flatten().any(|value| {
+                            !(value.is_finite()
+                                && value.abs()
+                                    <= crate::elements::pipe::MAX_TEMPERATURE_OFFSET_K)
+                        })
+                })
+            {
+                return Err(format!("{id}: invalid gas temperature offsets"));
+            }
             if defects.is_some_and(|values| {
                 values.len() != range.len() || values.iter().any(|value| !value.is_finite())
             }) {
@@ -753,7 +839,7 @@ impl System<'_> {
                     },
                     pressure_pa_abs: [left, right],
                     mass_defect_kg: defects.map_or(0.0, |values| values[position]),
-                    storage_reference: previous.storage_reference(id, position),
+                    storage: previous.cell_storage(id, position),
                 });
             }
         }
@@ -761,6 +847,12 @@ impl System<'_> {
             && previous.pipe_isentropic_reference_pa_abs.len() != previous.pipes.len()
         {
             return Err("isentropic storage references do not cover every pipe".into());
+        }
+        if !previous.pipe_cell_temperature_offset_k.is_empty()
+            && (previous.pipe_cell_temperature_offset_k.len() != previous.pipes.len()
+                || !previous.pipe_isentropic_reference_pa_abs.is_empty())
+        {
+            return Err("gas temperature offsets do not cover every pipe".into());
         }
         if previous.pipes.len()
             != self
@@ -782,6 +874,7 @@ impl System<'_> {
         end: &[f64],
         previous: &TransientState,
         seconds: f64,
+        forcing: &[PipeForcing],
         control: crate::options::StepControl,
         solve: impl FnOnce(&[f64]) -> Result<Vec<f64>, String>,
     ) -> Result<f64, String> {
@@ -811,13 +904,9 @@ impl System<'_> {
             };
             let pressure =
                 [cell.from, cell.to].map(|point| self.pressure(point, end) * self.pressure_ref);
-            let reference = previous.storage_reference(id, index);
+            let laws = forcing[box_cell.old_index].storage();
             let [left, right] = [0, 1].map(|side| {
-                storage_density(
-                    gas,
-                    Dual::<1>::variable(pressure[side], 0),
-                    reference.map(|r| r[side]),
-                )
+                storage_density(gas, Dual::<1>::variable(pressure[side], 0), &laws[side])
             });
             let left = left.map_err(|error| error.to_string())?;
             let right = right.map_err(|error| error.to_string())?;
@@ -881,13 +970,15 @@ impl System<'_> {
         &self,
         state: &[f64],
         old: &[CellHistory],
-        forcing: Option<&[PipeForcing]>,
+        forcing: &[PipeForcing],
+        carry_defect: bool,
         hydraulics: &SteadyResult,
     ) -> Result<(TransientState, f64, f64), String> {
         let layout = self.transient.as_ref().expect("transient system");
         let mut pipes: BTreeMap<String, Vec<PipePointState>> = BTreeMap::new();
         let mut pipe_cell_density_kg_m3 = BTreeMap::new();
         let mut pipe_mass_defect_kg = BTreeMap::new();
+        let mut pipe_cell_temperature_offset_k = BTreeMap::new();
         // Match TransientState::linepack_kg when comparing large inventories.
         let mut total = crate::transient::CompensatedSum::default();
         let mut change = 0.0;
@@ -899,6 +990,7 @@ impl System<'_> {
             let mut points = Vec::with_capacity(range.len() + 1);
             let mut cell_densities = Vec::new();
             let mut defects = Vec::new();
+            let mut offsets: Vec<[f64; 2]> = Vec::new();
             for index in range.clone() {
                 let cell = &self.cells[index];
                 let Law::Pipe(pipe) = &cell.law else {
@@ -906,27 +998,44 @@ impl System<'_> {
                 };
                 let layout = layout.cells[index].as_ref().expect("prepared box");
                 let gas = self.gas_at(*element, cell.local_index);
-                let reference = old[layout.old_index].storage_reference;
+                let laws = forcing[layout.old_index].storage();
                 let at = |point, column: usize, side: usize| -> Result<_, String> {
                     let pressure_pa_abs = self.pressure(point, state) * self.pressure_ref;
-                    let density_kg_m3 =
-                        storage_density(gas, pressure_pa_abs, reference.map(|r| r[side]))
-                            .map_err(|error| format!("{id}: {error}"))?;
-                    Ok(PipePointState {
-                        pressure_pa_abs,
-                        density_kg_m3,
-                        mass_flow_kg_s: state[column] * self.flow_ref,
+                    let law = &laws[side];
+                    let density_kg_m3 = storage_density(gas, pressure_pa_abs, law)
+                        .map_err(|error| format!("{id}: {error}"))?;
+                    // The accepted offset θ(pⁿ⁺¹) is the history of the next stage.
+                    let offset = match law {
+                        StorageLaw::Relaxation(response) => Some(response.offset(pressure_pa_abs).0),
+                        _ => None,
+                    };
+                    Ok((
+                        PipePointState {
+                            pressure_pa_abs,
+                            density_kg_m3,
+                            mass_flow_kg_s: state[column] * self.flow_ref,
+                        },
+                        offset,
+                    ))
+                };
+                // A uniform gas shares the point, its density and its offset with the
+                // previous cell: both sides have the same history, flow and law.
+                let shared = if self.node_composition.is_none() {
+                    points.last().copied().map(|point| {
+                        (point, offsets.last().map(|pair: &[f64; 2]| pair[1]))
                     })
-                };
-                let first = if self.node_composition.is_none() {
-                    points
-                        .last()
-                        .copied()
-                        .map_or_else(|| at(cell.from, layout.rows[0], 0), Ok)?
                 } else {
-                    at(cell.from, layout.rows[0], 0)?
+                    None
                 };
-                let second = at(cell.to, layout.outlet, 1)?;
+                let (first, first_offset) =
+                    shared.map_or_else(|| at(cell.from, layout.rows[0], 0), Ok)?;
+                let (second, second_offset) = at(cell.to, layout.outlet, 1)?;
+                if let (Some(left), Some(right)) = (first_offset, second_offset) {
+                    if !(left.is_finite() && right.is_finite()) {
+                        return Err(format!("{id}: nonfinite gas temperature offset"));
+                    }
+                    offsets.push([left, right]);
+                }
                 if points.is_empty() {
                     points.push(first);
                 }
@@ -938,7 +1047,7 @@ impl System<'_> {
                 if self.node_composition.is_some() {
                     cell_densities.push(current.density_kg_m3);
                 }
-                if let Some(forcing) = forcing {
+                if carry_defect {
                     let left = forcing[layout.old_index].remaining_defect_kg(pipe, current);
                     if !left.is_finite() {
                         return Err(format!("{id}: nonfinite cell mass defect"));
@@ -961,6 +1070,9 @@ impl System<'_> {
             if !cell_densities.is_empty() {
                 pipe_cell_density_kg_m3.insert(id.clone(), cell_densities);
             }
+            if !offsets.is_empty() {
+                pipe_cell_temperature_offset_k.insert(id.clone(), offsets);
+            }
         }
         let total = total.value();
         if !total.is_finite() || !change.is_finite() {
@@ -979,6 +1091,7 @@ impl System<'_> {
                 pipe_cell_density_kg_m3,
                 pipe_mass_defect_kg,
                 pipe_isentropic_reference_pa_abs: Default::default(),
+                pipe_cell_temperature_offset_k,
                 quality: None,
             },
             total,

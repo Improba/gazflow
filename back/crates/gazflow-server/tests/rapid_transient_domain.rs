@@ -216,3 +216,33 @@ async fn isentropic_pipe_storage_is_stamped_and_moves_the_inverse_cfl_floor() {
         "{error}"
     );
 }
+
+#[tokio::test]
+async fn thermal_relaxation_storage_is_stamped_and_bounded_by_the_adiabatic_speed() {
+    let (_dir, app) = fixture();
+    let mut relaxed = study(0.0);
+    relaxed["model_options"]["pipe_storage"] = json!("thermal_relaxation");
+    let run = send(&app, "simulate/transient", relaxed.clone(), StatusCode::OK).await;
+    assert_eq!(run["status"], "converged", "{run}");
+    assert_eq!(
+        run["model_stamp"]["model_options"]["pipe_storage"],
+        "thermal_relaxation"
+    );
+    // The inverse-CFL floor uses the fastest possible speed, c_s = √(γ R T).
+    relaxed["duration_s"] = json!(0.2);
+    let refused = send(&app, "simulate/transient", relaxed, StatusCode::OK).await;
+    assert_eq!(refused["status"], "ill_posed", "{refused}");
+    let floor = format!("{:.9}", 1000.0 / (2.0 * (1.4_f64 * 500.0 * 300.0).sqrt()));
+    let message = refused["reason"].as_str().unwrap();
+    assert!(message.contains(&floor), "{message} vs {floor}");
+
+    let mut thermal = study(0.0);
+    thermal["model_options"]["pipe_storage"] = json!("thermal_relaxation");
+    thermal["model_options"]["thermal"] = json!(true);
+    let error = send(&app, "simulate/transient", thermal, StatusCode::BAD_REQUEST).await;
+    assert!(
+        error["reason"].as_str().unwrap().contains("relaxation")
+            || error["field"].as_str().unwrap_or("").contains("pipe_storage"),
+        "{error}"
+    );
+}

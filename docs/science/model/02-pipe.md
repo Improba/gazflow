@@ -73,7 +73,7 @@ Les avertissements sur le seuil de vitesse déclaré et sur un Mach supérieur
 à `min(p₁, p₂)`. Une alerte peut donc accompagner un Mach publié inférieur
 à 0,2. Quand les débits de port diffèrent, ces contrôles ne bornent pas
 les deux vitesses de port. Le contrôle de Courant emploie, lui, chaque débit
-de port et la célérité isotherme.
+de port et la célérité de la loi de stockage (`c_T` en isotherme, `c_s` sinon).
 
 ## Organes à état fixé
 
@@ -168,72 +168,209 @@ même lorsque la convection est désactivée. Une maille à quantité de mouveme
 algébrique suit le bilan de stockage, sans caractéristique d'onde propre.
 [Kolb, Lang et Bales](https://link.springer.com/article/10.1007/s11075-009-9287-y) · [Qualification acoustique](../validation/transient/l6-synthetic.md)
 
-### Stockage isentropique des transitoires rapides
+### Stockage à relaxation thermique
 
-Le stockage isotherme `ρ(p, T_réf)` est le bon modèle d'une journée
-d'exploitation : la pression varie lentement et le gaz échange sa chaleur
-avec la paroi et le sol. Lors d'une fermeture ou d'une ouverture brusque,
-le gaz est comprimé ou détendu plus vite qu'il n'échange : la compression
-est adiabatique et la célérité vraie est `c_s = (∂p/∂ρ)_s^(1/2)`. Pour le
-méthane GERG à 288,15 K, `c_s/c_T` vaut 1,20 à 40 bar (430 contre 357 m/s),
-1,26 à 70 bar (427 contre 339 m/s) et 1,32 à 100 bar (433 contre 328 m/s). La surpression de Joukowsky `ρ c Δv` et les temps d'aller-retour
-`2L/c` en dépendent dans la même proportion.
+Le stockage isotherme `ρ(p, T_réf)` convient à une journée d'exploitation :
+la pression varie lentement et le gaz échange sa chaleur avec la paroi. Lors
+d'une fermeture ou d'une ouverture brusque, le gaz est comprimé ou détendu
+plus vite qu'il n'échange : la compression est adiabatique et la célérité
+vraie est `c_s = (∂p/∂ρ)_s^(1/2)`. Pour le méthane GERG à 288,15 K, `c_s/c_T`
+vaut 1,20 à 40 bar (430 contre 357 m/s), 1,26 à 70 bar (427 contre 339 m/s)
+et 1,32 à 100 bar (433 contre 328 m/s). La surpression de Joukowsky `ρ c Δv`
+et les temps d'aller-retour `2L/c` en dépendent dans la même proportion.
 
-L'option `model_options.pipe_storage: isentropic` change la seule masse
-volumique du terme de stockage (et du flux convectif quand il est actif).
-Chaque point de conduite reçoit, au premier pas, une origine `p_réf` égale
-à sa pression de départ. Sa masse volumique de stockage est celle de
-l'isentrope du gaz réel qui passe par `(p_réf, T_réf)` :
+La loi `model_options.pipe_storage: thermal_relaxation` donne les deux
+limites avec une seule physique, sans réglage. Chaque côté de maille porte
+un écart de température `θ = T_gaz − T_réf`, état de reprise
+(`pipe_cell_temperature_offset_k`, une paire par maille, nulle au départ
+permanent). L'énergie du gaz à faible Mach, sans dissipation ni advection
+de `θ`, avec une paroi tenue à `T_réf`, donne
 
 ```text
-dT/dp |_s = −T (∂ρ/∂T)_p / (ρ² c_p)            T(p_réf) = T_réf
-ρ_s(p) = ρ_T(p_réf) + [ρ(p, T_s(p)) − ρ(p_réf, T_réf)]
-dρ_s/dp = (∂ρ/∂p)_T + (∂ρ/∂T)_p dT/dp |_s = 1/c_s²
+dθ/dt = κ_s dp/dt − θ/τ          κ_s = (∂T/∂p)_s = −T (∂ρ/∂T)_p / (ρ² c_p)
+ρ_stock = ρ(p, T_réf + θ)
 ```
 
-La température est intégrée en `ln p` par Runge-Kutta d'ordre 4, par pas
-de 0,02 au plus, avec les dérivées de l'EOS ; en gaz parfait l'écart à la
-loi exacte `T ∝ p^(R/c_p)` est de 5·10⁻¹³ entre 70 et 40 bar, et en GERG
-l'entropie reste constante à 10⁻⁶ J/(kg·K) près de 20 à 120 bar.
-`ρ_T(p_réf)` est lue comme en isotherme, si bien qu'à sa pression d'origine
-un point garde au bit près la masse volumique de l'état de départ : un
-régime permanent reste permanent. `ρ_s` est une fonction d'état du point ;
-le schéma garde la même forme conservative, l'historique conserve les
-masses volumiques mémorisées et le jacobien est obtenu par nombres duaux,
-avec la pente `1/c_s²`. Les origines sont enregistrées dans l'état de
-reprise (`pipe_isentropic_reference_pa_abs`) et ne changent plus. La
-fermeture de quantité de mouvement (frottement, gravité, inertie) garde la
-température de référence. [Stockage isentropique](../../../back/crates/gazflow-core/src/elements/pipe/isentropic.rs)
-· [Essais de fermeture brusque](../../../back/crates/gazflow-core/tests/transient_isentropic_storage.rs)
+Pour `τ → ∞`, `θ` suit l'isentrope et la pente de stockage vaut `1/c_s²` ;
+pour `τ → 0`, `θ = 0` et la pente vaut `1/c_T²`. La fermeture de quantité
+de mouvement (frottement, gravité, inertie) garde la température de
+référence ; la masse volumique de stockage entre aussi dans le flux
+convectif quand il est actif.
 
-Sur une conduite sans frottement de 2 km, DN500, méthane GERG à 70 bar et
-288,15 K, débit de 20 kg/s fermé d'un coup à l'aval, 40 mailles, Courant 2 :
+**Discrétisation.** Sur un étage implicite dont l'instant est à `Δt` de
+l'état accepté `(p⁰, θ⁰)` qui lui fournit son historique, la solution exacte
+de l'équation pour une rampe linéaire de pression donne
 
-| Stockage | c (m/s) | Saut à la paroi (Pa) | `ρ c Δv` (Pa) | Retour `2L/c` mesuré (s) | `2L/c` (s) |
-|---|---|---|---|---|---|
-| Isotherme | 339,31 (c_T) | 34 553 | 34 562 | 11,92 | 11,79 |
-| Isentropique | 427,09 (c_s) | 43 528 | 43 503 | 9,46 | 9,37 |
+```text
+E = exp(−Δt/τ)        G = (1 − E) τ/Δt     (G → 1 si Δt ≪ τ, G → τ/Δt si Δt ≫ τ)
+θ(p) = E θ⁰ + G [κ (p − p⁰) + ½ κ′ (p − p⁰)²]
+```
 
-Les écarts au saut théorique sont de −0,03 % et +0,06 % ; le retour est
-mesuré à mieux d'une demi-maille par traversée. Avec une tolérance de
-continuité à l'arrondi, le défaut cumulé de bilan reste sous 1,2·10⁻¹⁶ du stock.
+`κ`, `τ` et `κ′ = dκ/dp` le long de l'isentrope (différence avant, un état
+de l'EOS de plus) sont évalués une fois par côté de maille et par étage à
+`(p⁰, T_réf + θ⁰)`, pas à chaque itération de Newton. `E` et `G` emploient
+`expm1` et leurs limites exactes (`τ = ∞` : `E = G = 1` ; `τ = 0` :
+`E = G = 0`). La durée `Δt` est celle qui sépare l'état d'historique de
+l'instant de l'étage : `Δt` en Euler ; en TR-BDF2, les deux étages reçoivent
+le poids `γΔt/2`, mais le trapèze va de `tⁿ` à `tⁿ + γΔt` (`2 × γΔt/2`) et
+l'étage BDF de l'état intermédiaire à `tⁿ + Δt` (`(1 − γ)Δt = √2 × γΔt/2`)
+([`StageScheme::elapsed_seconds`](../../../back/crates/gazflow-core/src/transient/integrator.rs)).
+L'écart est ainsi intégré par un schéma exponentiel propre, distinct de la
+combinaison TR-BDF2 qui porte sur les masses volumiques mémorisées.
 
-**Quand choisir l'option.** Pour une manœuvre rapide (fermeture, ouverture,
-démarrage ou arrêt brusque), sur un horizon de l'ordre de quelques
-allers-retours d'onde, et au plus de quelques minutes. L'origine fixe de
-chaque point ne relaxe jamais vers le sol : une variation de pression
-durable de Δp laisse un écart de température de `(∂T/∂p)_s Δp`, soit
-1,8 K par bar à 40 bar et 1,1 K par bar à 70 bar pour le méthane, que le gaz réel effacerait en quelques minutes en
-écoulement (film de quelques centaines de W/(m²·K)) et en quelques dizaines
-de minutes au repos. Au-delà, le stockage isotherme redevient le meilleur
-des deux. **Ce que l'option ne couvre pas** : le couplage avec la thermique
-transitoire, refusé parce que le transport des lots ajoute déjà le travail
-de pression avec un pas de retard (il faudrait la réponse
-`(∂T/∂p)_s (p − pⁿ)` dans le pas hydraulique, puis la relaxation par le
-pas thermique) ; l'advection de l'entropie, puisque l'origine est attachée
-au point et non au gaz ; l'échange de chaleur pendant le transitoire ; les
-ruptures et écoulements critiques, hors du domaine du réseau. L'option est
-sans effet en régime permanent.
+Dans Newton, `ρ(p) = ρ(p, T_réf + θ(p))` et
+`dρ/dp = (∂ρ/∂p)_T + (∂ρ/∂T)_p dθ/dp`, par nombres duaux ; la courbure d'ordre
+deux est une différence centrée de cette pente. Sans table, un seul état de
+l'EOS par port et par évaluation suffit. Avec une table isotherme liée, la
+valeur est `ρ_table(p) + [ρ(p, T_réf + θ) − ρ(p, T_réf)]`, deux états de
+l'EOS, pour rester cohérente avec l'interpolant. Lorsque `θ(p)` vaut
+exactement zéro (départ permanent à pression inchangée, ou `G = E = 0`),
+la valeur est au bit près celle du stockage isotherme : un régime permanent
+reste permanent. À l'acceptation, `θ(pⁿ⁺¹)` est rangé dans l'état ; la masse
+volumique mémorisée est celle de ce `θ`, si bien qu'une reprise relit les
+mêmes bits. Pour un gaz homogène, les deux côtés d'un point partagé ont le
+même historique, le même débit et la même loi, donc le même `θ` ; avec le
+suivi de composition, chaque côté garde le sien. Le raccourci isotherme du
+gaz parfait `ρ = p/χ` est réservé au stockage isotherme. Le contrôle de
+Courant inverse et la maille par défaut emploient la célérité la plus
+rapide possible, `c_s(p, T_réf)` lue dans l'EOS ou la table.
+[Relaxation](../../../back/crates/gazflow-core/src/elements/pipe/relaxation.rs)
+· [Assemblage](../../../back/crates/gazflow-core/src/assembly/system/transient.rs)
+
+**Temps d'échange gaz-paroi.** La paroi et le sol sont tenus à `T_réf`,
+hypothèse déjà contenue dans le modèle isotherme. Pour une conduite de
+diamètre intérieur `D` et de section `A`,
+
+```text
+1/τ = 4 h / (ρ c_p D)        h = max(h_forcé, h_libre, h_conduction)
+1/τ_forcé = g(ṁ) Pr^(−2/3) / (2 A ρ D)          (Re > 2 000)
+1/τ_libre = 4 Nu_libre μ / (Pr ρ D²)     Nu_libre = 0,13 Ra_D^(1/3)
+Ra_D = g₀ β |θ⁰| D³ Pr / ν²       β = −(∂ρ/∂T)_p / ρ      ν = μ/ρ
+1/τ_conduction = 4 × 5,783 μ / (Pr ρ D²)
+```
+
+- Convection forcée : analogie de Chilton et Colburn avec le frottement du
+  noyau, `St = (λ/8) Pr^(−2/3)` ; `g(ṁ) = λ|ṁ|/η²` est le poids de Darcy
+  effectif de la [loi de frottement](../../../back/crates/gazflow-core/src/elements/friction.rs),
+  efficacité comprise. En laminaire (`Re ≤ 2 000`), l'analogie ne vaut pas et
+  le terme est omis : la conduction et la convection libre prennent le relais.
+  Une conduite déclarée sans frottement n'a pas de convection forcée.
+  (A. P. Colburn, *Trans. AIChE* 29, 1933 ; T. H. Chilton et A. P. Colburn,
+  *Ind. Eng. Chem.* 26, 1934)
+- Convection libre turbulente du gaz au repos : corrélation de McAdams
+  `Nu = 0,13 Ra^(1/3)` (*Heat Transmission*, 3ᵉ éd., 1954), avec l'écart
+  `|θ⁰|` de l'état accepté.
+- Plancher de conduction pure dans un cylindre à paroi isotherme :
+  `Nu = j₀,₁² ≈ 2,405² = 5,783`, mode de décroissance le plus lent.
+- Conductivité `k = μ c_p / Pr` avec `Pr = 0,8` constant
+  ([`GAS_PRANDTL`](../../../back/crates/gazflow-core/src/elements/pipe/relaxation.rs)) ;
+  pour le méthane à 288 K, `Pr` va de 0,72 à 1 bar à 0,87 à 70 bar.
+
+Pour le méthane GERG à 70 bar en DN500 : `τ ≈ 44 s` à 20 kg/s
+(`h ≈ 425 W/(m²·K)`), `τ ≈ 6 min` au repos avec `θ = 1 K`, `τ ≈ 10 h` en
+conduction seule. La longueur de relaxation `u τ = 2D Pr^(2/3)/λ`, de l'ordre
+de 170 diamètres (90 m ici), est petite devant les mailles : c'est ce qui
+autorise à négliger l'advection de `θ`. `TransientConfig::exchange_time_factor`
+multiplie `τ` pour les essais de sensibilité (1 par défaut).
+
+**Essais.** [Relaxation thermique](../../../back/crates/gazflow-core/tests/transient_thermal_relaxation.rs)
+
+- Limites. Pour `τ = ∞` et un gaz parfait comprimé de 50 à 60 bar en 5, 10
+  et 20 pas, l'écart à `T ∝ p^(R/c_p)` vaut 1,06·10⁻³, 2,61·10⁻⁴ et
+  6,50·10⁻⁵ K pour `θ = 12,19 K` : ordre 2,01. Sur la fermeture GERG
+  ci-dessous, `τ = ∞` reproduit l'isentrope d'origine fixe à 3,4·10⁻⁸ près.
+  Pour `τ = 0`, pressions et masses volumiques sont celles du stockage
+  isotherme au bit près ; pour `τ × 10⁻¹²`, à 2·10⁻⁹ près.
+- Fermeture brusque sur une conduite de 2 km, DN500, méthane GERG à 70 bar
+  et 288,15 K, 20 kg/s fermés d'un coup à l'aval, 40 mailles, pas de Courant 2
+  à `c_T` (2,5 à `c_s`) ; saut à la paroi lu à 0,4 traversée isotherme,
+  `ρ c_s Δv = 43 503 Pa` :
+
+| Stockage | Saut à la paroi (Pa) | Écart à `ρ c_s Δv` | Retour mesuré (s) |
+|---|---|---|---|
+| Isotherme, sans frottement | 34 553 | −20,6 % | 11,92 (`2L/c_T` = 11,79) |
+| Isentrope, sans frottement | 43 528 | +0,06 % | 9,50 (`2L/c_s` = 9,37) |
+| Relaxation, sans frottement | 43 465 | −0,09 % | 9,50 |
+| Isotherme, Colebrook | 35 309 | −18,8 % | 12,03 |
+| Relaxation `τ/3`, Colebrook | 44 142 | +1,47 % | 9,59 |
+| Relaxation `τ`, Colebrook | 44 365 | +1,98 % | 9,59 |
+| Relaxation `3τ`, Colebrook | 44 441 | +2,16 % | 9,59 |
+| Isentrope, Colebrook | 44 479 | +2,24 % | 9,59 |
+
+  Sans frottement, il n'y a pas de convection forcée ; la convection libre
+  (`τ ≈ 450 s` pour `θ ≈ 0,5 K`) retire déjà 0,15 % au saut adiabatique.
+  Avec frottement, le saut dépasse `ρ c_s Δv` par l'effet de remplissage
+  (« line packing ») et la convection forcée (`τ ≈ 45 s`) retire 0,26 %.
+  Le défaut cumulé de bilan reste sous 3,4·10⁻¹⁶ du stock avec une
+  tolérance de continuité à l'arrondi.
+- Volume fermé de 200 m, DN500, rempli à 10 kg/s pendant 20 s puis au
+  repos : `θ` monte à 11,5 K et la pression dépasse de 2,97 bar sa valeur
+  isotherme à masse égale. La pression retombe vers celle-ci : il reste
+  12,2 % de l'écart à 5 min, 0,3 % à 30 min, 18 Pa à 2 h (pas de 10 s, puis
+  de 120 s après 30 min). Une intégration
+  indépendante du volume fermé (masse fixe,
+  `dθ/dt = −θ / (τ (1 + κ (∂ρ/∂T)_p/(∂ρ/∂p)_T))`, Runge-Kutta 4 à 1 s) donne
+  12,6 %, 0,29 % et 18,5 Pa. L'écart, 0,4 % de l'écart initial avec des pas
+  de 10 s (1,2 % avec 30 s), vient de `τ(θ)` figé sur chaque étage : erreur
+  d'ordre un en `Δt`, qui ne concerne que la convection libre.
+- Limite lente : 40 km, DN600, 70 bar à l'amont, soutirage porté de 30 à
+  60 kg/s en 3 h, pas de 300 s pendant 6 h. L'écart à l'isotherme reste sous
+  76 Pa sur la pression aval (0,033 % de la chute de 2,3 bar) et sous 11 kg
+  sur le stock (0,14 % des 8 t déstockées) ; `|θ|` ne dépasse pas 0,007 K.
+- Reprise : un calcul repris depuis l'état sérialisé est identique au bit
+  près au même calcul repris depuis l'état en mémoire, et à 5·10⁻¹⁴ près du
+  calcul continu (seul diffère le réemploi des facteurs creux). Un état
+  porteur d'écarts est refusé par les autres lois et à longueur fausse.
+- Sensibilité, manœuvre d'une minute : 10 km, DN500, 70 bar, 20 kg/s
+  ramenés linéairement à zéro en 60 s, 25 mailles, pas de 3 s. Pression à la
+  paroi aval moins la pression de départ, en Pa :
+
+| Stockage | 60 s | 120 s | 300 s | 600 s |
+|---|---|---|---|---|
+| Isotherme | 44 328 | −1 657 | 29 192 | 11 865 |
+| Relaxation `τ/3` | 44 132 | 4 065 | 10 093 | 15 912 |
+| Relaxation `τ` | 44 272 | 5 186 | 8 025 | 17 056 |
+| Relaxation `3τ` | 44 438 | 5 887 | 7 141 | 17 778 |
+| Isentrope | 44 561 | 6 318 | 6 629 | 18 218 |
+
+  Après la manœuvre, la relaxation reste entre les deux limites et varie
+  dans le sens de `τ`. L'incertitude des corrélations, ±30 % environ,
+  représente ici moins de ±2 kPa sur une oscillation de ±45 kPa, alors que
+  le choix isotherme déplace la phase de l'oscillation de plusieurs
+  dizaines de kPa.
+
+**Limites.**
+
+- Capacité thermique de la paroi d'acier non représentée : la paroi est
+  tenue à `T_réf`. Pour un DN500 de 10 mm d'acier à 70 bar, la paroi
+  (`ρ_acier c_acier e ≈ 37 kJ/(m²·K)`) stocke environ deux fois plus de chaleur
+  par m² que le gaz (`ρ c_p D/4 ≈ 19 kJ/(m²·K)`). Entre la minute (échange
+  gaz-paroi) et l'heure (échange paroi-sol), le gaz réel garde donc une
+  partie de son écart, de l'ordre du tiers, que le modèle efface.
+- Corrélations d'échange à ±30 % environ ; `Pr` constant ; convection libre
+  d'une plaque appliquée à l'intérieur d'un cylindre horizontal ; analogie
+  de Chilton-Colburn hors laminaire seulement. Voir la sensibilité ci-dessus.
+- Advection de `θ` négligée : la longueur de relaxation (de l'ordre de
+  170 D) doit rester petite devant les mailles ; une maille très fine
+  derrière un front rapide n'est plus dans ce cas.
+- `τ`, `κ` et `κ′` figés sur chaque étage : ordre deux en `Δp` le long de
+  l'isentrope, ordre un en `Δt` pour la dépendance de `τ` à `θ`.
+- La thermique couplée (`model_options.thermal`) est refusée avec cette loi
+  pour l'instant : le transport des lots ajoute déjà le travail de pression,
+  avec un pas de retard.
+- Ruptures et écoulements critiques hors du domaine.
+
+**Isentrope d'origine fixe.** La loi `pipe_storage: isentropic` est la
+limite `τ = ∞` à origine fixe : chaque point reçoit au premier pas une
+origine `p_réf` (`pipe_isentropic_reference_pa_abs`) et suit l'isentrope du
+gaz réel qui passe par `(p_réf, T_réf)`, intégrée en `ln p` par Runge-Kutta
+d'ordre 4 (écart de 5·10⁻¹³ à la loi du gaz parfait entre 70 et 40 bar,
+entropie GERG constante à 10⁻⁶ J/(kg·K) près de 20 à 120 bar). Elle ne
+relaxe jamais : une variation de pression durable de `Δp` laisse un écart
+de `(∂T/∂p)_s Δp`, soit 1,8 K par bar à 40 bar et 1,1 K par bar à 70 bar
+pour le méthane. Elle reste une référence de vérification ; la relaxation
+thermique la contient. [Stockage isentropique](../../../back/crates/gazflow-core/src/elements/pipe/isentropic.rs)
+· [Essais](../../../back/crates/gazflow-core/tests/transient_isentropic_storage.rs)
 
 ## Volumes finis caractéristiques sur une conduite isolée
 

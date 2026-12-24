@@ -28,7 +28,6 @@ use super::{
     integrator::{IMPLICIT_WEIGHT, StageScheme, TR_BDF2_GAMMA, tr_bdf2_mass_weights},
     mesh::PipeMesh,
     mode_change::counted_change_between,
-    pipe::PipeForcing,
     quality::{
         self, GasField, PhaseSnapshot, SpanFlows, TransientQualityResult, TransientQualityState,
         TransportBoundary, TransportQuadrature, TransportResult, TransportStage,
@@ -62,6 +61,10 @@ pub struct TransientConfig<'a> {
     pub retain_outputs_only: bool,
     /// Account signed exit masses with the accepted hydraulic quadrature for planning.
     pub measure_exit_masses: bool,
+    /// Multiplie le temps d'échange gaz-paroi calculé du stockage à relaxation thermique, pour
+    /// les essais de sensibilité aux corrélations d'échange. 1 par défaut ; `∞` donne
+    /// l'isentrope, 0 l'isotherme.
+    pub exchange_time_factor: f64,
     /// Optional in-memory experiment restricted to the C12 hydraulic fixture.
     #[cfg(feature = "c12-prefix")]
     pub prefix: Option<&'a std::sync::Mutex<super::prefix::C12Prefix>>,
@@ -75,6 +78,7 @@ impl<'a> TransientConfig<'a> {
             output_times_s: None,
             retain_outputs_only: false,
             measure_exit_masses: false,
+            exchange_time_factor: 1.0,
             #[cfg(feature = "c12-prefix")]
             prefix: None,
         }
@@ -145,6 +149,10 @@ pub struct TransientState {
     /// stockage. Présente seulement avec `pipe_storage: isentropic` ; fixée au premier pas.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub pipe_isentropic_reference_pa_abs: BTreeMap<String, Vec<f64>>,
+    /// Écart `θ = T_gaz − T_réf` des deux côtés de chaque maille, en K, avec
+    /// `pipe_storage: thermal_relaxation`. Absent d'un départ permanent, où il est nul.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub pipe_cell_temperature_offset_k: BTreeMap<String, Vec<[f64; 2]>>,
     /// Conservative parcel history for quality or thermal transport.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quality: Option<TransientQualityState>,
@@ -202,6 +210,68 @@ impl TransientState {
     pub(crate) fn storage_reference(&self, id: &str, cell: usize) -> Option<[f64; 2]> {
         let points = self.pipe_isentropic_reference_pa_abs.get(id)?;
         Some([*points.get(cell)?, *points.get(cell + 1)?])
+    }
+
+    /// Loi de stockage enregistrée pour les deux côtés d'une maille.
+    pub(crate) fn cell_storage(&self, id: &str, cell: usize) -> super::pipe::CellStorage {
+        use super::pipe::CellStorage;
+        if let Some(origin) = self.storage_reference(id, cell) {
+            return CellStorage::Isentropic(origin);
+        }
+        self.pipe_cell_temperature_offset_k
+            .get(id)
+            .and_then(|values| values.get(cell))
+            .map_or(CellStorage::Isothermal, |offsets| {
+                CellStorage::Relaxation(*offsets)
+            })
+    }
+
+    /// Donne un écart de température nul aux deux côtés de chaque maille, s'il manque :
+    /// départ permanent du stockage à relaxation thermique.
+    pub(crate) fn with_temperature_offsets(&self) -> Self {
+        let mut state = self.clone();
+        if state.pipe_cell_temperature_offset_k.is_empty() {
+            state.pipe_cell_temperature_offset_k = self
+                .pipes
+                .iter()
+                .map(|(id, points)| (id.clone(), vec![[0.0; 2]; points.len().saturating_sub(1)]))
+                .collect();
+        }
+        state
+    }
+
+    /// État prêt pour un étage avec la loi demandée : refuse un état porteur d'une autre loi
+    /// et ancre la loi choisie au premier pas.
+    pub(crate) fn anchored_storage(
+        &self,
+        storage: crate::options::PipeStorage,
+    ) -> Result<Option<Self>, String> {
+        use crate::options::PipeStorage;
+        let isentropic = !self.pipe_isentropic_reference_pa_abs.is_empty();
+        let relaxing = !self.pipe_cell_temperature_offset_k.is_empty();
+        match storage {
+            PipeStorage::Isothermal if isentropic => Err(
+                "state carries isentropic storage references but pipe_storage is isothermal"
+                    .into(),
+            ),
+            PipeStorage::Isothermal | PipeStorage::Isentropic if relaxing => Err(format!(
+                "state carries gas temperature offsets but pipe_storage is {}",
+                if storage == PipeStorage::Isothermal {
+                    "isothermal"
+                } else {
+                    "isentropic"
+                }
+            )),
+            PipeStorage::ThermalRelaxation if isentropic => Err(
+                "state carries isentropic storage references but pipe_storage is thermal_relaxation"
+                    .into(),
+            ),
+            PipeStorage::Isentropic if !isentropic => Ok(Some(self.with_isentropic_reference())),
+            PipeStorage::ThermalRelaxation if !relaxing => {
+                Ok(Some(self.with_temperature_offsets()))
+            }
+            _ => Ok(None),
+        }
     }
 
     /// Fixe l'origine isentropique de chaque point à sa pression actuelle, si elle manque.
@@ -691,16 +761,23 @@ fn validate_config(
         options.quality = config.hydraulic.quality.is_some();
         options.thermal = config.hydraulic.thermal.is_some();
     }
-    if options.pipe_storage == crate::options::PipeStorage::Isentropic
+    if !options.pipe_storage.is_isothermal()
         && (options.thermal || config.hydraulic.thermal.is_some())
     {
         // The parcel transport already adds the pressure work, one step late:
-        // an isentropic storage would count the same compression twice.
+        // an adiabatic storage would count the same compression twice.
         return Err(ill_posed(
             stamp,
-            "isentropic pipe storage excludes the coupled thermal model",
+            if options.pipe_storage == crate::options::PipeStorage::Isentropic {
+                "isentropic pipe storage excludes the coupled thermal model"
+            } else {
+                "thermal relaxation pipe storage excludes the coupled thermal model"
+            },
             vec![],
         ));
+    }
+    if config.exchange_time_factor.is_nan() || config.exchange_time_factor < 0.0 {
+        return Err(ill_posed(stamp, "invalid gas-wall exchange time factor", vec![]));
     }
     if !options.quality && !options.thermal {
         return config
@@ -894,22 +971,12 @@ impl TransientStepper<'_, '_> {
         publish: bool,
     ) -> Result<AcceptedStage, SolveError> {
         let report_error = |reason| ill_posed(stamp, reason, vec![]);
-        // The isentropic storage keeps the origin of each pipe point from the first step on.
-        let isentropic =
-            stamp.model_options().pipe_storage == crate::options::PipeStorage::Isentropic;
-        if !isentropic && !previous.pipe_isentropic_reference_pa_abs.is_empty() {
-            return Err(report_error(
-                "state carries isentropic storage references but pipe_storage is isothermal"
-                    .to_string(),
-            ));
-        }
-        let anchored;
-        let previous = if isentropic && previous.pipe_isentropic_reference_pa_abs.is_empty() {
-            anchored = previous.with_isentropic_reference();
-            &anchored
-        } else {
-            previous
-        };
+        // The isentropic storage keeps the origin of each pipe point from the first step on;
+        // the thermal relaxation starts from zero offsets at a steady departure.
+        let anchored = previous
+            .anchored_storage(stamp.model_options().pipe_storage)
+            .map_err(report_error)?;
+        let previous = anchored.as_ref().unwrap_or(previous);
         // A pipe with algebraic momentum can provide an undamped flow split.
         // Keep the explicit station checks for configurations outside inertial low Mach.
         let contract_bypasses =
@@ -942,8 +1009,16 @@ impl TransientStepper<'_, '_> {
             self.cfl_refusal = refusal.required_ratio;
             return Err(report_error(refusal.reason));
         }
-        let forcing = system
+        let mut forcing = system
             .transient_forcing(&historical, seconds, scheme, self.cache.previous(&system))
+            .map_err(report_error)?;
+        system
+            .relax_storage(
+                &historical,
+                &mut forcing,
+                scheme.elapsed_seconds(seconds),
+                self.config.exchange_time_factor,
+            )
             .map_err(report_error)?;
         #[cfg(feature = "d14-timings")]
         drop(_cost_history);
@@ -1041,7 +1116,8 @@ impl TransientStepper<'_, '_> {
             .transient_result(
                 &unknowns,
                 &historical,
-                carries_defect(stamp.solver_options(), quality.is_some()).then_some(forcing.as_slice()),
+                &forcing,
+                carries_defect(stamp.solver_options(), quality.is_some()),
                 &hydraulics,
             )
             .map_err(failure)?;
@@ -1059,6 +1135,7 @@ impl TransientStepper<'_, '_> {
                     &unknowns,
                     previous,
                     seconds,
+                    &forcing,
                     stamp.solver_options().step_control,
                     |rhs| {
                         factorizations += 1;

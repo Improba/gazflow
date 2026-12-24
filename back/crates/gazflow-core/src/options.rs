@@ -58,6 +58,11 @@ pub enum PipeStorage {
     /// `ρ(p, s_réf)` sur l'isentrope issue de l'état de départ de chaque point de conduite :
     /// célérité adiabatique `c_s` du gaz réel. Transitoires rapides, sans couplage thermique.
     Isentropic,
+    /// `ρ(p, T_réf + θ)`, où l'écart de température `θ` de chaque côté de maille suit
+    /// `dθ/dt = (∂T/∂p)_s dp/dt − θ/τ`, avec un temps d'échange `τ` gaz-paroi calculé.
+    /// Adiabatique (`c_s`) pour une variation rapide devant `τ`, isotherme (`c_T`) pour une
+    /// variation lente. Sans couplage thermique pour l'instant.
+    ThermalRelaxation,
 }
 
 impl PipeStorage {
