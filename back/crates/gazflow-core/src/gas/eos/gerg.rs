@@ -23,6 +23,8 @@ impl Eos for Gerg2008 {
         temperature: Temperature,
         composition: &Composition,
     ) -> Result<EosState, EosError> {
+        #[cfg(feature = "d14-timings")]
+        crate::timings::count_eos_evaluation();
         let p = pressure.pascals();
         let t = temperature.kelvin();
         let model = evaluated_model(p, t, composition)?;

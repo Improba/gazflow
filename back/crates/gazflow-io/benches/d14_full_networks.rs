@@ -256,6 +256,12 @@ fn stamp(
         ModelOptions {
             quality: config.quality.is_some(),
             thermal: config.thermal.is_some(),
+            // GAZFLOW_D14_PIPE_STORAGE=isothermal|thermal_relaxation|isentropic selects the
+            // transient pipe storage law (the default law otherwise).
+            pipe_storage: match std::env::var("GAZFLOW_D14_PIPE_STORAGE") {
+                Ok(law) => serde_json::from_value(serde_json::Value::String(law))?,
+                Err(_) => Default::default(),
+            },
             ..Default::default()
         },
         solver,
@@ -513,6 +519,8 @@ fn measure_transient(case: &FullNetwork, mut config: SteadyConfig<'_>) -> Result
     )?;
     #[cfg(feature = "d14-timings")]
     gazflow_core::timings::take();
+    #[cfg(feature = "d14-timings")]
+    gazflow_core::timings::take_eos_evaluations();
     let start = Instant::now();
     let series = simulate(
         &case.network,
@@ -533,6 +541,7 @@ fn measure_transient(case: &FullNetwork, mut config: SteadyConfig<'_>) -> Result
         let serialization_ms = serialization.elapsed().as_secs_f64() * 1000.0;
         json!({
             "calls_ns": phases,
+            "gerg_evaluations": gazflow_core::timings::take_eos_evaluations(),
             "serialization_ms": serialization_ms,
             "sample_bytes": samples.len(),
             "samples_sha256": Fingerprint::from_bytes(&samples),

@@ -1,6 +1,23 @@
 //! Optional wall-clock scopes, aggregated on the calling thread only.
 //! A parallel assembly measures the whole join once, without summing worker times.
-use std::{cell::RefCell, collections::BTreeMap, time::Instant};
+use std::{
+    cell::RefCell,
+    collections::BTreeMap,
+    sync::atomic::{AtomicU64, Ordering},
+    time::Instant,
+};
+
+/// Direct GERG-2008 evaluations on every thread, workers included.
+static EOS_EVALUATIONS: AtomicU64 = AtomicU64::new(0);
+
+pub(crate) fn count_eos_evaluation() {
+    EOS_EVALUATIONS.fetch_add(1, Ordering::Relaxed);
+}
+
+/// Retrieve and reset the number of direct GERG-2008 evaluations.
+pub fn take_eos_evaluations() -> u64 {
+    EOS_EVALUATIONS.swap(0, Ordering::Relaxed)
+}
 
 thread_local! {
     static COST: RefCell<BTreeMap<&'static str, (u64, u64)>> = const { RefCell::new(BTreeMap::new()) };
