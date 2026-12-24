@@ -153,7 +153,8 @@ pub fn inverse_cfl_bound_seconds(
 }
 
 /// Même borne avec la loi de stockage des deux ports, dont dépend la célérité. Avec la
-/// relaxation thermique, la célérité retenue est la plus rapide possible, `c_s(p, T_réf)`.
+/// relaxation thermique, la borne retient la célérité la plus rapide possible,
+/// `c_s(p, T_réf)`, et le contrôle subsonique la plus lente, `c_T`.
 pub(crate) fn inverse_cfl_bound_with_storage(
     cell: &PipeCell,
     current: PipePorts<f64>,
@@ -171,13 +172,33 @@ fn cfl_properties(
     gas: &IsothermalGas<'_, impl Eos + ?Sized>,
     pressure: f64,
     law: &StorageLaw,
-) -> Result<(f64, f64), ElementError> {
-    if let StorageLaw::Relaxation(_) = law {
-        let (density, values) = gas.density(pressure)?;
-        return Ok((density, values.speed_of_sound_m_s));
-    }
-    let density = storage_density(gas, Dual::<1>::variable(pressure, 0), law)?;
-    Ok((density.value(), density.gradient()[0].recip().sqrt()))
+) -> Result<CflProperties, ElementError> {
+    let isothermal = if let StorageLaw::Relaxation(_) = law {
+        &StorageLaw::Isothermal
+    } else {
+        law
+    };
+    let density = storage_density(gas, Dual::<1>::variable(pressure, 0), isothermal)?;
+    let speed = density.gradient()[0].recip().sqrt();
+    let floor_speed = if let StorageLaw::Relaxation(_) = law {
+        gas.density(pressure)?.1.speed_of_sound_m_s
+    } else {
+        speed
+    };
+    Ok(CflProperties {
+        density: density.value(),
+        floor_speed,
+        domain_speed: speed,
+    })
+}
+
+/// Density and the two sound speeds of one port: the floor uses the fastest speed the law
+/// allows, the subsonic check the slowest.
+#[derive(Clone, Copy)]
+struct CflProperties {
+    density: f64,
+    floor_speed: f64,
+    domain_speed: f64,
 }
 
 /// Last port of one ordered run of cells, bound to one immutable gas table.
@@ -187,7 +208,7 @@ pub(crate) struct CflSweep<'a, 'gas, E: Eos + ?Sized> {
     gas: &'a IsothermalGas<'gas, E>,
     /// Isothermal or, for the thermal relaxation, adiabatic sound speed.
     law: StorageLaw,
-    last: Option<(u64, f64, f64)>,
+    last: Option<(u64, CflProperties)>,
     #[cfg(test)]
     evaluations: usize,
 }
@@ -218,18 +239,18 @@ impl<'a, 'gas, E: Eos + ?Sized> CflSweep<'a, 'gas, E> {
         model: MomentumModel,
     ) -> Result<f64, ElementError> {
         inverse_cfl_bound_by(cell, current, model, |_, p| {
-            if let Some((bits, rho, sound)) = self.last
+            if let Some((bits, properties)) = self.last
                 && bits == p.to_bits()
             {
-                return Ok((rho, sound));
+                return Ok(properties);
             }
             #[cfg(test)]
             {
                 self.evaluations += 1;
             }
-            let (rho, sound) = cfl_properties(self.gas, p, &self.law)?;
-            self.last = Some((p.to_bits(), rho, sound));
-            Ok((rho, sound))
+            let properties = cfl_properties(self.gas, p, &self.law)?;
+            self.last = Some((p.to_bits(), properties));
+            Ok(properties)
         })
     }
 }
@@ -239,7 +260,7 @@ fn inverse_cfl_bound_by(
     cell: &PipeCell,
     current: PipePorts<f64>,
     model: MomentumModel,
-    mut properties: impl FnMut(usize, f64) -> Result<(f64, f64), ElementError>,
+    mut properties: impl FnMut(usize, f64) -> Result<CflProperties, ElementError>,
 ) -> Result<f64, ElementError> {
     let MomentumModel::Inertial { convective } = model else {
         return Ok(0.0);
@@ -255,17 +276,20 @@ fn inverse_cfl_bound_by(
         .zip(current.mass_flow_kg_s)
         .enumerate()
     {
-        let (density, sound_speed) = properties(port, pressure)?;
-        let velocity = flow.abs() / (area * density);
-        if !(sound_speed.is_finite() && sound_speed > velocity) {
+        let port = properties(port, pressure)?;
+        let velocity = flow.abs() / (area * port.density);
+        if !(port.domain_speed.is_finite()
+            && port.domain_speed > velocity
+            && port.floor_speed.is_finite())
+        {
             return Err(ElementError::InvalidParameter(
                 "subsonic isothermal characteristic speed",
             ));
         }
         let speed = if convective {
-            sound_speed - velocity
+            port.floor_speed - velocity
         } else {
-            sound_speed
+            port.floor_speed
         };
         characteristic = characteristic.min(speed);
     }

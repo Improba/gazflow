@@ -233,7 +233,8 @@ même historique, le même débit et la même loi, donc le même `θ` ; avec le
 suivi de composition, chaque côté garde le sien. Le raccourci isotherme du
 gaz parfait `ρ = p/χ` est réservé au stockage isotherme. Le contrôle de
 Courant inverse et la maille par défaut emploient la célérité la plus
-rapide possible, `c_s(p, T_réf)` lue dans l'EOS ou la table.
+rapide possible, `c_s(p, T_réf)` lue dans l'EOS ou la table ; le contrôle
+subsonique `|u| < c` garde la plus lente, `c_T`.
 [Relaxation](../../../back/crates/gazflow-core/src/elements/pipe/relaxation.rs)
 · [Assemblage](../../../back/crates/gazflow-core/src/assembly/system/transient.rs)
 
