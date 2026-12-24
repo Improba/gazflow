@@ -79,6 +79,7 @@ mod tests {
             Arc::clone(&slots),
             crate::store::ScenarioRepo::open(None).unwrap(),
             false,
+            super::super::StudyLimits::default(),
         );
         let body = include_str!(
             "../../../../../../docs/science/validation/transient/ondes/suivi/etude.json"

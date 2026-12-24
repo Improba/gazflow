@@ -30,7 +30,7 @@ use time::{Date, Month, OffsetDateTime, Time};
 use zip::{CompressionMethod, ZipArchive, ZipWriter, write::SimpleFileOptions};
 
 use super::{
-    MAX_UPLOAD_BYTES, Problem, Result, Runtime, State,
+    MAX_UPLOAD_BYTES, Problem, Published, Result, Runtime, State,
     archive::{Run, RunResult},
     blocking,
     network::NetworkDocument,
@@ -181,7 +181,7 @@ impl Runtime {
         &self,
         run: Run,
         snapshot: StudySnapshot,
-    ) -> Result<Json<Value>> {
+    ) -> Result<Published> {
         self.persist_study(run, snapshot, None)
     }
 
@@ -190,7 +190,7 @@ impl Runtime {
         run: Run,
         snapshot: StudySnapshot,
         original: Option<Scenario>,
-    ) -> Result<Json<Value>> {
+    ) -> Result<Published> {
         let RunResult::Study(mut result) = run.result else {
             return Err(Problem::internal("résultat transitoire attendu"));
         };
@@ -203,19 +203,19 @@ impl Runtime {
             result["calendar_origin"] = json!(origin);
         }
         let archive = build_archive(snapshot, &result, original)?;
-        let result_json = serde_json::to_string(&result).map_err(Problem::internal)?;
+        let mut record = V2RunRecord {
+            id: run.id,
+            network_id: run.network_id,
+            study_kind: run.kind.to_owned(),
+            result_json: serde_json::to_string(&result).map_err(Problem::internal)?,
+        };
         self.repository
-            .insert_v2_study(
-                &V2RunRecord {
-                    id: run.id,
-                    network_id: run.network_id,
-                    study_kind: run.kind.to_owned(),
-                    result_json,
-                },
-                &archive,
-            )
+            .insert_v2_study(&record, &archive)
             .map_err(Problem::internal)?;
-        Ok(Json(result))
+        Ok(Published {
+            value: result,
+            body: std::mem::take(&mut record.result_json),
+        })
     }
 }
 
@@ -409,7 +409,7 @@ pub(super) async fn replay(
             .map_err(Problem::internal)?;
         let mut catalog = state.catalog.write().map_err(Problem::internal)?;
         let published = state.persist_study(run, snapshot, Some(study.scenario))?;
-        catalog.networks.insert(network_id, document);
+        catalog.remember_replay(network_id, document);
         Ok(([(header::LOCATION, location)], published).into_response())
     })
     .await

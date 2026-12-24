@@ -5,7 +5,10 @@ services:
       dockerfile: docker/Dockerfile.back
     container_name: gazflow-back
     ports:
-      - "3001:3001"
+      # Boucle locale par défaut. GAZFLOW_BACK_LISTEN=0.0.0.0:3001 dans .env
+      # ouvre le port au réseau : une instance sans contrôle d’accès est alors
+      # lisible et modifiable par tout poste qui l’atteint.
+      - "${GAZFLOW_BACK_LISTEN:-127.0.0.1:3001}:3001"
     volumes:
       - ./back:/app/back               # espace de travail Cargo et données locales
       - ./docs:/app/docs               # documentation et corpus de validation
@@ -21,6 +24,10 @@ services:
       - OMP_NUM_THREADS=1
       # Vide : tous les threads visibles sauf 2. Se règle dans .env.
       - GAZFLOW_MAX_THREADS=${GAZFLOW_MAX_THREADS:-}
+      # Le proxy du front réécrit l’en-tête Host en back:3001. Garder « back »
+      # dans la liste si on la change (voir deployment/README.md).
+      - GAZFLOW_ALLOWED_HOSTS=${GAZFLOW_ALLOWED_HOSTS:-back}
+      - GAZFLOW_CORS_ORIGINS=${GAZFLOW_CORS_ORIGINS:-}
     working_dir: /app/back
     tty: true
 
@@ -30,7 +37,7 @@ services:
       dockerfile: docker/Dockerfile.front
     container_name: gazflow-front
     ports:
-      - "9000:9000"
+      - "${GAZFLOW_FRONT_LISTEN:-127.0.0.1:9000}:9000"
     volumes:
       - ./front:/app                   # code source partagé
       - ./docs:/docs

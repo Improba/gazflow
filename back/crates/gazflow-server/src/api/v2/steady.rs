@@ -1,6 +1,7 @@
 use axum::{
     Json,
     extract::{State as RouteState, rejection::JsonRejection},
+    response::{IntoResponse, Response},
 };
 use gazflow_core::{
     network::SimulationConditions,
@@ -9,10 +10,9 @@ use gazflow_core::{
 };
 use gazflow_study::PreparedSteady;
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 use std::sync::Arc;
 
-use super::{Problem, Result, State, archive::Run, blocking};
+use super::{Problem, Published, Result, State, archive::Run, blocking};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -68,11 +68,22 @@ pub(super) const UNITS: Units = Units {
 pub(super) async fn simulate(
     RouteState(state): RouteState<State>,
     request: std::result::Result<Json<SteadyRequest>, JsonRejection>,
-) -> Result<Json<Value>> {
+) -> Result<Response> {
+    compute(state, request, IntoResponse::into_response).await
+}
+
+/// Solve and publish, then pass the published result to `finish` on the
+/// blocking thread.
+pub(super) async fn compute<T: Send + 'static>(
+    state: State,
+    request: std::result::Result<Json<SteadyRequest>, JsonRejection>,
+    finish: impl FnOnce(Published) -> T + Send + 'static,
+) -> Result<T> {
     let Json(request) = request?;
     if request.network_id.is_empty() {
         return Err(Problem::input("network_id", "identifiant vide"));
     }
+    let max_cell_length_m = request.study.max_cell_length_m();
     let study = PreparedSteady::prepare(request.study, request.conditions)?;
     let permit = Arc::clone(&state.simulation_slots)
         .acquire_owned()
@@ -81,11 +92,16 @@ pub(super) async fn simulate(
     blocking(move || {
         let _permit = permit;
         let document = state.network(&request.network_id)?;
+        state
+            .limits
+            .check_mesh(&document.network, max_cell_length_m)?;
         let simulation = study.run(&document.network)?;
-        state.publish(Run::steady(
-            request.network_id,
-            SteadyResponse::new(state.run_id("steady"), simulation),
-        ))
+        state
+            .publish(Run::steady(
+                request.network_id,
+                SteadyResponse::new(state.run_id("steady"), simulation),
+            ))
+            .map(finish)
     })
     .await
 }

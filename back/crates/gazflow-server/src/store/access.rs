@@ -137,7 +137,7 @@ pub(super) fn requires_access(conn: &Connection) -> Result<bool> {
 impl ScenarioRepo {
     /// Persist the first protected startup, including for databases restored from a snapshot.
     pub(crate) fn configure_access(&self, protected: bool) -> Result<()> {
-        let mut conn = self.conn.lock().expect("db lock");
+        let mut conn = self.db();
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
         if protected {
             tx.execute(
@@ -160,7 +160,7 @@ impl ScenarioRepo {
         route: &str,
         denied: Option<StatusCode>,
     ) -> Result<i64> {
-        let mut conn = self.conn.lock().expect("db lock");
+        let mut conn = self.db();
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let (actor, role) = identity.unzip();
         let status = denied.map(|status| status.as_u16());
@@ -178,7 +178,7 @@ impl ScenarioRepo {
     }
 
     pub(crate) fn finish_audit(&self, id: i64, status: StatusCode) -> Result<()> {
-        let conn = self.conn.lock().expect("db lock");
+        let conn = self.db();
         let updated = conn.execute(
             "UPDATE v2_access_audit
              SET http_status = ?2, finished_at_utc = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
@@ -194,7 +194,7 @@ impl ScenarioRepo {
         operation: ConnectorOperation,
         subject: ConnectorActor<'_>,
     ) -> Result<String> {
-        let mut conn = self.conn.lock().expect("db lock");
+        let mut conn = self.db();
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let grant = tx.query_row(
             "INSERT INTO v2_connector_grants (audit_id) VALUES (?1) RETURNING grant_id",
@@ -218,7 +218,7 @@ impl ScenarioRepo {
         } else {
             ConnectorOperation::Ingest
         };
-        let mut conn = self.conn.lock().expect("db lock");
+        let mut conn = self.db();
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let grant_available: bool = tx.query_row(
             "SELECT EXISTS(SELECT 1 FROM v2_connector_grants g
@@ -261,7 +261,7 @@ impl ScenarioRepo {
     }
 
     pub(crate) fn audit_page(&self, before: Option<i64>) -> Result<Vec<AuditEvent>> {
-        let conn = self.conn.lock().expect("db lock");
+        let conn = self.db();
         let mut query = conn.prepare(
             "SELECT id, started_at_utc, finished_at_utc, actor, role, method, route, http_status,
                     server_version, build_revision
@@ -285,7 +285,7 @@ impl ScenarioRepo {
     }
 
     pub(crate) fn schema_version(&self) -> Result<i64> {
-        let conn = self.conn.lock().expect("db lock");
+        let conn = self.db();
         Ok(
             conn.query_row("SELECT max(version) FROM v2_store_migrations", [], |row| {
                 row.get(0)
@@ -297,7 +297,7 @@ impl ScenarioRepo {
     /// Normally there is at most one decision. Only the matching revision is returned.
     pub(crate) fn run_review(&self, id: &str) -> Result<Option<(V2RunRecord, RunReview)>> {
         let (snapshot, decisions) = {
-            let mut conn = self.conn.lock().expect("db lock");
+            let mut conn = self.db();
             let tx = conn.transaction()?;
             let Some(snapshot) = Snapshot::read(&tx, id)? else {
                 return Ok(None);
@@ -332,7 +332,7 @@ impl ScenarioRepo {
         audit_id: i64,
     ) -> Result<ApprovalResult> {
         let snapshot = {
-            let conn = self.conn.lock().expect("db lock");
+            let conn = self.db();
             Snapshot::read(&conn, id)?
         };
         let Some(snapshot) = snapshot else {
@@ -352,7 +352,7 @@ impl ScenarioRepo {
             return Ok(ApprovalResult::Stale);
         }
         let id = snapshot.run.id.as_str();
-        let mut conn = self.conn.lock().expect("db lock");
+        let mut conn = self.db();
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
         // Another process may have changed the JSON or ZIP while hashing. Compare
         // bytes borrowed from SQLite under the write lock without copying or hashing again.

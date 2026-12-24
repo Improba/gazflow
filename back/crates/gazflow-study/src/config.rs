@@ -27,6 +27,17 @@ pub struct StudyInput {
     closure: Option<IsothermalInput>,
 }
 
+impl StudyInput {
+    /// Maximal cell length declared in `closure`, if any. A preset or an omitted
+    /// value leaves the mesh to the study family. Lets a service bound the
+    /// number of cells before preparing the calculation.
+    pub fn max_cell_length_m(&self) -> Option<f64> {
+        self.closure
+            .as_ref()
+            .and_then(|closure| closure.max_cell_length_m)
+    }
+}
+
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct IsothermalInput {

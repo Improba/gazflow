@@ -188,7 +188,8 @@ pub(super) fn parse_upload(parts: Parts) -> Result<ParsedUpload> {
                 required(&parts, "edges")?,
                 &mapping.format,
             )?;
-            let imported = cartography::import(&nodes, &edges, &mapping)?;
+            let imported = cartography::import(&nodes, &edges, &mapping)
+                .map_err(|error| reader_error(error, temp.path()))?;
             Ok(ParsedUpload {
                 network: imported.network,
                 applied: imported.applied,
@@ -263,4 +264,69 @@ fn unzip_layer(dir: &Path, role: &str, data: &[u8]) -> Result<PathBuf> {
         }
     }
     shape.ok_or_else(|| Problem::input(role, "shapefile .shp absent de la couche ZIP"))
+}
+
+/// Keeps a short reason for the user. A Python traceback or a server path
+/// stays in the server log.
+fn reader_error(
+    mut error: gazflow_io::v2::ImportError,
+    temp: &Path,
+) -> gazflow_io::v2::ImportError {
+    if error.object != "cartography" || error.field != "reader" {
+        return error;
+    }
+    let full = std::mem::take(&mut error.message);
+    let last = full.lines().rev().map(str::trim).find(|line| !line.is_empty()).unwrap_or("");
+    let temp = temp.to_string_lossy();
+    let mut reason: String = last
+        .replace(&format!("{temp}{}", std::path::MAIN_SEPARATOR), "")
+        .replace(temp.as_ref(), "")
+        .chars()
+        .take(300)
+        .collect();
+    if full.trim() != last || reason != last {
+        tracing::warn!(detail = %full, "lecteur cartographique en échec");
+    }
+    if full.contains("Traceback") {
+        reason = format!("lecture cartographique impossible ({reason}), détail dans le journal du serveur");
+    }
+    error.message = reason;
+    error
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn reader(message: &str) -> gazflow_io::v2::ImportError {
+        gazflow_io::v2::ImportError {
+            object: "cartography".to_owned(),
+            field: "reader".to_owned(),
+            message: message.to_owned(),
+        }
+    }
+
+    #[test]
+    fn the_reader_error_keeps_a_short_reason_without_server_paths() {
+        let temp = Path::new("/tmp/.tmpAbC123");
+        let traceback = "Traceback (most recent call last):\n  File \"<string>\", line 3, in <module>\n  \
+            File \"/usr/lib/python3/dist-packages/pyproj/__init__.py\", line 49\n\
+            ImportError: libproj.so.25: cannot open shared object file\n";
+        assert_eq!(
+            reader_error(reader(traceback), temp).message,
+            "lecture cartographique impossible (ImportError: libproj.so.25: cannot open shared object file), détail dans le journal du serveur"
+        );
+        let local = "missing local file /tmp/.tmpAbC123/nodes.shp";
+        assert_eq!(
+            reader_error(reader(local), temp).message,
+            "missing local file nodes.shp"
+        );
+        let short = "nodes.shp, record 3: position outside WGS84 bounds: 1, 2";
+        assert_eq!(reader_error(reader(short), temp).message, short);
+        let mut other = reader(traceback);
+        other.field = "mapping".to_owned();
+        assert_eq!(reader_error(other, temp).message, traceback);
+        let long = "x".repeat(1000);
+        assert_eq!(reader_error(reader(&long), temp).message.len(), 300);
+    }
 }

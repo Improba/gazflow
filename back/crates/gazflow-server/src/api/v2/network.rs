@@ -425,12 +425,14 @@ pub(super) async fn import(
     RouteState(state): RouteState<State>,
     multipart: std::result::Result<Multipart, axum::extract::multipart::MultipartRejection>,
 ) -> Result<(StatusCode, Json<ImportReceipt>)> {
-    let mut multipart = multipart.map_err(|error| Problem::input("request", error.to_string()))?;
+    let mut multipart = multipart.map_err(|error| {
+        Problem::input("request", format!("formulaire multipart invalide : {}", error.body_text()))
+    })?;
     let mut parts = HashMap::new();
     while let Some(field) = multipart
         .next_field()
         .await
-        .map_err(|error| Problem::input("request", error.to_string()))?
+        .map_err(|error| multipart_error("request", &error))?
     {
         let name = field
             .name()
@@ -442,7 +444,7 @@ pub(super) async fn import(
         let bytes = field
             .bytes()
             .await
-            .map_err(|error| Problem::input(&name, error.to_string()))?;
+            .map_err(|error| multipart_error(&name, &error))?;
         parts.insert(name, bytes.to_vec());
     }
     blocking(move || {
@@ -487,6 +489,18 @@ pub(super) async fn import(
         ))
     })
     .await
+}
+
+/// A body cut by the upload limit is a 413 with the limit, not a parsing error.
+fn multipart_error(field: &str, error: &axum::extract::multipart::MultipartError) -> Problem {
+    if error.status() == StatusCode::PAYLOAD_TOO_LARGE {
+        return Problem::new(
+            StatusCode::PAYLOAD_TOO_LARGE,
+            "request",
+            "import au-delà de la limite de 64 Mio",
+        );
+    }
+    Problem::input(field, format!("lecture du formulaire impossible : {}", error.body_text()))
 }
 
 #[derive(Deserialize)]

@@ -13,6 +13,31 @@ docker run --rm -v "$PWD:/repo:ro" python:3.12-slim sh -ec \
   'pip -q install openapi-spec-validator==0.7.2 PyYAML==6.0.2 && python /repo/scripts/check-openapi-v2.py'
 ```
 
+## Origines, limites et erreurs
+
+L'interface appelle l'API depuis sa propre origine : même processus en déploiement et sur le bureau, proxy de développement sur le port 9000. Le serveur n'accorde par défaut aucune permission CORS. `GAZFLOW_CORS_ORIGINS` liste des origines exactes (`https://outil.exemple.fr`, sans chemin, `*` refusé) qu'un autre site peut utiliser, avec l'en-tête `Authorization` en mode protégé.
+
+Sans fichier d'accès, le serveur vérifie aussi deux en-têtes, car un port local reste joignable depuis une page ouverte dans le navigateur de l'ingénieur :
+
+- `Host` doit désigner `localhost`, `127.0.0.1`, `[::1]` ou un nom de `GAZFLOW_ALLOWED_HOSTS` (noms séparés par des virgules, sans schéma ni port). Un autre nom reçoit 403 avec `field: "host"`, ce qui bloque le rebinding DNS ;
+- `Origin`, s'il est présent, doit avoir l'un de ces noms d'hôte ou figurer dans `GAZFLOW_CORS_ORIGINS`. Une autre origine, `null` comprise, reçoit 403 avec `field: "origin"`, y compris pour l'import multipart et l'ouverture d'un WebSocket, qui échappent à la pré-vérification CORS.
+
+Un client sans navigateur (curl, scripts, campagnes) n'envoie pas `Origin` et reste admis. En mode protégé, le jeton porteur suffit : ni `Host` ni `Origin` ne sont contrôlés.
+
+Avant toute allocation, une étude stationnaire, transitoire, de calibration, NoVa ou d'indisponibilité est refusée en 400 au-delà des limites suivantes, réglables par variable d'environnement :
+
+| Grandeur | Défaut | Variable | Champ de l'erreur |
+|---|---|---|---|
+| Mailles de conduite, Σ max(1, ⌈L/Δx⌉), maillage par défaut compris | 2 000 000 | `GAZFLOW_MAX_CELLS` | `closure.max_cell_length_m` |
+| Durée simulée | 31 jours (2 678 400 s) | `GAZFLOW_MAX_DURATION_S` | `duration_s` |
+| Pas minimum, ⌈`duration_s` / `step_control.max_seconds`⌉ | 2 000 000 | `GAZFLOW_MAX_STEPS` | `solver_options.step_control.max_seconds` |
+
+Ces défauts admettent tous les cas du dépôt avec une large marge : GasLib-4197 compte environ 44 000 mailles à 100 m et au plus 364 000 avec le maillage par défaut, et une journée à 37,5 s fait 2 304 pas. Une valeur invalide empêche le démarrage.
+
+Un corps de requête au-delà de la limite de sa route reçoit 413 au format d'erreur commun, par exemple « requête de 33 Mio au-delà de la limite de 32 Mio de cette route ». Les limites sont de 32 Mio pour `PUT /networks/{network_id}`, `/simulate/*`, `/jobs`, `/calibrate`, `/nova/*` et `/studies/n-1`, de 64 Mio pour les imports, les dossiers et `/exports/read`, de 16 à 256 Kio pour les bancs isolés (tube, cuve, conduite caractéristique) et de 2 Mio pour les autres routes. Une révision de GasLib-4197 envoyée par l'éditeur pèse 2,2 Mio. Un JSON refusé reçoit 400 avec « JSON invalide : » ou « JSON mal formé : » suivi du chemin et de la cause. Les autres rejets d'en-têtes ou de paramètres suivent le même format. Un échec du lecteur cartographique renvoie un motif court, sans trace Python ni chemin du serveur, et consigne le détail dans le journal.
+
+La réponse d'un calcul publié est le texte JSON enregistré pour `GET /runs/{run_id}/export`, octet pour octet.
+
 ## Calcul local
 
 Le [moteur en ligne de commande](../quickstart.md#calculer-en-ligne-de-commande) lit une enveloppe JSON `gazflow-calculation/v1`. Les quatre champs obligatoires sont `schema_version`, `network_sha256`, `kind` et `request`. Le dernier reprend le corps HTTP de `POST /api/v2/simulate/steady` pour `steady`, de `POST /api/v2/simulate/transient` en mode `batch` pour `transient` ou de `POST /api/v2/nova/validate` pour `nova`. L’exécution appelle les mêmes traitements dans un catalogue isolé, sans écoute HTTP. Le réseau doit avoir la même empreinte que celle de l’enveloppe.

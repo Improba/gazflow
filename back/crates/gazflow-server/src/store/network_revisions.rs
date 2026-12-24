@@ -128,7 +128,7 @@ impl ScenarioRepo {
         metadata_json: &str,
         nomination: Option<(&str, &str)>,
     ) -> Result<String> {
-        let mut conn = self.conn.lock().expect("db lock");
+        let mut conn = self.db();
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
         // Keep the content-derived catalog IDs. Reimporting an edited ID must
         // never replace its head with the original import.
@@ -188,7 +188,7 @@ impl ScenarioRepo {
         baseline: &NetworkSnapshot<'_>,
         next: &NetworkSnapshot<'_>,
     ) -> Result<bool> {
-        let mut conn = self.conn.lock().expect("db lock");
+        let mut conn = self.db();
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let current = head(&tx, id)?;
         let current_sha256 = current
@@ -209,7 +209,7 @@ impl ScenarioRepo {
     }
 
     pub(crate) fn network_ids(&self) -> Result<Vec<String>> {
-        let conn = self.conn.lock().expect("db lock");
+        let conn = self.db();
         let mut query =
             conn.prepare("SELECT network_id FROM v2_network_heads ORDER BY network_id")?;
         Ok(query
@@ -218,7 +218,7 @@ impl ScenarioRepo {
     }
 
     pub(crate) fn network_head(&self, id: &str) -> Result<Option<NetworkRevisionData>> {
-        let conn = self.conn.lock().expect("db lock");
+        let conn = self.db();
         Ok(conn
             .query_row(
                 "SELECT r.revision_id, r.parent_revision_id, r.network_sha256, r.source,
@@ -238,7 +238,7 @@ impl ScenarioRepo {
         id: &str,
         before: Option<i64>,
     ) -> Result<NetworkRevisionPage> {
-        let mut conn = self.conn.lock().expect("db lock");
+        let mut conn = self.db();
         let tx = conn.transaction()?;
         let current_revision_id = head(&tx, id)?.map(|current| current.revision_id);
         let mut revisions = {
@@ -278,7 +278,7 @@ impl ScenarioRepo {
         id: &str,
         revision_id: i64,
     ) -> Result<Option<NetworkRevisionData>> {
-        let conn = self.conn.lock().expect("db lock");
+        let conn = self.db();
         Ok(conn
             .query_row(
                 "SELECT revision_id, parent_revision_id, network_sha256, source,
@@ -291,7 +291,7 @@ impl ScenarioRepo {
     }
 
     pub(crate) fn network_nomination_ids(&self, id: &str) -> Result<Vec<String>> {
-        let conn = self.conn.lock().expect("db lock");
+        let conn = self.db();
         let mut query = conn.prepare(
             "SELECT nomination_id FROM v2_network_nominations WHERE network_id = ?1 ORDER BY nomination_id",
         )?;
@@ -306,7 +306,7 @@ impl ScenarioRepo {
         network_id: &str,
         nomination_id: &str,
     ) -> Result<Option<String>> {
-        let conn = self.conn.lock().expect("db lock");
+        let conn = self.db();
         Ok(conn
             .query_row(
                 "SELECT nomination_json FROM v2_network_nominations

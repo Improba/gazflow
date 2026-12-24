@@ -1,6 +1,6 @@
 //! Single calculation in an isolated catalogue. No HTTP listener, queue or service database.
-use super::{Problem, Result, Runtime, ScenarioRepo, runtime, steady, transient};
-use axum::{Json, extract::State};
+use super::{Problem, Result, Runtime, ScenarioRepo, StudyLimits, runtime, steady, transient};
+use axum::Json;
 use gazflow_core::result::Fingerprint;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json, value::RawValue};
@@ -69,6 +69,7 @@ fn calculate(bytes: &[u8], data_dir: PathBuf, datasets: Vec<String>) -> Result<(
         datasets,
         Arc::new(Semaphore::new(1)),
         ScenarioRepo::open(None).map_err(Problem::internal)?,
+        StudyLimits::from_env().map_err(Problem::internal)?,
     );
     // The handler will receive the very same cached network. This repository
     // has no revisions, no other writers and never reads GAZFLOW_DB_PATH.
@@ -83,19 +84,25 @@ fn calculate(bytes: &[u8], data_dir: PathBuf, datasets: Vec<String>) -> Result<(
             .build()
             .map_err(Problem::internal)
     };
-    let Json(result) = match study.kind {
-        Kind::Steady => executor()?.block_on(steady::simulate(
-            State(Arc::clone(&state)),
+    let result = match study.kind {
+        Kind::Steady => executor()?.block_on(steady::compute(
+            Arc::clone(&state),
             Json::from_bytes(bytes),
+            |published| published.value,
         ))?,
         Kind::Transient => {
             let Json(request) = Json::from_bytes(bytes)?;
-            transient::simulate_offline(&state, request)?
+            transient::simulate_offline(&state, request)?.0
         }
         #[cfg(feature = "nlp-ipopt")]
         Kind::Nova => {
             let Json(request) = Json::from_bytes(bytes)?;
-            executor()?.block_on(super::nova::validate_request(state.clone(), request, true))?
+            executor()?.block_on(super::nova::validate_request(
+                state.clone(),
+                request,
+                true,
+                |published| published.value,
+            ))?
         }
         #[cfg(not(feature = "nlp-ipopt"))]
         Kind::Nova => return Err(gazflow_study::StudyError::IpoptUnavailable.into()),

@@ -48,6 +48,57 @@ postes, le placer derrière un proxy HTTPS et activer le
 [contrôle d'accès](../docs/testing/access-and-restore-d06.md). Sans lui, toute
 personne qui atteint le port lit et modifie les études.
 
+### Origines et noms d'hôte
+
+L'interface appelle l'API depuis sa propre origine. Le serveur n'accorde aucune
+permission CORS par défaut. Sans contrôle d'accès, il refuse aussi, en 403 :
+
+- un en-tête `Host` autre que `localhost`, `127.0.0.1`, `[::1]` ou un nom de
+  `GAZFLOW_ALLOWED_HOSTS`. Une page hostile ne peut donc pas viser le port local
+  sous son propre nom de domaine (rebinding DNS) ;
+- une requête dont l'en-tête `Origin` désigne un autre site, y compris un
+  formulaire d'import ou un WebSocket. Le navigateur de l'ingénieur ne peut plus
+  servir de relais à une page ouverte en même temps.
+
+Les scripts et `curl` n'envoient pas `Origin` et restent admis. En mode protégé,
+le jeton suffit et ces deux contrôles ne s'appliquent pas.
+
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `GAZFLOW_ALLOWED_HOSTS` | vide | Noms d'hôte admis en plus de la boucle locale, séparés par des virgules, sans schéma ni port. Nécessaire pour une instance sans contrôle d'accès atteinte sous un autre nom, par exemple via un proxy qui conserve `Host` |
+| `GAZFLOW_CORS_ORIGINS` | vide | Origines exactes (`https://outil.exemple.fr`) autorisées à appeler l'API depuis une autre page. `*` est refusé |
+
+Le [compose de développement](../docker-compose.yml) publie les ports 3001 et
+9000 sur `127.0.0.1` et règle `GAZFLOW_ALLOWED_HOSTS=back`, car le proxy du
+front réécrit `Host` en `back:3001`. `GAZFLOW_BACK_LISTEN` et
+`GAZFLOW_FRONT_LISTEN` dans un `.env` à la racine ouvrent ces ports au réseau,
+par exemple `0.0.0.0:9000`. Ouvrir alors l'interface sous l'adresse du poste
+demande aussi `GAZFLOW_ALLOWED_HOSTS=back,192.168.1.10` (adresse à adapter).
+
+### Taille des calculs
+
+Une étude est refusée en 400, avant toute allocation, au-delà de 2 000 000
+mailles (`GAZFLOW_MAX_CELLS`), de 31 jours simulés (`GAZFLOW_MAX_DURATION_S`, en
+secondes) ou de 2 000 000 pas d'au plus `step_control.max_seconds`
+(`GAZFLOW_MAX_STEPS`). Le plus gros cas du dépôt, GasLib-4197, reste à moins de
+400 000 mailles. Ces limites protègent la mémoire du serveur et ses créneaux de
+calcul. Une valeur vide garde le défaut, une valeur invalide empêche le
+démarrage. Le corps d'une requête de calcul ou d'une révision de réseau est
+limité à 32 Mio, celui d'un import ou d'un dossier à 64 Mio. Voir
+l'[API v2](../docs/architecture/api-v2.md#origines-limites-et-erreurs).
+
+### Base SQLite
+
+La migration 6 ajoute à `v2_runs` le statut, la version du modèle et l'empreinte
+du réseau de chaque calcul, remplis à l'enregistrement. La liste des calculs ne
+relit plus les résultats complets. Les calculs antérieurs ne sont pas réécrits :
+leur liste reste lue dans le résultat, et la migration est immédiate quelle que
+soit la taille de la base. Un binaire antérieur refuse une base migrée ; garder
+une [sauvegarde](../docs/testing/access-and-restore-d06.md) avant la mise à jour
+pour pouvoir revenir en arrière. Le serveur reste utilisable si une requête
+échoue brutalement pendant un accès à la base : la transaction interrompue est
+annulée et le verrou récupéré.
+
 ## Application de bureau
 
 Une fenêtre [Tauri](../desktop/) lance le moteur du serveur sur l'interface
@@ -58,7 +109,9 @@ locale et affiche l'interface web. Le code propre au bureau se limite à
 
 - Le moteur écoute uniquement sur `127.0.0.1` et refuse toute requête sans le
   secret tiré au hasard à chaque ouverture. Les autres comptes du poste et les
-  pages d'un navigateur n'accèdent pas aux études.
+  pages d'un navigateur n'accèdent pas aux études. Les contrôles de `Host` et
+  d'`Origin` du serveur web s'appliquent aussi : la fenêtre utilise
+  `127.0.0.1` et sa propre origine.
 - Il s'arrête avec la fenêtre. Un calcul de la file reprend à la réouverture.
 - Le fond de carte OpenStreetMap vient d'Internet : les coordonnées de la zone
   affichée partent alors vers ce service. Le reste fonctionne hors ligne.

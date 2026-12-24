@@ -6,6 +6,7 @@ use std::{
 use axum::{
     Json,
     extract::{State as RouteState, rejection::JsonRejection},
+    response::{IntoResponse, Response},
 };
 use gazflow_core::{
     network::SimulationConditions,
@@ -44,7 +45,7 @@ pub(in crate::api::v2) struct ContingencyRequest {
 pub(in crate::api::v2) async fn run(
     RouteState(state): RouteState<State>,
     request: std::result::Result<Json<ContingencyRequest>, JsonRejection>,
-) -> Result<Json<Value>> {
+) -> Result<Response> {
     let Json(request) = request?;
     let study = Study::new(request.study)?;
     if request.outages.is_empty()
@@ -62,6 +63,9 @@ pub(in crate::api::v2) async fn run(
     blocking(move || {
         let _permit = permit;
         let document = state.network(&request.network_id)?;
+        state
+            .limits
+            .check_mesh(&document.network, study.max_cell_length_m)?;
         let nominated = prepare_nomination(request.nomination, &state, &document)?;
         let allowed: BTreeSet<_> = contingency::catalogue(&nominated.network).into_iter().collect();
         if let Some(outage) = request.outages.iter().find(|outage| !allowed.contains(*outage)) {
@@ -86,7 +90,9 @@ pub(in crate::api::v2) async fn run(
             "run_id": run_id, "status": "completed", "units": UNITS,
             "model_stamp": stamp, "mode": request.mode, "cases": cases,
         });
-        state.publish(Run::study(request.network_id, run_id, "n_minus_one", body))
+        state
+            .publish(Run::study(request.network_id, run_id, "n_minus_one", body))
+            .map(IntoResponse::into_response)
     }).await
 }
 
@@ -197,7 +203,7 @@ fn fixed(
             network_id.to_owned(),
             SteadyResponse::new(state.run_id("steady"), result),
         );
-        let fixed_result = state.publish(run)?.0;
+        let fixed_result = state.publish(run)?.value;
         cases.push(json!({
             "outage": outage,
             "islands": subcase.islands(ControlMode::FixedControls),

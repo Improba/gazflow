@@ -111,16 +111,32 @@ pub(super) async fn simulate(
     let job = blocking(move || Job::prepare(&prepare_state, request)).await?;
     match delivery {
         Delivery::Batch => {
-            let response = blocking(move || {
+            // Send the stored text, converted on the blocking thread.
+            blocking(move || {
                 let _permit = permit;
                 let (run, snapshot) = job.integrate(|_| {})?;
-                state.publish_transient(run, snapshot)
+                state
+                    .publish_transient(run, snapshot)
+                    .map(IntoResponse::into_response)
             })
-            .await?;
-            Ok(response.into_response())
+            .await
         }
         Delivery::Stream => stream::launch(state, job, permit),
     }
+}
+
+/// Simulated duration of a prepared study. `TransientInput` keeps the field
+/// private: read it back from its own serialization, which is small next to
+/// the calculation.
+fn duration_s(prepared: &PreparedTransient) -> Result<f64> {
+    #[derive(Deserialize)]
+    struct Duration {
+        duration_s: f64,
+    }
+    let bytes = serde_json::to_vec(prepared.input()).map_err(Problem::internal)?;
+    serde_json::from_slice::<Duration>(&bytes)
+        .map(|duration| duration.duration_s)
+        .map_err(Problem::internal)
 }
 
 /// Run the batch solver synchronously without building or publishing a server archive.
@@ -156,6 +172,15 @@ impl Job {
         input: TransientInput,
     ) -> Result<Self> {
         let prepared = PreparedTransient::prepare(Arc::clone(&document.network), input)?;
+        // Preparation resolves the default mesh without building it. Check the
+        // size before the solver allocates cells or starts the time loop.
+        let study = prepared.study();
+        state
+            .limits
+            .check_duration(duration_s(&prepared)?, study.solver.step_control.max_seconds)?;
+        state
+            .limits
+            .check_mesh(&document.network, study.max_cell_length_m)?;
         Ok(Self {
             run_id: state.run_id("transient"),
             document,

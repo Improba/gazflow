@@ -3,6 +3,7 @@ use std::sync::Arc;
 use axum::{
     Json,
     extract::{State as RouteState, rejection::JsonRejection},
+    response::{IntoResponse, Response},
 };
 use gazflow_core::{
     calibration::{
@@ -12,7 +13,7 @@ use gazflow_core::{
     result::{EosEvaluation, ModelStamp},
 };
 use serde::Deserialize;
-use serde_json::{Value, json};
+use serde_json::json;
 
 use super::{
     Problem, Result, State,
@@ -47,7 +48,7 @@ struct ParameterInput {
 pub(super) async fn run(
     RouteState(state): RouteState<State>,
     request: std::result::Result<Json<CalibrationRequest>, JsonRejection>,
-) -> Result<Json<Value>> {
+) -> Result<Response> {
     let Json(request) = request?;
     let study = Study::new(request.study)?;
     let parameters: Vec<_> = request
@@ -72,6 +73,9 @@ pub(super) async fn run(
     blocking(move || {
         let _permit = permit;
         let document = state.network(&request.network_id)?;
+        state
+            .limits
+            .check_mesh(&document.network, study.max_cell_length_m)?;
         let stamp = ModelStamp::new(
             study.model,
             study.solver,
@@ -127,6 +131,8 @@ pub(super) async fn run(
                 "status": "not_converged", "reason": reason, "rejected_rows": []
             }),
         };
-        state.publish(Run::study(request.network_id, run_id, "calibration", body))
+        state
+            .publish(Run::study(request.network_id, run_id, "calibration", body))
+            .map(IntoResponse::into_response)
     }).await
 }

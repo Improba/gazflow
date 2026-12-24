@@ -113,7 +113,7 @@ pub(super) fn launch(state: State, job: Job, permit: OwnedSemaphorePermit) -> Re
             })?;
             publisher
                 .publish_transient(run, snapshot)
-                .map(|Json(value)| value)
+                .map(|published| published.value)
         })
         .await;
         live.finish(result);

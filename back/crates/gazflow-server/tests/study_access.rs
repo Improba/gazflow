@@ -508,7 +508,7 @@ async fn approval_requires_the_archived_revision_and_restores_with_the_audit() {
         StatusCode::OK,
     )
     .await;
-    assert_eq!(versions["sqlite_schema_version"], 5);
+    assert_eq!(versions["sqlite_schema_version"], 6);
 
     let isolated = tempfile::tempdir().unwrap();
     let snapshot = directory.path().join("snapshot");
@@ -731,7 +731,7 @@ fn migrates_version_three_with_existing_results_and_keeps_cli_snapshots_usable()
             row.get(0)
         })
         .unwrap();
-    assert_eq!((runs, schema), (1, 5));
+    assert_eq!((runs, schema), (1, 6));
 }
 
 #[tokio::test]
@@ -1257,16 +1257,14 @@ async fn rejects_duplicate_credentials_and_an_unfinished_connector_decision() {
 }
 
 #[tokio::test]
-async fn cross_origin_browser_can_set_authorization_but_still_needs_a_token() {
+async fn cross_origin_browser_needs_a_listed_origin_and_still_a_token() {
     let dir = tempfile::tempdir().unwrap();
-    let app = protected_app(dir.path());
-    let response = app
-        .clone()
-        .oneshot(
+    let preflight = |app: Router, origin: &'static str| async move {
+        app.oneshot(
             Request::builder()
                 .method("OPTIONS")
                 .uri("/api/v2/identity")
-                .header("origin", "https://local.example")
+                .header("origin", origin)
                 .header("access-control-request-method", "GET")
                 .header(
                     "access-control-request-headers",
@@ -1276,8 +1274,31 @@ async fn cross_origin_browser_can_set_authorization_but_still_needs_a_token() {
                 .unwrap(),
         )
         .await
-        .unwrap();
+        .unwrap()
+    };
+    // Default: no third-party origin, whatever the requested headers.
+    let response = preflight(protected_app(dir.path()), "https://local.example").await;
+    assert!(response.headers().get("access-control-allow-origin").is_none());
+    assert!(response.headers().get("access-control-allow-headers").is_none());
+
+    // GAZFLOW_CORS_ORIGINS lists the origin: the browser may send the token.
+    let config_file = dir.path().join("access.json");
+    let listed = api::create_configured_router(
+        vec![],
+        dir.path().into(),
+        1,
+        ScenarioRepo::open(Some(&dir.path().join("listed.db"))).unwrap(),
+        Some(api::AccessConfig::from_file(&config_file).unwrap()),
+        api::HttpPolicy::parse("", "https://local.example").unwrap(),
+        api::StudyLimits::default(),
+    )
+    .unwrap();
+    let response = preflight(listed.clone(), "https://local.example").await;
     assert!(response.status().is_success());
+    assert_eq!(
+        response.headers()["access-control-allow-origin"],
+        "https://local.example"
+    );
     let allowed = response.headers()["access-control-allow-headers"]
         .to_str()
         .unwrap();
@@ -1286,8 +1307,10 @@ async fn cross_origin_browser_can_set_authorization_but_still_needs_a_token() {
             .split(',')
             .any(|name| name.trim() == "authorization")
     );
+    let other = preflight(listed.clone(), "https://autre.example").await;
+    assert!(other.headers().get("access-control-allow-origin").is_none());
     json(
-        &app,
+        &listed,
         "GET",
         "/api/v2/identity",
         None,
@@ -1340,7 +1363,7 @@ fn legacy_network_heads_survive_v2_restore_and_migration() {
             |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
         )
         .unwrap();
-    assert_eq!(migrated, (5, 0, 0));
+    assert_eq!(migrated, (6, 0, 0));
     let source_version: i64 = db
         .query_row("SELECT max(version) FROM v2_store_migrations", [], |row| {
             row.get(0)

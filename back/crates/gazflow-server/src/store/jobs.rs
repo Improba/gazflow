@@ -47,7 +47,7 @@ impl ScenarioRepo {
         digest: &str,
         input: &str,
     ) -> Result<bool> {
-        let mut db = self.conn.lock().unwrap();
+        let mut db = self.db();
         let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
         tx.execute(
             "INSERT INTO v2_jobs(id,network_id,digest,input,status)
@@ -63,7 +63,7 @@ impl ScenarioRepo {
         Ok(same)
     }
     pub(crate) fn claim(&self, owner: &str) -> Result<Option<Claim>> {
-        let db = self.conn.lock().unwrap();
+        let db = self.db();
         Ok(db
             .query_row(
                 "UPDATE v2_jobs SET owner=?1,lease_until=unixepoch()+60,status='running',
@@ -86,7 +86,7 @@ impl ScenarioRepo {
     }
 
     pub(crate) fn owns(&self, claim: &Claim) -> Result<bool> {
-        Ok(self.conn.lock().unwrap().query_row(
+        Ok(self.db().query_row(
             "SELECT EXISTS(SELECT 1 FROM v2_jobs WHERE id=?1 AND owner=?2 AND status='running')",
             params![claim.id, claim.owner],
             |r| r.get(0),
@@ -94,14 +94,14 @@ impl ScenarioRepo {
     }
 
     pub(crate) fn heartbeat(&self, id: &str, owner: &str) -> Result<bool> {
-        Ok(self.conn.lock().unwrap().execute(
+        Ok(self.db().execute(
             "UPDATE v2_jobs SET lease_until=unixepoch()+60 WHERE id=?1 AND owner=?2 AND status='running'",
             params![id,owner])?==1)
     }
 
     pub(crate) fn check_block(&self, claim: &Claim, number: i64, data: &Value) -> Result<bool> {
         let data = serde_json::to_string(data)?;
-        let mut db = self.conn.lock().unwrap();
+        let mut db = self.db();
         let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let Some(count) = tx
             .query_row(
@@ -139,7 +139,7 @@ impl ScenarioRepo {
     }
 
     pub(crate) fn finish(&self, claim: &Claim, count: i64, result: &Value) -> Result<bool> {
-        let mut db = self.conn.lock().unwrap();
+        let mut db = self.db();
         let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let rows=tx.execute("UPDATE v2_jobs SET status='completed',result=?3,finished_at=unixepoch(),owner=NULL,lease_until=NULL
            WHERE id=?1 AND owner=?2 AND status='running' AND blocks=?4",
@@ -157,13 +157,13 @@ impl ScenarioRepo {
     }
 
     pub(crate) fn fail_job(&self, claim: &Claim, error: &str) -> Result<()> {
-        self.conn.lock().unwrap().execute("UPDATE v2_jobs SET status='failed',finished_at=unixepoch(),result=?3,owner=NULL,lease_until=NULL
+        self.db().execute("UPDATE v2_jobs SET status='failed',finished_at=unixepoch(),result=?3,owner=NULL,lease_until=NULL
              WHERE id=?1 AND owner=?2 AND status='running'",params![claim.id,claim.owner,json!({"reason":error}).to_string()])?;
         Ok(())
     }
 
     pub(crate) fn job(&self, id: &str) -> Result<Option<Value>> {
-        let db = self.conn.lock().unwrap();
+        let db = self.db();
         let record=db.query_row("SELECT json_object(
             'id', id,'network_id',network_id,'input_sha256',digest,'status',status,'attempts',attempts,'block_count',blocks,
             'queued_at',queued_at,'started_at',started_at,'finished_at',finished_at,'result',json(result))
@@ -175,7 +175,7 @@ impl ScenarioRepo {
     }
 
     pub(crate) fn cancel(&self, id: &str) -> Result<Option<Value>> {
-        self.conn.lock().unwrap().execute("UPDATE v2_jobs SET status='cancelled',finished_at=unixepoch(),owner=NULL,lease_until=NULL
+        self.db().execute("UPDATE v2_jobs SET status='cancelled',finished_at=unixepoch(),owner=NULL,lease_until=NULL
              WHERE id=?1 AND status IN ('queued','running')",[id])?;
         self.job(id)
     }
@@ -185,7 +185,7 @@ impl ScenarioRepo {
             (1..=16).contains(&limit) && after >= 0,
             "page de blocs invalide"
         );
-        let db = self.conn.lock().unwrap();
+        let db = self.db();
         let exists: bool = db.query_row(
             "SELECT EXISTS(SELECT 1 FROM v2_jobs WHERE id=?1)",
             [id],

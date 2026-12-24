@@ -3,6 +3,7 @@ use std::{collections::BTreeMap, sync::Arc};
 use axum::{
     Json,
     extract::{State as RouteState, rejection::JsonRejection},
+    response::{IntoResponse, Response},
 };
 use gazflow_core::nova::{capacity::Verdict, search::SearchReport, verify::Margin};
 use gazflow_core::result::Fingerprint;
@@ -13,7 +14,7 @@ use serde_json::{Value, json};
 pub(super) mod outages;
 
 use super::{
-    Problem, Result, Runtime, State,
+    Problem, Published, Result, Runtime, State,
     archive::Run,
     blocking,
     network::{NetworkDocument, fingerprint},
@@ -67,16 +68,19 @@ pub(super) struct ComparisonRequest {
 pub(super) async fn validate(
     RouteState(state): RouteState<State>,
     request: std::result::Result<Json<NovaRequest>, JsonRejection>,
-) -> Result<Json<Value>> {
+) -> Result<Response> {
     let Json(request) = request?;
-    validate_request(state, request, false).await
+    validate_request(state, request, false, IntoResponse::into_response).await
 }
 
-pub(super) async fn validate_request(
+/// Search, publish, then pass the published result to `finish` on the
+/// blocking thread.
+pub(super) async fn validate_request<T: Send + 'static>(
     state: State,
     request: NovaRequest,
     require_catalogue_hash: bool,
-) -> Result<Json<Value>> {
+    finish: impl FnOnce(Published) -> T + Send + 'static,
+) -> Result<T> {
     let study = Study::new(request.study)?;
     let permit = Arc::clone(&state.simulation_slots)
         .acquire_owned()
@@ -85,6 +89,9 @@ pub(super) async fn validate_request(
     blocking(move || {
         let _permit = permit;
         let document = state.network(&request.network_id)?;
+        state
+            .limits
+            .check_mesh(&document.network, study.max_cell_length_m)?;
         let nominated = prepare_checked_nomination(
             request.nomination,
             &state,
@@ -106,6 +113,7 @@ pub(super) async fn validate_request(
             &request.search,
             report,
         )
+        .map(finish)
     })
     .await
 }
@@ -113,7 +121,7 @@ pub(super) async fn validate_request(
 pub(super) async fn estimate_capacity(
     RouteState(state): RouteState<State>,
     request: std::result::Result<Json<CapacityRequest>, JsonRejection>,
-) -> Result<Json<Value>> {
+) -> Result<Response> {
     let Json(request) = request?;
     let study = Study::new(request.study)?;
     let permit = Arc::clone(&state.simulation_slots)
@@ -123,6 +131,9 @@ pub(super) async fn estimate_capacity(
     blocking(move || {
         let _permit = permit;
         let document = state.network(&request.network_id)?;
+        state
+            .limits
+            .check_mesh(&document.network, study.max_cell_length_m)?;
         let nominated = prepare_nomination(request.nomination, &state, &document)?;
         let search = state.nova_engine.prepare(&study, &request.search)?;
         let resolution = request.fraction_resolution.unwrap_or(0.01);
@@ -146,14 +157,16 @@ pub(super) async fn estimate_capacity(
             "capacity_status": trials.status,
             "trials": outcomes,
         });
-        state.publish(Run::study(request.network_id, run_id, "capacity", body))
+        state
+            .publish(Run::study(request.network_id, run_id, "capacity", body))
+            .map(IntoResponse::into_response)
     }).await
 }
 
 pub(super) async fn compare(
     RouteState(state): RouteState<State>,
     request: std::result::Result<Json<ComparisonRequest>, JsonRejection>,
-) -> Result<Json<Value>> {
+) -> Result<Response> {
     let Json(request) = request?;
     let study = Study::new(request.study)?;
     let permit = Arc::clone(&state.simulation_slots)
@@ -163,6 +176,9 @@ pub(super) async fn compare(
     blocking(move || {
         let _permit = permit;
         let document = state.network(&request.network_id)?;
+        state
+            .limits
+            .check_mesh(&document.network, study.max_cell_length_m)?;
         let first = prepare_nomination(request.first, &state, &document)?;
         let second = prepare_nomination(request.second, &state, &document)?;
         let search = state.nova_engine.prepare(&study, &request.search)?;
@@ -187,7 +203,7 @@ pub(super) async fn compare(
             &request.search,
             first_report,
         )?
-        .0;
+        .value;
         let second = publish_report(
             &state,
             &request.network_id,
@@ -196,13 +212,15 @@ pub(super) async fn compare(
             &request.search,
             second_report,
         )?
-        .0;
+        .value;
         let run_id = state.run_id("comparison");
         let body = json!({
             "run_id": run_id, "status": "completed", "units": UNITS,
             "model_stamp": stamp, "first": first, "second": second,
         });
-        state.publish(Run::study(request.network_id, run_id, "comparison", body))
+        state
+            .publish(Run::study(request.network_id, run_id, "comparison", body))
+            .map(IntoResponse::into_response)
     })
     .await
 }
@@ -269,7 +287,7 @@ fn publish_report(
     search: &PreparedSearch,
     settings: &SearchInput,
     report: SearchReport,
-) -> Result<Json<Value>> {
+) -> Result<Published> {
     let SearchReport {
         nomination,
         optimizer,
