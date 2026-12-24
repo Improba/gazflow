@@ -372,6 +372,16 @@ Ces écarts restent ouverts et ne sont pas traités ici, pour les raisons indiqu
 - **MILP complet des décisions discrètes** : voir le critère de sortie du chantier A.
 - **Tolérance des enveloppes dans `Tolerance`** : cosmétique tant que le rejeu applique déjà la tolérance du solveur.
 
+### Constats ouverts de la relecture du 24 décembre
+
+La [relecture du 24 décembre 2026](../science/relecture-2026-12-24.md), section 3, liste les
+constats non traités avec leur ordre de grandeur et la suite proposée. Par valeur décroissante :
+assemblage parallèle dans les études (ING-05), plancher relatif de l'erreur locale de débit (T3),
+couronne de sol en anneaux (T2), option de stockage polytropique (T1), by-pass en N-1 (S-2),
+avertissements hors domaine des équations d'état (G4, G7), découpage automatique des conduites en
+permanent (P-4), et les trois corrections de l'estimateur D02 qui demandent une révision de son
+protocole figé (E-07, E-08, E-09).
+
 ## 7. Ce que chaque lot doit rendre
 
 Un rapport de 30 lignes au plus :

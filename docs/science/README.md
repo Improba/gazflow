@@ -553,5 +553,6 @@ python3 -B scripts/check_science.py
 
 Ces deux commandes travaillent sur les rapports versionnés. Le [test Rust des réglages](../../back/crates/gazflow-core/tests/foundations.rs) et les
 rejeux physiques sont distincts. La [procédure de mise à jour](validation/coherence.md)
-décrit ces contrôles. L’[audit de décembre 2026](audit-2026-12.md) conserve
+décrit ces contrôles. La [relecture du 24 décembre 2026](relecture-2026-12-24.md) donne les
+contrôles indépendants, les corrections et les constats ouverts. L’[audit de décembre 2026](audit-2026-12.md) conserve
 les constats historiques sur le moteur 0.2.

@@ -150,18 +150,6 @@ fn calibration_uses_a_disjoint_received_prefix_and_flags_later_bias() {
         }
     }
     let archive = source.observations;
-    // Audit E-07: nine coincidences are too few for the asymptotic offset uncertainty.
-    let mut short = Replay::new(archive.clone()).unwrap();
-    short.advance_to(9 * MINUTE).unwrap();
-    assert!(Estimator::calibrate(&model(), &short, 0..9 * MINUTE).is_err());
-    short.advance_to(10 * MINUTE).unwrap();
-    assert_eq!(
-        Estimator::calibrate(&model(), &short, 0..10 * MINUTE)
-            .unwrap()
-            .gauges["middle-pressure"]
-            .samples,
-        10
-    );
     let mut replay = Replay::new(archive.clone()).unwrap();
     assert!(Estimator::calibrate(&model(), &replay, 0..120 * MINUTE).is_err());
     replay.advance_to(120 * MINUTE).unwrap();
