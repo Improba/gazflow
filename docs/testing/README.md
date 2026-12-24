@@ -102,16 +102,51 @@ La CI vérifie aussi la [cohérence de la documentation scientifique](../science
 
 La [campagne n° 152](../science/validation/benchmarks/performances-22-decembre.md)
 documente les deux révisions comparées, le périmètre des douze essais
-stationnaires GasLib et l’arrondi des 54 médianes de chaque révision.
-Pour reproduire la comparaison, exécuter `./scripts/bench-ci.sh` sur les
-deux révisions, sur la même machine et dans deux répertoires de résultats
-distincts. Si ces répertoires sont `bench-results/base` et
-`bench-results/candidat`, lancer depuis la racine du dépôt
+stationnaires GasLib et l’arrondi des 54 médianes de chaque révision, avec
+l’ancien protocole (une mesure par révision, seuil de 20 % par médiane).
+
+Pour comparer deux révisions comme la CI, extraire la base dans un dossier
+à part (par exemple `git worktree add ../gazflow-base <commit>`), puis lancer
+depuis la racine de la révision candidate
 
 ```bash
-python3 scripts/compare-bench.py bench-results/candidat --base bench-results/base
+./scripts/bench-ci.sh ab ../gazflow-base bench-results
+python3 scripts/compare-bench.py bench-results/tete --base bench-results/base
 ```
 
-Le [comparateur Criterion](../../scripts/compare-bench.py) échoue si une mesure suivie manque ou si une médiane dépasse de plus de 20 % la médiane de référence. Ce seuil relatif est indépendant des objectifs de durée pour une simulation transitoire de 24 h. Le [bilan de la vérification n° 135](../science/validation/benchmarks/d14-full-networks/bilan-20-decembre.md) conserve les deux passages et les contrôles locaux à binaire constant.
+Le script compile d’abord les deux révisions, puis les mesure en tours
+alternés (A B, B A, A B, B A ; `BENCH_ROUNDS`, 4 par défaut) dans
+`bench-results/base/tour-N` et `bench-results/tete/tour-N`. Les deux révisions
+suivent le protocole du script de la candidate : mêmes bancs, Rayon limité à
+deux fils (`BENCH_THREADS`), Criterion à 1 s de chauffe, 2 s de mesure et
+50 échantillons (`BENCH_CRITERION_ARGS`). `./scripts/bench-ci.sh bench-results`
+mesure une seule fois la révision courante ; deux tels répertoires restent
+comparables avec la même commande `compare-bench.py … --base …`.
 
-La CI contrôle les types générés depuis OpenAPI puis vérifie les fichiers TypeScript et les composants Vue avec `vue-tsc`. Elle s’exécute pour chaque mise à jour de `main`. Sur cette branche, le banc Criterion compare les médianes au commit qui précédait le push. Si ce commit ne contient pas encore le banc, la CI enregistre les premières mesures. Les [archives du noyau 0.2.x](../archive/v1/README.md) conservent le protocole et les résultats antérieurs à la bascule.
+Le [comparateur Criterion](../../scripts/compare-bench.py) apparie les tours
+de même numéro et calcule, pour chaque banc, le rapport candidat/base de
+chaque tour. Un banc régresse si la médiane de ces rapports dépasse 1,25,
+si au moins trois tours sur quatre dépassent 1,10 et si l’écart médian
+dépasse 10 ns : un banc de quelques nanosecondes, sensible à la fréquence
+du processeur, ne décide pas seul. Une garde globale échoue aussi si la
+moyenne géométrique des rapports médians dépasse 1,10. Un banc mesuré d’un
+seul côté (ajouté, renommé ou retiré) et une base absente donnent un
+avertissement, pas un échec. Les seuils se règlent par options (`--help`).
+Les [tests de la règle](../../scripts/test_compare_bench.py) se lancent avec
+`python3 -B scripts/test_compare_bench.py`. Ces seuils relatifs sont
+indépendants des objectifs de durée pour une simulation transitoire de 24 h.
+Le [bilan de la vérification n° 135](../science/validation/benchmarks/d14-full-networks/bilan-20-decembre.md)
+conserve les deux passages et les contrôles locaux à binaire constant.
+
+La CI contrôle les types générés depuis OpenAPI puis vérifie les fichiers
+TypeScript et les composants Vue avec `vue-tsc`. Elle s’exécute pour chaque
+mise à jour de `main` et chaque pull request. Le banc Criterion compare la
+pull request à sa base, ou le push sur `main` au commit qui le précédait.
+Il est **bloquant sur les pull requests** ; sur `main`, il publie le même
+tableau dans le résumé de la tâche et un avertissement, sans échouer. Si la
+base ne compile pas avec les bancs actuels, ou en lancement manuel, la CI
+enregistre seulement les mesures de la tête. Quatre tours tiennent dans la
+limite de 90 min de la tâche : deux compilations release d’environ 20 à
+25 min au total, puis huit mesures de 4 à 5 min ; un cinquième tour
+laisserait trop peu de marge.
+Les [archives du noyau 0.2.x](../archive/v1/README.md) conservent le protocole et les résultats antérieurs à la bascule.

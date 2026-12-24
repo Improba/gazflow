@@ -128,11 +128,13 @@ docker run --rm -v "$PWD:/repo:ro" -v "$contract_examples:/contract-examples:ro"
 '
 
 echo "--- [5/8] Frontend : npm install ---"
-docker compose run --rm front npm install
+# --no-deps : sinon Compose démarre aussi le service back (cargo watch) qui compile
+# en tâche de fond pendant les étapes front et reste actif ensuite.
+docker compose run --rm --no-deps front npm install
 
 echo ""
 echo "--- [5b/8] Frontend : types OpenAPI v2 à jour ---"
-docker compose run --rm front npm run generate:api-v2
+docker compose run --rm --no-deps front npm run generate:api-v2
 git diff --exit-code -- front/src/services/apiV2.generated.ts
 
 echo "--- [5c/8] Frontend : types TypeScript et composants Vue ---"
@@ -140,11 +142,11 @@ docker compose run --rm --no-deps front npm run typecheck
 docker compose run --rm --no-deps front npm run lint
 
 echo "--- [6/8] Frontend : npm test ---"
-docker compose run --rm front npm test
+docker compose run --rm --no-deps front npm test
 
 echo ""
 echo "--- [7/8] Frontend : build ---"
-docker compose run --rm front npx quasar build
+docker compose run --rm --no-deps front npx quasar build
 
 echo ""
 echo "========================================="

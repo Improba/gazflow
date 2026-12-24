@@ -476,9 +476,14 @@ et le minimum de débit du régulateur restent enfreints. Ce temps ne couvre
 ni la recherche de consignes ni la préparation de l’amorce.
 
 Les [54 comparaisons de la révision `1c341f2`](docs/science/validation/benchmarks/performances-22-decembre.md)
-respectent le seuil de hausse de 20 % face à `410eb55`. Sur les douze
-calculs stationnaires GasLib, la hausse maximale atteint 2,3 %.
+respectent le seuil de hausse de 20 % alors en vigueur face à `410eb55`.
+Sur les douze calculs stationnaires GasLib, la hausse maximale atteint 2,3 %.
 Ces essais ne mesurent pas la vitesse relative à SIMONE.
+La CI mesure désormais la base et la tête en quatre tours alternés. Elle
+bloque une pull request si la hausse médiane d’un banc dépasse 25 %, sur
+au moins trois tours sur quatre au-delà de 10 % et de plus de 10 ns, ou si
+la moyenne géométrique des rapports de tous les bancs dépasse 1,10. Sur `main`, elle rapporte
+sans bloquer ([règle et reproduction](docs/testing/README.md#validation-scientifique-et-performances)).
 
 [Résultats détaillés par campagne](docs/science/validation/benchmarks/performances-22-decembre.md#journées-simulées) · [Comparaison aux courbes de SIMONE](docs/science/validation/transient/osiadacz_triangle/simone.md)
 

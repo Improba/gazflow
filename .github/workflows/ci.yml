@@ -66,7 +66,11 @@ jobs:
   bench:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
+    # Deux compilations release (≈ 20-25 min) puis 4 tours alternés de deux mesures
+    # (≈ 4-5 min chacune) : ≈ 60 min. Voir docs/testing/README.md.
     timeout-minutes: 90
+    env:
+      BENCH_ROUNDS: 4
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -74,19 +78,25 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.base.sha || github.event.before }}
           path: base-revision
-      - name: Mesurer la révision de base sur le même runner
-        if: hashFiles('base-revision/scripts/bench-ci.sh') != ''
-        run: base-revision/scripts/bench-ci.sh "$RUNNER_TEMP/bench/base"
-      - name: Mesurer la révision proposée
-        run: ./scripts/bench-ci.sh "$RUNNER_TEMP/bench/candidate"
-      - name: Contrôler le seuil de régression de 20 %
+      - name: Tester la règle de décision du banc
+        run: python3 -B scripts/test_compare_bench.py
+      - name: Compiler base et tête, puis les mesurer en tours alternés
         shell: bash
         run: |
-          baseline=()
-          if [[ -d "$RUNNER_TEMP/bench/base" ]]; then
-            baseline=(--base "$RUNNER_TEMP/bench/base")
+          if [[ -d base-revision ]]; then
+            ./scripts/bench-ci.sh ab base-revision "$RUNNER_TEMP/bench"
+          else
+            ./scripts/bench-ci.sh "$RUNNER_TEMP/bench/tete"
           fi
-          python3 scripts/compare-bench.py "$RUNNER_TEMP/bench/candidate" "${baseline[@]}"
+      # Bloquant sur les pull requests ; sur main, rapport et avertissement seulement.
+      - name: Contrôler les régressions de performance
+        shell: bash
+        run: |
+          policy=()
+          if [[ "$GITHUB_EVENT_NAME" != pull_request ]]; then
+            policy=(--non-bloquant)
+          fi
+          python3 scripts/compare-bench.py "$RUNNER_TEMP/bench/tete" --base "$RUNNER_TEMP/bench/base" "${policy[@]}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
