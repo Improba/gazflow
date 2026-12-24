@@ -30,6 +30,7 @@ référence des constats `A-…`.
 | Température de refoulement des stations | Forme fermée T₂ = T₁[1 + (rᵉ − 1)/η], exacte en gaz parfait seulement | Bilan d'enthalpie h(p₂,T₂) = h₁ + H/η avec l'EOS | −2,8 à −4,7 K en gaz réel entre 30 et 85 bar. 50 → 70 bar, 15 °C, η = 0,80 : 319,95 K → 317,15 K (exact GERG 317,17 K). Point GasLib-11 en méthane : 322,662 K → 322,069 K. Hauteur, puissance et carburant inchangés. Touche les études thermiques avec stations en service et les stations à plusieurs étages en gaz réel. [Stations](model/04-stations.md) |
 | Vanne Cv | Rapport cp/cv du gaz réel | Exposant isentropique κ = ρc²/p | Méthane à 70 bar et 15 °C : cp/cv = 1,584, κ = 1,402, débit étouffé surestimé de 6,3 % auparavant. À 85 bar et 15 °C, ou 70 bar et 0 °C, le calcul sortait du domaine CEI et échouait ; il aboutit. Gaz parfait inchangé au bit près. [Vanne Cv](model/03-cv.md) |
 | Viscosité avec hydrogène | Bascule de loi dès la première trace d'H₂ (saut de −4,7 à −7,5 %) ; refus des gaz contenant He, O₂, CO, H₂O, H₂S, C₇ à C₁₀ | Raccord linéaire entre 0 et 1 % d'H₂ ; les 21 espèces acceptées | Les 15 points de validation sont inchangés (écart maximal 4,04 %). Seuls les gaz à moins de 1 % d'H₂ changent : au plus 1,5 % de Δp en conduite lisse, négligeable en régime rugueux. [Gaz](model/01-gas.md) |
+| Fenêtre de l'estimateur D02 | Carré moyen pondéré des résidus Σwr²/Σw, sans compter les deux coefficients de la droite | Facteur n/(n − 2) | Seules les demi-largeurs de la fenêtre changent, par rejeu. Recettes R12 et maillage : +0,5 à +0,7 % (R12 : 2 720,805 → 2 739,846 Pa ; profil périodique : 2 707,374 → 2 723,144 Pa ; cinq réserves : +0,53 à +0,78 % ; maillage : 1 305,965 → 1 312,604 Pa en moyenne). Série D02 dynamique : +0,8 % en médiane par trame, jusqu'à +8,4 % sur une trame ; sept trames reçoivent `wide_interval`. Erreurs, refus, couvertures et verdicts inchangés. [Estimation](model/12-offline-estimation.md) |
 
 Aucun cas de `validation/cases` ne contient de station ni de vanne Cv. Les études de stations
 publiées utilisent un gaz parfait et restent identiques. Les démonstrations GasLib-11 sont
@@ -58,13 +59,23 @@ leurs chiffres ne changent pas.
 - **Intégration continue** : mesure de vitesse en tours alternés base/tête, décision sur la médiane
   des rapports, bloquante sur les demandes de fusion seulement. Voir [tests](../testing/README.md).
 
-### 2.3 Corrections écartées : sources figées
+### 2.3 Révision du protocole figé de la série D02 dynamique
 
 Les sources de l'estimateur D02 (`state_estimation.rs` et `state_estimation/mesh.rs`) sont figées
 par empreinte dans le protocole de la [série D02 dynamique](validation/series/d02-dynamic/README.md).
-Trois corrections qui les touchaient ont donc été retirées et restent des constats ouverts (E-07,
-E-08, E-09 ci-dessous). Les appliquer demande une nouvelle révision du protocole et un rejeu des
-deux tirages.
+Sur décision de l'auteur, ce protocole a été révisé le 24 décembre 2026 pour appliquer trois
+corrections : seules les empreintes des deux sources changent, les critères, cas, référence et refus
+attendus restent identiques. Les deux tirages publics ont été rejoués : les quatre comparaisons
+passent toujours. La version précédente se reproduit à la révision `0560cddf`.
+
+- **E-09, fenêtre** : facteur n/(n − 2) sur la variance résiduelle (voir 2.1 pour les chiffres).
+- **E-07, calage d'offset** : au moins 10 coïncidences au lieu de 3. Les recettes en utilisent 118 à
+  120 : aucun résultat ne change.
+- **E-08, maillage** : une injection d'écart-type nul est exclue, comme une pression, et l'instant est
+  refusé (`FlowMissing`) ; en reconstruction, elle est traitée comme non observée. Aucune recette ne
+  déclare d'injection à écart-type nul. Sur la conduite unique, un débit d'écart-type nul reste
+  accepté comme exact : l'archive figée de la recette R12 le déclare ainsi, et un refus ou un
+  plancher changerait cette recette. Ce reste est documenté dans le [modèle](model/12-offline-estimation.md).
 
 ## 3. Constats ouverts
 
@@ -87,9 +98,6 @@ Aucun n'invalide un résultat publié. Ils bornent le domaine d'emploi ou désig
 | S-6 | La perte au port de refoulement prend la masse volumique à la température d'aspiration. | Perte dynamique sous-estimée d'environ 10 %, quelques centièmes de bar. GasLib-24 et 582 seulement. | Inconnue locale ou point fixe. |
 | G2 | Le facteur 0,95 du terme dilué de la viscosité avec H₂ n'a pas pu être relu dans la source. | H₂ pur à 298 K et 1 bar : 8,39 µPa·s contre 8,90 de référence. Validation au-dessus de 10,7 bar seulement. | Relire l'article, ajouter des points dilués. |
 | G4, G7 | Papay, AGA linéaire et le domaine étendu de GERG ne déclenchent aucun avertissement. | H₂ pur à 70 bar sous Papay : Z = 1,000 contre 1,043. | Publier un avertissement depuis l'assemblage des résultats (les fonctions de domaine existent). |
-| E-07 | L'incertitude de l'offset de calibration est asymptotique et admise dès 3 coïncidences. | Couverture réelle simulée : 65 % à 3 points, 78 % à 5. Les recettes en utilisent 118 à 120. | Au moins 10 points, taille d'échantillon effective. Sources figées. |
-| E-08 | Un débit d'écart-type nul est accepté sans plancher. | Environ 20 Pa sur la conduite R12. | Refus ou plancher. Sources figées. |
-| E-09 | La variance résiduelle de la fenêtre ne compte pas ses deux coefficients ajustés. | Demi-largeurs de la fenêtre sous-estimées de 0,5 à 0,7 % sur les recettes (facteur n/(n − 2) mesuré). | Correction des degrés de liberté. Sources figées. |
 | E-04 | L'estimation ne désigne pas la sonde fautive. | — | Plus grand résidu normalisé à partir de trois sondes. |
 | E-05 | Un seul ancrage en conflit lève le drapeau de la fenêtre. | Fausse alerte simulée, trois sondes sans biais : 0,1 % pour 5 ancrages, 16 % pour 900. | Seuil de Šidák. |
 | ING-05 | L'assemblage parallèle n'est activé dans aucune étude. | Gain estimé de 1,3 à 1,6 à quatre fils sur les grands transitoires. | L'activer au-delà d'un seuil de mailles, avec l'essai d'égalité séquentiel/parallèle. |

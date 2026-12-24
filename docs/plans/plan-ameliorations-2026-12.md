@@ -379,8 +379,7 @@ constats non traités avec leur ordre de grandeur et la suite proposée. Par val
 assemblage parallèle dans les études (ING-05), plancher relatif de l'erreur locale de débit (T3),
 couronne de sol en anneaux (T2), option de stockage polytropique (T1), by-pass en N-1 (S-2),
 avertissements hors domaine des équations d'état (G4, G7), découpage automatique des conduites en
-permanent (P-4), et les trois corrections de l'estimateur D02 qui demandent une révision de son
-protocole figé (E-07, E-08, E-09).
+permanent (P-4).
 
 ## 7. Ce que chaque lot doit rendre
 

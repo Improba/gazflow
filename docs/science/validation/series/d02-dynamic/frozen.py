@@ -9,8 +9,8 @@ HERE = Path(__file__).resolve().parent
 STUDY = HERE.parents[4] / "back/crates/gazflow-study"
 REFERENCE = HERE.parents[1] / "transient/b05/network-reference.py"
 CASES = {
-    "single": ("protocol.json", "c368a7fc8b8e23332e09ad74bf3098877bb6bab8689322aace9577a7d43a7563"),
-    "coupled": ("coupled.json", "f683607891ca1e67900139d268d8e574b45947a6abcdc55b2fd9c54cda9093bd"),
+    "single": ("protocol.json", "b6c7923138ab51f04af0c8a139cabda2131ae864e9dd817524767b45d28dd83b"),
+    "coupled": ("coupled.json", "c52c21031bfb09dda4e28fffeced4977f292894ba089e6ccc84f09c40223f3aa"),
 }
 PROTOCOL_FILE, PROTOCOL = CASES[os.environ.get("D02_CASE", "single")]
 COUNT = 289
@@ -63,9 +63,10 @@ def verify_replay(data, original):
     require(sha256(prior).hexdigest() == original, "Changed D01 beyond the mass unit")
 
 
-# The estimator with mixed-boundary recovery reproduces every frame of both
-# frozen draws. See README.md before accepting another version of this file.
-MESH_WITH_RECOVERY = "666e1c28aae6a5997d5663052ad9aea75b0969d5c7655ab3de5bcabb9b76f6dc"
+# Revision of 24 December 2026: zero-uncertainty injections are excluded and the
+# window residual is corrected by n/(n - 2). See README.md before accepting another
+# version of this file. The previous estimator is reproducible at revision 0560cddf.
+MESH_WITH_RECOVERY = "4c4a35767f6e9c141f59e829283ee4c48e9eb0ab152fe1a6b9f27d6fc8ea3b2e"
 
 
 def sources():

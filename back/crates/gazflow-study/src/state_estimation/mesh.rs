@@ -403,7 +403,8 @@ impl MeshEstimator {
         let mut errors = Vec::new();
         let mut suspect = false;
         for (node, id) in &self.model.injection_sensors {
-            if let Some(obs) = sample(replay.reading(id, at), 0.0) {
+            // Like a pressure, an injection without declared uncertainty is excluded.
+            if let Some(obs) = sample(replay.reading(id, at), 0.0).filter(|s| s.sigma > 0.0) {
                 let i = self.index[node];
                 injections[i] = obs.value;
                 errors.push((i, obs.sigma));

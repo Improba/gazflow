@@ -49,10 +49,12 @@ Les indicateurs suivants portent sur **tous les résultats publiés** par chaque
 | Instants refusés | 310 à 313, 600 et 601 | 312, 313, 600 et 601 |
 | Erreur absolue moyenne, Pa | 13,113 | 15,495 |
 | Erreur absolue maximale, Pa | 36,831 | 50,331 |
-| Demi-largeur nominale moyenne, Pa | 926,421 | 1 305,965 |
-| Demi-largeur nominale maximale, Pa | 1 817,329 | 2 580,927 |
+| Demi-largeur nominale moyenne, Pa | 926,421 | 1 312,604 |
+| Demi-largeur nominale maximale, Pa | 1 817,329 | 2 591,176 |
 | Couverture observée | 100 % | 100 % |
 | Instants signalés en discordance | 429 | 430 |
+
+Les deux demi-largeurs de la fenêtre ont été recalculées par rejeu le 24 décembre 2026, après la correction `n/(n − 2)` du carré moyen des résidus de la fenêtre. Elles valaient 1 305,965 et 2 580,927 Pa, soit +0,51 % et +0,40 %. Le [relevé du banc](estimation-d02-mesh-results.json) porte ces deux valeurs et garde le temps mural du premier relevé. Les autres indicateurs sont identiques.
 
 La fenêtre a reconstruit les indices 310 et 311 à partir d’un ancrage vieux respectivement de cinq et dix minutes. Elle a signalé un ancrage périmé aux indices 312 et 313. Les deux méthodes ont refusé de remplacer les injections manquantes ou mauvaises aux indices 600 et 601. Le contrôle distinct de persistance à 24 h a retrouvé exactement les pressions périodiques sans bruit.
 

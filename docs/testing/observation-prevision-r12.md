@@ -27,11 +27,13 @@ Le témoin R12 confirme le parcours causal de prévision, les refus et la repris
 | Biais, toutes restitutions disponibles | +23,653 Pa | +24,852 Pa | +19,384 Pa sur points communs |
 | Erreur absolue maximale | 116,748 Pa | **307,959 Pa** | 892,965 Pa sur points communs |
 | Couverture de l'intervalle nominal à 95 % | 100 % | 100 % | |
-| Demi-largeur p95 | 1 912,064 Pa | 2 707,374 Pa | |
+| Demi-largeur p95 | 1 912,064 Pa | 2 723,144 Pa | |
 | Restitutions sur 4 200 | 4 192 | 4 194 | |
 | Temps p95 par appel, profil de développement | 7,771 µs | 32,042 µs | |
 
-Les deux estimateurs détectent les 2 158 instants de biais où les deux pressions et le débit sont disponibles. La pire erreur à la minute 2 304 apparaît avec une pression fraîche, juste après la perte de débit des minutes 2 300 et 2 301 et toujours sous biais médian. L'estimation vaut 5 992 178,385 Pa, pour une vérité de 5 991 870,425 Pa et une demi-largeur de 695,665 Pa. Aux deux instants sans débit, seule la pression amont peut ancrer le modèle. Le calcul de fenêtre pondère fortement ces ancres à une sonde face aux ancres à deux sondes sous conflit. Le [repli sur l’instantané en cas de conflit](../science/model/d02-fenetre-conflit.md) s’applique à six instants et ramène le maximum à 125,308 Pa sur cette même réalisation, devenue jeu de développement. Les [résultats comparatifs](observation-prevision-r12-developpement.json) comprennent les temps des deux variantes lors d’une seconde exécution.
+Les deux estimateurs détectent les 2 158 instants de biais où les deux pressions et le débit sont disponibles. La pire erreur à la minute 2 304 apparaît avec une pression fraîche, juste après la perte de débit des minutes 2 300 et 2 301 et toujours sous biais médian. L'estimation vaut 5 992 178,385 Pa, pour une vérité de 5 991 870,425 Pa et une demi-largeur de 700,593 Pa. Aux deux instants sans débit, seule la pression amont peut ancrer le modèle. Le calcul de fenêtre pondère fortement ces ancres à une sonde face aux ancres à deux sondes sous conflit. Le [repli sur l’instantané en cas de conflit](../science/model/d02-fenetre-conflit.md) s’applique à six instants et ramène le maximum à 125,308 Pa sur cette même réalisation, devenue jeu de développement. Les [résultats comparatifs](observation-prevision-r12-developpement.json) comprennent les temps des deux variantes lors d’une seconde exécution.
+
+**Rejeu du 24 décembre 2026.** La fenêtre corrige désormais le carré moyen de ses résidus par `n/(n − 2)`, car la droite consomme deux degrés de liberté. Le rejeu de ce profil ne change que les demi-largeurs de la fenêtre. La demi-largeur p95 passe de 2 707,374 à 2 723,144 Pa (+0,58 %), celle de la minute 2 304 de 695,665 à 700,593 Pa et celle de la minute 4 022 avec repli de 2 415,297 à 2 429,509 Pa. Les erreurs, la couverture, les détections de biais, les six minutes de repli et les verdicts des seuils sont identiques. Le tableau ci-dessus et les résultats comparatifs portent les valeurs rejouées. Le [relevé de référence](observation-prevision-r12-resultats.json) reste celui du premier lancement, avec l’ancienne valeur de 2 707,374 Pa.
 
 D04 produit 188 fenêtres complètes. Les 2 820 nœuds de demande et de pression amont retrouvent exactement le profil indépendant à 24 h. La pression aval des horizons nominaux à 60 min présente une MAE de 0,869 Pa, un biais de +0,110 Pa et un maximum absolu de 1,665 Pa sur 2 820 échantillons. Le bilan massique maximal vaut 4,33 × 10⁻⁹ kg. Les 24 premiers franchissements des fenêtres nominales à 60 min concordent au pas numérique près. La variante de pointe avance ou ajoute deux franchissements parmi les couples d'horizons comparés. Le maximum mesuré sur les 47 cycles continus est 140,472 ms. Les deux tests D04 réussissent.
 
@@ -105,5 +107,16 @@ avant et après les exécutions. L’empreinte du relevé de leurs SHA-256 est
 `748133ea02bb21209ff6991704c491100d49080aa653b15f968ce07564809199`. Le test reproduit
 localement les séries en mémoire. Le code de l’estimateur n’accède
 qu’au rejeu des observations. Ces tirages sont désormais connus.
+
+Le rejeu du 24 décembre 2026 avec la fenêtre corrigée par `n/(n − 2)`
+utilise les cinq clés publiées, d’empreinte `afa886fb…` retrouvée. Le
+tableau ci-dessus est inchangé : maxima, erreurs moyennes et persistance
+sont identiques, ainsi que les minutes de repli et les verdicts. Seules
+les demi-largeurs de la fenêtre augmentent. La demi-largeur p95 passe
+de 2 699,117 à 2 717,755 Pa, de 2 743,553 à 2 758,229 Pa, de 2 701,102
+à 2 722,043 Pa, de 2 711,614 à 2 728,708 Pa et de 2 747,027 à
+2 764,769 Pa, soit +0,53 % à +0,78 %. Les [relevés complets](observation-prevision-r12-reserves.json)
+restent ceux de l’exécution après gel, liés à l’empreinte des sources
+d’alors.
 
 Le test en mémoire ne qualifie ni la journalisation persistante du plan approuvé ni un cycle chaque minute pendant trois jours. Le modèle reste une conduite horizontale isotherme quasi stationnaire à vérité analytique imposée. L'incertitude D02 concerne l'état initial et les intervalles D03 la demande à l'heure. La prévision hydraulique D04 n'a pas d'intervalle de confiance probabiliste.

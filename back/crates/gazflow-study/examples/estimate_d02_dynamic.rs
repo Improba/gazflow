@@ -17,10 +17,10 @@ use serde_json::{Value, json};
 
 const PROTOCOL: &[u8] =
     include_bytes!("../../../../docs/science/validation/series/d02-dynamic/protocol.json");
-const SEAL: &str = "c368a7fc8b8e23332e09ad74bf3098877bb6bab8689322aace9577a7d43a7563";
+const SEAL: &str = "b6c7923138ab51f04af0c8a139cabda2131ae864e9dd817524767b45d28dd83b";
 const COUPLED: &[u8] =
     include_bytes!("../../../../docs/science/validation/series/d02-dynamic/coupled.json");
-const COUPLED_SEAL: &str = "f683607891ca1e67900139d268d8e574b45947a6abcdc55b2fd9c54cda9093bd";
+const COUPLED_SEAL: &str = "c52c21031bfb09dda4e28fffeced4977f292894ba089e6ccc84f09c40223f3aa";
 const STEP: i64 = 300_000;
 const COUNT: usize = 289;
 

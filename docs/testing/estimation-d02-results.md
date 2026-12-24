@@ -8,12 +8,12 @@ Le [protocole R12](estimation-d02.md) a été gelé avant implémentation avec l
 | Erreur absolue p95, toutes restitutions | 105,562 Pa | 91,958 Pa |
 | Erreur absolue maximale, toutes restitutions | 116,944 Pa | 298,926 Pa |
 | Couverture de l’intervalle nominal | 100 % | 100 % |
-| Demi-largeur p95 de l’intervalle | 1 926,929 Pa | 2 720,805 Pa |
+| Demi-largeur p95 de l’intervalle | 1 926,929 Pa | 2 739,846 Pa |
 | États aval publiés sur 4 200 | 4 192 | 4 194 |
 | États publiés avec diagnostic | 2 158 | 2 160 |
 | Temps médian / p95 par appel, profil `dev` | 20,113 / 24,996 µs | 74,775 / 90,792 µs |
 
-Le maintien du dernier résultat instantané donne 110,427 Pa d’erreur absolue moyenne sur les mêmes points. Il maintient chaque valeur numérique disponible, y compris les valeurs signalées. Les deux estimateurs satisfont les seuils prédéfinis du témoin. La fenêtre restitue deux états signalés dans la lacune de six minutes, dont l’erreur maximale s’approche du plafond de 300 Pa. Elle améliore l’erreur moyenne et élargit l’intervalle sous biais. Aucun des 2 158 instants de biais à débit et pressions simultanément disponibles n’est manqué. Pour les deux dates sans débit, les deux méthodes laissent l’aval indéterminé. La reprise du rejeu à la minute 2 160 conserve exactement les résultats restants et leur journal.
+La demi-largeur p95 de la fenêtre a été recalculée par rejeu le 24 décembre 2026, après la correction `n/(n − 2)` du carré moyen des résidus de la fenêtre. Elle valait 2 720,805 Pa, soit +0,70 %. Les erreurs, la couverture, les états publiés et les diagnostics sont identiques. Le maintien du dernier résultat instantané donne 110,427 Pa d’erreur absolue moyenne sur les mêmes points. Il maintient chaque valeur numérique disponible, y compris les valeurs signalées. Les deux estimateurs satisfont les seuils prédéfinis du témoin. La fenêtre restitue deux états signalés dans la lacune de six minutes, dont l’erreur maximale s’approche du plafond de 300 Pa. Elle améliore l’erreur moyenne et élargit l’intervalle sous biais. Aucun des 2 158 instants de biais à débit et pressions simultanément disponibles n’est manqué. Pour les deux dates sans débit, les deux méthodes laissent l’aval indéterminé. La reprise du rejeu à la minute 2 160 conserve exactement les résultats restants et leur journal.
 
 ## Reproduction
 

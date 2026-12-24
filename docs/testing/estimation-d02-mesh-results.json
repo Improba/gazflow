@@ -29,10 +29,10 @@
     "hidden_node_samples": 1720,
     "mae_pa": 15.495425395622611,
     "max_error_pa": 50.33079675398767,
-    "max_half_width_pa": 2580.9265935654525,
+    "max_half_width_pa": 2591.1756475500483,
     "max_nodal_residual_kg_s": 1.7763568394002505e-15,
     "max_pipe_residual_pa2": 0.022045135498046875,
-    "mean_half_width_pa": 1305.9648551246007,
+    "mean_half_width_pa": 1312.6036858969003,
     "refused": [
       312,
       313,

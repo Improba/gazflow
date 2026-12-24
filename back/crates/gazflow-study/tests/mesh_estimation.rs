@@ -202,6 +202,25 @@ fn missing_anchors_missing_injection_and_unobservable_island() {
     assert!(MeshEstimator::new(&network, model, opts).is_err());
 }
 
+/// Audit E-08: an injection declared without uncertainty is excluded, like a
+/// pressure, instead of silently removing its share of the propagated interval.
+#[test]
+fn an_injection_without_declared_uncertainty_is_excluded() {
+    let (network, model, opts) = fixture();
+    let estimator = MeshEstimator::new(&network, model, opts).unwrap();
+    let mut data = archive(1, false);
+    for event in data.events.iter_mut().filter(|e| e.sensor == "sensor-E") {
+        event.uncertainty_stddev = 0.0;
+    }
+    let replay = Replay::new(data).unwrap();
+    for method in [SNAP, WINDOW] {
+        let report = estimator.estimate(&replay, method).unwrap();
+        assert!(report.state.is_none());
+        assert_eq!(report.excluded_sensors, ["sensor-E"]);
+        assert!(report.issues.contains(&Issue::FlowMissing));
+    }
+}
+
 #[test]
 fn registry_units_late_data_and_aggregate_values_cannot_anchor_a_state() {
     let (network, model, opts) = fixture();

@@ -21,24 +21,16 @@ class TestDynamic(unittest.TestCase):
         self.assertEqual(frozen.sources()[frozen.PROTOCOL_FILE], frozen.PROTOCOL)
 
     def test_coupled_result_uses_the_frozen_inputs(self):
+        # Replayed on 24 December 2026 with the revised estimator (see README.md).
+        # The report of 20 December remains available at revision 0560cddf.
         record = frozen.read(frozen.HERE / "coupled-result.json")
         sources = frozen.sources()
         sources.pop(frozen.PROTOCOL_FILE)
         sources["coupled.json"] = frozen.CASES["coupled"][1]
-        # The archived result names the original validator, D01 and estimator.
-        # Check their exact versions without assigning the new sources to the old run.
-        archived = record["manifest"]["sources"].copy()
-        self.assertEqual(archived.pop("frozen.py"),
-                         "0b701dda01f307b41772871feb69d1ae60913c8c84bfc159fc96022531b2f325")
-        self.assertEqual(archived.pop("measurement_replay.rs"),
-                         frozen.spec()["estimator"]["d01_sha256"])
-        self.assertEqual(sources.pop("frozen.py"),
-                         "66a4e5ec005d41c1bc6fb6805a73ba5bb507d7eca540381928c73613d66d08e0")
-        self.assertEqual(sources.pop("measurement_replay.rs"), frozen.D01_WITH_MASS)
-        self.assertEqual(archived.pop("mesh.rs"),
-                         frozen.spec()["estimator"]["mesh_sha256"])
-        self.assertEqual(sources.pop("mesh.rs"), frozen.MESH_WITH_RECOVERY)
-        self.assertEqual(archived, sources)
+        self.assertEqual(sources["measurement_replay.rs"], frozen.D01_WITH_MASS)
+        self.assertEqual(sources["mesh.rs"], frozen.MESH_WITH_RECOVERY)
+        self.assertEqual(sources["state_estimation.rs"], frozen.spec()["estimator"]["d02_sha256"])
+        self.assertEqual(record["manifest"]["sources"], sources)
 
     def test_only_the_mass_unit_was_added(self):
         data = (frozen.STUDY / "src/measurement_replay.rs").read_bytes()

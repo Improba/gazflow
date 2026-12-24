@@ -6,7 +6,7 @@ Le module optionnel [`conflict_window`](../../../back/crates/gazflow-study/src/c
 
 Sur le profil de développement R12, la sonde médiane présente un biais depuis la minute 2 160. Lorsque le débit manque aux minutes 2 300 et 2 301, seule la pression d’entrée est directement utilisable. On ne peut plus ramener la sonde médiane à l’amont pour vérifier son accord avec la sonde d’entrée. L’estimateur conserve la mesure amont et laisse l’aval indéterminé.
 
-Au retour du débit, la discordance élargit l’intervalle des nouvelles pressions reconstruites. La régression temporelle pondère chacune par l’inverse du carré de son échelle d’incertitude. Les deux anciennes mesures isolées peuvent donc imposer une pente très sensible au bruit. À la minute 2 304, la pression est fraîche et le conflit signalé. La fenêtre historique donne une erreur aval de 307,959 Pa pour une demi-largeur nominale de 695,665 Pa. L’intervalle contient la cible mais l’erreur dépasse le plafond de 300 Pa.
+Au retour du débit, la discordance élargit l’intervalle des nouvelles pressions reconstruites. La régression temporelle pondère chacune par l’inverse du carré de son échelle d’incertitude. Les deux anciennes mesures isolées peuvent donc imposer une pente très sensible au bruit. À la minute 2 304, la pression est fraîche et le conflit signalé. La fenêtre historique donne une erreur aval de 307,959 Pa pour une demi-largeur nominale de 695,665 Pa (700,593 Pa depuis la correction des degrés de liberté du résidu de fenêtre, voir plus bas). L’intervalle contient la cible mais l’erreur dépasse le plafond de 300 Pa.
 
 ## Règle de décision
 
@@ -31,7 +31,7 @@ Le [test comparatif](../../../back/crates/gazflow-study/tests/r12_periodic_fallb
 | Demi-largeur nominale p95 | 2 707,374 Pa | 2 707,374 Pa |
 | Durée p95 par appel, profil de développement Docker à deux CPU partagés | 61,495 µs | 76,881 µs |
 
-Le résidu de fenêtre n’est pas corrigé des deux degrés de liberté de la droite (audit des études, E-09). Cette limite connue reste en l’état, car les sources de l’estimateur sont figées par empreinte dans le protocole de la [série D02 dynamique](../validation/series/d02-dynamic/README.md). Mesurée, la correction `n/(n − 2)` porterait la demi-largeur nominale p95 des deux fenêtres de 2 707,374 à 2 723,144 Pa, soit 0,6 %, et celle de la minute 2 304 de 695,665 à 700,593 Pa. Les erreurs, la couverture et les six minutes de repli resteraient identiques.
+Depuis la correction `n/(n − 2)` du carré moyen des résidus de la fenêtre (audit des études, E-09), la demi-largeur nominale p95 des deux fenêtres passe de 2 707,374 à 2 723,144 Pa (+0,58 %). La demi-largeur de la pire minute avec repli, 4 022, passe de 2 415,297 à 2 429,509 Pa (+0,59 %). Les erreurs, la couverture et les six minutes de repli restent identiques. Sur les cinq réserves rejouées, la demi-largeur p95 augmente de +0,53 à +0,78 % et les minutes de repli sont inchangées. Le tableau conserve les valeurs de la vérification initiale.
 
 Le repli s’appuie sur le drapeau de conflit de la fenêtre. Ce drapeau compare chaque paire de sondes à 4σ à chaque ancrage, sans correction pour le nombre de comparaisons. Sur une fenêtre longue à cadence rapide, il peut donc se lever sans défaut réel (voir la [conduite unique](12-offline-estimation.md#observabilité-et-estimation)). Le repli reste alors sans effet, sauf si l’instantané courant confirme aussi le conflit.
 

@@ -26,6 +26,66 @@ Ce contrôle de non-régression porte sur une seule boucle. Le [nouvel essai
 analytique](../../../../testing/estimation-d02-multiloop.md) examine les
 boucles partageant des conduites.
 
+## Révision du 24 décembre 2026 : correction de l’estimateur
+
+La relecture des études du 24 décembre 2026 a conduit à trois corrections
+de l’estimateur, décidées par l’auteur du protocole. La largeur de la
+fenêtre causale corrige désormais le carré moyen des résidus de la droite
+par `n/(n − 2)`, car la droite consomme deux degrés de liberté. Une
+injection mesurée sans écart-type déclaré est exclue, comme une pression.
+Le calage d’un offset de sonde exige dix coïncidences au lieu de trois.
+Seule la première correction agit sur cette série : les injections y
+déclarent 0,08 kg/s et aucun calage n’est utilisé.
+
+Le [protocole à une boucle](protocol.json) porte désormais l’empreinte
+`b6c7923138ab51f04af0c8a139cabda2131ae864e9dd817524767b45d28dd83b`, et le
+[protocole à deux boucles](coupled.json)
+`c52c21031bfb09dda4e28fffeced4977f292894ba089e6ccc84f09c40223f3aa`.
+Seules les empreintes `mesh_sha256` et `d02_sha256` des deux sources
+Rust de l’estimateur ont changé. Le [contrôle des sources](frozen.py) et
+l’exemple Rust vérifient ces nouvelles empreintes. Les critères, les cas,
+la référence et les refus attendus restent inchangés. Pour reproduire la
+version précédente à l’identique, utiliser la révision `0560cddf` du dépôt.
+
+Les deux tirages ont été régénérés à partir de leur `nonce` public. Les
+observations retrouvent leurs empreintes publiées, `e5d6305f…` pour une
+boucle et `ca948162…` pour deux boucles. L’estimateur de `0560cddf`,
+recompilé séparément, redonne exactement les empreintes de dossiers
+`661d63a3…` et `67f0512b…` du tableau ci-dessous. L’estimateur révisé
+change seulement la méthode fenêtre :
+
+| Grandeur, méthode fenêtre | Une boucle, avant | Une boucle, après | Deux boucles, avant | Deux boucles, après |
+|---|---:|---:|---:|---:|
+| Demi-largeur moyenne en pression, Pa | 4 635,88 | 4 675,90 (+0,86 %) | 4 606,60 | 4 642,32 (+0,78 %) |
+| Demi-largeur maximale en pression, Pa | 9 248,32 | 9 303,71 (+0,60 %) | 9 498,76 | 9 554,69 (+0,59 %) |
+| Variation par trame, médiane / maximum | | +0,86 % / +5,09 % | | +0,81 % / +8,42 % |
+| Trames avec `wide_interval` | 277 | 278 | 274 | 280 |
+
+Le facteur `n/(n − 2)` est d’autant plus grand que la fenêtre compte peu
+d’ancrages, d’où une hausse jusqu’à 8,4 % sur une trame. Sur 285 trames
+publiées par la fenêtre, 281 voient leurs demi-largeurs de pression
+augmenter. Sept trames franchissent le seuil de 1 000 Pa du diagnostic
+`wide_interval` : l’indice 89 pour une boucle, les indices 49, 102, 104,
+140, 142 et 143 pour deux boucles. Les demi-largeurs de débit, les
+erreurs, les refus, les couvertures et la méthode instantanée sont
+identiques. Les quatre comparaisons passent toujours tous les critères.
+Les verdicts sont inchangés.
+
+| Tirage | SHA-256 commun des dossiers `[snapshot, window]` après révision |
+|---|---|
+| Une boucle | `7cfb4e270ee2c47bc02f63bb49b7917c92201ad0d8d4802b5cbc60557fe49306` |
+| Deux boucles couplées | `b1012d04eb5ed02fb47a398f2c200448e0ee3d93964dbcb10aec49653951de7c` |
+
+Le [rapport à deux boucles](coupled-result.json) est celui de ce rejeu.
+Ce rejeu est une non-régression sur graines publiques, pas un nouveau
+tirage à l’aveugle. La référence a été générée sur l’hôte, avec un
+environnement Python local de mêmes versions (Python 3.12.3, NumPy 2.4.3,
+SciPy 1.17.1) et un fil de calcul. Elle n’a pas été générée dans le
+conteneur isolé prescrit par la procédure. Ses contrôles physiques et
+l’empreinte des cibles concordent avec le rapport du 20 décembre. Les
+estimations ont été calculées dans le conteneur backend, à partir des
+seules observations.
+
 ## Deux boucles couplées, tirage du 20 décembre 2026
 
 **Que gagne-t-on à conserver les dernières mesures de pression ?**
@@ -50,15 +110,16 @@ des variations de demande sont divisées par deux, avec interpolation
 linéaire tous les quarts d’heure. La pression en D et le débit à l’entrée
 de la conduite DC restent masqués. Un seul tirage a été effectué. Les
 prédictions ont été scellées avant notation, dans des conteneurs séparés
-sans réseau, avec un fil de calcul. Le [rapport complet](coupled-result.json)
-conserve le tirage, les versions, les empreintes, les refus et les erreurs
+sans réseau, avec un fil de calcul. Le [rapport complet](coupled-result.json),
+rejoué le 24 décembre avec l’estimateur révisé, conserve le tirage, les versions, les empreintes, les refus et les erreurs
 avant et après le biais de 2 500 Pa sur la pression de C.
 
 La référence dynamique passe de 18 à 36 cellules. Les écarts maximaux
 entre les deux résolutions sont de 3,55 Pa et 0,000025 kg/s en arrondissant
 par excès. Le stock varie de 580 kg. Les quatre comparaisons passent
 les critères initiaux. La couverture de 100 % s’accompagne de demi-largeurs
-moyennes de 3 481 et 4 607 Pa en pression. Elle ne démontre donc pas une
+moyennes de 3 481 et 4 642 Pa en pression (4 607 Pa pour la fenêtre avant
+la révision du 24 décembre). Elle ne démontre donc pas une
 bonne calibration des intervalles à 95 %. Ce réseau passif synthétique
 ne résout pas le [dépassement observé sur H₂-SimNet](../h2-simnet-transfert/README.md).
 
