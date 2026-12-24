@@ -4,6 +4,9 @@ Les 15 points proviennent des tableaux 6 à 10 d'Owuna et al. (2024). Les propri
 au viscosimètre capillaire sont exprimées en Pa·s. Les fractions molaires, les températures
 et les pressions absolues sont reprises telles que publiées, avec conversion des MPa en Pa.
 Les points couvrent 0, 10, 19,97, 50,19 et 100 % H₂, 273 à 324 K et 10,7 à 247,5 bar.
+Article : Owuna, Chapoy, Ahmadi et Burgass, *Viscosity of Hydrogen and Methane Blends:
+Experimental and Modelling Investigations*, International Journal of Thermophysics 45,
+article 119 (2024), CC BY 4.0.
 [Article et tableaux](https://doi.org/10.1007/s10765-024-03394-4)
 
 La comparaison associe l'incertitude expérimentale élargie du point à la dispersion de la
@@ -27,6 +30,9 @@ Le harnais et le test Rust comparent donc le même seuil.
 
 GazFlow calcule la masse volumique par GERG et injecte le résultat dans LGE ou dans
 l'approximation à un fluide de Galliéro. L'écart relatif maximal observé sur les quinze points
-est 4,04 %. Le cas ne qualifie pas les mélanges à haute teneur en CO₂, les états diphasiques,
+est 4,04 %. Depuis l'ajout de la transition continue entre LGE et Lennard–Jones pour moins de
+1 % d'H₂, ce résultat est inchangé : le méthane pur reste sous LGE et tous les mélanges mesurés
+contiennent au moins 10 % d'H₂. Le cas ne qualifie pas les traces d'H₂, la plage de transition
+ni les espèces ajoutées par Svehla (1962) et Chung et al. (1988). Il ne qualifie pas non plus les mélanges à haute teneur en CO₂, les états diphasiques,
 ou les plages de composition et de température absentes des mesures.
 [Test d'intégration](../../../../../back/crates/gazflow-core/tests/gas_transport.rs)

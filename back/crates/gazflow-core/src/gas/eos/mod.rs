@@ -3,8 +3,8 @@
 mod gerg;
 mod reduced;
 
-pub use gerg::Gerg2008;
-pub(crate) use gerg::caloric as gerg_caloric;
+pub(crate) use gerg::{CRITICAL_POINTS as GERG_CRITICAL_POINTS, caloric as gerg_caloric};
+pub use gerg::{Gerg2008, GergRange};
 pub use reduced::{IdealGas, PseudoCritical, PseudoCriticalForm};
 
 use serde::Serialize;
@@ -87,6 +87,10 @@ pub enum EosError {
     OutsideDomain,
     #[error("GERG could not establish density for the supplied state")]
     DensityNotConverged,
+    /// The density root is denser than the pseudo-critical density below the pseudo-critical
+    /// temperature: a liquid-like state that the homogeneous gas model does not publish.
+    #[error("GERG density root is liquid-like (below the pseudo-critical temperature)")]
+    LiquidLikeRoot,
     #[error("EOS returned a nonfinite or unstable state")]
     InvalidState,
 }

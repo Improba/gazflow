@@ -25,8 +25,20 @@ par leur total de 100,001 pour traiter l'arrondi du tableau.
 calcule le point homogène à pression et température données. Une erreur de densité sort avec
 un statut explicite. L'adaptateur applique les limites de coordonnées de la plage étendue
 (60 à 700 K, pression absolue positive jusqu'à 70 MPa). La plage normale publiée est 90 à
-450 K jusqu'à 35 MPa. Le contrôle numérique de stabilité ne tient pas lieu de calcul
+450 K jusqu'à 35 MPa. `Gerg2008::range(p, T)` indique si un état relève de la plage normale,
+où s'applique l'incertitude publiée de 0,1 % sur la masse volumique, ou seulement de la plage
+étendue. Le contrôle numérique de stabilité ne tient pas lieu de calcul
 flash en présence de plusieurs phases. [Kunz et Wagner, 2012](https://doi.org/10.1021/je300655b)
+
+Quand la recherche côté vapeur échoue, `aga8` relance l'inversion depuis 3, 2,5 puis 2 fois la
+masse volumique pseudo-critique et peut converger, sans le signaler, vers une racine liquide.
+L'adaptateur refuse donc avec `EosError::LiquidLikeRoot` toute racine plus dense que le point
+pseudo-critique (`D_c = 1/Σ xᵢ/D_c,i`) à une température inférieure à `T_c = Σ xᵢ T_c,i`
+(règle de Kay, constantes critiques des corps purs de GERG). Le CO₂ à 280 K et 50 bar, ou un
+gaz riche en C₂⁺ à 220 K et 50 bar, sont refusés. Les états denses supercritiques restent
+acceptés : gaz H à 100 bar et −10 °C, ou à 150 bar et 220 K. Ce critère est une garde, pas un
+calcul d'enveloppe de phases : au-dessus de `T_c` pseudo-critique, un état de la zone
+rétrograde d'un gaz riche n'est pas détecté. [Tests de la garde](../../../back/crates/gazflow-core/src/gas/eos/gerg.rs)
 
 Les valeurs sont renvoyées dans les unités SI du modèle. La masse volumique `ρ` est en
 kg/m³, les capacités et l'enthalpie en base massique, le coefficient de Joule-Thomson en
@@ -113,7 +125,11 @@ L’appelant fournit `cₚ`. La constante `Rₛ` vaut `R/M` à moins de la presc
 pour le fluide de référence avec `with_specific_gas_constant`.
 `PseudoCritical` prend en entrée `p_c`, `T_c`, `M` et une capacité idéale.
 La masse molaire fournie détermine `Rₛ = R/M` indépendamment des fractions
-passées à l’évaluation. En posant `π = p/p_c` et `θ = T/T_c`, les deux corrélations s’écrivent
+passées à l’évaluation. `PseudoCriticalForm::max_pressure_pa` donne la pression maximale
+annoncée pour le gaz naturel par Steinbach (2015, §10.1.1) : 70 bar pour AGA linéaire,
+150 bar pour Papay. Ni l'évaluation ni le résultat ne la font respecter, et aucune borne de
+température réduite n'est publiée. Ces corrélations ne sont pas qualifiées pour les gaz riches
+en H₂ : pour H₂ pur à 70 bar et 283,15 K, Papay donne `Z = 1,000001` contre 1,0430 pour GERG. En posant `π = p/p_c` et `θ = T/T_c`, les deux corrélations s’écrivent
 
 ```text
 Papay          Z = 1 − 3,52 π 10^(−0,9813 θ) + 0,274 π² 10^(−0,8157 θ)
@@ -144,7 +160,9 @@ fractions interpolent les coefficients de spline. Les compositions aux nœuds so
 mélanges réels des sources. La dérivation utilise les fractions des sources 1 et 2, la source
 0 portant le solde dans le cas ternaire. Dans le cas binaire,
 seule la fraction de la source 1 est indépendante. Une demande à plus de trois sources choisit l'évaluation directe avant
-de résoudre. `GasTable::evaluation` donne la valeur `EosEvaluation` transmise à
+de résoudre. Si une composition locale ne se décompose pas sur les sources et que celles-ci sont affinement
+dépendantes (deux sources confondues, ou une troisième source mélange des deux autres), le
+refus le dit explicitement au lieu d'annoncer une composition hors du simplexe. `GasTable::evaluation` donne la valeur `EosEvaluation` transmise à
 `ModelStamp`. Les dérivées et Hessiens de `Z` et `ρ` calculent exactement les dérivées de
 l'interpolant, y compris les termes mixtes. [Implémentation](../../../back/crates/gazflow-core/src/gas/table.rs)
 
@@ -177,7 +195,7 @@ Pour les diagnostics scalaires, les huit propriétés et leurs contrôles de val
 Les coefficients de Lee, Gonzalez et Eakin qui dépendent uniquement de la température et de la
 masse molaire sont préparés avec cette vue. La viscosité reste évaluée à chaque densité. Une
 viscosité prescrite garde la priorité et les compositions contenant de l'hydrogène conservent
-la loi de Lennard-Jones. Aucune valeur calculée à une pression précédente n'est réemployée.
+la loi de Lennard-Jones ou la transition décrite plus bas. Aucune valeur calculée à une pression précédente n'est réemployée.
 
 Les [tests de comparaison](../../../back/crates/gazflow-core/src/elements/pipe/prepared_tests.rs)
 confrontent les deux chemins sur la grille du 135, entre ses nœuds, au-delà de ses bornes et
@@ -492,18 +510,37 @@ mesures distinctes. [Banc des appels publics](../../../back/crates/gazflow-core/
 ## Transport et bases calorifiques
 
 Pour le gaz naturel sans H₂, la viscosité suit Lee, Gonzalez et Eakin avec la masse volumique
-calculée à l'état courant. Une fraction H₂ positive sélectionne le modèle dense à un fluide
-Lennard–Jones avec les règles de Lorentz–Berthelot. Le seuil nul reflète l'absence de domaine
-LGE démontré pour l'enrichissement. Pour une composition variable,
+calculée à l'état courant. À partir de 1 % molaire d'H₂ (`HYDROGEN_TRANSITION_FRACTION`), elle
+suit le modèle dense à un fluide Lennard–Jones avec les règles de Lorentz–Berthelot. Entre 0 et
+1 %, `HydrogenTransition` pondère linéairement les deux lois :
+`μ = (1 − w) μ_LGE + w μ_LJ`, avec `w = x_H₂ / 0,01` et LGE évaluée avec la masse molaire du
+mélange. Les deux corrélations diffèrent de −6,2 % (méthane, 70 bar, 288,15 K), −7,5 %
+(méthane, 1 bar) et −4,7 % (gaz analysé du test, 70 bar) ; sans cette transition, la
+moindre trace d'H₂ créée par la diffusion numérique d'un front faisait sauter la viscosité
+d'autant. La largeur de 1 % est une convention numérique, pas un paramètre ajusté. Les mélanges
+de validation d'Owuna (10 % H₂ et plus) sont au-delà et leurs résultats sont inchangés.
+Pour une composition variable,
 [chaque gaz local](../../../back/crates/gazflow-core/src/transient/quality.rs)
 utilise sa propre composition au moment où `IsothermalGas::new` le construit.
 La [loi de transport](../../../back/crates/gazflow-core/src/gas/transport.rs)
-peut donc varier d’une maille à l’autre. Les paramètres Lennard–Jones couvrent les
-espèces du tableau 6 d'Owuna et al. (2025). Le modèle retourne une erreur pour les autres
-espèces présentes dans le gaz.
+peut donc varier d’une maille à l’autre.
+
+Les paramètres Lennard–Jones couvrent les 21 espèces GERG :
+
+| Espèces | Source des paramètres (ε/k, σ) |
+|---|---|
+| CH₄, N₂, CO₂, C₂H₆, C₃H₈, i/n-C₄, i/n-C₅, n-C₆, H₂, Ar | Owuna et al. (2025), tableau 6 |
+| He, O₂, CO, H₂O, H₂S | Svehla (1962), NASA TR R-132, tableau I(a), ajustés sur la viscosité (He : méthodes 2 et 22 du rapport) |
+| n-C₇ à n-C₁₀ | Relations de Chung et al. (1988), `ε/k = T_c/1,2593`, `σ = 0,809 V_c^(1/3)` (Å, cm³/mol), avec les constantes critiques de GERG-2008 |
+
+Ces espèces ajoutées n'interviennent qu'en traces dans un gaz de réseau. Les paramètres de
+l'eau, polaire, sont ceux d'un potentiel de Lennard–Jones ajusté à la viscosité de la vapeur.
+Aucune mesure de mélange contenant ces espèces ne valide la loi.
 [Lee, Gonzalez et Eakin, 1966](https://doi.org/10.2118/1340-PA)
 [Galliéro et al., 2005](https://doi.org/10.1021/ie050154t)
 [Paramètres et formulation dense, Owuna et al., 2025](https://doi.org/10.1021/acs.jced.5c00401)
+[Svehla, 1962](https://ntrs.nasa.gov/citations/19630012982)
+[Chung et al., 1988](https://doi.org/10.1021/ie00076a024)
 
 La comparaison indépendante sur 15 mesures de méthane et de mélanges secs H₂/CH₄ obtient
 au plus 4,04 % d'écart aux points retenus. Les incertitudes de mesure et les dispersions

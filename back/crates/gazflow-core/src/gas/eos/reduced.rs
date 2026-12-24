@@ -90,6 +90,19 @@ pub enum PseudoCriticalForm {
     AgaLinear,
 }
 
+impl PseudoCriticalForm {
+    /// Highest absolute pressure, in Pa, for which the correlation is stated to apply to
+    /// natural gas: 70 bar for the AGA linear form, 150 bar for Papay. Steinbach (2015),
+    /// Evaluating Gas Network Capacities, ch. 10, §10.1.1. The source gives no temperature
+    /// bound, and neither form is qualified for hydrogen-rich gases.
+    pub const fn max_pressure_pa(self) -> f64 {
+        match self {
+            Self::Papay => 150e5,
+            Self::AgaLinear => 70e5,
+        }
+    }
+}
+
 /// Reduced-variable approximation using explicitly supplied pseudo-critical constants.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PseudoCritical {
@@ -120,6 +133,12 @@ impl PseudoCritical {
             ideal_cp,
             form,
         })
+    }
+
+    /// Whether `pressure` lies within the published pressure range of the selected form
+    /// ([`PseudoCriticalForm::max_pressure_pa`]). Evaluation does not refuse other states.
+    pub fn within_stated_pressure_range(&self, pressure: Pressure) -> bool {
+        pressure.pascals() <= self.form.max_pressure_pa()
     }
 
     fn coefficients<R: Real>(&self, t: R) -> (R, R) {
@@ -198,5 +217,45 @@ impl Eos for PseudoCritical {
             },
         }
         .checked()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::gas::composition::Component;
+    use crate::gas::eos::Gerg2008;
+
+    #[test]
+    fn stated_pressure_ranges_do_not_flag_pure_hydrogen() {
+        let pressure = Pressure::from_pascals(70e5).unwrap();
+        let temperature = Temperature::from_kelvin(283.15).unwrap();
+        let hydrogen = Composition::pure(Component::Hydrogen);
+        // Critical constants of normal hydrogen as used in the TransHyDE comparison.
+        let papay = PseudoCritical::new(
+            Pressure::from_pascals(12.964e5).unwrap(),
+            Temperature::from_kelvin(33.145).unwrap(),
+            hydrogen.molar_mass_kg_mol(),
+            14_300.0,
+            PseudoCriticalForm::Papay,
+        )
+        .unwrap();
+        assert!(papay.within_stated_pressure_range(pressure));
+        assert!(!papay.within_stated_pressure_range(Pressure::from_pascals(151e5).unwrap()));
+        assert_eq!(PseudoCriticalForm::AgaLinear.max_pressure_pa(), 70e5);
+        let z_papay = papay
+            .evaluate(pressure, temperature, &hydrogen)
+            .unwrap()
+            .values
+            .compressibility;
+        let z_gerg = Gerg2008
+            .evaluate(pressure, temperature, &hydrogen)
+            .unwrap()
+            .values
+            .compressibility;
+        // Outside its natural-gas fit, Papay returns an almost ideal Z for H₂ (Tr ≈ 8.5).
+        assert!((z_papay - 1.0).abs() < 1e-4, "{z_papay}");
+        assert!(z_gerg - z_papay > 0.03, "{z_gerg} vs {z_papay}");
+        println!("H₂ 70 bar 283.15 K: Z Papay {z_papay:.6}, Z GERG {z_gerg:.6}");
     }
 }

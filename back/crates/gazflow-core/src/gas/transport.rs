@@ -18,11 +18,16 @@ pub enum TransportError {
     InvalidDensity,
     #[error("hydrogen blends require the Lennard-Jones viscosity model")]
     HydrogenNotCovered,
-    #[error("no Lennard-Jones parameters available for {0:?}")]
-    UnsupportedComponent(Component),
     #[error("viscosity model does not yield a finite, positive value")]
     InvalidViscosity,
 }
+
+/// Hydrogen mole fraction above which [`ViscosityModel::from_composition`] uses the
+/// Lennard-Jones model alone. Below it, [`ViscosityModel::HydrogenTransition`] blends the two
+/// correlations so that viscosity stays continuous as H₂ traces appear or vanish.
+/// This width is a numerical convention, not a fitted parameter: the validation blends of
+/// Owuna et al. (10 % H₂ and above) all lie beyond it.
+pub const HYDROGEN_TRANSITION_FRACTION: f64 = 0.01;
 
 /// Dynamic viscosity correlation. The solver can hold this choice fixed for each study.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -32,14 +37,21 @@ pub enum ViscosityModel {
     LeeGonzalezEakin,
     /// Galliéro one-fluid corresponding states with Lorentz–Berthelot mixing.
     LennardJones,
+    /// Linear weighting `(1 − w)·μ_LGE + w·μ_LJ`, `w = x_H₂ / HYDROGEN_TRANSITION_FRACTION`,
+    /// for hydrogen traces below [`HYDROGEN_TRANSITION_FRACTION`]. LGE is evaluated with the
+    /// molar mass of the actual mixture.
+    HydrogenTransition,
 }
 
 impl ViscosityModel {
-    /// LGE applies with zero H₂. Any positive hydrogen fraction selects the mixture model.
-    /// The zero threshold reflects the absence of a demonstrated LGE blend domain.
+    /// LGE applies with zero H₂ and Lennard-Jones from [`HYDROGEN_TRANSITION_FRACTION`].
+    /// Hydrogen traces in between use the continuous [`Self::HydrogenTransition`] weighting.
     pub fn from_composition(composition: &Composition) -> Self {
-        if composition.fraction(Component::Hydrogen) > 0.0 {
+        let hydrogen = composition.fraction(Component::Hydrogen);
+        if hydrogen >= HYDROGEN_TRANSITION_FRACTION {
             Self::LennardJones
+        } else if hydrogen > 0.0 {
+            Self::HydrogenTransition
         } else {
             Self::LeeGonzalezEakin
         }
@@ -75,6 +87,14 @@ impl ViscosityModel {
                 LeeGonzalezEakin::new(temperature, mass).raw(density_kg_m3)
             }
             Self::LennardJones => lennard_jones(temperature, mass, density_kg_m3, composition)?,
+            Self::HydrogenTransition => {
+                let weight = (composition.fraction(Component::Hydrogen)
+                    / HYDROGEN_TRANSITION_FRACTION)
+                    .clamp(0.0, 1.0);
+                let lj = lennard_jones(temperature, mass, density_kg_m3, composition)?;
+                let lge = LeeGonzalezEakin::new(temperature, mass).raw(density_kg_m3);
+                lge * R::from_f64(1.0 - weight) + lj * R::from_f64(weight)
+            }
         };
         checked_viscosity(value)
     }
@@ -145,8 +165,7 @@ fn lennard_jones<R: Real>(
         if x == 0.0 {
             continue;
         }
-        let (epsilon_over_k, sigma_nm) =
-            lj_parameters(component).ok_or(TransportError::UnsupportedComponent(component))?;
+        let (epsilon_over_k, sigma_nm) = lj_parameters(component);
         parameters[count] = (x, epsilon_over_k, sigma_nm * 1e-9);
         count += 1;
     }
@@ -183,11 +202,12 @@ fn lennard_jones<R: Real>(
         * R::from_f64((mass_per_molecule * epsilon_joule).sqrt() / (sigma * sigma)))
 }
 
-fn lj_parameters(component: Component) -> Option<(f64, f64)> {
-    // Owuna et al. (2025), Table 6, DOI 10.1021/acs.jced.5c00401.
-    // Each pair is (ε/k_B in K, σ in nm). The source has no entry for the remaining species.
+/// Lennard-Jones well depth ε/k_B (K) and diameter σ (nm) of one component.
+fn lj_parameters(component: Component) -> (f64, f64) {
+    // Owuna et al. (2025), Table 6, DOI 10.1021/acs.jced.5c00401, for the twelve species of
+    // that table. Each pair is (ε/k_B in K, σ in nm).
     use Component::*;
-    Some(match component {
+    match component {
         Methane => (174.0, 0.3670),
         Nitrogen => (100.017, 0.3650),
         CarbonDioxide => (251.196, 0.3750),
@@ -200,6 +220,25 @@ fn lj_parameters(component: Component) -> Option<(f64, f64)> {
         NHexane => (399.300, 0.5950),
         Hydrogen => (59.700, 0.2830),
         Argon => (143.200, 0.3350),
-        _ => return None,
-    })
+        // Svehla (1962), NASA TR R-132, Table I(a), force constants for molecules,
+        // pp. 22–24 (σ given there in Å). Least-squares fits of viscosity data (method 1),
+        // except helium: σ graphically from viscosity (2), ε/k from quantum formulas (22).
+        Helium => (10.22, 0.2551),
+        Oxygen => (106.7, 0.3467),
+        CarbonMonoxide => (91.7, 0.3690),
+        Water => (809.1, 0.2641),
+        HydrogenSulfide => (301.1, 0.3623),
+        // Svehla gives no n-heptane to n-decane. Chung et al. (1988), DOI 10.1021/ie00076a024:
+        // ε/k_B = T_c / 1.2593 and σ = 0.809 V_c^(1/3) (Å, V_c in cm³/mol), with the
+        // GERG-2008 critical constants of each alkane.
+        NHeptane | NOctane | NNonane | NDecane => {
+            let (critical_temperature, critical_density_mol_l) =
+                super::eos::GERG_CRITICAL_POINTS[component as usize];
+            let critical_volume_cm3_mol = 1000.0 / critical_density_mol_l;
+            (
+                critical_temperature / 1.2593,
+                0.1 * 0.809 * critical_volume_cm3_mol.cbrt(),
+            )
+        }
+    }
 }

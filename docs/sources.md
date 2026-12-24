@@ -35,6 +35,7 @@ Scripts : [fetch_gaslib.sh](../scripts/fetch_gaslib.sh),
 | Castier et al., 2020, [données](https://data.mendeley.com/datasets/7vny6sh8j2/1), CC BY 4.0, et Jawad et al., 2020, [article](https://doi.org/10.1016/j.psep.2019.11.032) | Deux réservoirs reliés, repère pour les hypothèses. [Portée](science/validation/transient/b07-reservoir.md) |
 | ThermoML, NIST, [densités CH₄/H₂](https://trc.nist.gov/ThermoML/10.1021/acs.jced.7b01125.html) | Équation d’état avec hydrogène. [Comparaison](science/validation/h2-binary-thermophysics/README.md) |
 | NIST SRD 156, [équilibres d’hydrates](https://www.nist.gov/mml/acmd/trc/clathrate-hydrate-database) | Repérage d’hydrates. [Comparaison](science/validation/hydrates-e08/README.md) |
+| Owuna, Chapoy, Ahmadi et Burgass, *Viscosity of Hydrogen and Methane Blends: Experimental and Modelling Investigations*, International Journal of Thermophysics 45, article 119, 2024, [article](https://doi.org/10.1007/s10765-024-03394-4), CC BY 4.0 | Quinze mesures de viscosité au capillaire (CH₄, mélanges CH₄/H₂, H₂). [Comparaison](science/validation/cases/viscosity-owuna/README.md) |
 | PRONTO, [données](https://doi.org/10.5281/zenodo.1341583) | Estimation de mesures manquantes. [Essai](science/validation/series/pronto-d02/README.md) |
 | MetroPT2, [données](https://doi.org/10.5281/zenodo.7766691), CC BY 4.0 | Estimation de mesures manquantes. [Essai](science/validation/series/metropt2-d02/README.md) |
 | Yuan et al., [réseau ramifié d’air](https://zenodo.org/records/13927178) | Estimation d’un débit masqué. [Essai](science/validation/series/eng2s-d02/README.md) |
@@ -65,8 +66,9 @@ donnent des résultats de ce logiciel.
 | Sujet | Référence |
 |---|---|
 | Équation d’état GERG-2008 | [Kunz et Wagner, 2012](https://doi.org/10.1021/je300655b), [code du NIST](https://github.com/usnistgov/AGA8) et [monographie GERG TM15](https://www.gerg.eu/wp-content/uploads/2019/10/TM15.pdf) |
-| Viscosité | [Lee, Gonzalez et Eakin, 1966](https://doi.org/10.2118/1340-PA), [Galliéro et al., 2005](https://doi.org/10.1021/ie050154t), [Owuna et al., 2025](https://doi.org/10.1021/acs.jced.5c00401) |
-| Pouvoir calorifique et Wobbe | [ISO 6976:2016](https://www.iso.org/standard/55842.html) |
+| Viscosité | [Lee, Gonzalez et Eakin, 1966](https://doi.org/10.2118/1340-PA), [Galliéro et al., 2005](https://doi.org/10.1021/ie050154t), [Owuna et al., 2025](https://doi.org/10.1021/acs.jced.5c00401) ; paramètres de Lennard-Jones complémentaires : [Svehla, NASA TR R-132, 1962](https://ntrs.nasa.gov/citations/19630012982), [Chung et al., 1988](https://doi.org/10.1021/ie00076a024) |
+| Pouvoir calorifique et Wobbe | [ISO 6976:2016](https://www.iso.org/standard/55842.html) ; conditions de référence européennes : [règlement (UE) 2015/703, article 13](https://eur-lex.europa.eu/legal-content/FR/TXT/?uri=CELEX:32015R0703) |
+| Corrélations Papay et AGA linéaire | [*Evaluating Gas Network Capacities* (Koch et al., éd., 2015), chapitre 10](https://www.ifam.uni-hannover.de/fileadmin/ifam/ordner/steinbach/publications/final/MO-21-Chapter-10.pdf) |
 | Gaz d’essai | EN 437:2021 |
 | Frottement | [Colebrook, 1939](https://doi.org/10.1680/ijoti.1939.13150) |
 | Vannes à Cv | [CEI 60534-2-1:2011](https://webstore.iec.ch/en/publication/2461) |

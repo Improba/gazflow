@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use gazflow_core::gas::composition::{Component, Composition, Preset};
-use gazflow_core::gas::eos::{Eos, Gerg2008};
+use gazflow_core::gas::eos::{Eos, EosError, Gerg2008};
 use gazflow_core::gas::table::{GasTableCache, GridAxis, TableError, TemperatureGrid};
 use gazflow_core::result::EosEvaluation;
 use gazflow_core::units::{Pressure, Temperature};
@@ -155,8 +155,24 @@ fn failed_calibration_diagnoses_the_probe_without_caching_or_substitution() {
         Composition::pure(Component::CarbonDioxide),
         Composition::pure(Component::Hydrogen),
     ];
-    let temperature = TemperatureGrid::Isothermal(Temperature::from_kelvin(250.0).unwrap());
+    // At 250 K, CO₂ is liquid above 17.9 bar: GERG refuses the liquid-like reference root.
+    let cold = TemperatureGrid::Isothermal(Temperature::from_kelvin(250.0).unwrap());
     let mut cache = GasTableCache::new(Gerg2008);
+    let error = cache.for_gerg_study(&sources, cold, None).unwrap_err();
+    assert!(
+        matches!(
+            error,
+            TableError::LocalReference {
+                fractions: [1.0, 0.0, 0.0],
+                error: EosError::LiquidLikeRoot,
+                ..
+            }
+        ),
+        "{error}"
+    );
+    assert!(cache.is_empty());
+    // Supercritical CO₂ near its critical point: the calibration probe fails instead.
+    let temperature = TemperatureGrid::Isothermal(Temperature::from_kelvin(310.0).unwrap());
     let error = cache
         .for_gerg_study(&sources, temperature, None)
         .unwrap_err();
@@ -168,7 +184,7 @@ fn failed_calibration_diagnoses_the_probe_without_caching_or_substitution() {
     else {
         panic!("expected failed calibration with a physical probe, got {error}");
     };
-    assert_eq!(pressure_pa, 1_033_750.0);
+    assert_eq!(pressure_pa, 7_258_750.0);
     assert_eq!(fractions, [1.0, 0.0, 0.0]);
     assert!(relative_error >= 1e-6);
     assert!(cache.is_empty());
