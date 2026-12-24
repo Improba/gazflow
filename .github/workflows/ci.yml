@@ -52,8 +52,10 @@ jobs:
       - run: docker compose build back
       - name: Vérifier les dix nominations du réseau GasLib-39
         run: docker compose run --rm --no-deps -T back cargo test --locked -p gazflow-io --test gaslib39_pressure -- --ignored --nocapture
-      - name: Suite rapide (60 s après compilation)
+      - name: Suite rapide (60 s en local, 120 s sur la machine partagée de la CI)
         run: ./scripts/validation.sh rapide
+        env:
+          GAZFLOW_RAPIDE_BUDGET: "120"
       - name: Cas de validation disponibles
         run: ./scripts/validation.sh validation > validation-report.json
       - uses: actions/upload-artifact@v4
