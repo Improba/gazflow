@@ -79,7 +79,7 @@ consommation d’entraînement.
 | [Qualité du gaz](science/model/06-quality-energy.md) | Suivi des 21 constituants, origine du gaz livré, pouvoir calorifique et indice de Wobbe |
 | [Composition et hydraulique](science/model/06a-transient-quality-coupling.md) | Résolues ensemble à chaque étape par défaut |
 | [Thermique](science/model/05-thermal.md) | Échange avec le sol, travail de pression, refroidissement en détente, inertie facultative de la paroi et du sol |
-| [Transitoires rapides](science/model/02-pipe.md#stockage-à-relaxation-thermique) | Par défaut, l’écart de température du gaz relaxe vers la paroi : célérité adiabatique pour une manœuvre rapide, isotherme pour une variation lente, sans réglage (hors thermique couplée, qui garde le stockage isotherme) ; `pipe_storage: isothermal` ou `isentropic` en gardent les limites |
+| [Transitoires rapides](science/model/02-pipe.md#stockage-à-relaxation-thermique) | Par défaut, l’écart de température du gaz relaxe vers la paroi : célérité adiabatique pour une manœuvre rapide, isotherme pour une variation lente, sans réglage (avec la thermique couplée, l’échange est celui de son modèle thermique) ; `pipe_storage: isothermal` ou `isentropic` en gardent les limites |
 | Analyse | Courbes liées, profil le long d’un chemin, carte temporelle, liste des contraintes, table CSV |
 | Comparaison | Écart entre deux journées aux instants communs, lecture du stock par tranches de 24 h |
 

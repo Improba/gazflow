@@ -35,7 +35,9 @@ référence des constats `A-…`.
 Aucun cas de `validation/cases` ne contient de station ni de vanne Cv. Les études de stations
 publiées utilisent un gaz parfait et restent identiques. Les démonstrations GasLib-11 sont
 isothermes à un étage, et les journées GasLib-4197 ont leurs stations à l'arrêt ou en dérivation :
-leurs chiffres ne changent pas.
+ce correctif ne change pas leurs chiffres. Le stockage à relaxation thermique, devenu la loi par
+défaut des conduites le 24 décembre, les change en revanche
+([stockage des conduites](model/02-pipe.md#stockage-à-relaxation-thermique)).
 
 ### 2.1 bis Option ajoutée sans changer le calcul par défaut
 

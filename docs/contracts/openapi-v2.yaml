@@ -1278,8 +1278,9 @@ components:
             `isothermal` donne la célérité isotherme c_T. `isentropic`
             place chaque point de conduite sur l’isentrope de son état de départ, sans échange :
             limite adiabatique, sur quelques minutes au plus. Avec `thermal`,
-            `thermal_relaxation` est ramené à `isothermal` et `isentropic` est refusé. Sans
-            effet en régime permanent.
+            `thermal_relaxation` suit l’échange du modèle thermique de l’étude (coefficient
+            global vers le sol ou film radial vers la paroi) à partir de la température des
+            lots, et `isentropic` est refusé. Sans effet en régime permanent.
     StepControl:
       type: object
       additionalProperties: false

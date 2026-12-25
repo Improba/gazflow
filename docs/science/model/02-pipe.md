@@ -181,8 +181,9 @@ et les temps d'aller-retour `2L/c` en dépendent dans la même proportion.
 
 La loi par défaut, `model_options.pipe_storage: thermal_relaxation`, donne
 les deux limites avec une seule physique, sans réglage ; `isothermal` reste
-disponible comme fermeture de référence, et la thermique couplée garde pour
-l'instant le stockage isotherme. Chaque côté de maille porte
+disponible comme fermeture de référence. Avec la thermique couplée, la même
+relaxation suit l'échange du modèle thermique de l'étude
+([ci-dessous](#thermique-couplée)). Chaque côté de maille porte
 un écart de température `θ = T_gaz − T_réf`, état de reprise
 (`pipe_cell_temperature_offset_k`, une paire par maille, nulle au départ
 permanent). L'énergie du gaz à faible Mach, sans dissipation ni advection
@@ -361,7 +362,90 @@ Pour le méthane GERG à 70 bar en DN500 : `τ ≈ 44 s` à 20 kg/s
 conduction seule. La longueur de relaxation `u τ = 2D Pr^(2/3)/λ`, de l'ordre
 de 170 diamètres (90 m ici), est petite devant les mailles : c'est ce qui
 autorise à négliger l'advection de `θ`. `TransientConfig::exchange_time_factor`
-multiplie `τ` pour les essais de sensibilité (1 par défaut).
+multiplie `τ` pour les essais de sensibilité (1 par défaut) ; il est sans
+effet en thermique couplée.
+
+### Thermique couplée
+
+Avec `model_options.thermal`, la température du gaz est portée par les lots
+du transport ([couplage thermique](05b-transient-thermal-coupling.md)), qui
+ajoute à chaque pas accepté le travail de pression et l'échange avec le sol
+ou la paroi. L'étage hydraulique suit alors la même relaxation, mais avec la
+loi d'échange de ce transport, pas avec les corrélations de film :
+
+```text
+θ(p) = E θ⁰ + (1 − E)(T_paroi − T_lots) + G [κ (p − p⁰) + ½ κ′ (p − p⁰)²]
+ρ_stock = ρ(p, T_lots + θ(p))
+τ_U = ρ c_p D / (4 U)      U global vers T_sol (U = 0 : τ = ∞, E = G = 1)
+τ_f = ρ c_p D / (4 h_f)    modèle radial, vers la paroi de la maille
+```
+
+- `T_lots` est la température de la maille lue dans les lots de l'étage,
+  déplacés par les débits de l'étage **sans** travail de pression ni échange
+  (`TransportState::advance_thermal_advection`) et inversés à la pression de
+  l'état accepté ; elle remplace `T_réf`. L'écart `θ` est rapporté à ce gaz :
+  nul au départ de chaque pas accepté, puisque le transport a déjà rangé
+  dans les lots le travail et l'échange du pas ; à l'étage BDF de TR-BDF2,
+  c'est l'écart de l'étage intermédiaire.
+- `U` est le coefficient global de la conduite (`pipe_heat_transfer_w_m2_k`,
+  coefficient importé ou par défaut) et `T_sol` sa température de sol ; en
+  modèle radial, `h_f = 1/(π D R_gaz-paroi)` reprend la résistance gaz-paroi
+  du transport (film `gas_film_w_m2_k` et moitié interne de l'acier) et
+  `T_paroi` est la température de paroi de la maille à l'état accepté, figée
+  sur le pas. `ρ`, `c_p`, `κ`, `κ′` sont évalués à `(p⁰, T_lots + θ⁰)`.
+- Le transport compte seul l'énergie : le travail `∫V dp` du pas, les
+  échanges et le résidu `u + gz` restent ceux de
+  [05b](05b-transient-thermal-coupling.md#travail-de-pression-et-bilan-du-pas).
+  Le stockage relaxé est une fermeture de masse volumique ; comme les lots
+  de l'étage ne reçoivent plus de travail prédit, le travail n'est pas
+  compté deux fois.
+
+L'étage et le transport décrivent ainsi le même échange (pour `U` global,
+la même exponentielle, `ExponentialProfile`, avec le travail comme source
+uniforme ; en radial, le transport découpe travail et échange et fait
+évoluer la paroi). L'écart entre la masse volumique mémorisée en fin de pas
+et celle des lots au départ du pas suivant, `ρ_mém/ρ(pⁿ, T_lots) − 1`, ne
+dépasse plus l'erreur de troncature. Vidange d'une conduite fermée de 100 m,
+DN600, gaz parfait à 30 bar, 2 kg/s pendant 60 s, `U = 10 W/(m²·K)`,
+refroidissement de 18,7 K, TR-BDF2 :
+
+| Pas | Relaxation couplée | Isotherme (ancien repli) |
+|---|---|---|
+| 12 s | 4,9·10⁻⁵ | 6,4·10⁻³ |
+| 6 s | 1,4·10⁻⁵ | 3,2·10⁻³ |
+| 3 s | 6,2·10⁻⁶ | 1,6·10⁻³ |
+
+L'écart restant vient du gaz uniforme de la maille face aux deux côtés, qui
+ont chacun leur variation de pression, et de `κ`, `τ` figés sur l'étage.
+
+Une demande explicite `pipe_storage: isothermal` avec `thermal` garde le
+comportement antérieur : stockage `ρ(p, T_pred)` avec les lots prédits à
+l'instant de l'étage, travail de pression compris aux taux du dernier pas
+accepté. `isentropic` reste refusé avec `thermal`.
+
+**Essais.** [Couplage thermique](../../../back/crates/gazflow-core/tests/transient_thermal_coupling.rs)
+· [Remplissages exacts](../../../back/crates/gazflow-core/tests/transient_filling_exact.rs)
+· [Fermeture brusque](../../../back/crates/gazflow-core/tests/transient_isentropic_storage.rs)
+
+- Remplissage adiabatique de 1 km, DN1000, gaz parfait à 30 bar, gaz à
+  340 K dans un gaz à 300 K, `U = 0`, solution exacte 43,45 bar, couplage
+  prédit : 1 721, 445, 110 et 25 Pa d'erreur à 120, 60, 30 et 15 s, ordre
+  deux (contre 7 899, 1 976, 496 et 125 Pa en isotherme). Couplage en
+  retard : 7 997 à 700 Pa, ordre un (10 546 Pa à 15 s en isotherme).
+- Refroidissement d'une conduite fermée à volume constant (`U = 10`,
+  solution exacte 283,045 K) : 5,7·10⁻³, 1,5·10⁻³, 3,7·10⁻⁴ et 9,3·10⁻⁵ K,
+  ordre deux, identiques en couplage prédit ou en retard (contre 0,051 à
+  0,00073 K en isotherme prédit, 0,640 à 0,068 K en retard, ordre un).
+  Le bilan d'énergie (`u + gz`, enthalpie, travail contre `∫V dp`) ferme à
+  `1e-10` de l'échelle à chaque pas.
+- Limite isotherme : vidange ci-dessus avec `U = 10⁵ W/(m²·K)` et le sol à
+  la température du gaz ; la pression finale diffère de 0,5 Pa de celle du
+  stockage isotherme, contre 155 kPa avec `U = 0`.
+- Fermeture brusque GERG ci-dessus avec thermique couplée et `U = 0` :
+  saut de 43 517 Pa contre `ρ c_s Δv = 43 503 Pa` (+0,03 %) et 43 528 Pa
+  en stockage isentropique ; retour en 9,47 s (`2L/c_s` = 9,37 s).
+- Reprise : trois pas TR-BDF2 repris depuis l'état sérialisé redonnent le
+  calcul continu au bit près ; chaque état accepté porte des écarts nuls.
 
 **Essais.** [Relaxation thermique](../../../back/crates/gazflow-core/tests/transient_thermal_relaxation.rs)
 
@@ -495,15 +579,20 @@ vient des variations de `τ` au cours de la journée.
 
 **Limites.**
 
-- Capacité thermique de la paroi d'acier non représentée : la paroi est
-  tenue à `T_réf`. Pour un DN500 de 10 mm d'acier à 70 bar, la paroi
+- Capacité thermique de la paroi d'acier non représentée hors du modèle
+  radial de la thermique couplée : la paroi est tenue à `T_réf` (ou à
+  `T_sol` derrière le coefficient global `U`). Pour un DN500 de 10 mm d'acier à 70 bar, la paroi
   (`ρ_acier c_acier e ≈ 37 kJ/(m²·K)`) stocke environ deux fois plus de chaleur
   par m² que le gaz (`ρ c_p D/4 ≈ 19 kJ/(m²·K)`). Entre la minute (échange
   gaz-paroi) et l'heure (échange paroi-sol), le gaz réel garde donc une
   partie de son écart, de l'ordre du tiers, que le modèle efface.
 - Corrélations d'échange à ±30 % environ ; `Pr` constant ; convection libre
-  d'une plaque appliquée à l'intérieur d'un cylindre horizontal ; analogie
-  de Chilton-Colburn hors laminaire seulement. Voir la sensibilité ci-dessus.
+  d'une plaque appliquée à l'intérieur d'un cylindre horizontal, connue au
+  repos à un facteur deux près ; analogie de Chilton-Colburn hors laminaire
+  seulement. Voir la sensibilité ci-dessus et
+  [les limites](../limitations.md) pour l'effet de la convection libre sur
+  une journée d'un grand réseau. En thermique couplée, les corrélations ne
+  servent pas : l'échange est celui du modèle thermique de l'étude.
 - Advection de `θ` négligée : la longueur de relaxation (de l'ordre de
   170 D) doit rester petite devant les mailles ; une maille très fine
   derrière un front rapide n'est plus dans ce cas.
@@ -516,14 +605,11 @@ vient des variations de `τ` au cours de la journée.
   `|Δp| ≤ 0,3 %` de `p⁰`, puis évaluée sous sa forme exacte. Le passage
   d'une voie à l'autre (0,2 K d'une ligne, 6 K, 0,3 %) laisse un saut de
   la correction de l'ordre de son erreur, sous 10⁻⁸ de la masse volumique.
-- Avec la thermique couplée (`model_options.thermal`), le stockage reste
-  isotherme pour l'instant : le transport des lots ajoute déjà le travail de
-  pression, avec un pas de retard. L'estampille indique alors `isothermal`.
-  Une relaxation dans l'étage hydraulique demande la même loi d'échange
-  gaz-paroi que le transport des lots, qui ne connaît que l'échange global
-  `U` vers le sol ou le film radial configuré : avec le film des
-  corrélations dans l'étage seul, la chaleur cédée à la paroi pendant
-  l'étage resterait dans les lots et reviendrait au pas suivant.
+- En thermique couplée avec un coefficient global `U`, le gaz n'échange
+  qu'en `τ_U = ρ c_p D/(4U)`, de l'ordre de 2,6 h pour un DN500 à 70 bar et
+  `U ≈ 2 W/(m²·K)` : il garde la chaleur de compression des heures, comme le
+  transport des lots, là où le film des corrélations la céderait en une
+  minute à la paroi. Seul le modèle radial représente cette paroi.
 - Ruptures et écoulements critiques hors du domaine.
 
 **Isentrope d'origine fixe.** La loi `pipe_storage: isentropic` est la

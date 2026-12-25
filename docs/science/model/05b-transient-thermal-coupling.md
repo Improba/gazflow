@@ -21,7 +21,20 @@ partent de leurs températures stationnaires ou de cette même référence.
 moyennes pondérées par les fractions de masse des lots qu'elle recouvre.
 Le solveur inverse l'enthalpie moyenne à la pression et à l'altitude
 du milieu de la maille pour retrouver sa température représentative.
-Il utilise ces valeurs dans les fermetures hydrauliques de l'étage. L'historique de continuité conserve les
+Il utilise ces valeurs dans les fermetures hydrauliques de l'étage.
+
+Avec le stockage par défaut (`pipe_storage: thermal_relaxation`), les lots
+de l'étage sont seulement déplacés par les débits de l'étage, sans travail
+de pression ni échange, et inversés à la pression de l'état accepté : le
+[stockage à relaxation](02-pipe.md#thermique-couplée) ajoute à cette
+température le travail et l'échange de l'étage, avec le coefficient `U` vers
+le sol ou le film radial vers la paroi, comme le transport du pas accepté.
+Le travail n'est donc compté qu'une fois, et la masse volumique mémorisée
+en fin de pas ne s'écarte de celle des lots transportés que de l'erreur de
+troncature. Avec `pipe_storage: isothermal` demandé explicitement, la
+prédiction garde le comportement antérieur : elle ajoute aux lots le
+travail de pression aux taux du dernier pas accepté et l'échange, et le
+stockage est isotherme à cette température. L'historique de continuité conserve les
 densités côté maille du pas précédent. Pour deux mailles de températures
 différentes, la masse volumique peut donc différer des deux côtés d'un
 même point de pression. Le résultat `cell_temperature_k` affiche les
@@ -55,7 +68,14 @@ Le pas adaptatif contrôle aussi l'écart de température finale entre
 un pas entier et deux demi-pas, sur les mailles de conduite. Il utilise
 le même facteur relatif que pour la masse volumique et le débit, plus
 un plancher absolu `absolute_temperature_k` de 0,001 K par défaut.
-Le décalage d'un pas du couplage thermique donne un ordre nominal un.
+Le contrôleur du pas garde l'ordre nominal un de toute étude à lots, celui
+du couplage en retard d'un pas. Le stockage à relaxation, qui porte
+l'échange et le travail de l'étage lui-même, atteint pourtant l'ordre deux
+sur les solutions exactes de
+[couplage56](../validation/transient/couplage56/README.md), y compris en
+couplage en retard pour une conduite fermée (voir
+[02-pipe](02-pipe.md#thermique-couplée)) ; l'ordre nominal n'a pas été
+relevé.
 Chaque demi-pas calcule sa propre variation de pression et fait évoluer
 les lots sur la base de l'état transmis par le demi-pas précédent.
 Un pas accepté conserve le second état et additionne les bilans
