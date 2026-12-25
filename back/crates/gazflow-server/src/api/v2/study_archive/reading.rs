@@ -31,8 +31,11 @@ pub(super) fn read_archive_limited(bytes: &[u8], limit: usize) -> Result<ReplayS
         }
     }
     let network: Network = parse_piece(PIECES[0], &pieces[PIECES[0]])?;
-    let scenario: Scenario = parse_piece(PIECES[1], &pieces[PIECES[1]])?;
+    let mut scenario: Scenario = parse_piece(PIECES[1], &pieces[PIECES[1]])?;
     validate_scenario(&scenario).map_err(|why| Problem::input(PIECES[1], why))?;
+    // Written before the thermal relaxation became the default, a request without a storage
+    // law was computed with the isothermal storage, as its model stamp says.
+    explicit_pipe_storage(&mut scenario.request, PipeStorage::Isothermal)?;
     let engine: Engine = parse_piece(PIECES[2], &pieces[PIECES[2]])?;
     validate_engine(&engine)?;
     let calendar: Calendar = parse_piece(PIECES[3], &pieces[PIECES[3]])?;

@@ -18,7 +18,7 @@ use axum::{
     http::{HeaderMap, HeaderValue, StatusCode, header},
     response::{IntoResponse, Response},
 };
-use gazflow_core::{network::Network, result::Fingerprint};
+use gazflow_core::{network::Network, options::PipeStorage, result::Fingerprint};
 use gazflow_study::{PreparedTransient, TransientInput};
 use serde::{
     Deserialize, Deserializer, Serialize,
@@ -354,7 +354,14 @@ pub(super) async fn match_study(
             }
             let prepared = PreparedTransient::prepare(Arc::clone(&network), candidate)
                 .map_err(incompatible)?;
-            if serde_json::to_value(prepared.input()).map_err(Problem::internal)? == archived {
+            let Value::Object(mut effective) =
+                serde_json::to_value(prepared.input()).map_err(Problem::internal)?
+            else {
+                return Err(Problem::internal("objet de requête transitoire attendu"));
+            };
+            // The archived request names its storage law: so must the candidate.
+            explicit_pipe_storage(&mut effective, PipeStorage::default())?;
+            if Value::Object(effective) == archived {
                 matches.push(index);
             }
         }
@@ -441,6 +448,8 @@ fn build_archive(
         status: serde_json::from_value(json!(solver_status)).map_err(Problem::internal)?,
         reason: solver_reason,
     };
+    // The ordinary serialization omits the default law: the archive always names it.
+    explicit_pipe_storage(&mut request, PipeStorage::default())?;
     let duration = duration(&request).map_err(Problem::internal)?;
     let times_s = result
         .get("accepted_steps")
@@ -533,6 +542,22 @@ fn take_field<T: DeserializeOwned>(request: &mut Map<String, Value>, field: &str
         Problem::internal(format!("champ {field} absent du scénario transitoire"))
     })?;
     serde_json::from_value(value).map_err(Problem::internal)
+}
+
+/// Gives `model_options.pipe_storage` its explicit value in a scenario request, `absent` when
+/// the request omits it. An archive written before the thermal relaxation became the default
+/// omits the isothermal law, the only one it left out; a request serialized since then omits
+/// the default law.
+fn explicit_pipe_storage(request: &mut Map<String, Value>, absent: PipeStorage) -> Result<()> {
+    if let Some(Value::Object(options)) = request.get_mut("model_options")
+        && !options.contains_key("pipe_storage")
+    {
+        options.insert(
+            "pipe_storage".into(),
+            serde_json::to_value(absent).map_err(Problem::internal)?,
+        );
+    }
+    Ok(())
 }
 
 fn digest(bytes: &[u8]) -> String {

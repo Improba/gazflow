@@ -355,6 +355,97 @@ async fn persisted_study_replays_after_restart_on_a_fresh_network() {
     }
 }
 
+/// Archive of a 60 s isothermal or default study on `synthetic`, with the published result.
+async fn archived_study(app: &Router, pipe_storage: Option<&str>) -> (Value, Vec<u8>) {
+    let mut request = json!({
+        "network_id": "synthetic",
+        "model_options": {"eos": "ideal_gas", "friction": "nikuradse"},
+        "solver_options": {"step_control": {"adaptive": false, "max_seconds": 10}},
+        "closure": {
+            "temperature_k": 288.15,
+            "mole_fractions": {"CH4": 1.0},
+            "eos": {"model": "ideal_gas", "cp_j_kg_k": 2200.0, "specific_gas_constant_j_kg_k": 518.0}
+        },
+        "initial": {"method": "steady", "conditions": {
+            "pressure_pa_abs": {"source": 5e6}, "mass_injection_kg_s": {"sink": -20}}},
+        "delivery": "batch",
+        "duration_s": 60,
+        "boundary_profiles": {"mass_injection_kg_s": {"sink": {"interpolation": "linear",
+            "points": [{"time_s": 0, "value": -20}, {"time_s": 10, "value": -60}]}}},
+        "output_mode": "requested",
+        "output_times_s": [60]
+    });
+    if let Some(law) = pipe_storage {
+        request["model_options"]["pipe_storage"] = json!(law);
+    }
+    let (status, _, body) = send(
+        app,
+        "POST",
+        "/api/v2/simulate/transient",
+        "application/json",
+        request.to_string(),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{}", String::from_utf8_lossy(&body));
+    let run: Value = serde_json::from_slice(&body).unwrap();
+    assert_eq!(run["status"], "converged", "{run}");
+    let path = format!("/api/v2/runs/{}/study", run["run_id"].as_str().unwrap());
+    let (status, _, archive) = send(app, "GET", &path, "application/zip", Body::empty()).await;
+    assert_eq!(status, StatusCode::OK);
+    (run, archive.to_vec())
+}
+
+/// Before the thermal relaxation became the default, a scenario omitted the isothermal law,
+/// then the default. Such an archive replays with the isothermal storage it was computed with,
+/// and an archive written since names the default law explicitly.
+#[tokio::test]
+async fn an_archive_without_a_storage_law_replays_with_the_isothermal_storage() {
+    let temp = tempfile::tempdir().unwrap();
+    fs::write(temp.path().join("synthetic.net"), NETWORK).unwrap();
+    let app = router(temp.path(), &temp.path().join("runs.db"), &["synthetic"]);
+    let scenario_of = |archive: &[u8]| -> Value {
+        serde_json::from_slice(&read_pieces(archive)["scenario.json"]).unwrap()
+    };
+    let (default_run, default_archive) = archived_study(&app, None).await;
+    assert_eq!(
+        default_run["model_stamp"]["model_options"]["pipe_storage"],
+        "thermal_relaxation"
+    );
+    assert_eq!(
+        scenario_of(&default_archive)["request"]["model_options"]["pipe_storage"],
+        "thermal_relaxation"
+    );
+    let (isothermal_run, isothermal_archive) = archived_study(&app, Some("isothermal")).await;
+    assert_ne!(isothermal_run["summary"], default_run["summary"]);
+
+    // Rewrite the isothermal archive as the earlier version wrote it, without the law.
+    let mut pieces = read_pieces(&isothermal_archive);
+    let mut scenario = scenario_of(&isothermal_archive);
+    let options = scenario["request"]["model_options"].as_object_mut().unwrap();
+    assert_eq!(options.remove("pipe_storage"), Some(json!("isothermal")));
+    let bytes = serde_json::to_vec(&scenario).unwrap();
+    let mut manifest: Value = serde_json::from_slice(&pieces["manifest.json"]).unwrap();
+    manifest["sha256"]["scenario.json"] =
+        json!(gazflow_core::result::Fingerprint::from_bytes(&bytes).as_str());
+    pieces.insert("scenario.json".into(), bytes);
+    pieces.insert("manifest.json".into(), serde_json::to_vec(&manifest).unwrap());
+
+    let replay_app = router(temp.path(), &temp.path().join("replay.db"), &[]);
+    let (status, _, body) = send(
+        &replay_app,
+        "POST",
+        "/api/v2/studies/replay",
+        "application/zip",
+        rezip(&pieces),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{}", String::from_utf8_lossy(&body));
+    let replayed: Value = serde_json::from_slice(&body).unwrap();
+    assert_eq!(replayed["model_stamp"]["model_options"]["pipe_storage"], "isothermal");
+    assert_eq!(replayed["summary"], isothermal_run["summary"]);
+    assert_eq!(replayed["accepted_steps"], isothermal_run["accepted_steps"]);
+}
+
 #[tokio::test]
 async fn pre_migration_result_remains_readable_without_study_archive() {
     let temp = tempfile::tempdir().unwrap();
