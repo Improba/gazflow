@@ -1,0 +1,44 @@
+--- replan49e.rs
++++ amont55.rs
+@@ -35,7 +35,7 @@
+     solver: SolverOptions,
+ ) -> Result<ModelStamp> {
+     Ok(ModelStamp::new(
+-        ModelOptions::default(),
++        model_options()?,
+         solver,
+         Fingerprint::from_bytes(&serde_json::to_vec(network)?),
+         Fingerprint::from_bytes(&serde_json::to_vec(boundaries)?),
+@@ -43,6 +43,16 @@
+     )?)
+ }
+ 
++/// Options du noyau par défaut, loi de stockage comprise (relaxation thermique).
++/// `PIPE_STORAGE=isothermal` rejoue le témoin isotherme publié avant le 25 décembre 2026.
++fn model_options() -> Result<ModelOptions> {
++    let mut options = ModelOptions::default();
++    if let Ok(law) = env::var("PIPE_STORAGE") {
++        options.pipe_storage = serde_json::from_value(Value::String(law))?;
++    }
++    Ok(options)
++}
++
+ const CUT: u32 = 86400;
+ const SAVE: u32 = 64800;
+ const BASE: f64 = 4800000.;
+@@ -312,7 +322,14 @@
+     operating
+         .regulation
+         .retain(|id, _| ids.contains(id.as_str()));
+-    let actual = serde_json::to_value(stamp(&active, &operating, SolverOptions::default())?)?;
++    let mut actual = serde_json::to_value(stamp(&active, &operating, SolverOptions::default())?)?;
++    // L'estampille du stationnaire archivé précède ces deux clés. Un point permanent
++    // n'en dépend pas : écart de température nul, aucune composition transportée.
++    for (group, key) in [("model_options", "pipe_storage"), ("solver_options", "composition_coupling")] {
++        if row["stamp"][group].get(key).is_none() {
++            actual[group].as_object_mut().context("stamp")?.remove(key);
++        }
++    }
+     ensure!(
+         actual["network_sha256"] == protocol["network_sha256"]
+             && actual["boundaries_sha256"] == protocol["steady_controls_sha256"]

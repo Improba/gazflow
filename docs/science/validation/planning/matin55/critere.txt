@@ -25,3 +25,23 @@ Le choix est écrit et son empreinte relevée avant les réalisations.
     programme qui échoue sort du classement, sans correction de son coût.
  6. Un choix est confirmé si son regret réalisé reste sous le plancher de
     calcul. Sinon le regret est publié comme tel.
+
+Amendement du 25 décembre 2026, écrit après un premier recalcul en relaxation
+thermique (loi de stockage par défaut depuis ce jour), qui faisait échouer
+le point 5 aux trois programmes. Le point 5 devient :
+
+ 5. Le stock final est jugé sur S0, stock ramené à la température de
+    référence aux pressions finales : même somme par maille que le stock S,
+    avec la masse volumique isotherme rho(p, T_ref) que le calcul écrit à
+    chaque point de conduite. En stockage isotherme, S0 = S.
+    S0 final au moins égal au stock nominal, à la tolérance près ; S0 final
+    égal entre programmes, à la tolérance près. Un programme qui échoue sort
+    du classement, sans correction de son coût.
+    Tolérance déduite de la résolution en pression garantie par le critère
+    d'arrêt de Newton : dernière correction |dp| <= relative_tolerance x p_ref,
+    p_ref = 83,9 bar (pression imposée la plus haute). Elle vaut
+    dS0/dp x somme de ces résolutions pour les deux états comparés, dS0/dp
+    étant écrit par le calcul. Sans dS0/dp (journaux isothermes antérieurs),
+    l'égalité exacte est exigée.
+    S, S - S0 et l'écart de S entre programmes sont publiés. Le coût compte
+    déjà la variation de S au prix du gaz ; rien n'y est ajouté.

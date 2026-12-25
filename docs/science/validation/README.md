@@ -27,13 +27,15 @@ les anciennes : [C03](transient/c03/README.md),
 [C04](transient/c04-delivery/README.md),
 [couplage56](transient/couplage56/README.md),
 [B02](transient/b02-c5-pressure-slope.md),
-[B03](transient/b03-c4-station-restart.md) et
-[B04](transient/b04-conditional-events.md). Les fiches dont l'essai fixe
+[B03](transient/b03-c4-station-restart.md),
+[B04](transient/b04-conditional-events.md), ainsi que
+[matin55](planning/matin55/README.md) et [estime56](planning/estime56/README.md),
+dont la comparaison est désormais refusée. Les fiches dont l'essai fixe
 `pipe_storage: isothermal` (références analytiques isothermes) ne changent
 pas. Les autres résultats transitoires publiés avant cette date, journées de
 GasLib-135 et de GasLib-4197, réseaux TRR154, triangle d'Osiadacz,
-planification, ont été calculés en stockage isotherme et n'ont pas été
-recalculés ; une note datée le signale dans chaque fiche concernée. Seul
+autres fiches de planification, ont été calculés en stockage isotherme et n'ont pas été
+recalculés ; une note datée le signale dans chaque fiche concernée. Autre
 écart mesuré : sur la journée 2476 de GasLib-4197 à 300 s, creux de stock
 −163 620 kg au lieu de −164 439 kg, stock final à −1 161 kg du départ au
 lieu de −2,5 kg, 316 pas au lieu de 324, sans dépassement
@@ -67,8 +69,8 @@ Utiliser cette grille avec chaque rapport. La provenance du réseau, la sollicit
 | R08 · [Composition prédite sur le 4197](transient/c05/composition56/README.md) | Quatre grilles, deux couplages, critère écrit avant calcul | Écart quadratique entre grilles de 1,64 à 0,13 Pa et de 0,90 à 0,13 Pa, hors nœuds figés. | Tronçons isolés par une vanne, comparaison incomplète à 37,5 s, thermique |
 | R08 · [Transfert au 4197](transient/c05/nomination50/README.md) | Trois nominations choisies avant calcul | Après continuation, 6, 2 et 19 dépassements à réglage constant. Nouvelle consigne sur 1590 et stock rétabli à moins de 1 kg sur le réseau modifié. | Limites d’origine et décisions publiées |
 | R11 et R13 · [Report du défaut de masse](planning/report55/README.md) | Deux programmes, grilles à 100 et 90 s, critère écrit avant la modification | Défaut de J2 de 103,74 à 0,85 µg, seuil inchangé. Choix identiques sur les deux grilles. | J1 et décision non recalculés, prix et demande fictifs |
-| R11 · [Décision à 6 h](planning/matin55/README.md) | Trois suites, passé figé, choix enregistré avant réalisation | Choix confirmé aux trois tarifs, reprise identique à l’octet près. | État de 6 h supposé connu, même modèle pour prévoir et réaliser |
-| R11 · [Décision à 6 h depuis un état estimé](planning/estime56/README.md) | Deux estimations, avec et sans relevé du client | Choix inchangé aux trois tarifs, regret nul. | Même modèle pour l’état vrai et l’estimation, réalisations déjà connues |
+| R11 · [Décision à 6 h](planning/matin55/README.md) | Trois suites, passé figé, choix enregistré avant réalisation, stock final jugé à la température de référence | Relaxation thermique (25 décembre 2026) : classement refusé, seul « garder » admis ; stock ramené à `T_réf` différent de 4,8 et 23,4 g entre suites pour une résolution de 21 µg. Reprise identique à l’octet près. En isotherme, choix confirmé aux trois tarifs, toujours accepté. | État de 6 h supposé connu, même modèle pour prévoir et réaliser, relaxation non terminée à minuit |
+| R11 · [Décision à 6 h depuis un état estimé](planning/estime56/README.md) | Deux estimations, avec et sans relevé du client | Relaxation thermique : seul « garder » admis, pas de choix ; erreur de stock à 6 h de +109 kg avec relevé, −4 321 kg sans. En isotherme, choix inchangé aux trois tarifs, regret nul. | Même modèle pour l’état vrai et l’estimation, réalisations déjà connues |
 | R11 et R13 · [Décision et réalisation](planning/replan50/README.md) | Prévisions puis calcul à demi-pas | Sur le premier profil, trois choix confirmés. Sur le second, 578 pas au lieu de 576 même après [correction du bilan](planning/bilan52/README.md). Classement écarté. | Mesures indépendantes, nouvelles décisions en cours de journée |
 | C12 · [Correction intégrée](planning/newton50/README.md) | Deux intégrateurs, clapet et régulateur, basculements | Huit parcours resserrés améliorés sur le maximum du cumul, une factorisation de plus sur un parcours | Portée sur d’autres commandes et coût à charge identique |
 | R15 · [Secours](../../testing/reprise50/README.md) | 24 actions sauvegardées et 38 exportées | 30 reçus identiques après redémarrage, 9 essais négatifs et [4 coupures](../../testing/reprise50/interruption.md) | Perte du primaire avant la marque et basculement entre sites |

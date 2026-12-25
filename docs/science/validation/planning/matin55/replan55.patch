@@ -1,7 +1,76 @@
 --- replan54.rs
 +++ replan55.rs
-@@ -47,6 +47,8 @@
+@@ -2,7 +2,7 @@
+ #[path = "../../gazflow-study/src/planning/regimes.rs"]
+ pub mod regimes;
+ use std::{
+-    collections::BTreeSet,
++    collections::{BTreeMap, BTreeSet},
+     env, fs,
+     io::{self, BufWriter, Write},
+     time::Instant,
+@@ -10,7 +10,10 @@
  
+ use anyhow::{Context, Result, ensure};
+ use gazflow_core::{
+-    gas::{composition::Preset, eos::Gerg2008},
++    gas::{
++        composition::{Composition, Preset},
++        eos::{Eos, Gerg2008},
++    },
+     network::{Network, RegulationControl, SimulationConditions},
+     nova::verify::{FuelAllowance, Tolerance, verify_with_fuel},
+     options::{Integrator, ModelOptions, SolverOptions, StepControl},
+@@ -37,7 +40,7 @@
+     solver: SolverOptions,
+ ) -> Result<ModelStamp> {
+     Ok(ModelStamp::new(
+-        ModelOptions::default(),
++        model_options()?,
+         solver,
+         Fingerprint::from_bytes(&serde_json::to_vec(network)?),
+         Fingerprint::from_bytes(&serde_json::to_vec(boundaries)?),
+@@ -45,8 +48,47 @@
+     )?)
+ }
+ 
++/// Options du noyau par défaut, loi de stockage comprise (relaxation thermique).
++/// `PIPE_STORAGE=isothermal` rejoue le témoin isotherme publié avant le 25 décembre 2026.
++fn model_options() -> Result<ModelOptions> {
++    let mut options = ModelOptions::default();
++    if let Ok(law) = env::var("PIPE_STORAGE") {
++        options.pipe_storage = serde_json::from_value(Value::String(law))?;
++    }
++    Ok(options)
++}
++
++/// Masse volumique isotherme `ρ(p, T_réf)` et sa pente `(∂ρ/∂p)_T` à chaque point de
++/// conduite, avec l'EOS, le gaz et la température du calcul. C'est la masse volumique
++/// de stockage isotherme du noyau (EOS directe, gaz homogène) : la même somme par maille
++/// que le stock donne le stock ramené à la température de référence.
++fn reference_densities(
++    state: &TransientState,
++    mixture: &Composition,
++    temperature: Temperature,
++) -> Result<BTreeMap<String, Vec<[f64; 2]>>> {
++    ensure!(state.pipe_cell_density_kg_m3.is_empty() && state.quality.is_none(), "mixed gas");
++    state
++        .pipes
++        .iter()
++        .map(|(id, points)| {
++            let values = points
++                .iter()
++                .map(|point| {
++                    let pressure = Pressure::from_pascals(point.pressure_pa_abs)?;
++                    let eos = Gerg2008.evaluate(pressure, temperature, mixture)?;
++                    Ok([eos.values.density_kg_m3, eos.density_gradient.pressure])
++                })
++                .collect::<Result<Vec<_>>>()?;
++            Ok((id.clone(), values))
++        })
++        .collect()
++}
++
  const CUT: u32 = 86400;
  const SAVE: u32 = 64800;
 +const MORNING: u32 = CUT + 21600;
@@ -9,7 +78,7 @@
  const BASE: f64 = 4800000.;
  
  fn estimate(bytes: &[u8]) -> Result<f64> {
-@@ -101,6 +103,8 @@
+@@ -101,6 +143,8 @@
  fn schedule(
      base: &SimulationConditions,
      plan: &[(u32, f64, f64, f64)],
@@ -18,7 +87,7 @@
  ) -> Result<BoundarySchedule> {
      let mut knots = Vec::new();
      for &(hour, target, second, extra) in plan {
-@@ -138,7 +142,7 @@
+@@ -138,7 +182,7 @@
      let mut changes = Vec::new();
      for plan in ["actual_hold", "actual_quarter"] {
          for event in native[plan]["mode_changes"].as_array().context("missing changes")? {
@@ -27,7 +96,7 @@
          }
      }
      let (window, parts) = match env::var("GRID")?.as_str() {
-@@ -147,7 +151,13 @@
+@@ -147,7 +191,13 @@
          "90" => (450, 5),
          _ => anyhow::bail!("unknown grid"),
      };
@@ -42,7 +111,7 @@
          .and_then(|grid| grid.schedule(&knots))
          .map_err(anyhow::Error::msg)
  }
-@@ -162,7 +172,8 @@
+@@ -162,7 +212,8 @@
      let mut previous = None;
      let mut source_sha = None;
      let mut readings = None;
@@ -52,7 +121,7 @@
      let step = 150.;
      const OTHER: f64 = 6100000.;
      let (offset, plan) = if name == "day1" {
-@@ -184,7 +195,30 @@
+@@ -184,7 +235,30 @@
          ensure!(archive.steady_sha256 == steady_sha256, "stationary source");
          previous = Some(archive.state);
          let p = archive.setpoint_pa;
@@ -84,7 +153,7 @@
              ensure!(archive.at_s == SAVE && p == BASE && archive.readings_sha256.is_none());
              (
                  SAVE,
-@@ -238,6 +272,7 @@
+@@ -238,6 +312,7 @@
      };
      let save_path = match name.as_str() {
          "day1" => Some((checkpoint, SAVE, BASE)),
@@ -92,7 +161,33 @@
          "estimate" | "truth" => Some((args.next().context("missing output")?, CUT, plan[2].1)),
          _ => None,
      };
-@@ -347,7 +382,7 @@
+@@ -289,7 +364,8 @@
+     let mixture = Preset::GazH.composition();
+     use gazflow_core::gas::calorific::{CombustionTemperature, MeteringTemperature, calculate};
+     let heat = calculate(&mixture, CombustionTemperature::C0, MeteringTemperature::C0);
+-    let hydraulic = SteadyConfig::new(&Gerg2008, &mixture, Temperature::from_kelvin(288.15)?);
++    let reference = Temperature::from_kelvin(288.15)?;
++    let hydraulic = SteadyConfig::new(&Gerg2008, &mixture, reference);
+     let tol = Tolerance {
+         mass_kg_s: 1e-6,
+         pressure_pa: 1.0,
+@@ -332,7 +408,14 @@
+     operating
+         .regulation
+         .retain(|id, _| ids.contains(id.as_str()));
+-    let actual = serde_json::to_value(stamp(&active, &operating, SolverOptions::default())?)?;
++    let mut actual = serde_json::to_value(stamp(&active, &operating, SolverOptions::default())?)?;
++    // L'estampille du stationnaire archivé précède ces deux clés. Un point permanent
++    // n'en dépend pas : écart de température nul, aucune composition transportée.
++    for (group, key) in [("model_options", "pipe_storage"), ("solver_options", "composition_coupling")] {
++        if row["stamp"][group].get(key).is_none() {
++            actual[group].as_object_mut().context("stamp")?.remove(key);
++        }
++    }
+     ensure!(
+         actual["network_sha256"] == protocol["network_sha256"]
+             && actual["boundaries_sha256"] == protocol["steady_controls_sha256"]
+@@ -347,7 +430,7 @@
          Some(state) => state,
      };
      ensure!(initial.pipes.len() == 278 && initial.pipes.values().all(|pts| pts.len() == 2));
@@ -101,7 +196,7 @@
      let options = SolverOptions {
          relative_tolerance: 2e-13,
          continuity_tolerance: 1e-14,
-@@ -369,7 +404,7 @@
+@@ -369,18 +452,20 @@
      writeln!(
          out,
          "{}",
@@ -110,3 +205,37 @@
          "offset_s":offset,"archive_sha256":source_sha,"readings_sha256":readings,
          "initial_state_sha256":digest(&serde_json::to_vec(&initial)?),
          "gross_j_kg":heat.gross_j_kg,"net_j_kg":heat.net_j_kg,
+         "steady_transcript_sha256":Fingerprint::from_bytes(input.as_bytes()),
+         "stamp":stamp,"steady_stamp":actual,"schedule":schedule,"pipes":initial.pipes,
++        "reference_pipes":reference_densities(&initial, &mixture, reference)?,
+         "stationary_verification":checked.replay().report(),"stationary_station":checked.replay().values().compressor_stations[STATION],
+         "elapsed_s":start.elapsed().as_secs_f64()})
+     )?;
+     let run = Instant::now();
+     let mut saved = None;
+     let mut write_error = None;
++    let mut reference_error = None;
+     let result = simulate_observed_with_diagnostics(
+         &active,
+         &schedule,
+@@ -405,7 +490,9 @@
+             }
+             let row = json!({"event":"sample","time_s":time,"integrator":s.integrator,"detailed":s.detailed,
+              "p":h.pressure_pa_abs,"q":h.mass_flow_kg_s,"injections":h.net_injection_kg_s,
+-             "pipes":v.state.pipes,"station":h.compressor_stations.get(STATION),
++             "pipes":v.state.pipes,
++             "reference_pipes":reference_densities(&v.state, &mixture, reference)
++                .unwrap_or_else(|error| { reference_error = Some(error); BTreeMap::new() }),"station":h.compressor_stations.get(STATION),
+              "modes":h.element_modes,"warnings":h.warnings,
+              "linepack_kg":v.linepack_kg,"net_kg":v.net_boundary_mass_kg,
+              "step_error_kg":v.linepack_balance_error_kg,
+@@ -419,6 +506,9 @@
+     if let Some(error) = write_error {
+         return Err(error.into());
+     }
++    if let Some(error) = reference_error {
++        return Err(error);
++    }
+     let mut end = match result {
+         Ok(series) => json!({"event":"complete","initial_equilibrium":series.initial_equilibrium,
+            "steps":series.accepted_steps,"rejected":series.rejected_steps,"stages":series.implicit_stages,

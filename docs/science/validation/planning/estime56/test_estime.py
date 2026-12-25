@@ -1,3 +1,4 @@
+from copy import deepcopy
 import json
 from pathlib import Path
 import unittest
@@ -5,7 +6,12 @@ import unittest
 from controler import (MIDNIGHT_PA, MIDNIGHT_SHA, READINGS, TRUTH, check_tracking, matin,
                        state_error)
 
-RESULT = json.loads((Path(__file__).resolve().parent / "resultats.json").read_text())
+HERE = Path(__file__).resolve().parent
+RESULT = json.loads((HERE / "resultats.json").read_text())
+# Calcul isotherme publié le 23 décembre 2026, conservé pour la non-régression.
+ISOTHERMAL = json.loads((HERE / "resultats-isotherme-2026-12-23.json").read_text())
+MATIN = json.loads((matin.HERE / "resultats.json").read_text())
+MATIN_ISOTHERMAL = json.loads((matin.HERE / "resultats-isotherme-2026-12-23.json").read_text())
 
 
 class Estimate(unittest.TestCase):
@@ -13,11 +19,14 @@ class Estimate(unittest.TestCase):
         truth = dict(linepack_kg=10., p=dict(a=5., b=7.))
         self.assertEqual(state_error(dict(linepack_kg=8., p=dict(a=6., b=4.)), truth),
                          dict(linepack_kg=-2., largest_pressure_pa=-3., node="b"))
+        self.assertEqual(state_error(dict(linepack_kg=8., p=dict(a=6., b=4.)), truth, (9., 10.5))
+                         ["reference_linepack_kg"], -1.5)
 
     def test_another_midnight_state_is_refused(self):
-        header = dict(event="initial", trial="suivi", offset_s=matin.CUT, archive_sha256=MIDNIGHT_SHA)
-        with self.assertRaises(ValueError):
-            check_tracking(header, READINGS["compte"], b"autre")
+        for law, digest in MIDNIGHT_SHA.items():
+            header = dict(event="initial", trial="suivi", offset_s=matin.CUT, archive_sha256=digest)
+            with self.assertRaises(ValueError):
+                check_tracking(header, READINGS["compte"], b"autre", law)
 
     def test_readings_never_equal_the_truth(self):
         for readings in READINGS.values():
@@ -29,10 +38,27 @@ class Estimate(unittest.TestCase):
         self.assertLess(20*error["compte"], error["aveugle"])
         for case in RESULT.values():
             forecast = case["forecast"]
-            self.assertEqual(len(forecast["admissible"]), 3)
-            self.assertFalse(any(r["failures"] for r in forecast["runs"].values()))
-            self.assertEqual(case["verdict"], matin.judge(
-                forecast, json.loads((matin.HERE / "resultats.json").read_text())["actual"]))
+            self.assertEqual(forecast["pipe_storage"], "thermal_relaxation")
+            runs = deepcopy(forecast["runs"])
+            for r in runs.values():
+                r["failures"] = [f for f in r["failures"] if f != "stock final différent"]
+            kept = matin.admissible(runs)
+            self.assertEqual(runs, forecast["runs"])
+            self.assertEqual([*kept], forecast["admissible"])
+            self.assertEqual(matin.rank(kept) if len(kept) > 1 else None, forecast["rankings"])
+            both = forecast["rankings"] and MATIN["actual"]["rankings"]
+            self.assertEqual(case["verdict"], matin.judge(forecast, MATIN["actual"]) if both else None)
+
+    def test_isothermal_choice_is_still_accepted(self):
+        """Non-régression : le calcul isotherme publié passe le nouveau contrôle tel quel."""
+        for case in ISOTHERMAL.values():
+            runs = {k: dict(r, closing_reference_kg=r["closing_kg"], reference_slope_kg_pa=None,
+                            pressure_resolution_pa=None)
+                    for k, r in deepcopy(case["forecast"]["runs"]).items()}
+            kept = matin.admissible(runs)
+            self.assertEqual([*kept], ["garder", "retour", "decaler"])
+            self.assertEqual(matin.rank(kept), case["forecast"]["rankings"])
+            self.assertEqual(case["verdict"], matin.judge(case["forecast"], MATIN_ISOTHERMAL["actual"]))
             for row in case["verdict"]:
                 self.assertEqual(row["choice"], dict(nominal="decaler", minimax="decaler"))
                 self.assertEqual(row["confirmed"], dict(nominal=True, minimax=True))

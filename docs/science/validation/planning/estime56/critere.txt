@@ -25,3 +25,9 @@ depuis chaque état estimé. Mêmes contrôles, mêmes seuils, mêmes tarifs.
     matin55, reste sous le plancher de calcul.
  4. Un choix faux, absent ou refusé est publié tel quel. « aveugle » n'a pas
     à réussir : il mesure ce qu'apporte le relevé.
+
+Amendement du 25 décembre 2026 : le point 1 renvoie aux contrôles de matin55,
+dont la clôture du stock (point 5) porte désormais sur le stock ramené à la
+température de référence, avec une tolérance déduite de la résolution en
+pression du calcul (voir matin55/critere.txt). L'erreur de stock à 6 h est
+publiée sur S et sur ce stock ramené.

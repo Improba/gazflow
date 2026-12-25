@@ -140,9 +140,11 @@ de 100 µg. En [reportant le défaut de chaque pas sur le suivant](docs/science/
 il passe de 103,74 à 0,85 µg avec le même seuil. Les deux programmes sont
 désormais classés, avec le même résultat sur les grilles à 100 et 90 s.
 Une [décision reprise à 6 h](docs/science/validation/planning/matin55/README.md)
-après un report de demande est confirmée par le calcul de la journée,
-et ne change pas [quand l'état de 6 h est estimé](docs/science/validation/planning/estime56/README.md).
-Les prix et la demande restent fictifs.
+après un report de demande était confirmée par le calcul de la journée en
+stockage isotherme, y compris [depuis un état estimé](docs/science/validation/planning/estime56/README.md).
+Recalculée en relaxation thermique, elle est refusée : à minuit, le stock
+ramené à la température de référence diffère d'une suite à l'autre de 5 à
+24 g, au-delà de la résolution du calcul. Les prix et la demande restent fictifs.
 
 **Peut-on garder le réglage de la veille ?** Sur le [réseau modifié à 4 197 nœuds](docs/science/validation/transient/c05/nomination50/README.md),
 les trois nouvelles nominations convergent en faisant varier les débits

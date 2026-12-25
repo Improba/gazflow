@@ -21,7 +21,43 @@ LEVELS = {"garder": (PEAK, PEAK, BASE, BASE), "retour": (PEAK, BASE, BASE, BASE)
 SURPLUS = {"annoncee": (-3.75, 5.25, 0.), "realisee": (-3.75, 5.5, 0.)}
 GRIDS = {"annoncee": (100, 300), "realisee": (90, 450)}
 PREMIUMS, HALF_WIDTH, PRICE = (0., 0.02, 0.018616), 0.002, 0.5
-MASS_KG, STOCK_RELATIVE = 1e-4, 1e-8
+MASS_KG = 1e-4  # plancher de calcul du classement (bilan), inchangé
+
+# Clôture du stock (amendement du 25 décembre 2026, voir critere.txt).
+# Le critère porte sur S0, le stock ramené à la température de référence aux pressions
+# finales : la somme par maille du stock S, avec la masse volumique isotherme
+# rho(p, T_ref) que le calcul écrit à chaque point de conduite (« reference_pipes »).
+# Sa tolérance se déduit de la résolution en pression garantie par Newton
+# (back/crates/gazflow-core/src/steady/newton.rs, `converged` et `step_norm`) :
+# la dernière correction de chaque inconnue de pression mise à l'échelle par
+# pressure_ref vérifie |dp| / max(|p| / p_ref, 1) <= relative_tolerance * p_ref,
+# soit |dp| <= relative_tolerance * p_ref puisque p <= p_ref ici. p_ref est la plus
+# grande pression imposée (assembly/system/prepare.rs) : l'ancre source_28 à 83,9 bar.
+# Tolérance = dS0/dp * somme des résolutions des deux états comparés, avec
+# dS0/dp = somme V (drho/dp_a + drho/dp_b) / 2 au même état, écrite par le calcul.
+P_REF = 8390000.
+ANCHOR = "source_28"
+LAWS = ("thermal_relaxation", "isothermal")
+LATER_KEYS = (("model_options", "pipe_storage"), ("solver_options", "composition_coupling"))
+
+
+def storage_law(stamp):
+    """Loi de stockage d'une estampille ; absente, c'est un calcul isotherme antérieur."""
+    law = stamp["model_options"].get("pipe_storage", "isothermal")
+    require(law in LAWS, "loi de stockage")
+    return law
+
+
+def without_later_keys(stamp):
+    """Estampille comparable à celle du stationnaire archivé, antérieur aux deux clés."""
+    stamp = deepcopy(stamp)
+    for group, key in LATER_KEYS:
+        stamp[group].pop(key, None)
+    return stamp
+
+
+def resolution_pa(stamp):
+    return stamp["solver_options"]["relative_tolerance"] * P_REF
 
 
 def interpolate(hours, values, t):
@@ -44,12 +80,15 @@ def clock(demand):
     return [*range(step, end + 1, step), *range(end + 150, SPAN + 1, 150)]
 
 
-def check_header(header, plan, demand, point, archive):
+def check_header(header, plan, demand, point, archive, law):
     raw = json.loads(archive)
     require(header["event"] == "initial" and header["trial"] == plan and header["demand"] == demand
             and header["offset_s"] == START == raw["at_s"], "programme ou départ")
     require(header["archive_sha256"] == sha256(archive).hexdigest()
             and header["pipes"] == raw["state"]["pipes"], "archive de 6 h")
+    require(storage_law(header["stamp"]) == law, "loi de stockage différente de celle du jour 1")
+    require(bool(raw["state"].get("pipe_cell_temperature_offset_k"))
+            == (law == "thermal_relaxation"), "écarts de température de l'état de 6 h")
     solver = header["stamp"]["solver_options"]
     require(solver["relative_tolerance"] == 2e-13 and solver["continuity_tolerance"] == 1e-14
             and solver["integrator"] == "implicit_euler" and solver["step_control"]["max_seconds"] == 150
@@ -83,9 +122,19 @@ class Bench:
         proof = steady.read_bytes()
         require(sha256(proof).hexdigest() == prior.HISTORY["steady_sha256"], "stationnaire")
         self.point = json.loads(proof.splitlines()[1])
+        anchor = self.point["verified"]["boundaries"][ANCHOR]
+        require(anchor["pressure_anchor"] and anchor["pressure_pa_abs"] == P_REF, "pression de référence")
         self.data, self.archive = data, archive.read_bytes()
         with day1.open() as stream:
             self.day1 = json.loads(next(stream))
+        # La loi et le couplage sont vérifiés ici, puis retirés pour la comparaison
+        # historique avec l'estampille du stationnaire, qui ne les porte pas.
+        stamp = self.day1["stamp"]
+        self.law = storage_law(stamp)
+        self.coupling = stamp["solver_options"].get("composition_coupling", "lagged")
+        require(self.coupling in ("lagged", "predicted"), "couplage de composition")
+        self.day1["stamp"] = without_later_keys(stamp)
+        self.steady_resolution_pa = resolution_pa(self.point["stamp"])
         self.nominal_stock = self.reader()[0].initial
         with continuous.open() as stream:
             self.opening = next(r for r in map(json.loads, stream)
@@ -102,6 +151,42 @@ class Bench:
         day.trial = "dynamic"
         return day, module
 
+    def reference_stock(self, day, module, row):
+        """S0 et dS0/dp, par la formule du stock S, à partir des valeurs écrites par le calcul.
+
+        Sans ces valeurs (journaux antérieurs au 25 décembre 2026), seul un calcul isotherme
+        est admis : la masse volumique stockée y est rho(p, T_ref), donc S0 = S, et la pente
+        reste inconnue (tolérance nulle : égalité exacte exigée)."""
+        p = {**row["p"], **dict.fromkeys(day.idle, 5e6)}
+        stored = fsum(module.inventory(row["pipes"], day.volumes, p, row["q"], day.arcs).values())
+        references = row.get("reference_pipes")
+        if references is None:
+            require(self.law == "isothermal", "masses volumiques de référence absentes")
+            return stored, stored, None
+        require(references.keys() == row["pipes"].keys(), "conduites de référence")
+        points = {k: [dict(point, density_kg_m3=r[0]) for point, r in
+                      zip(row["pipes"][k], references[k], strict=True)] for k in row["pipes"]}
+        if self.law == "isothermal":
+            require(points == row["pipes"], "rho(p, T_ref) différente du stockage isotherme")
+        s0 = fsum(module.inventory(points, day.volumes, p, row["q"], day.arcs).values())
+        slope = fsum(day.volumes[k] * (a[1] + b[1]) / 2 for k, (a, b) in references.items())
+        return stored, s0, slope
+
+    def pressure_gap(self, day, row):
+        """Écart des pressions finales aux pressions nominales, pondéré par V drho/dp."""
+        references = row.get("reference_pipes")
+        if references is None:
+            return None
+        weighted = fsum(day.volumes[k] * fsum(r[1] * (point["pressure_pa_abs"] - first["pressure_pa_abs"])
+                                              for point, first, r in zip(row["pipes"][k], self.day1["pipes"][k],
+                                                                         references[k], strict=True)) / 2
+                        for k in references)
+        gaps = [point["pressure_pa_abs"] - first["pressure_pa_abs"]
+                for k in references for point, first in zip(row["pipes"][k], self.day1["pipes"][k])]
+        return dict(linearized_kg=weighted, largest_pa=max(gaps, key=abs),
+                    mean_pa=weighted / fsum(day.volumes[k] * (a[1] + b[1]) / 2
+                                            for k, (a, b) in references.items()))
+
     def replay(self, path, plan, demand):
         day, module = self.reader()
         targets = {k: -day.controls["mass_injection_kg_s"][k]
@@ -116,12 +201,16 @@ class Bench:
         start = START
         with path.open("rb") as stream:
             header = json.loads(next(stream))
-            check_header(header, plan, demand, self.point, self.archive)
+            check_header(header, plan, demand, self.point, self.archive, self.law)
+            resolution = resolution_pa(header["stamp"])
+            require(header["stamp"]["solver_options"].get("composition_coupling", "lagged") == self.coupling,
+                    "couplage différent de celui du jour 1")
             require(header["pipes"] == self.opening["pipes"], "état de 6 h non contrôlé")
+            last = row = None
             for t in clock(demand):
                 raw = next(stream)
                 digest.update(raw)
-                row = json.loads(raw)
+                last, row = row, json.loads(raw)
                 module.DT = START + t - start
                 previous, metrics = prior.step(day, plan, row, previous, START + t, None,
                                                targets, rates, order)
@@ -144,9 +233,24 @@ class Bench:
             controle50.CUT = full_day
         critical = c12.critical_nomination(rows)
         nominal = fsum(self.nominal_stock.values())
-        if result["closing_kg"] < nominal - MASS_KG:
+        stored, s0, slope = self.reference_stock(day, module, row)
+        require(stored == result["closing_kg"], "stock final")
+        before = self.reference_stock(day, module, last)
+        # Résolution : état final (ce calcul) et état nominal (stationnaire archivé).
+        tolerance = 0. if slope is None else slope * (resolution + self.steady_resolution_pa)
+        if s0 < nominal - tolerance:
             result["failures"].append("stock final sous le stock nominal")
-        result.update(closing_minus_nominal_kg=result["closing_kg"] - nominal,
+        dt = rows[-1]["dt"]
+        result.update(pipe_storage=self.law,
+                      closing_reference_kg=s0, closing_thermal_kg=stored - s0,
+                      closing_minus_nominal_kg=stored - nominal,
+                      reference_minus_nominal_kg=s0 - nominal,
+                      reference_slope_kg_pa=slope, pressure_resolution_pa=resolution,
+                      nominal_pressure_resolution_pa=self.steady_resolution_pa,
+                      nominal_tolerance_kg=tolerance,
+                      pressure_gap=self.pressure_gap(day, row),
+                      final_rates_kg_s=dict(stock=(stored - before[0]) / dt,
+                                            reference=(s0 - before[1]) / dt),
                       premium_supply_kg=fsum(r["dt"]*r["supply_kg_s"] for r in rows if r["t"] <= START + 10800),
                       rejected=end["rejected"], changes=changes, samples_sha256=digest.hexdigest(),
                       margin_pa=critical["margin_pa"], margin_node=critical["node"])
@@ -184,14 +288,29 @@ def rank(runs):
     return answers
 
 
+def pair_tolerance(a, b):
+    """Deux états finaux de calcul transitoire, chacun résolu à dS0/dp * relative_tolerance * p_ref."""
+    if a["reference_slope_kg_pa"] is None or b["reference_slope_kg_pa"] is None:
+        return 0.
+    return (a["reference_slope_kg_pa"] * a["pressure_resolution_pa"]
+            + b["reference_slope_kg_pa"] * b["pressure_resolution_pa"])
+
+
 def admissible(runs):
-    """Écarter un programme refusé, ou dont le stock final diffère de celui du premier retenu."""
-    kept, stock = {}, None
+    """Écarter un programme refusé, ou dont S0 final diffère de celui du premier retenu.
+
+    L'écart de stock réel S entre programmes est publié et valorisé au prix du gaz ; le
+    coût le compte déjà par la variation de stock (PRICE * (supply - change)), sans ajout."""
+    kept, first = {}, None
     for plan, run in runs.items():
         if run["failures"]:
             continue
-        stock = run["closing_kg"] if stock is None else stock
-        if abs(run["closing_kg"] - stock) > STOCK_RELATIVE*stock:
+        first = run if first is None else first
+        gap = run["closing_reference_kg"] - first["closing_reference_kg"]
+        run["reference_gap_kg"], run["reference_gap_tolerance_kg"] = gap, pair_tolerance(run, first)
+        run["stock_gap_kg"] = run["closing_kg"] - first["closing_kg"]
+        run["stock_gap_value_eur"] = PRICE * run["stock_gap_kg"]
+        if abs(gap) > run["reference_gap_tolerance_kg"]:
             run["failures"].append("stock final différent")
             continue
         kept[plan] = run
@@ -207,7 +326,8 @@ def compare(folder, demand, bench):
             require(max(abs(a-b) for a, b in zip(values, rates[node], strict=True))
                     <= ref.SPEC["service_step_limit_kg_s"], "service différent")
     kept = admissible(runs)
-    return dict(demand=demand, grid_s=GRIDS[demand][0], runs=runs, admissible=[*kept],
+    return dict(demand=demand, grid_s=GRIDS[demand][0], pipe_storage=bench.law,
+                composition_coupling=bench.coupling, runs=runs, admissible=[*kept],
                 rankings=rank(kept) if len(kept) > 1 else None)
 
 
