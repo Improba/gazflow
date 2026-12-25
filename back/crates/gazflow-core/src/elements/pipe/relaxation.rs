@@ -24,7 +24,10 @@ use super::isentropic::temperature_slope;
 use super::{ElementError, IsothermalGas, PipeCell, STANDARD_GRAVITY_M_S2, cross_section};
 use crate::{
     elements::friction::{darcy_mass_weight, reynolds},
-    gas::eos::{Eos, EosState},
+    gas::{
+        eos::{Eos, EosState},
+        thermal_row::{KAPPA, KAPPA_T, RHO_T, RHO_TT, ThermalRow},
+    },
     real::Real,
 };
 
@@ -40,6 +43,13 @@ pub const CONDUCTION_NUSSELT: f64 = 5.783;
 const FORCED_CONVECTION_REYNOLDS: f64 = 2000.0;
 /// Au-delà, l'écart de température sort du domaine du modèle (gaz loin de la paroi).
 pub const MAX_TEMPERATURE_OFFSET_K: f64 = 200.0;
+
+/// Plus grand écart `|θ|` lu sur les grandeurs tabulées à `T_réf` (développement en `θ`) ;
+/// au-delà, l'EOS est appelée. Le reste d'ordre trois de la correction de stockage vaut
+/// environ `6·10⁻⁷ (θ/1 K)³` de la masse volumique au méthane GERG de 20 à 100 bar
+/// (essai `tabulated_relaxation_against_the_eos`) : 5·10⁻⁹ à cette limite, sous la tolérance
+/// relative de Newton (10⁻⁸).
+pub const TABULATED_OFFSET_LIMIT_K: f64 = 0.2;
 
 /// Demi-largeur relative `|p − p⁰|/p⁰` du domaine où la correction de stockage d'un étage
 /// est lue sur son développement ; au-delà, la forme exacte est évaluée. Le reste d'ordre
@@ -91,6 +101,8 @@ pub struct ThermalResponse {
     linear_k_pa: f64,
     quadratic_k_pa2: f64,
     expansion: Option<CorrectionExpansion>,
+    /// La correction de stockage se lit sur la ligne thermique de la table liée.
+    tabulated: bool,
 }
 
 impl ThermalResponse {
@@ -102,6 +114,7 @@ impl ThermalResponse {
             linear_k_pa: 0.0,
             quadratic_k_pa2: 0.0,
             expansion: None,
+            tabulated: false,
         }
     }
 
@@ -165,7 +178,24 @@ impl<E: Eos + ?Sized> IsothermalGas<'_, E> {
         offset_k: f64,
         mass_flow_kg_s: f64,
     ) -> Result<ExchangeRates, ElementError> {
-        let rho = state.values.density_kg_m3;
+        self.exchange_rates_at(
+            cell,
+            state.values.density_kg_m3,
+            state.density_gradient.temperature,
+            offset_k,
+            mass_flow_kg_s,
+        )
+    }
+
+    /// Même calcul à partir de `ρ` et `(∂ρ/∂T)_p`.
+    fn exchange_rates_at(
+        &self,
+        cell: &PipeCell,
+        rho: f64,
+        rho_t: f64,
+        offset_k: f64,
+        mass_flow_kg_s: f64,
+    ) -> Result<ExchangeRates, ElementError> {
         let mu: f64 = self.dynamic_viscosity(rho)?;
         let d = cell.diameter_m;
         let area = cross_section(d);
@@ -177,7 +207,7 @@ impl<E: Eos + ?Sized> IsothermalGas<'_, E> {
             0.0
         };
         let nusselt_rate = 4.0 * mu / (GAS_PRANDTL * rho * d * d);
-        let beta = (state.density_gradient.temperature / rho).abs();
+        let beta = (rho_t / rho).abs();
         let nu = mu / rho;
         let rayleigh =
             STANDARD_GRAVITY_M_S2 * beta * offset_k.abs() * d.powi(3) * GAS_PRANDTL / (nu * nu);
@@ -217,34 +247,145 @@ impl<E: Eos + ?Sized> IsothermalGas<'_, E> {
         let shifted = t + kappa * h;
         let next = self.isentropic_state(pressure_pa + h, shifted)?;
         let kappa_slope = (temperature_slope(&next, shifted) - kappa) / h;
-        let tau = time_factor
-            / self
-                .exchange_rates(cell, &state, offset_k, mass_flow_kg_s)?
-                .inverse_time();
-        let (e, g) = relaxation_weights(elapsed_s, tau);
-        let response = ThermalResponse {
+        let rates = self.exchange_rates(cell, &state, offset_k, mass_flow_kg_s)?;
+        stage_response(
             pressure_pa,
-            offset_k: e * offset_k,
-            linear_k_pa: g * kappa,
-            quadratic_k_pa2: 0.5 * g * kappa_slope,
-            expansion: None,
-        };
-        if ![
-            response.offset_k,
-            response.linear_k_pa,
-            response.quadratic_k_pa2,
-        ]
-        .into_iter()
-        .all(f64::is_finite)
-            || tau.is_nan()
-        {
-            return Err(ElementError::InvalidParameter(
-                "thermal relaxation response",
-            ));
-        }
-        Ok((response, tau))
+            offset_k,
+            kappa,
+            kappa_slope,
+            time_factor / rates.inverse_time(),
+            elapsed_s,
+            false,
+        )
     }
 
+    /// Ligne thermique de la table liée, si elle a été calculée avec la même EOS, la même
+    /// composition et la même température que ce gaz.
+    fn thermal_row(&self) -> Option<&ThermalRow> {
+        let (table, _) = self.table?;
+        let row = table.thermal_row(self.eos)?;
+        (row.source.is_some()
+            && row.source == self.eos.specification()
+            && row.composition == *self.composition
+            && row.temperature_k == self.temperature().kelvin())
+        .then_some(row)
+    }
+
+    /// Réponse de l'étage lue sur la ligne thermique, sans EOS, développée au premier ordre en
+    /// `θ⁰` autour de `T_réf` : `κ = κ(p⁰) + κ_T θ⁰`, `κ′ = ∂κ/∂p + κ ∂κ/∂T` avec
+    /// `∂κ/∂p = κ_p + κ_pT θ⁰`, `ρ = ρ_table + ρ_T θ⁰ + ½ ρ_TT θ⁰²` et
+    /// `(∂ρ/∂T)_p = ρ_T + ρ_TT θ⁰` pour le temps d'échange. `None` sans ligne, hors de son
+    /// axe ou pour `|θ⁰| > TABULATED_OFFSET_LIMIT_K`.
+    pub(crate) fn tabulated_response(
+        &self,
+        cell: &PipeCell,
+        pressure_pa: f64,
+        offset_k: f64,
+        mass_flow_kg_s: f64,
+        elapsed_s: f64,
+        time_factor: f64,
+    ) -> Result<Option<(ThermalResponse, f64)>, ElementError> {
+        if offset_k.abs() > TABULATED_OFFSET_LIMIT_K {
+            return Ok(None);
+        }
+        let Some(point) = self.thermal_row().and_then(|row| row.at(pressure_pa)) else {
+            return Ok(None);
+        };
+        let [v, d] = [point.value, point.slope];
+        let kappa = v[KAPPA] + v[KAPPA_T] * offset_k;
+        let kappa_slope = d[KAPPA] + d[KAPPA_T] * offset_k + kappa * v[KAPPA_T];
+        let rho = self.density_only(pressure_pa)?
+            + offset_k * (v[RHO_T] + 0.5 * v[RHO_TT] * offset_k);
+        let rho_t = v[RHO_T] + v[RHO_TT] * offset_k;
+        let rates = self.exchange_rates_at(cell, rho, rho_t, offset_k, mass_flow_kg_s)?;
+        stage_response(
+            pressure_pa,
+            offset_k,
+            kappa,
+            kappa_slope,
+            time_factor / rates.inverse_time(),
+            elapsed_s,
+            true,
+        )
+        .map(Some)
+    }
+
+    /// Correction de stockage lue sur la ligne thermique, développée au second ordre en `θ` :
+    /// `C = ρ_T θ + ½ ρ_TT θ²`, avec ses dérivées totales en `p`. `None` hors de l'axe ou pour
+    /// `|θ(p)| > TABULATED_OFFSET_LIMIT_K`.
+    fn tabulated_correction(
+        &self,
+        response: &ThermalResponse,
+        pressure_pa: f64,
+    ) -> Option<(f64, f64, f64)> {
+        let (theta, _) = response.offset(pressure_pa);
+        if !(theta.abs() <= TABULATED_OFFSET_LIMIT_K) {
+            return None;
+        }
+        self.row_correction(response, pressure_pa)
+    }
+
+    /// Même développement sans limite sur `θ`, pour les mesures d'erreur.
+    fn row_correction(
+        &self,
+        response: &ThermalResponse,
+        pressure_pa: f64,
+    ) -> Option<(f64, f64, f64)> {
+        let (theta, theta_slope) = response.offset(pressure_pa);
+        let point = self.thermal_row()?.at(pressure_pa)?;
+        let theta_curvature = 2.0 * response.quadratic_k_pa2;
+        let [v, d, c] = [point.value, point.slope, point.curvature];
+        let (a, a1, a2) = (v[RHO_T], d[RHO_T], c[RHO_T]);
+        let (b, b1, b2) = (0.5 * v[RHO_TT], 0.5 * d[RHO_TT], 0.5 * c[RHO_TT]);
+        // C = θ (a + b θ), a and b functions of p.
+        let value = theta * (a + b * theta);
+        let slope = a1 * theta + a * theta_slope + b1 * theta * theta + 2.0 * b * theta * theta_slope;
+        let curvature = a2 * theta
+            + 2.0 * a1 * theta_slope
+            + a * theta_curvature
+            + b2 * theta * theta
+            + 4.0 * b1 * theta * theta_slope
+            + 2.0 * b * (theta_slope * theta_slope + theta * theta_curvature);
+        Some((value, slope, curvature))
+    }
+}
+
+/// Réponse d'un étage à partir de `κ`, `κ′` et `τ` évalués à l'état accepté.
+fn stage_response(
+    pressure_pa: f64,
+    offset_k: f64,
+    kappa: f64,
+    kappa_slope: f64,
+    tau: f64,
+    elapsed_s: f64,
+    tabulated: bool,
+) -> Result<(ThermalResponse, f64), ElementError> {
+    let (e, g) = relaxation_weights(elapsed_s, tau);
+    let response = ThermalResponse {
+        pressure_pa,
+        offset_k: e * offset_k,
+        linear_k_pa: g * kappa,
+        quadratic_k_pa2: 0.5 * g * kappa_slope,
+        expansion: None,
+        tabulated,
+    };
+    if ![
+        response.offset_k,
+        response.linear_k_pa,
+        response.quadratic_k_pa2,
+    ]
+    .into_iter()
+    .all(f64::is_finite)
+        || tau.is_nan()
+    {
+        return Err(ElementError::InvalidParameter(
+            "thermal relaxation response",
+        ));
+    }
+    Ok((response, tau))
+}
+
+impl<E: Eos + ?Sized> IsothermalGas<'_, E> {
     /// Masse volumique de stockage `ρ(p, T_réf + θ(p))`.
     ///
     /// Avec une table isotherme liée, la valeur est `ρ_table(p) + [ρ(p, T_réf + θ) − ρ(p, T_réf)]`
@@ -266,7 +407,11 @@ impl<E: Eos + ?Sized> IsothermalGas<'_, E> {
         let expanded = response
             .expansion
             .and_then(|expansion| expansion.at(p - response.pressure_pa));
-        let lifted = if let Some((value, slope, curvature)) = expanded {
+        let from_row = response
+            .tabulated
+            .then(|| self.tabulated_correction(response, p))
+            .flatten();
+        let lifted = if let Some((value, slope, curvature)) = from_row.or(expanded) {
             // Same admissible offsets as the exact form.
             self.checked_offset(response, p)?;
             if value == 0.0 && slope == 0.0 && curvature == 0.0 {
@@ -596,6 +741,74 @@ mod tests {
             .position(|&r| r == EXPANSION_RADIUS)
             .unwrap();
         assert!(worst[at_radius] < 1e-8, "{}", worst[at_radius]);
+    }
+
+    /// Grandeurs tabulées à `T_réf` contre l'EOS : correction de stockage `C(p, θ)` (relative
+    /// à `ρ`) et coefficients de la réponse de l'étage, pour des écarts `θ` croissants.
+    #[test]
+    fn tabulated_relaxation_against_the_eos() {
+        let methane = Composition::pure(Component::Methane);
+        let t = Temperature::from_kelvin(288.15).unwrap();
+        let table = methane_table(t);
+        let gas = IsothermalGas::new(&Gerg2008, &methane, t)
+            .with_table(&table, &[1.0])
+            .unwrap();
+        let offsets = [0.01, 0.1, 0.2, 0.3, 0.5, 1.0, 3.0];
+        let mut density = [0.0_f64; 7];
+        let mut response = [0.0_f64; 7];
+        for p0 in [20e5, 40e5, 70e5, 100e5] {
+            for (i, theta) in offsets.into_iter().enumerate() {
+                for theta in [theta, -theta] {
+                    let mut frozen = ThermalResponse::frozen(p0, theta);
+                    frozen.tabulated = true;
+                    let (value, _, _) = gas.row_correction(&frozen, p0).unwrap();
+                    let (exact, _) = gas.exact_correction(&frozen, p0).unwrap();
+                    let rho: f64 = gas.density_only(p0).unwrap();
+                    density[i] = density[i].max((value - exact).abs() / rho);
+                    for (elapsed, factor) in [(1.0, f64::INFINITY), (45.0, 1.0)] {
+                        let (row, _) = gas
+                            .tabulated_response(&line(), p0, theta, 20.0, elapsed, factor)
+                            .unwrap()
+                            .unwrap_or_else(|| {
+                                // Past the limit: compute the row response regardless.
+                                let mut r = gas
+                                    .thermal_response(&line(), p0, theta, 20.0, elapsed, factor)
+                                    .unwrap();
+                                r.0.tabulated = true;
+                                r
+                            });
+                        let (eos, _) = gas
+                            .thermal_response(&line(), p0, theta, 20.0, elapsed, factor)
+                            .unwrap();
+                        // Temperature reached after 1 bar along each response.
+                        let dp = 1e5;
+                        let reach = |r: &ThermalResponse| r.offset(p0 + dp).0 - r.offset(p0).0;
+                        if theta.abs() <= TABULATED_OFFSET_LIMIT_K {
+                            response[i] = response[i].max((reach(&row) / reach(&eos) - 1.0).abs());
+                        }
+                    }
+                }
+            }
+        }
+        for (i, theta) in offsets.iter().enumerate() {
+            eprintln!(
+                "|θ| = {theta} K : correction tabulée {:.2e} de ρ, montée de θ sur 1 bar {:.2e}",
+                density[i], response[i]
+            );
+        }
+        let limit = offsets
+            .iter()
+            .position(|&x| x == TABULATED_OFFSET_LIMIT_K)
+            .unwrap();
+        assert!(density[limit] < 1e-8, "{}", density[limit]);
+        assert!(response[limit] < 1e-4, "{}", response[limit]);
+        // θ = 0 gives a strictly zero correction and the isothermal density, without EOS.
+        let (zero, _) = gas
+            .tabulated_response(&line(), 70e5, 0.0, 20.0, 1.0, 0.0)
+            .unwrap()
+            .unwrap();
+        let rho: f64 = gas.relaxed_density(71e5, &zero).unwrap();
+        assert_eq!(rho.to_bits(), gas.density_only(71e5).unwrap().to_bits());
     }
 
     #[test]

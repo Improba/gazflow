@@ -483,22 +483,37 @@ impl System<'_> {
             };
             let gas = self.gas_at(cell.element, cell.local_index);
             let response = |side: usize| {
-                gas.thermal_response(
-                    pipe,
+                let state = (
                     h.pressure_pa_abs[side],
                     offsets[side],
                     h.state.mass_flow_kg_s[side],
-                    elapsed_s,
-                    time_factor,
-                )
-                .and_then(|(response, _)| {
-                    if exact {
-                        Ok(response)
-                    } else {
-                        gas.expand_correction(response)
-                    }
-                })
-                .map(StorageLaw::Relaxation)
+                );
+                let tabulated = if exact {
+                    Ok(None)
+                } else {
+                    gas.tabulated_response(pipe, state.0, state.1, state.2, elapsed_s, time_factor)
+                };
+                tabulated
+                    .and_then(|tabulated| match tabulated {
+                        Some((response, _)) => Ok(response),
+                        None => gas
+                            .thermal_response(
+                                pipe,
+                                state.0,
+                                state.1,
+                                state.2,
+                                elapsed_s,
+                                time_factor,
+                            )
+                            .and_then(|(response, _)| {
+                                if exact {
+                                    Ok(response)
+                                } else {
+                                    gas.expand_correction(response)
+                                }
+                            }),
+                    })
+                    .map(StorageLaw::Relaxation)
                 .map_err(|error| {
                     let id = &self.network.elements[cell.element].link().id;
                     format!("{id}[{}]: {error}", cell.local_index + 1)

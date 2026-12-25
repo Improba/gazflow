@@ -138,6 +138,16 @@ impl GridAxis {
         [self.low, self.high]
     }
 
+    /// Number of nodes, endpoints included.
+    pub(crate) fn node_count(self) -> usize {
+        self.nodes
+    }
+
+    /// Coordinate of one node.
+    pub(crate) fn node(self, node: usize) -> f64 {
+        self.at(node)
+    }
+
     fn width(self) -> f64 {
         (self.high - self.low) / (self.nodes - 1) as f64
     }
@@ -302,6 +312,9 @@ pub struct GasTable {
     mixture: Option<SimplexKernel>,
     local: Option<(LocalSimplex, LocalTableValidation)>,
     local_thermal: Option<(LocalThermal, LocalTableValidation)>,
+    /// Thermal quantities at the reference temperature of a single-source isothermal table,
+    /// built on first use by the thermal relaxation storage. Not part of the interpolant.
+    thermal_row: std::sync::OnceLock<Option<super::thermal_row::ThermalRow>>,
 }
 
 /// A borrowed, single-source isothermal row. The gas closure validates
@@ -420,6 +433,7 @@ impl GasTable {
             mixture,
             local: None,
             local_thermal: None,
+            thermal_row: Default::default(),
         })
     }
 
@@ -431,6 +445,29 @@ impl GasTable {
     /// The immutable table specification, including its axes and source recipes.
     pub fn specification(&self) -> &TableSpec {
         &self.spec
+    }
+
+    /// Thermal row of a single-source isothermal table at its temperature, built once with
+    /// `eos`. `None` for other tables, or if the EOS failed at a node.
+    pub(crate) fn thermal_row(
+        &self,
+        eos: &(impl Eos + ?Sized),
+    ) -> Option<&super::thermal_row::ThermalRow> {
+        let TemperatureGrid::Isothermal(temperature) = self.spec.temperature else {
+            return None;
+        };
+        self.pressure_spline()?;
+        self.thermal_row
+            .get_or_init(|| {
+                super::thermal_row::ThermalRow::build(
+                    eos,
+                    &self.spec.sources[0],
+                    temperature,
+                    self.spec.pressure,
+                )
+                .ok()
+            })
+            .as_ref()
     }
 
     pub(crate) fn pressure_spline(&self) -> Option<PressureSpline<'_>> {
@@ -492,6 +529,7 @@ impl GasTable {
             mixture: None,
             local: Some(local),
             local_thermal: None,
+            thermal_row: Default::default(),
         })
     }
 
@@ -514,6 +552,7 @@ impl GasTable {
             mixture: None,
             local: None,
             local_thermal: Some(local_thermal),
+            thermal_row: Default::default(),
         })
     }
 
