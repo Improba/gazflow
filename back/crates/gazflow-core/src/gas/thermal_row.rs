@@ -93,12 +93,7 @@ impl ThermalRow {
             value.push(quantities(p)?);
             slope.push(std::array::from_fn(|q| (high[q] - low[q]) / (2.0 * h)));
         }
-        if value
-            .iter()
-            .chain(&slope)
-            .flatten()
-            .any(|x| !x.is_finite())
-        {
+        if value.iter().chain(&slope).flatten().any(|x| !x.is_finite()) {
             return Err(EosError::InvalidState);
         }
         Ok(Self {
@@ -126,9 +121,24 @@ impl ThermalRow {
         let s = (pressure_pa - p0) / h;
         let (s2, s3) = (s * s, s * s * s);
         // Hermite basis, its first and second derivatives in s.
-        let basis = [2.0 * s3 - 3.0 * s2 + 1.0, s3 - 2.0 * s2 + s, -2.0 * s3 + 3.0 * s2, s3 - s2];
-        let first = [6.0 * s2 - 6.0 * s, 3.0 * s2 - 4.0 * s + 1.0, -6.0 * s2 + 6.0 * s, 3.0 * s2 - 2.0 * s];
-        let second = [12.0 * s - 6.0, 6.0 * s - 4.0, -12.0 * s + 6.0, 6.0 * s - 2.0];
+        let basis = [
+            2.0 * s3 - 3.0 * s2 + 1.0,
+            s3 - 2.0 * s2 + s,
+            -2.0 * s3 + 3.0 * s2,
+            s3 - s2,
+        ];
+        let first = [
+            6.0 * s2 - 6.0 * s,
+            3.0 * s2 - 4.0 * s + 1.0,
+            -6.0 * s2 + 6.0 * s,
+            3.0 * s2 - 2.0 * s,
+        ];
+        let second = [
+            12.0 * s - 6.0,
+            6.0 * s - 4.0,
+            -12.0 * s + 6.0,
+            6.0 * s - 2.0,
+        ];
         let combine = |weights: [f64; 4], q: usize| {
             weights[0] * self.value[i][q]
                 + weights[1] * h * self.slope[i][q]

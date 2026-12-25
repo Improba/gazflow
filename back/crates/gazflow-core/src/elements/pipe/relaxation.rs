@@ -319,7 +319,7 @@ impl<E: Eos + ?Sized> IsothermalGas<'_, E> {
         pressure_pa: f64,
     ) -> Option<(f64, f64, f64)> {
         let (theta, _) = response.offset(pressure_pa);
-        if !(theta.abs() <= TABULATED_OFFSET_LIMIT_K) {
+        if theta.is_nan() || theta.abs() > TABULATED_OFFSET_LIMIT_K {
             return None;
         }
         self.row_correction(response, pressure_pa)
@@ -340,7 +340,8 @@ impl<E: Eos + ?Sized> IsothermalGas<'_, E> {
         let (b, b1, b2) = (0.5 * v[RHO_TT], 0.5 * d[RHO_TT], 0.5 * c[RHO_TT]);
         // C = θ (a + b θ), a and b functions of p.
         let value = theta * (a + b * theta);
-        let slope = a1 * theta + a * theta_slope + b1 * theta * theta + 2.0 * b * theta * theta_slope;
+        let slope =
+            a1 * theta + a * theta_slope + b1 * theta * theta + 2.0 * b * theta * theta_slope;
         let curvature = a2 * theta
             + 2.0 * a1 * theta_slope
             + a * theta_curvature
@@ -785,7 +786,8 @@ mod tests {
                         let dp = 1e5;
                         let reach = |r: &ThermalResponse| r.offset(p0 + dp).0 - r.offset(p0).0;
                         if theta.abs() <= TABULATED_OFFSET_LIMIT_K {
-                            response[i] = response[i].max((reach(&row) / reach(&eos) - 1.0).abs());
+                            response[i] =
+                                response[i].max((reach(&row) / reach(&eos) - 1.0).abs());
                         }
                     }
                 }
