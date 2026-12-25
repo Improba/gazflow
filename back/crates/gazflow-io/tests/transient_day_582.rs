@@ -13,9 +13,10 @@
 //! - intégration : TR-BDF2, pas imposé de 300 s (`adaptive = false`), mailles d'au plus 2 km,
 //!   résultats détaillés demandés aux heures rondes (`output_times_s`).
 //!
-//! Le bilan de masse cumulé est asserté à la tolérance de `transient_network.rs` (1e-7 kg) ; le
-//! bilan de chaque pas est publié sans assertion (la tolérance de 1e-8 kg de ce fichier est celle
-//! de petits réseaux). Compteurs et temps sont publiés par `--nocapture`, sans assertion de temps.
+//! Le bilan de masse cumulé est asserté au plafond relatif de `transient_mass_carry.rs`
+//! (4e-14 du stock, voir `day_profile::run_methane_day`) ; le bilan de chaque pas est publié sans
+//! assertion (la tolérance de 1e-8 kg de `transient_network.rs` est celle de petits réseaux).
+//! Compteurs et temps sont publiés par `--nocapture`, sans assertion de temps.
 
 #[path = "../benches/support/full_network.rs"]
 #[allow(dead_code)]

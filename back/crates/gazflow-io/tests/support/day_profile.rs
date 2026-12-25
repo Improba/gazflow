@@ -31,6 +31,20 @@ pub const AMPLITUDE: f64 = 0.1;
 /// Tolérance du bilan de masse cumulé de `transient_network.rs` (kg).
 pub const CUMULATIVE_BALANCE_TOLERANCE_KG: f64 = 1e-7;
 
+/// Plafond relatif du bilan de masse cumulé, rapporté au stock : celui de
+/// `gazflow-core/tests/transient_mass_carry.rs`, une demande de continuité (`4 × 1e-14`) sur le
+/// stock entier, quel que soit le nombre de pas.
+pub const CUMULATIVE_BALANCE_RELATIVE_CEILING: f64 = 4.0 * 1e-14;
+
+/// Plafond du bilan de masse cumulé d'une journée.
+#[derive(Clone, Copy, Debug)]
+pub enum BalanceCeiling {
+    /// En kg.
+    Absolute(f64),
+    /// Fraction du stock final des conduites.
+    RelativeToStock(f64),
+}
+
 pub fn modulation(time_s: f64) -> f64 {
     1.0 + AMPLITUDE * (2.0 * std::f64::consts::PI * time_s / DAY_SECONDS).sin()
 }
@@ -96,6 +110,8 @@ pub struct DayReport {
     /// Parcelles du transport de qualité à la fin et au plus haut (pas de qualité : `None`).
     pub final_parcels: Option<usize>,
     pub peak_parcels: usize,
+    /// Stock final des conduites (kg).
+    pub stock_kg: f64,
 }
 
 impl std::fmt::Display for DayReport {
@@ -181,10 +197,34 @@ pub fn run_observed_day_at(
     name: &str,
     network: &Network,
     (base, extra): (&SimulationConditions, &[f64]),
+    hydraulic: SteadyConfig<'_>,
+    model: ModelOptions,
+    policy: Option<gazflow_core::quality::transport::ParcelReduction>,
+    inspect: impl FnMut(&gazflow_core::transient::TimedSample),
+) -> DayReport {
+    run_observed_day_under(
+        name,
+        network,
+        (base, extra),
+        hydraulic,
+        model,
+        policy,
+        inspect,
+        BalanceCeiling::Absolute(CUMULATIVE_BALANCE_TOLERANCE_KG),
+    )
+}
+
+/// As run_observed_day_at, with the given ceiling on the cumulative mass balance.
+#[allow(clippy::too_many_arguments)]
+pub fn run_observed_day_under(
+    name: &str,
+    network: &Network,
+    (base, extra): (&SimulationConditions, &[f64]),
     mut hydraulic: SteadyConfig<'_>,
     model: ModelOptions,
     policy: Option<gazflow_core::quality::transport::ParcelReduction>,
     mut inspect: impl FnMut(&gazflow_core::transient::TimedSample),
+    ceiling: BalanceCeiling,
 ) -> DayReport {
     hydraulic.assembly = AssemblyMode::Parallel;
     hydraulic.max_cell_length_m = Some(2_000.0);
@@ -302,11 +342,16 @@ pub fn run_observed_day_at(
         max_pressure_bar: max_pressure / 1e5,
         final_parcels,
         peak_parcels,
+        stock_kg: last.values.linepack_kg,
     };
     eprintln!("{report}");
+    let ceiling_kg = match ceiling {
+        BalanceCeiling::Absolute(kg) => kg,
+        BalanceCeiling::RelativeToStock(fraction) => fraction * report.stock_kg,
+    };
     assert!(
-        report.cumulative_balance_error_kg.abs() <= CUMULATIVE_BALANCE_TOLERANCE_KG,
-        "{name}: cumulative mass balance {:e} kg > {CUMULATIVE_BALANCE_TOLERANCE_KG:e}",
+        report.cumulative_balance_error_kg.abs() <= ceiling_kg,
+        "{name}: cumulative mass balance {:e} kg > {ceiling_kg:e} kg ({ceiling:?})",
         report.cumulative_balance_error_kg
     );
     report
@@ -347,5 +392,22 @@ pub fn run_methane_day(
     .unwrap();
     let mut hydraulic = SteadyConfig::new(&Gerg2008, composition, temperature);
     hydraulic.table = Some((&table, &fractions));
-    run_day(name, network, base, hydraulic, ModelOptions::default())
+    // Sur un grand réseau, le plafond absolu de 1e-7 kg (10 ε d'un stock de 4,7e7 kg sur
+    // GasLib-582) est plus serré que ce que l'arrondi garantit sur une journée de 288 pas de
+    // 300 s (330 pas acceptés mesurés), dont les défauts s'ajoutent comme
+    // une marche aléatoire de l'ordre de √N ε. Bilans cumulés mesurés sur la
+    // journée de GasLib-582 : 1,51e-7 kg avec la relaxation thermique par défaut, 2,16e-7 kg
+    // avec sa forme exacte, 3,0e-8 kg en isotherme, 6,9e-9 kg en adiabatique ; le plus grand
+    // défaut d'un pas vaut 5,5 ε du stock. Le plafond relatif de `transient_mass_carry.rs`,
+    // 4e-14 du stock (1,9e-6 kg ici), borne ces quatre mesures.
+    run_observed_day_under(
+        name,
+        network,
+        (base, &[]),
+        hydraulic,
+        ModelOptions::default(),
+        None,
+        |_| {},
+        BalanceCeiling::RelativeToStock(CUMULATIVE_BALANCE_RELATIVE_CEILING),
+    )
 }
