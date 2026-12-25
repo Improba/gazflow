@@ -45,6 +45,13 @@ défaut des conduites le 24 décembre, les change en revanche
 |---|---|---|---|
 | T1, célérité des transitoires rapides | Stockage isotherme seulement : célérité c_T, y compris avec la thermique couplée (décalée d'un pas) | Option `model_options.pipe_storage: isentropic` : chaque point de conduite stocke sur l'isentrope GERG de son état de départ, célérité c_s ; plancher de CFL inverse et maillage par défaut suivent c_s ; refusée avec `thermal` | Défaut identique au bit près (option omise de l'estampille ; suites de tests et validation rapide inchangées). Fermeture brusque de 20 kg/s sur 2 km de DN500, méthane à 70 bar : saut à la paroi 34 553 Pa en isotherme (ρc_TΔv = 34 562 Pa) et 43 528 Pa en isentropique (ρc_sΔv = 43 503 Pa), soit +26 % ; retour de l'onde 11,92 s contre 2L/c_T = 11,79 s et 9,46 s contre 2L/c_s = 9,37 s ; défaut de bilan ≤ 1,2·10⁻¹⁶ du stock. Domaine : quelques minutes, sans échange thermique. [Stockage isentropique](model/02-pipe.md#stockage-à-relaxation-thermique) |
 
+Note du 25 décembre 2026 : cette option n'est plus le moyen d'obtenir la célérité des
+transitoires rapides. Le stockage à relaxation thermique est devenu la loi par défaut et donne
+`c_s` aux manœuvres rapides et `c_T` aux variations lentes sans réglage ; `isentropic` reste une
+limite sans échange, sur demande. L'estampille nomme désormais toujours la loi, y compris
+`isothermal` ; son absence, dans une estampille antérieure, vaut `isothermal`
+([stockage des conduites](model/02-pipe.md#stockage-à-relaxation-thermique)).
+
 ### 2.2 Corrections sans effet sur les valeurs publiées
 
 - **Surveillance** : une minute dont le bilan de masse est nettement négatif (résidu + demi-largeur
