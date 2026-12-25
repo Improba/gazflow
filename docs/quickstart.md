@@ -238,7 +238,7 @@ indisponible. Contrôler les débits et les stocks sur deux intervalles,
 puis la provenance des compteurs. Le verdict peut rester **Indéterminé**.
 Un ancien journal conserve les décisions de sa version.
 
-## Accélérer un calcul GERG isotherme
+## Accélérer un calcul GERG avec une table
 
 Commencer en **mode direct**. À température et composition fixes, le moteur
 réutilise automatiquement les [états GERG strictement identiques](science/model/01-gas.md#réutiliser-une-évaluation-directe)
@@ -251,7 +251,9 @@ et **Appliquer les paramètres**. En ligne de commande, ajouter
 L’exemple de 60 s ci-dessus utilise le gaz parfait et doit garder l’option désactivée.
 
 La table interpole les propriétés du gaz entre 1 et 250 bar absolus.
-Au-delà de cet intervalle elle extrapole. Vérifier la mention de la table
+Au-delà de cet intervalle elle extrapole. Elle est établie à la température
+du gaz ; le stockage à relaxation thermique, par défaut, y ajoute l’écart de
+température de chaque maille sans autre réglage. Vérifier la mention de la table
 dans le bilan et conserver le calendrier, le maillage et les commandes
 pour refaire le calcul en mode direct. Comparer les marges, le stock et les
 instants critiques. Pour [approfondir un creux de stock](science/validation/transient/b13/pointes/minima.md#repérer-une-date-à-examiner-dans-son-propre-fichier),
@@ -269,7 +271,9 @@ conserver toutes les fins de pas.
 
 ### Régler le modèle et le pas
 
-Dans **Options avancées → Paramètres physiques et numériques**, choisir le gaz, l’équation d’état et la température en kelvins. Définir la longueur maximale de maille en mètres ou, sur une seule conduite, le nombre de mailles. Choisir l’intégrateur et les bornes du pas en secondes. Cliquer sur **Appliquer les paramètres** avant de calculer. Le champ **Modèle et recettes d’injection (JSON)** donne accès aux options spécialisées. [Exemple sur une conduite de 1 600 m](testing/transient-timeline-b09.md#paramétrer-le-modèle-sans-json)
+Dans **Options avancées → Paramètres physiques et numériques**, choisir le gaz, l’équation d’état et la température en kelvins. Définir la longueur maximale de maille en mètres ou, sur une seule conduite, le nombre de mailles. Choisir l’intégrateur et les bornes du pas en secondes. Cliquer sur **Appliquer les paramètres** avant de calculer. Le champ **Modèle et recettes d’injection (JSON)** donne accès aux options spécialisées.
+
+Le stockage des conduites n’a pas de champ dans le formulaire. Le calcul emploie la [relaxation thermique](science/model/02-pipe.md#stockage-à-relaxation-thermique) par défaut. Pour un calcul isotherme, ajouter `"pipe_storage": "isothermal"` dans `model_options` du JSON. L’estampille du résultat nomme la loi employée. [Exemple sur une conduite de 1 600 m](testing/transient-timeline-b09.md#paramétrer-le-modèle-sans-json)
 
 ### Tester une enveloppe générique
 
@@ -322,7 +326,7 @@ Une échéance absente empêche de conclure sur ce jour.
 ### Comparer deux journées
 
 1. Dans **Réseau → Importer un réseau → GasLib**, charger la [conduite fictive](testing/corpus/synthetic/odre/conduite.net) en conservant la pression atmosphérique de 101 325 Pa. Dans **Étude transitoire**, choisir le réseau importé puis **Charger la journée ODRÉ**.
-2. Cliquer sur **Calculer la journée**. Sur les données du 14 mars 2025, consulter le maximum de pression nodale au nœud aval à 2 h 01. Il dépasse de 72,46 mbar le maximum des 24 sorties horaires. Seule la forme du profil de consommation provient de données publiques. Le réseau et les pressions sont ceux de l’étude fictive.
+2. Cliquer sur **Calculer la journée**. Sur les données du 14 mars 2025, consulter le maximum de pression nodale au nœud aval à 2 h 01. Il dépasse de 72,46 mbar le maximum des 24 sorties horaires. Seule la forme du profil de consommation provient de données publiques. Le réseau et les pressions sont ceux de l’étude fictive. Cet écart a été relevé en stockage isotherme, avant le 25 décembre 2026, et n’a pas été recalculé avec la relaxation thermique par défaut.
 3. Choisir **Retenir comme référence** puis **Dupliquer la journée**. Dans **Transitions**, sélectionner **Paliers lissés sur 10 min**, puis **Calculer la variante**. Le curseur commun affiche la pression des deux études et leur différence aux instants communs. Les écarts d’extrema portent sur tout le réseau et requièrent deux horizons complets. Conserver la même grille pour isoler l’effet du profil. La marge de pression affichée utilise les bornes du réseau aux sorties publiées. Pour connaître les marges de la nomination GasLib-11 aux points de livraison, consulter la [recette A10](science/validation/demo/README.md).
 4. **Dossier d’étude ZIP** télécharge les entrées, la version du moteur et les calendriers. Sélectionner ce fichier sur la page **Étude transitoire** d’une seconde installation puis **Rejouer le ZIP**. L’adresse de la page permet de rouvrir le résultat du rejeu sur cette installation, y compris son motif en cas de refus du calcul. La lecture d’un **Résultat JSON** ouvre le fichier sans recalcul. Après rechargement, sélectionner de nouveau le JSON local pour le consulter. Les anciens résultats peuvent ne pas avoir de bilan ni de dossier de rejeu.
 
@@ -359,6 +363,8 @@ Le curseur est à 24 h. Pour retrouver le creux, revenir à **7 h 40**,
 soit 27 600 s depuis le départ. Le minimum enregistré vaut environ
 **51,402 bar absolus** (5 140 219 Pa). Les 288 sorties décrivent une journée
 synthétique. Une valeur plus basse entre deux sorties reste possible.
+Ces valeurs ont été relevées le 20 décembre 2026 en stockage isotherme et
+n’ont pas été recalculées avec la relaxation thermique par défaut.
 La butée affichée au-dessus de la courbe concerne la commande de la machine.
 Elle ne mesure pas la marge de pression du nœud.
 

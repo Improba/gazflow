@@ -145,6 +145,12 @@ M = A Δx (ρ₁ + ρ₂) / 2                                    [kg]
 F_masse = (Mⁿ⁺¹ − Mⁿ) / Δt + ṁ₂ⁿ⁺¹ − ṁ₁ⁿ⁺¹ = 0             [kg/s]
 ```
 
+Ces relations décrivent la loi `pipe_storage: isothermal`. Par défaut, la
+masse volumique de stockage est `ρ(p, T + θ)`, où l’écart de température `θ`
+suit la compression puis relaxe vers la paroi : c’est le
+[stockage à relaxation thermique](model/02-pipe.md#stockage-à-relaxation-thermique),
+adiabatique pour une manœuvre rapide et isotherme pour une variation lente.
+
 **Exemple de bilan.** Si 12 kg/s entrent et 10 kg/s sortent pendant 300 s,
 la maille gagne 600 kg. Sur le réseau, les flux internes s’annulent dans
 la somme. Pour contrôler le stock de gaz, ou *linepack*, comparer sa

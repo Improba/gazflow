@@ -7,7 +7,7 @@ journée ou comparer deux stratégies de compression.
 
 [Démarrer](#installation-et-vérification) · [Fonctionnalités](docs/fonctionnalites.md) · [Première étude](docs/quickstart.md) · [Choisir une étude](docs/parcours.md) · [Dossier scientifique](docs/science/README.md) · [Résultats et limites](docs/science/validation/README.md)
 
-[Comparaison avec SIMONE](#comparaison-avec-simone) · [Temps de calcul](#temps-de-calcul-sur-une-journée) · [Ligne de commande](#calculer-sans-navigateur)
+[Stockage transitoire](#stockage-transitoire-des-conduites) · [Comparaison avec SIMONE](#comparaison-avec-simone) · [Temps de calcul](#temps-de-calcul-sur-une-journée) · [Ligne de commande](#calculer-sans-navigateur)
 
 ## Positionnement
 
@@ -16,6 +16,34 @@ monophasique et en régime subsonique. La simulation ne qualifie ni la
 conduite en temps réel ni une décision de sécurité. Pour interpréter une
 marge, vérifier la référence de pression, la demande réellement servie
 et le stock restant en fin de journée.
+
+### Stockage transitoire des conduites
+
+Le transitoire emploie par défaut une seule loi de stockage, sans option à
+activer (depuis le 24 décembre 2026, et en thermique couplée depuis le 25). La température du gaz suit la
+compression ou la détente, adiabatique sur une manœuvre rapide, puis revient
+vers celle de la paroi en un temps d’échange calculé : de l’ordre de la
+minute en écoulement et de plusieurs minutes au repos pour un DN500 à
+70 bar. Une fermeture brusque se propage donc à la célérité adiabatique,
+plus rapide que l’isotherme de 20 % à 40 bar et de 32 % à 100 bar pour le
+méthane, et la surpression suit `ρ c Δv`. Une rampe de plusieurs heures
+reste à 0,03 % du calcul isotherme. Avec la thermique couplée, la même
+relaxation suit l’échange du modèle thermique de l’étude. Les lois
+`isothermal` et `isentropic` (hors thermique couplée) restent disponibles
+dans `model_options.pipe_storage`, et l’estampille du résultat nomme la loi
+employée.
+
+Limites documentées : la capacité thermique de la paroi d’acier n’est
+représentée que par le modèle radial de la thermique couplée. Ailleurs, la
+paroi reste à la température de référence et le modèle efface, entre la
+minute et l’heure, de l’ordre du tiers de l’écart que garderait le gaz réel.
+La convection libre du gaz au repos n’est connue qu’à un facteur deux près.
+[Équations, essais et coût](docs/science/model/02-pipe.md#stockage-à-relaxation-thermique) · [Limites du modèle](docs/science/limitations.md)
+
+La plupart des résultats transitoires sur réseau cités dans ce document
+datent d’avant ce changement et ont été calculés en stockage isotherme.
+Chaque fiche indique sa loi ou porte une note datée. Les études isolées (cuve, tube d’azote, réservoir)
+ont leurs propres hypothèses thermiques.
 
 ## Installation et vérification
 
@@ -471,10 +499,11 @@ nouvelles pannes, commandes et mesures.
 | [GasLib-4197, 39 limites modifiées](docs/science/validation/transient/c05/stabilite46/README.md) | 144,51 s à deux threads et 140,95 s à quatre | Commande du banc, amorce déjà préparée, lecture et écriture comprises |
 
 Note du 25 décembre 2026 : ces temps ont été mesurés en stockage isotherme
-des conduites. Le stockage à relaxation thermique, devenu la loi par défaut,
-porte la journée D14 de GasLib-135 à 1,5 fois son temps isotherme
-([coût mesuré](docs/science/model/02-pipe.md#stockage-à-relaxation-thermique)) ;
-les trois lignes ci-dessus n'ont pas été rechronométrées.
+des conduites et les trois lignes ci-dessus n'ont pas été rechronométrées.
+Avec la relaxation thermique, devenue la loi par défaut, la journée D14 de
+GasLib-135 passe de 8,1 s à 12,2 s sur le même poste, soit 1,5 fois
+([coût mesuré](docs/science/model/02-pipe.md#stockage-à-relaxation-thermique)).
+Sur le réseau de 4 197 nœuds, aucun surcoût n’a été mesuré.
 
 Sur le grand réseau, les quatre essais terminent en moins de cinq minutes.
 Les 325 observations concordent. Les 38 plafonds de pression d’origine

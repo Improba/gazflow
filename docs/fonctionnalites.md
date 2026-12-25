@@ -132,6 +132,7 @@ formulaire dans l’interface et leurs essais restent partiels.
 | [Équation d’état](science/model/01-gas.md) | GERG-2008, gaz parfait, Papay, AGA linéaire | GERG-2008 |
 | [Frottement](science/model/02-pipe.md) | Colebrook-White, Hofer, Nikuradse | Colebrook-White |
 | [Gaz](science/model/01-gas.md) | Méthane pur (G20), G25, gaz H, gaz B, mélanges à 10, 20, 50 et 100 % d’hydrogène, ou composition saisie | Gaz H dans les formulaires |
+| [Stockage des conduites en transitoire](science/model/02-pipe.md#stockage-à-relaxation-thermique) | Relaxation thermique, isotherme, isentropique (hors thermique couplée) ; choix par `model_options.pipe_storage`, sans champ dans le formulaire | Relaxation thermique |
 | [Intégration en temps](science/model/07-numerics.md) | Euler implicite, TR-BDF2 | Euler implicite dans le noyau |
 | [Couplage de la composition](science/model/00-conventions.md) | Prédite, ou en retard d’un pas pour rejouer un ancien calcul | Prédite |
 
