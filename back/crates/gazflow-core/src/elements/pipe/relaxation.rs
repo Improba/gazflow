@@ -332,7 +332,8 @@ impl<E: Eos + ?Sized> IsothermalGas<'_, E> {
         pressure_pa: f64,
     ) -> Option<(f64, f64, f64)> {
         let (theta, theta_slope) = response.offset(pressure_pa);
-        let point = self.thermal_row()?.at(pressure_pa)?;
+        // The row was checked against this gas when the tabulated response was built.
+        let point = self.table?.0.thermal_row(self.eos)?.at(pressure_pa)?;
         let theta_curvature = 2.0 * response.quadratic_k_pa2;
         let [v, d, c] = [point.value, point.slope, point.curvature];
         let (a, a1, a2) = (v[RHO_T], d[RHO_T], c[RHO_T]);
