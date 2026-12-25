@@ -22,15 +22,15 @@ This file defines contribution rules for agents/assistants only. Detailed execut
 1. **Docker required**: do not run `cargo`/`npm`/`npx` on the host.
 2. **Before modifying**: read the affected files and the corresponding phase of the plan.
 3. **After modifying**: run at least the targeted tests for the modified scope.
-4. **If physical logic is modified**: update the scientific documentation (`docs/science/model/`, `docs/science/validation/README.md` if thresholds change, `docs/science/limitations.md` if scope or limits change) and related tests.
+4. **If physical logic is modified**: update the scientific documentation (`docs/science/model/`, `docs/science/validation/README.md` if thresholds change, `docs/science/limitations.md` if scope or limits change) and related tests. If a default changes (for example `model_options.pipe_storage`, `thermal_relaxation` by default), also check `README.md`, `docs/fonctionnalites.md` and `docs/architecture/api-v2.md`.
 5. **If plan tasks are impacted**: update the status in `docs/plans/plan-noyau-v2-lots.md`.
 6. **Never version GasLib data** in `back/dat/`.
 7. **Temporary plan files**: use `docs/temp/` (ignored by git; create it if absent).
-8. **If the study UI or demo path changes**: update `README.md` (Interface), `docs/quickstart.md`, `docs/personas/ingenieur-reseau.md` §8, and `docs/science/limitations.md` §2.2.
+8. **If the study UI or demo path changes**: update `README.md` (Études et interface), `docs/quickstart.md`, `docs/personas/ingenieur-reseau.md` §8, and `docs/science/limitations.md` §2.2.
 
 ### Docker checks for the Cargo workspace
 
-From the repository root, `docker compose run --rm --no-deps back cargo test --workspace` and `docker compose run --rm --no-deps back cargo clippy --workspace -- -D warnings` check the three crates. Repeat tests with `--features nlp-ipopt` for the optional native solver. Use `scripts/validation.sh` for the validation cases and `scripts/bench-ci.sh bench-results` for Criterion. Use `scripts/fetch-import-corpus.sh` to fetch and verify the six GasLib import fixtures before the workspace tests. Use `scripts/fetch_test_corpus.sh` for the external scientific corpus.
+From the repository root, `docker compose run --rm --no-deps back cargo test --workspace` and `docker compose run --rm --no-deps back cargo clippy --workspace -- -D warnings` check the four crates (`gazflow-core`, `gazflow-io`, `gazflow-study`, `gazflow-server`). Repeat tests with `--features nlp-ipopt` for the optional native solver. Use `scripts/validation.sh` for the validation cases and `scripts/bench-ci.sh bench-results` for Criterion. Use `scripts/fetch-import-corpus.sh` to fetch and verify the six GasLib import fixtures before the workspace tests. Use `scripts/fetch_test_corpus.sh` for the external scientific corpus.
 
 ## Minimal technical conventions
 
@@ -64,7 +64,7 @@ sleep 3
 
 ### Starting development services
 
-See `README.md` § Quickstart. Summary:
+See `README.md` § Installation et vérification and `docs/quickstart.md`. Summary:
 
 1. **GasLib data** (one-time): `./scripts/fetch_gaslib.sh GasLib-11` — downloads XML topology into `back/dat/`.
 2. **Services**: `sudo docker compose up -d --build` (backend on `:3001`, frontend on `:9000`).
