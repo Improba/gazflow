@@ -4,9 +4,9 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from controler import (BASE, HOURS, LEVELS, P_REF, PEAK, PRICE, START, admissible, clock, command,
-                       judge, pair_tolerance, pick, rank, resolution_pa, resumed, storage_law,
-                       without_later_keys)
+from controler import (BASE, HOURS, LEVELS, P_REF, PEAK, PRICE, REFERENCE_PRICE, START, admissible,
+                       clock, closure, command, judge, margin, pick, rank, resolution_pa, resumed,
+                       storage_law, without_later_keys)
 
 HERE = Path(__file__).resolve().parent
 RESULT = json.loads((HERE / "resultats.json").read_text())
@@ -27,12 +27,12 @@ def legacy(runs):
                     pressure_resolution_pa=None) for k, r in deepcopy(runs).items()}
 
 
-def replayed(part):
-    """Rejouer l'admission sur les programmes publiés, sans les refus qu'elle a ajoutés."""
-    runs = deepcopy(part["runs"])
-    for r in runs.values():
-        r["failures"] = [f for f in r["failures"] if f != "stock final différent"]
-    return runs
+RANKED = ("premium_eur_kg", "floor_eur", "nominal", "minimax", "extra_cost_eur", "worst_regret_eur")
+
+
+def ranked(rows):
+    """Champs du classement publiés avant comme après l'enjeu de clôture."""
+    return [{k: row[k] for k in RANKED} for row in rows]
 
 
 class Morning(unittest.TestCase):
@@ -56,27 +56,32 @@ class Morning(unittest.TestCase):
         self.assertIsNone(pick(dict(a=1., b=1. + 1e-5), 1e-4))
         self.assertEqual(pick(dict(a=1., b=1.1), 1e-4), "a")
 
-    def test_refused_or_drained_plan_is_not_ranked(self):
-        runs = dict(a=run(), b=run(supply=1., failures=["bilan"]),
-                    c=run(supply=1., closing=1e6 - 1., reference=1e6 - 1e-3))
-        self.assertEqual([*admissible(runs)], ["a"])
-        self.assertEqual(runs["c"]["failures"], ["stock final différent"])
-        self.assertEqual(runs["c"]["stock_gap_value_eur"], -PRICE)
+    def test_refused_plan_is_not_ranked(self):
+        runs = dict(a=run(), b=run(supply=1., failures=["bilan"]), c=run(supply=1., closing=1e6 - 1.))
+        self.assertEqual([*admissible(runs)], ["a", "c"])
 
-    def test_closing_compares_the_stock_at_reference_temperature(self):
-        """Un écart thermique de S ne compte pas, un écart de S0 au-delà de la résolution oui."""
-        tolerance = 2 * 6. * 2e-13 * P_REF
-        runs = dict(a=run(), b=run(supply=1., closing=1e6 - 3., reference=1e6 - 0.9*tolerance),
-                    c=run(supply=1., closing=1e6, reference=1e6 + 1.1*tolerance))
-        self.assertEqual([*admissible(runs)], ["a", "b"])
-        self.assertAlmostEqual(runs["b"]["reference_gap_tolerance_kg"], tolerance)
+    def test_closure_has_no_reference_plan(self):
+        runs = dict(a=run(closing=1e6 + 1.), b=run(closing=1e6 - 2., reference=1e6 + 0.5),
+                    c=run(closing=1e6))
+        stake = closure(runs)
+        self.assertEqual(stake["max_stock_gap_kg"], 3.)
+        self.assertEqual(stake["stake_eur"], 3. * REFERENCE_PRICE)
+        self.assertEqual(stake["max_reference_gap_kg"], 1.)
+        self.assertEqual(closure(dict(reversed(runs.items()))), stake)
+
+    def test_ranking_needs_the_closure_stake_under_the_margin(self):
+        self.assertEqual(margin(dict(a=1., b=4., c=2.5)), 1.5)
+        # Coûts séparés de 5 € (achats de 10 kg à 0,5 €/kg) ; enjeu 2,5 € puis 5 €.
+        clear = rank(dict(a=run(100.), b=run(110., closing=1e6 + 5.)))
+        self.assertTrue(all(r["decided"] and r["nominal"] == "a" for r in clear))
+        self.assertEqual(clear[0]["stake_to_margin"], 0.5)
+        tied = rank(dict(a=run(100.), b=run(110., closing=1e6 + 10.)))
+        self.assertTrue(all(not r["decided"] and r["nominal"] is r["minimax"] is None for r in tied))
+        self.assertEqual(REFERENCE_PRICE, PRICE)
 
     def test_tolerance_follows_the_newton_criterion(self):
         stamp = dict(solver_options=dict(relative_tolerance=2e-13))
         self.assertEqual(resolution_pa(stamp), 2e-13 * 8390000.)
-        self.assertEqual(pair_tolerance(run(slope=5.), run(slope=7.)), 12. * 2e-13 * P_REF)
-        # Sans pente publiée (journal isotherme antérieur), l'égalité exacte est exigée.
-        self.assertEqual(pair_tolerance(legacy(dict(a=run()))["a"], run()), 0.)
 
     def test_storage_law_is_read_then_set_aside_for_the_archived_steady_stamp(self):
         stamp = dict(model_options=dict(eos="gerg2008", pipe_storage="thermal_relaxation"),
@@ -111,29 +116,33 @@ class Morning(unittest.TestCase):
         for part in ("forecast", "actual"):
             published = RESULT[part]
             self.assertEqual(published["pipe_storage"], "thermal_relaxation")
-            runs = replayed(published)
-            kept = admissible(runs)
-            self.assertEqual(runs, published["runs"])
+            kept = admissible(published["runs"])
             self.assertEqual([*kept], published["admissible"])
-            self.assertEqual(rank(kept) if len(kept) > 1 else None, published["rankings"])
+            self.assertEqual(closure(kept), published["closure"])
+            self.assertEqual(rank(kept), published["rankings"])
             for r in published["runs"].values():
                 self.assertLessEqual(abs(r["independent_defect_kg"]), 1e-7)
-                self.assertNotIn("stock final sous le stock nominal", r["failures"])
                 self.assertLessEqual(abs(r["reference_minus_nominal_kg"]), r["nominal_tolerance_kg"])
                 self.assertAlmostEqual(r["closing_thermal_kg"] + r["reference_minus_nominal_kg"],
                                        r["closing_minus_nominal_kg"], places=6)
-        both = RESULT["forecast"]["rankings"] and RESULT["actual"]["rankings"]
-        self.assertEqual(judge(RESULT["forecast"], RESULT["actual"]) if both else None, RESULT["verdict"])
+        self.assertEqual(judge(RESULT["forecast"], RESULT["actual"]), RESULT["verdict"])
 
     def test_isothermal_result_is_still_accepted(self):
-        """Non-régression : le calcul isotherme publié passe le nouveau contrôle tel quel."""
+        """Non-régression : le calcul isotherme publié passe le nouveau contrôle, mêmes montants."""
         for part in ("forecast", "actual"):
             runs = legacy(ISOTHERMAL[part]["runs"])
             kept = admissible(runs)
             self.assertEqual([*kept], ["garder", "retour", "decaler"])
-            self.assertTrue(all(r["reference_gap_kg"] == 0. for r in runs.values()))
-            self.assertEqual(rank(kept), ISOTHERMAL[part]["rankings"])
-        self.assertEqual(judge(ISOTHERMAL["forecast"], ISOTHERMAL["actual"]), ISOTHERMAL["verdict"])
+            self.assertEqual(closure(kept)["stake_eur"], 0.)
+            rows = rank(kept)
+            self.assertTrue(all(r["decided"] for r in rows))
+            self.assertEqual(ranked(rows), ISOTHERMAL[part]["rankings"])
+        self.assertEqual(ranked(rank(admissible(legacy(ISOTHERMAL["actual"]["runs"])))),
+                         ISOTHERMAL["actual"]["rankings"])
+        old = judge(ISOTHERMAL["forecast"], ISOTHERMAL["actual"])
+        for row in old:
+            row.pop("decided")
+        self.assertEqual(old, ISOTHERMAL["verdict"])
 
 
 if __name__ == "__main__":

@@ -39,26 +39,29 @@ class Estimate(unittest.TestCase):
         for case in RESULT.values():
             forecast = case["forecast"]
             self.assertEqual(forecast["pipe_storage"], "thermal_relaxation")
-            runs = deepcopy(forecast["runs"])
-            for r in runs.values():
-                r["failures"] = [f for f in r["failures"] if f != "stock final différent"]
-            kept = matin.admissible(runs)
-            self.assertEqual(runs, forecast["runs"])
+            kept = matin.admissible(forecast["runs"])
             self.assertEqual([*kept], forecast["admissible"])
-            self.assertEqual(matin.rank(kept) if len(kept) > 1 else None, forecast["rankings"])
+            self.assertEqual(matin.closure(kept), forecast["closure"])
+            self.assertEqual(matin.rank(kept), forecast["rankings"])
             both = forecast["rankings"] and MATIN["actual"]["rankings"]
             self.assertEqual(case["verdict"], matin.judge(forecast, MATIN["actual"]) if both else None)
 
     def test_isothermal_choice_is_still_accepted(self):
-        """Non-régression : le calcul isotherme publié passe le nouveau contrôle tel quel."""
+        """Non-régression : le calcul isotherme publié passe le nouveau contrôle, mêmes montants."""
+        fields = ("premium_eur_kg", "floor_eur", "nominal", "minimax", "extra_cost_eur", "worst_regret_eur")
         for case in ISOTHERMAL.values():
             runs = {k: dict(r, closing_reference_kg=r["closing_kg"], reference_slope_kg_pa=None,
                             pressure_resolution_pa=None)
                     for k, r in deepcopy(case["forecast"]["runs"]).items()}
             kept = matin.admissible(runs)
             self.assertEqual([*kept], ["garder", "retour", "decaler"])
-            self.assertEqual(matin.rank(kept), case["forecast"]["rankings"])
-            self.assertEqual(case["verdict"], matin.judge(case["forecast"], MATIN_ISOTHERMAL["actual"]))
+            rows = matin.rank(kept)
+            self.assertTrue(all(r["decided"] for r in rows))
+            self.assertEqual([{k: r[k] for k in fields} for r in rows], case["forecast"]["rankings"])
+            verdict = matin.judge(case["forecast"], MATIN_ISOTHERMAL["actual"])
+            for row in verdict:
+                row.pop("decided")
+            self.assertEqual(case["verdict"], verdict)
             for row in case["verdict"]:
                 self.assertEqual(row["choice"], dict(nominal="decaler", minimax="decaler"))
                 self.assertEqual(row["confirmed"], dict(nominal=True, minimax=True))

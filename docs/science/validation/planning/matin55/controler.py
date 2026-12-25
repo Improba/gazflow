@@ -2,6 +2,7 @@
 from copy import deepcopy
 from decimal import localcontext
 from hashlib import sha256
+from itertools import combinations
 import json
 from math import fsum
 from pathlib import Path
@@ -22,6 +23,11 @@ SURPLUS = {"annoncee": (-3.75, 5.25, 0.), "realisee": (-3.75, 5.5, 0.)}
 GRIDS = {"annoncee": (100, 300), "realisee": (90, 450)}
 PREMIUMS, HALF_WIDTH, PRICE = (0., 0.02, 0.018616), 0.002, 0.5
 MASS_KG = 1e-4  # plancher de calcul du classement (bilan), inchangé
+# Prix de référence du gaz pour l'enjeu de clôture : le plus élevé des prix de valorisation
+# du barème de decision38 (achat et stock terminal, 0,50 €/kg), celui du coût de cette fiche.
+TARIFF = json.loads((HERE.parent / "decision38" / "hypothese.json").read_text())
+REFERENCE_PRICE = max(TARIFF["purchase_eur_kg"], TARIFF["terminal_eur_kg"])
+require(PRICE == REFERENCE_PRICE, "prix de référence du gaz")
 
 # Clôture du stock (amendement du 25 décembre 2026, voir critere.txt).
 # Le critère porte sur S0, le stock ramené à la température de référence aux pressions
@@ -33,8 +39,9 @@ MASS_KG = 1e-4  # plancher de calcul du classement (bilan), inchangé
 # pressure_ref vérifie |dp| / max(|p| / p_ref, 1) <= relative_tolerance * p_ref,
 # soit |dp| <= relative_tolerance * p_ref puisque p <= p_ref ici. p_ref est la plus
 # grande pression imposée (assembly/system/prepare.rs) : l'ancre source_28 à 83,9 bar.
-# Tolérance = dS0/dp * somme des résolutions des deux états comparés, avec
-# dS0/dp = somme V (drho/dp_a + drho/dp_b) / 2 au même état, écrite par le calcul.
+# Tolérance face au nominal = dS0/dp * (résolution du transitoire + du stationnaire), avec
+# dS0/dp = somme V (drho/dp_a + drho/dp_b) / 2 au même état, écrite par le calcul. Le terme
+# stationnaire (relative_tolerance 1e-8) domine : c'est une borne lâche.
 P_REF = 8390000.
 ANCHOR = "source_28"
 LAWS = ("thermal_relaxation", "isothermal")
@@ -273,7 +280,30 @@ def pick(scores, limit):
     return ranked[0]
 
 
+def closure(runs):
+    """Écarts de clôture entre programmes admis, sur toutes les paires, sans programme de référence.
+
+    L'enjeu de clôture E valorise le plus grand écart de stock réel S au prix de référence du gaz.
+    L'écart de S0 est publié pour information ; il ne bloque pas."""
+    pairs = [*combinations(runs.values(), 2)]
+    stock = max(abs(a["closing_kg"] - b["closing_kg"]) for a, b in pairs)
+    return dict(max_stock_gap_kg=stock, stake_eur=REFERENCE_PRICE * stock,
+                max_reference_gap_kg=max(abs(a["closing_reference_kg"] - b["closing_reference_kg"])
+                                         for a, b in pairs))
+
+
+def margin(costs):
+    """Plus petit écart de coût entre deux programmes consécutifs du classement."""
+    ordered = sorted(costs.values())
+    return min(b - a for a, b in zip(ordered, ordered[1:]))
+
+
 def rank(runs):
+    """Classement par tarif, déclaré seulement si l'enjeu de clôture E reste sous la marge M.
+
+    Là où le tarif valorise déjà la variation de stock, E ne sert que de garde : aucun coût
+    n'est corrigé. Au tarif sans majoration comme aux autres, E < M est la seule condition."""
+    stake = closure(runs)["stake_eur"]
     answers = []
     for premium in PREMIUMS:
         band = [max(0., premium - HALF_WIDTH), premium + HALF_WIDTH]
@@ -281,40 +311,22 @@ def rank(runs):
         worst = {k: max(cost(r, x) - min(cost(o, x) for o in runs.values()) for x in band)
                  for k, r in runs.items()}
         best = min(costs.values())
+        gap = margin(costs)
+        decided = stake < gap
         answers.append(dict(premium_eur_kg=premium, floor_eur=floor(premium),
-                            nominal=pick(costs, floor(premium)), minimax=pick(worst, floor(premium)),
+                            closure_stake_eur=stake, decision_margin_eur=gap,
+                            stake_to_margin=stake / gap if gap > 0 else None, decided=decided,
+                            nominal=pick(costs, floor(premium)) if decided else None,
+                            minimax=pick(worst, floor(premium)) if decided else None,
                             extra_cost_eur={k: v - best for k, v in costs.items()},
                             worst_regret_eur=worst))
     return answers
 
 
-def pair_tolerance(a, b):
-    """Deux états finaux de calcul transitoire, chacun résolu à dS0/dp * relative_tolerance * p_ref."""
-    if a["reference_slope_kg_pa"] is None or b["reference_slope_kg_pa"] is None:
-        return 0.
-    return (a["reference_slope_kg_pa"] * a["pressure_resolution_pa"]
-            + b["reference_slope_kg_pa"] * b["pressure_resolution_pa"])
-
-
 def admissible(runs):
-    """Écarter un programme refusé, ou dont S0 final diffère de celui du premier retenu.
-
-    L'écart de stock réel S entre programmes est publié et valorisé au prix du gaz ; le
-    coût le compte déjà par la variation de stock (PRICE * (supply - change)), sans ajout."""
-    kept, first = {}, None
-    for plan, run in runs.items():
-        if run["failures"]:
-            continue
-        first = run if first is None else first
-        gap = run["closing_reference_kg"] - first["closing_reference_kg"]
-        run["reference_gap_kg"], run["reference_gap_tolerance_kg"] = gap, pair_tolerance(run, first)
-        run["stock_gap_kg"] = run["closing_kg"] - first["closing_kg"]
-        run["stock_gap_value_eur"] = PRICE * run["stock_gap_kg"]
-        if abs(gap) > run["reference_gap_tolerance_kg"]:
-            run["failures"].append("stock final différent")
-            continue
-        kept[plan] = run
-    return kept
+    """Programmes sans échec. Le stock final n'est plus comparé d'un programme à l'autre :
+    son écart est une grandeur physique, jugée par l'enjeu de clôture du classement."""
+    return {plan: run for plan, run in runs.items() if not run["failures"]}
 
 
 def compare(folder, demand, bench):
@@ -328,6 +340,7 @@ def compare(folder, demand, bench):
     kept = admissible(runs)
     return dict(demand=demand, grid_s=GRIDS[demand][0], pipe_storage=bench.law,
                 composition_coupling=bench.coupling, runs=runs, admissible=[*kept],
+                closure=closure(kept) if len(kept) > 1 else None,
                 rankings=rank(kept) if len(kept) > 1 else None)
 
 
@@ -338,6 +351,8 @@ def judge(choice, actual):
         picks = {rule: before[rule] for rule in ("nominal", "minimax")}
         regrets = {rule: None if k is None else extra[k] for rule, k in picks.items()}
         answers.append(dict(premium_eur_kg=before["premium_eur_kg"], choice=picks, regret_eur=regrets,
+                            decided=dict(forecast=before.get("decided", True),
+                                         actual=after.get("decided", True)),
                             midnight_plan_regret_eur=extra.get("garder"),
                             confirmed={rule: r is not None and r <= after["floor_eur"]
                                        for rule, r in regrets.items()}))

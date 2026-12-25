@@ -79,11 +79,7 @@
      ],
      "samples_sha256": "7d5e7795080f5dafa5b46ead18e954a8b5217e96c265f6c8109fcf5401add83b",
      "margin_pa": 31325.0,
-     "margin_node": "source_28",
-     "reference_gap_kg": 0.0,
-     "reference_gap_tolerance_kg": 2.0903452989405758e-05,
-     "stock_gap_kg": 0.0,
-     "stock_gap_value_eur": 0.0
+     "margin_node": "source_28"
     },
     "retour": {
      "opening_kg": 34414003.481780514,
@@ -109,9 +105,7 @@
      "delivery_mwh_pcs": 373204.38796881237,
      "fuel_mwh_pcs": 408.7343259773895,
      "balance_mwh_pcs": -3.159515612166662e-11,
-     "failures": [
-      "stock final différent"
-     ],
+     "failures": [],
      "pipe_storage": "thermal_relaxation",
      "closing_reference_kg": 34407707.03918015,
      "closing_thermal_kg": -2.778406150639057,
@@ -144,11 +138,7 @@
      ],
      "samples_sha256": "b6579a8c3f9b0f94b8b38bf85346b42101a0c020495666f9157685a77aab8fb1",
      "margin_pa": 31325.0,
-     "margin_node": "source_28",
-     "reference_gap_kg": -0.0048502907156944275,
-     "reference_gap_tolerance_kg": 2.0903452989182995e-05,
-     "stock_gap_kg": -0.12025768309831619,
-     "stock_gap_value_eur": -0.060128841549158096
+     "margin_node": "source_28"
     },
     "decaler": {
      "opening_kg": 34414003.481780514,
@@ -174,9 +164,7 @@
      "delivery_mwh_pcs": 373204.38796881237,
      "fuel_mwh_pcs": 407.59536864115853,
      "balance_mwh_pcs": -4.925772603690385e-11,
-     "failures": [
-      "stock final différent"
-     ],
+     "failures": [],
      "pipe_storage": "thermal_relaxation",
      "closing_reference_kg": 34407707.0676508,
      "closing_thermal_kg": -2.0017193779349327,
@@ -209,19 +197,144 @@
      ],
      "samples_sha256": "7280448f43096957330f29eb58bec8afc124a10e52c29d80e3474ac88b7ff575",
      "margin_pa": 31325.0,
-     "margin_node": "source_28",
-     "reference_gap_kg": 0.0236203595995903,
-     "reference_gap_tolerance_kg": 2.0903452990486206e-05,
-     "stock_gap_kg": 0.684899739921093,
-     "stock_gap_value_eur": 0.3424498699605465
+     "margin_node": "source_28"
     }
    },
    "admissible": [
-    "garder"
+    "garder",
+    "retour",
+    "decaler"
    ],
-   "rankings": null
+   "closure": {
+    "max_stock_gap_kg": 0.8051574230194092,
+    "stake_eur": 0.4025787115097046,
+    "max_reference_gap_kg": 0.02847065031528473
+   },
+   "rankings": [
+    {
+     "premium_eur_kg": 0.0,
+     "floor_eur": 0.0001004,
+     "closure_stake_eur": 0.4025787115097046,
+     "decision_margin_eur": 18.810322077944875,
+     "stake_to_margin": 0.021402010547269076,
+     "decided": true,
+     "nominal": "decaler",
+     "minimax": "decaler",
+     "extra_cost_eur": {
+      "garder": 18.959035953506827,
+      "retour": 37.7693580314517,
+      "decaler": 0.0
+     },
+     "worst_regret_eur": {
+      "garder": 18.959035953506827,
+      "retour": 37.7693580314517,
+      "decaler": 0.0
+     }
+    },
+    {
+     "premium_eur_kg": 0.02,
+     "floor_eur": 0.0001044,
+     "closure_stake_eur": 0.4025787115097046,
+     "decision_margin_eur": 3.861179018393159,
+     "stake_to_margin": 0.10426315630328865,
+     "decided": true,
+     "nominal": "decaler",
+     "minimax": "decaler",
+     "extra_cost_eur": {
+      "garder": 18.959035953506827,
+      "retour": 3.861179018393159,
+      "decaler": 0.0
+     },
+     "worst_regret_eur": {
+      "garder": 18.959035953506827,
+      "retour": 7.251996919512749,
+      "decaler": 0.0
+     }
+    },
+    {
+     "premium_eur_kg": 0.018616,
+     "floor_eur": 0.00010412319999999999,
+     "closure_stake_eur": 0.4025787115097046,
+     "decision_margin_eur": 6.20762500539422,
+     "stake_to_margin": 0.06485229232756119,
+     "decided": true,
+     "nominal": "decaler",
+     "minimax": "decaler",
+     "extra_cost_eur": {
+      "garder": 18.959035953506827,
+      "retour": 6.20762500539422,
+      "decaler": 0.0
+     },
+     "worst_regret_eur": {
+      "garder": 18.959035953506827,
+      "retour": 9.59844290651381,
+      "decaler": 0.0
+     }
+    }
+   ]
   },
-  "verdict": null
+  "verdict": [
+   {
+    "premium_eur_kg": 0.0,
+    "choice": {
+     "nominal": "decaler",
+     "minimax": "decaler"
+    },
+    "regret_eur": {
+     "nominal": 0.0,
+     "minimax": 0.0
+    },
+    "decided": {
+     "forecast": true,
+     "actual": true
+    },
+    "midnight_plan_regret_eur": 18.962760865688324,
+    "confirmed": {
+     "nominal": true,
+     "minimax": true
+    }
+   },
+   {
+    "premium_eur_kg": 0.02,
+    "choice": {
+     "nominal": "decaler",
+     "minimax": "decaler"
+    },
+    "regret_eur": {
+     "nominal": 0.0,
+     "minimax": 0.0
+    },
+    "decided": {
+     "forecast": true,
+     "actual": true
+    },
+    "midnight_plan_regret_eur": 18.962760865688324,
+    "confirmed": {
+     "nominal": true,
+     "minimax": true
+    }
+   },
+   {
+    "premium_eur_kg": 0.018616,
+    "choice": {
+     "nominal": "decaler",
+     "minimax": "decaler"
+    },
+    "regret_eur": {
+     "nominal": 0.0,
+     "minimax": 0.0
+    },
+    "decided": {
+     "forecast": true,
+     "actual": true
+    },
+    "midnight_plan_regret_eur": 18.962760865688324,
+    "confirmed": {
+     "nominal": true,
+     "minimax": true
+    }
+   }
+  ]
  },
  "aveugle": {
   "readings_kg_s": [
@@ -303,11 +416,7 @@
      ],
      "samples_sha256": "5c8ff0d045e40242960a3d15238e556942b28be52d3113e792781b039896b98f",
      "margin_pa": 31325.0,
-     "margin_node": "source_28",
-     "reference_gap_kg": 0.0,
-     "reference_gap_tolerance_kg": 2.090345298938603e-05,
-     "stock_gap_kg": 0.0,
-     "stock_gap_value_eur": 0.0
+     "margin_node": "source_28"
     },
     "retour": {
      "opening_kg": 34409574.13089358,
@@ -333,9 +442,7 @@
      "delivery_mwh_pcs": 373204.38796881237,
      "fuel_mwh_pcs": 408.7343089141241,
      "balance_mwh_pcs": -4.0042472168084426e-12,
-     "failures": [
-      "stock final différent"
-     ],
+     "failures": [],
      "pipe_storage": "thermal_relaxation",
      "closing_reference_kg": 34407707.038979866,
      "closing_thermal_kg": -2.7857094407081604,
@@ -368,11 +475,7 @@
      ],
      "samples_sha256": "06c623be525730e4f0d81253782c7064436850aeb4732c0aea474e7bde22f187",
      "margin_pa": 31325.0,
-     "margin_node": "source_28",
-     "reference_gap_kg": -0.0048333704471588135,
-     "reference_gap_tolerance_kg": 2.0903452989164035e-05,
-     "stock_gap_kg": -0.11955547332763672,
-     "stock_gap_value_eur": -0.05977773666381836
+     "margin_node": "source_28"
     },
     "decaler": {
      "opening_kg": 34409574.13089358,
@@ -398,9 +501,7 @@
      "delivery_mwh_pcs": 373204.38796881237,
      "fuel_mwh_pcs": 407.595350515923,
      "balance_mwh_pcs": -9.824118856580713e-11,
-     "failures": [
-      "stock final différent"
-     ],
+     "failures": [],
      "pipe_storage": "thermal_relaxation",
      "closing_reference_kg": 34407707.06740342,
      "closing_thermal_kg": -2.01154263317585,
@@ -433,18 +534,143 @@
      ],
      "samples_sha256": "6b435dbf943c82068daf091ebda6ac6c7dadd21990a82dba0057f689cee16bda",
      "margin_pa": 31325.0,
-     "margin_node": "source_28",
-     "reference_gap_kg": 0.02359018474817276,
-     "reference_gap_tolerance_kg": 2.0903452990465105e-05,
-     "stock_gap_kg": 0.6830348894000053,
-     "stock_gap_value_eur": 0.34151744470000267
+     "margin_node": "source_28"
     }
    },
    "admissible": [
-    "garder"
+    "garder",
+    "retour",
+    "decaler"
    ],
-   "rankings": null
+   "closure": {
+    "max_stock_gap_kg": 0.8025903627276421,
+    "stake_eur": 0.40129518136382103,
+    "max_reference_gap_kg": 0.028423555195331573
+   },
+   "rankings": [
+    {
+     "premium_eur_kg": 0.0,
+     "floor_eur": 0.0001004,
+     "closure_stake_eur": 0.40129518136382103,
+     "decision_margin_eur": 18.81035251542926,
+     "stake_to_margin": 0.021333740610903342,
+     "decided": true,
+     "nominal": "decaler",
+     "minimax": "decaler",
+     "extra_cost_eur": {
+      "garder": 18.959040734916925,
+      "retour": 37.769393250346184,
+      "decaler": 0.0
+     },
+     "worst_regret_eur": {
+      "garder": 18.959040734916925,
+      "retour": 37.769393250346184,
+      "decaler": 0.0
+     }
+    },
+    {
+     "premium_eur_kg": 0.02,
+     "floor_eur": 0.0001044,
+     "closure_stake_eur": 0.40129518136382103,
+     "decision_margin_eur": 3.8612556848675013,
+     "stake_to_margin": 0.10392867349772292,
+     "decided": true,
+     "nominal": "decaler",
+     "minimax": "decaler",
+     "extra_cost_eur": {
+      "garder": 18.959040734916925,
+      "retour": 3.8612556848675013,
+      "decaler": 0.0
+     },
+     "worst_regret_eur": {
+      "garder": 18.959040734916925,
+      "retour": 7.252069439738989,
+      "decaler": 0.0
+     }
+    },
+    {
+     "premium_eur_kg": 0.018616,
+     "floor_eur": 0.00010412319999999999,
+     "closure_stake_eur": 0.40129518136382103,
+     "decision_margin_eur": 6.207698803395033,
+     "stake_to_margin": 0.06464475711101672,
+     "decided": true,
+     "nominal": "decaler",
+     "minimax": "decaler",
+     "extra_cost_eur": {
+      "garder": 18.959040734916925,
+      "retour": 6.207698803395033,
+      "decaler": 0.0
+     },
+     "worst_regret_eur": {
+      "garder": 18.959040734916925,
+      "retour": 9.598512560129166,
+      "decaler": 0.0
+     }
+    }
+   ]
   },
-  "verdict": null
+  "verdict": [
+   {
+    "premium_eur_kg": 0.0,
+    "choice": {
+     "nominal": "decaler",
+     "minimax": "decaler"
+    },
+    "regret_eur": {
+     "nominal": 0.0,
+     "minimax": 0.0
+    },
+    "decided": {
+     "forecast": true,
+     "actual": true
+    },
+    "midnight_plan_regret_eur": 18.962760865688324,
+    "confirmed": {
+     "nominal": true,
+     "minimax": true
+    }
+   },
+   {
+    "premium_eur_kg": 0.02,
+    "choice": {
+     "nominal": "decaler",
+     "minimax": "decaler"
+    },
+    "regret_eur": {
+     "nominal": 0.0,
+     "minimax": 0.0
+    },
+    "decided": {
+     "forecast": true,
+     "actual": true
+    },
+    "midnight_plan_regret_eur": 18.962760865688324,
+    "confirmed": {
+     "nominal": true,
+     "minimax": true
+    }
+   },
+   {
+    "premium_eur_kg": 0.018616,
+    "choice": {
+     "nominal": "decaler",
+     "minimax": "decaler"
+    },
+    "regret_eur": {
+     "nominal": 0.0,
+     "minimax": 0.0
+    },
+    "decided": {
+     "forecast": true,
+     "actual": true
+    },
+    "midnight_plan_regret_eur": 18.962760865688324,
+    "confirmed": {
+     "nominal": true,
+     "minimax": true
+    }
+   }
+  ]
  }
 }

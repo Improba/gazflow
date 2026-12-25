@@ -27,7 +27,6 @@ depuis chaque état estimé. Mêmes contrôles, mêmes seuils, mêmes tarifs.
     à réussir : il mesure ce qu'apporte le relevé.
 
 Amendement du 25 décembre 2026 : le point 1 renvoie aux contrôles de matin55,
-dont la clôture du stock (point 5) porte désormais sur le stock ramené à la
-température de référence, avec une tolérance déduite de la résolution en
-pression du calcul (voir matin55/critere.txt). L'erreur de stock à 6 h est
-publiée sur S et sur ce stock ramené.
+dont la clôture du stock (point 5) est amendée (voir matin55/critere.txt) :
+S0 face au stock nominal, puis enjeu de clôture face à la marge de décision.
+L'erreur de stock à 6 h est publiée sur S et sur le stock ramené à T_ref.

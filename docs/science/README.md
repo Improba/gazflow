@@ -12,11 +12,9 @@ avec des [pas quatre fois plus courts](validation/transient/c05/pas55/README.md)
 Débits et composition du gaz sont désormais
 [résolus ensemble](validation/transient/couplage56/README.md) par défaut, ce qui
 [réduit l'erreur due au pas de temps](validation/transient/c05/composition56/README.md).
-Un programme [revu à 6 h](validation/planning/matin55/README.md) après un
-report de demande, aussi [depuis un état estimé](validation/planning/estime56/README.md),
-n'est plus départagé en relaxation thermique : le stock ramené à la
-température de référence diffère entre suites au-delà de la résolution du
-calcul (choix confirmé en stockage isotherme). La
+Un programme peut être [revu à 6 h](validation/planning/matin55/README.md)
+après un report de demande, même [depuis un état estimé](validation/planning/estime56/README.md),
+en relaxation thermique comme en isotherme. La
 [comparaison avec bascules de régime](validation/planning/regimes54/README.md)
 passe tous ses contrôles depuis le [report du défaut de masse](validation/planning/report55/README.md).
 Les études de

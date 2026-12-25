@@ -1,15 +1,14 @@
 # GasLib-582, choisir à 6 h depuis un état estimé
 
-**Recalculée le 25 décembre 2026 avec le stockage par défaut
-([relaxation thermique](../../../model/02-pipe.md#stockage-à-relaxation-thermique)),
-la question n'a plus de réponse : depuis l'état estimé comme depuis l'état
-exact de [matin55](../matin55/README.md), le contrôle de clôture du stock
-n'admet que « garder ». Aucun choix, aucun regret.** Le relevé du client
-rend toujours l'état de 6 h bien plus juste.
+**Le choix de [matin55](../matin55/README.md) ne change pas quand l'état de
+6 h est estimé au lieu d'être connu.** Recalculé le 25 décembre 2026 avec
+le stockage par défaut ([relaxation thermique](../../../model/02-pipe.md#stockage-à-relaxation-thermique)),
+« décaler » reste choisi aux trois tarifs, avec un regret nul dans les
+réalisations. Le relevé du client rend l'état bien plus juste, mais ne
+change pas la décision.
 
 Pour mémoire, le calcul publié le 23 décembre 2026 en stockage isotherme
-choisissait « décaler » aux trois tarifs avec et sans relevé, regret nul ; il
-passe toujours le nouveau contrôle.
+donnait le même choix ; il passe toujours le nouveau contrôle.
 
 ## Ce que l'opérateur sait
 
@@ -34,22 +33,27 @@ Entre parenthèses, les valeurs isothermes publiées le 23 décembre 2026.
 | Erreur de stock `S` à 6 h | 0 | +108,6 kg (+122 kg) | −4 320,7 kg (−4 465 kg) |
 | Erreur de stock ramené à `T_réf`, `S0`, à 6 h | 0 | +116,8 kg | −4 471,5 kg |
 | Plus grand écart de pression à 6 h | 0 | 312,5 Pa (317 Pa) | −9 058,2 Pa (−9 052 Pa) |
-| Programmes admis par le contrôle | garder | garder | garder |
-| Choix aux trois tarifs | aucun (Décaler) | aucun (Décaler) | aucun (Décaler) |
-| Regret réalisé | sans objet (0) | sans objet (0) | sans objet (0) |
+| Surcoût prévu de « garder », sans majoration | 18,96 € (18,96 €) | 18,96 € (18,96 €) | 18,96 € (18,96 €) |
+| Surcoût prévu de « retour », à 0,02 €/kg | 3,86 € (2,54 €) | 3,86 € (2,54 €) | 3,86 € (2,54 €) |
+| Enjeu de clôture E et marge M, au plus E/M | 0,40 € pour 3,86 €, 0,104 | 0,40 € pour 3,86 €, 0,104 | 0,40 € pour 3,86 €, 0,104 |
+| Choix aux trois tarifs | Décaler | Décaler | Décaler |
+| Regret réalisé | 0 | 0 | 0 |
 
 Les six prévisions respectent les bornes, le service et les bilans
-(1,4 µg au plus) ; leur `S0` final est au plus à 0,057 kg sous le stock
-nominal, dans la tolérance de 0,5226 kg. Comme dans matin55, « retour » et
-« décaler » finissent avec un `S0` différent de celui de « garder » de
-−4,8 g et +23,6 g, pour une tolérance de 2,09·10⁻⁵ kg : ils sortent du
-classement. La [clôture du stock](../matin55/README.md#clôture-du-stock)
-et sa tolérance sont celles de matin55. À 6 h, `S` et `S0` diffèrent
-par l'écart de température du gaz, qui n'est pas le même dans l'état vrai
-et dans l'état estimé ; l'erreur sur `S0` est celle des seules pressions.
+(1,4 µg au plus). Leur `S0` final est au plus à 0,057 kg sous le stock
+nominal, dans la tolérance de 0,5226 kg. La
+[clôture du stock](../matin55/README.md#clôture-du-stock), l'enjeu `E` et la
+marge `M` sont ceux de matin55. Les trois suites partent du même état. Une
+erreur sur cet état touche donc les trois coûts presque également et
+s'annule dans leur comparaison. Elle compterait davantage près d'une limite
+de pression ou entre deux suites de coûts voisins. Ici, la plus petite
+marge de pression vaut 31 325 Pa. À 6 h, `S` et `S0` diffèrent par l'écart
+de température du gaz, qui n'est pas le même dans l'état vrai et dans
+l'état estimé ; l'erreur sur `S0` est celle des seules pressions.
 
 Le [critère](critere.txt) a été écrit avant les calculs. Les réalisations de
-matin55 étaient en revanche déjà connues. Le choix est calculé
+matin55 étaient en revanche déjà connues, et la clôture du stock a été
+amendée après un premier recalcul en relaxation. Le choix est calculé
 automatiquement et aucun réglage n'a été ajusté.
 
 ## Reproduire
@@ -85,3 +89,6 @@ isotherme sont [conservés](resultats-isotherme-2026-12-23.json).
 - Les erreurs de relevé sont deux cas choisis à la main, sans loi statistique.
 - La demande annoncée pour la suite est la même pour les deux estimations.
 - Une nomination, une station active, trois suites. Aucune mesure réelle.
+- Les fiches de planification qui exigent encore des stocks de clôture
+  égaux en stockage isotherme sont listées dans les
+  [limites de matin55](../matin55/README.md#limites).

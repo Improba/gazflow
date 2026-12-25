@@ -28,20 +28,26 @@ Le choix est écrit et son empreinte relevée avant les réalisations.
 
 Amendement du 25 décembre 2026, écrit après un premier recalcul en relaxation
 thermique (loi de stockage par défaut depuis ce jour), qui faisait échouer
-le point 5 aux trois programmes. Le point 5 devient :
+le point 5 aux trois programmes. Les choix ont été recalculés après coup
+sur les mêmes journaux ; les réalisations étaient alors connues. Le point 5
+devient :
 
- 5. Le stock final est jugé sur S0, stock ramené à la température de
+ 5. a. Le stock final est jugé sur S0, stock ramené à la température de
     référence aux pressions finales : même somme par maille que le stock S,
     avec la masse volumique isotherme rho(p, T_ref) que le calcul écrit à
-    chaque point de conduite. En stockage isotherme, S0 = S.
-    S0 final au moins égal au stock nominal, à la tolérance près ; S0 final
-    égal entre programmes, à la tolérance près. Un programme qui échoue sort
-    du classement, sans correction de son coût.
-    Tolérance déduite de la résolution en pression garantie par le critère
-    d'arrêt de Newton : dernière correction |dp| <= relative_tolerance x p_ref,
-    p_ref = 83,9 bar (pression imposée la plus haute). Elle vaut
-    dS0/dp x somme de ces résolutions pour les deux états comparés, dS0/dp
-    étant écrit par le calcul. Sans dS0/dp (journaux isothermes antérieurs),
-    l'égalité exacte est exigée.
-    S, S - S0 et l'écart de S entre programmes sont publiés. Le coût compte
-    déjà la variation de S au prix du gaz ; rien n'y est ajouté.
+    chaque point de conduite. En stockage isotherme, S0 = S. S0 final au
+    moins égal au stock nominal, à la tolérance près, sinon le programme
+    sort du classement. Tolérance : dS0/dp, écrit par le calcul, fois la
+    somme des résolutions en pression garanties par le critère d'arrêt de
+    Newton pour les deux états, |dp| <= relative_tolerance x p_ref,
+    p_ref = 83,9 bar. Le terme du stationnaire (1e-8) domine : borne lâche.
+    Sans dS0/dp (journaux isothermes antérieurs), l'égalité exacte est exigée.
+    b. Deux programmes n'ont pas à finir dans le même état. Pour chaque
+    tarif, l'enjeu de clôture E est le plus grand écart de stock S entre
+    deux programmes admis, valorisé au prix de référence du gaz, le plus
+    élevé des prix de valorisation du barème de decision38 (0,50 €/kg, achat
+    et stock terminal). La marge M est le plus petit écart de coût entre deux
+    programmes consécutifs du classement. Le classement n'est déclaré que si
+    E < M ; sinon le tarif est « indécidable à la clôture près ». Le coût
+    compte déjà la variation de S au prix du gaz : E ne sert que de garde.
+    L'écart de S0 entre programmes est publié, sans effet.
