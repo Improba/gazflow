@@ -26,7 +26,10 @@ use crate::{
     elements::friction::{darcy_mass_weight, reynolds},
     gas::{
         eos::{Eos, EosState},
-        thermal_row::{KAPPA, KAPPA_T, RHO_T, RHO_TT, ThermalRow},
+        thermal_row::{
+            DENSITY_GAP, KAPPA, KAPPA_T, LINE_SPACING_K, LINES, QUANTITIES, RHO_T, RHO_TT,
+            ThermalRow,
+        },
     },
     real::Real,
 };
@@ -44,12 +47,19 @@ const FORCED_CONVECTION_REYNOLDS: f64 = 2000.0;
 /// Au-delà, l'écart de température sort du domaine du modèle (gaz loin de la paroi).
 pub const MAX_TEMPERATURE_OFFSET_K: f64 = 200.0;
 
-/// Plus grand écart `|θ|` lu sur les grandeurs tabulées à `T_réf` (développement en `θ`) ;
-/// au-delà, l'EOS est appelée. Le reste d'ordre trois de la correction de stockage vaut
-/// environ `6·10⁻⁷ (θ/1 K)³` de la masse volumique au méthane GERG de 20 à 100 bar
-/// (essai `tabulated_relaxation_against_the_eos`) : 5·10⁻⁹ à cette limite, sous la tolérance
-/// relative de Newton (10⁻⁸).
-pub const TABULATED_OFFSET_LIMIT_K: f64 = 0.2;
+/// Plus grand écart `|θ|` lu sur les lignes thermiques de la table liée, distantes de 1 K ;
+/// au-delà, l'EOS est appelée. Entre deux lignes, la correction de stockage est l'interpolant
+/// cubique d'Hermite en température de `D = ρ(p, T_j) − ρ(p, T_réf)` et de `(∂ρ/∂T)_p` ; près
+/// d'une ligne, son développement d'ordre deux. Au méthane GERG de 20 à 100 bar, l'écart à la
+/// forme exacte reste sous 5·10⁻⁹ de la masse volumique sur tout le domaine (essai
+/// `tabulated_relaxation_against_the_eos`), sous la tolérance relative de Newton (10⁻⁸).
+pub const TABULATED_OFFSET_LIMIT_K: f64 = LINES as f64 * LINE_SPACING_K;
+
+/// Distance à la ligne thermique la plus proche en deçà de laquelle correction et réponse
+/// sont développées autour de cette seule ligne (second ordre en `δ` pour la correction,
+/// premier pour la réponse), au coût d'une ligne. Le reste d'ordre trois vaut environ
+/// `6·10⁻⁷ (δ/1 K)³` de la masse volumique : 4,8·10⁻⁹ à cette distance.
+pub const NEAR_LINE_K: f64 = 0.2;
 
 /// Demi-largeur relative `|p − p⁰|/p⁰` du domaine où la correction de stockage d'un étage
 /// est lue sur son développement ; au-delà, la forme exacte est évaluée. Le reste d'ordre
@@ -271,11 +281,14 @@ impl<E: Eos + ?Sized> IsothermalGas<'_, E> {
         .then_some(row)
     }
 
-    /// Réponse de l'étage lue sur la ligne thermique, sans EOS, développée au premier ordre en
-    /// `θ⁰` autour de `T_réf` : `κ = κ(p⁰) + κ_T θ⁰`, `κ′ = ∂κ/∂p + κ ∂κ/∂T` avec
-    /// `∂κ/∂p = κ_p + κ_pT θ⁰`, `ρ = ρ_table + ρ_T θ⁰ + ½ ρ_TT θ⁰²` et
-    /// `(∂ρ/∂T)_p = ρ_T + ρ_TT θ⁰` pour le temps d'échange. `None` sans ligne, hors de son
-    /// axe ou pour `|θ⁰| > TABULATED_OFFSET_LIMIT_K`.
+    /// Réponse de l'étage lue sur les lignes thermiques, sans EOS. À moins de
+    /// `NEAR_LINE_K` de la ligne `j` la plus proche, développement au premier ordre en
+    /// `δ = θ⁰ − θ_j` : `κ = κ_j(p⁰) + κ_T δ`, `κ′ = ∂κ/∂p + κ ∂κ/∂T` avec
+    /// `∂κ/∂p = κ_p + κ_pT δ`, `ρ = ρ_table + D_j + ρ_T δ + ½ ρ_TT δ²` et
+    /// `(∂ρ/∂T)_p = ρ_T + ρ_TT δ` pour le temps d'échange. Plus loin, `κ`, `∂κ/∂T`, `∂κ/∂p`,
+    /// `D` et `(∂ρ/∂T)_p` sont interpolés en température entre les deux lignes qui encadrent
+    /// `θ⁰` par des polynômes cubiques d'Hermite. `None` sans ligne, hors de son axe ou pour
+    /// `|θ⁰| > TABULATED_OFFSET_LIMIT_K`.
     pub(crate) fn tabulated_response(
         &self,
         cell: &PipeCell,
@@ -285,18 +298,47 @@ impl<E: Eos + ?Sized> IsothermalGas<'_, E> {
         elapsed_s: f64,
         time_factor: f64,
     ) -> Result<Option<(ThermalResponse, f64)>, ElementError> {
-        if offset_k.abs() > TABULATED_OFFSET_LIMIT_K {
+        if offset_k.is_nan() || offset_k.abs() > TABULATED_OFFSET_LIMIT_K {
             return Ok(None);
         }
-        let Some(point) = self.thermal_row().and_then(|row| row.at(pressure_pa)) else {
+        let Some((row, position)) = self
+            .thermal_row()
+            .and_then(|row| Some((row, row.hermite(pressure_pa)?)))
+        else {
             return Ok(None);
         };
-        let [v, d] = [point.value, point.slope];
-        let kappa = v[KAPPA] + v[KAPPA_T] * offset_k;
-        let kappa_slope = d[KAPPA] + d[KAPPA_T] * offset_k + kappa * v[KAPPA_T];
-        let rho = self.density_only(pressure_pa)?
-            + offset_k * (v[RHO_T] + 0.5 * v[RHO_TT] * offset_k);
-        let rho_t = v[RHO_T] + v[RHO_TT] * offset_k;
+        let (j, delta) = nearest_line(offset_k);
+        let all = [DENSITY_GAP, RHO_T, RHO_TT, KAPPA, KAPPA_T];
+        let (kappa, kappa_slope, rho_gap, rho_t) = if delta.abs() <= NEAR_LINE_K {
+            let Some(point) = row.at(self.eos, j, &position, &all) else {
+                return Ok(None);
+            };
+            let [v, d] = [point.value, point.slope];
+            let kappa = v[KAPPA] + v[KAPPA_T] * delta;
+            (
+                kappa,
+                d[KAPPA] + d[KAPPA_T] * delta + kappa * v[KAPPA_T],
+                v[DENSITY_GAP] + delta * (v[RHO_T] + 0.5 * v[RHO_TT] * delta),
+                v[RHO_T] + v[RHO_TT] * delta,
+            )
+        } else {
+            let (k, s) = bracketing_lines(offset_k);
+            let (Some(low), Some(high)) = (
+                row.at(self.eos, k, &position, &all),
+                row.at(self.eos, k + 1, &position, &all),
+            ) else {
+                return Ok(None);
+            };
+            let weights = TemperatureHermite::new(s);
+            let across = |a: [f64; QUANTITIES], b: [f64; QUANTITIES], q: usize, dq: usize| {
+                weights.interpolate([a[q], a[dq]], [b[q], b[dq]])
+            };
+            let (kappa, kappa_t) = across(low.value, high.value, KAPPA, KAPPA_T);
+            let (kappa_p, _) = across(low.slope, high.slope, KAPPA, KAPPA_T);
+            let (gap, rho_t) = across(low.value, high.value, DENSITY_GAP, RHO_T);
+            (kappa, kappa_p + kappa * kappa_t, gap, rho_t)
+        };
+        let rho = self.density_only(pressure_pa)? + rho_gap;
         let rates = self.exchange_rates_at(cell, rho, rho_t, offset_k, mass_flow_kg_s)?;
         stage_response(
             pressure_pa,
@@ -310,45 +352,129 @@ impl<E: Eos + ?Sized> IsothermalGas<'_, E> {
         .map(Some)
     }
 
-    /// Correction de stockage lue sur la ligne thermique, développée au second ordre en `θ` :
-    /// `C = ρ_T θ + ½ ρ_TT θ²`, avec ses dérivées totales en `p`. `None` hors de l'axe ou pour
-    /// `|θ(p)| > TABULATED_OFFSET_LIMIT_K`.
+    /// Correction de stockage `C(p) = ρ(p, T_réf + θ(p)) − ρ(p, T_réf)` lue sur les lignes
+    /// thermiques, avec ses dérivées totales en `p`. À moins de `NEAR_LINE_K` de la ligne `j`
+    /// la plus proche, `C = D_j + ρ_T δ + ½ ρ_TT δ²`, `δ = θ − θ_j` ; plus loin, interpolant
+    /// cubique d'Hermite en température de `D` et `(∂ρ/∂T)_p` entre les deux lignes qui
+    /// encadrent `θ`. `None` hors de l'axe ou pour `|θ(p)| > TABULATED_OFFSET_LIMIT_K`.
     fn tabulated_correction(
         &self,
         response: &ThermalResponse,
         pressure_pa: f64,
     ) -> Option<(f64, f64, f64)> {
-        let (theta, _) = response.offset(pressure_pa);
+        let (theta, theta_slope) = response.offset(pressure_pa);
         if theta.is_nan() || theta.abs() > TABULATED_OFFSET_LIMIT_K {
             return None;
         }
-        self.row_correction(response, pressure_pa)
+        let row = self.table?.0.thermal_row(self.eos)?;
+        let position = row.hermite(pressure_pa)?;
+        let theta_curvature = 2.0 * response.quadratic_k_pa2;
+        let (j, delta) = nearest_line(theta);
+        if delta.abs() <= NEAR_LINE_K {
+            // The reference line has D = 0: its density gap is not read.
+            let point = if j == 0 {
+                row.at(self.eos, j, &position, &[RHO_T, RHO_TT])?
+            } else {
+                row.at(self.eos, j, &position, &[DENSITY_GAP, RHO_T, RHO_TT])?
+            };
+            let [v, d, c] = [point.value, point.slope, point.curvature];
+            let (a, a1, a2) = (v[RHO_T], d[RHO_T], c[RHO_T]);
+            let (b, b1, b2) = (0.5 * v[RHO_TT], 0.5 * d[RHO_TT], 0.5 * c[RHO_TT]);
+            // C = D + δ (a + b δ), with D, a and b functions of p and δ′ = θ′.
+            return Some((
+                v[DENSITY_GAP] + delta * (a + b * delta),
+                d[DENSITY_GAP]
+                    + a1 * delta
+                    + a * theta_slope
+                    + b1 * delta * delta
+                    + 2.0 * b * delta * theta_slope,
+                c[DENSITY_GAP]
+                    + a2 * delta
+                    + 2.0 * a1 * theta_slope
+                    + a * theta_curvature
+                    + b2 * delta * delta
+                    + 4.0 * b1 * delta * theta_slope
+                    + 2.0 * b * (theta_slope * theta_slope + delta * theta_curvature),
+            ));
+        }
+        let (k, s) = bracketing_lines(theta);
+        let pair = [DENSITY_GAP, RHO_T];
+        let low = row.at(self.eos, k, &position, &pair)?;
+        let high = row.at(self.eos, k + 1, &position, &pair)?;
+        let weights = TemperatureHermite::new(s);
+        // H(p, θ) interpolates D and (∂ρ/∂T)_p across the two lines, each a function of p.
+        let across = |a: [f64; QUANTITIES], b: [f64; QUANTITIES]| {
+            weights.interpolate([a[DENSITY_GAP], a[RHO_T]], [b[DENSITY_GAP], b[RHO_T]])
+        };
+        let (h, h_t) = across(low.value, high.value);
+        let (h_p, h_pt) = across(low.slope, high.slope);
+        let (h_pp, _) = across(low.curvature, high.curvature);
+        let h_tt = weights.second(
+            [low.value[DENSITY_GAP], low.value[RHO_T]],
+            [high.value[DENSITY_GAP], high.value[RHO_T]],
+        );
+        Some((
+            h,
+            h_p + h_t * theta_slope,
+            h_pp + 2.0 * h_pt * theta_slope
+                + h_tt * theta_slope * theta_slope
+                + h_t * theta_curvature,
+        ))
+    }
+}
+
+/// Ligne `j` la plus proche de l'écart `θ` et la distance `δ = θ − j Δ` à cette ligne.
+fn nearest_line(offset_k: f64) -> (i32, f64) {
+    let j = (offset_k / LINE_SPACING_K).round() as i32;
+    (j, offset_k - f64::from(j) * LINE_SPACING_K)
+}
+
+/// Lignes `k` et `k + 1` qui encadrent l'écart `θ = (k + s) Δ`, `s ∈ [0, 1]`.
+fn bracketing_lines(offset_k: f64) -> (i32, f64) {
+    let k = ((offset_k / LINE_SPACING_K).floor() as i32).clamp(-(LINES as i32), LINES as i32 - 1);
+    (k, offset_k / LINE_SPACING_K - f64::from(k))
+}
+
+/// Polynôme cubique d'Hermite en température entre deux lignes distantes de `Δ`, à la
+/// coordonnée réduite `s` : valeur et dérivées à partir des valeurs et des dérivées en
+/// température aux deux lignes.
+struct TemperatureHermite {
+    basis: [f64; 4],
+    first: [f64; 4],
+    second: [f64; 4],
+}
+
+impl TemperatureHermite {
+    fn new(s: f64) -> Self {
+        let (s2, s3) = (s * s, s * s * s);
+        Self {
+            basis: [2.0 * s3 - 3.0 * s2 + 1.0, s3 - 2.0 * s2 + s, -2.0 * s3 + 3.0 * s2, s3 - s2],
+            first: [
+                6.0 * s2 - 6.0 * s,
+                3.0 * s2 - 4.0 * s + 1.0,
+                -6.0 * s2 + 6.0 * s,
+                3.0 * s2 - 2.0 * s,
+            ],
+            second: [12.0 * s - 6.0, 6.0 * s - 4.0, -12.0 * s + 6.0, 6.0 * s - 2.0],
+        }
     }
 
-    /// Même développement sans limite sur `θ`, pour les mesures d'erreur.
-    fn row_correction(
-        &self,
-        response: &ThermalResponse,
-        pressure_pa: f64,
-    ) -> Option<(f64, f64, f64)> {
-        let (theta, theta_slope) = response.offset(pressure_pa);
-        // The row was checked against this gas when the tabulated response was built.
-        let point = self.table?.0.thermal_row(self.eos)?.at(pressure_pa)?;
-        let theta_curvature = 2.0 * response.quadratic_k_pa2;
-        let [v, d, c] = [point.value, point.slope, point.curvature];
-        let (a, a1, a2) = (v[RHO_T], d[RHO_T], c[RHO_T]);
-        let (b, b1, b2) = (0.5 * v[RHO_TT], 0.5 * d[RHO_TT], 0.5 * c[RHO_TT]);
-        // C = θ (a + b θ), a and b functions of p.
-        let value = theta * (a + b * theta);
-        let slope =
-            a1 * theta + a * theta_slope + b1 * theta * theta + 2.0 * b * theta * theta_slope;
-        let curvature = a2 * theta
-            + 2.0 * a1 * theta_slope
-            + a * theta_curvature
-            + b2 * theta * theta
-            + 4.0 * b1 * theta * theta_slope
-            + 2.0 * b * (theta_slope * theta_slope + theta * theta_curvature);
-        Some((value, slope, curvature))
+    fn combine(weights: [f64; 4], [f0, d0]: [f64; 2], [f1, d1]: [f64; 2]) -> f64 {
+        let step = LINE_SPACING_K;
+        weights[0] * f0 + weights[1] * step * d0 + weights[2] * f1 + weights[3] * step * d1
+    }
+
+    /// Valeur et dérivée en température.
+    fn interpolate(&self, low: [f64; 2], high: [f64; 2]) -> (f64, f64) {
+        (
+            Self::combine(self.basis, low, high),
+            Self::combine(self.first, low, high) / LINE_SPACING_K,
+        )
+    }
+
+    /// Dérivée seconde en température.
+    fn second(&self, low: [f64; 2], high: [f64; 2]) -> f64 {
+        Self::combine(self.second, low, high) / (LINE_SPACING_K * LINE_SPACING_K)
     }
 }
 
@@ -745,8 +871,9 @@ mod tests {
         assert!(worst[at_radius] < 1e-8, "{}", worst[at_radius]);
     }
 
-    /// Grandeurs tabulées à `T_réf` contre l'EOS : correction de stockage `C(p, θ)` (relative
-    /// à `ρ`) et coefficients de la réponse de l'étage, pour des écarts `θ` croissants.
+    /// Lignes thermiques contre l'EOS : correction de stockage `C(p, θ)` (relative à `ρ`), sa
+    /// pente totale et coefficients de la réponse de l'étage, pour des écarts `θ` croissants,
+    /// entre les nœuds de pression et entre les lignes.
     #[test]
     fn tabulated_relaxation_against_the_eos() {
         let methane = Composition::pure(Component::Methane);
@@ -755,56 +882,56 @@ mod tests {
         let gas = IsothermalGas::new(&Gerg2008, &methane, t)
             .with_table(&table, &[1.0])
             .unwrap();
-        let offsets = [0.01, 0.1, 0.2, 0.3, 0.5, 1.0, 3.0];
-        let mut density = [0.0_f64; 7];
-        let mut response = [0.0_f64; 7];
-        for p0 in [20e5, 40e5, 70e5, 100e5] {
+        let offsets = [0.01, 0.1, 0.2, 0.21, 0.5, 1.0, 1.2, 1.5, 2.5, 3.3, 4.5, 5.0, 5.5, 6.0];
+        let n = offsets.len();
+        let (mut density, mut slope, mut response) = (vec![0.0_f64; n], vec![0.0_f64; n], vec![0.0_f64; n]);
+        for p0 in [20.3e5, 40.7e5, 70e5, 100.45e5] {
             for (i, theta) in offsets.into_iter().enumerate() {
                 for theta in [theta, -theta] {
-                    let mut frozen = ThermalResponse::frozen(p0, theta);
-                    frozen.tabulated = true;
-                    let (value, _, _) = gas.row_correction(&frozen, p0).unwrap();
-                    let (exact, _) = gas.exact_correction(&frozen, p0).unwrap();
+                    // θ(p) rising along the isentrope from θ at p0: slope 1 K/bar.
+                    let mut ramp = ThermalResponse::frozen(p0, theta);
+                    ramp.tabulated = true;
+                    ramp.linear_k_pa = 1e-5;
+                    let (value, total, _) = gas.tabulated_correction(&ramp, p0).unwrap();
+                    let (exact, exact_slope) = gas.exact_correction(&ramp, p0).unwrap();
                     let rho: f64 = gas.density_only(p0).unwrap();
                     density[i] = density[i].max((value - exact).abs() / rho);
+                    slope[i] = slope[i].max((total - exact_slope).abs() / exact_slope.abs());
                     for (elapsed, factor) in [(1.0, f64::INFINITY), (45.0, 1.0)] {
                         let (row, _) = gas
                             .tabulated_response(&line(), p0, theta, 20.0, elapsed, factor)
                             .unwrap()
-                            .unwrap_or_else(|| {
-                                // Past the limit: compute the row response regardless.
-                                let mut r = gas
-                                    .thermal_response(&line(), p0, theta, 20.0, elapsed, factor)
-                                    .unwrap();
-                                r.0.tabulated = true;
-                                r
-                            });
+                            .unwrap();
                         let (eos, _) = gas
                             .thermal_response(&line(), p0, theta, 20.0, elapsed, factor)
                             .unwrap();
                         // Temperature reached after 1 bar along each response.
                         let dp = 1e5;
                         let reach = |r: &ThermalResponse| r.offset(p0 + dp).0 - r.offset(p0).0;
-                        if theta.abs() <= TABULATED_OFFSET_LIMIT_K {
-                            response[i] =
-                                response[i].max((reach(&row) / reach(&eos) - 1.0).abs());
-                        }
+                        response[i] = response[i].max((reach(&row) / reach(&eos) - 1.0).abs());
                     }
                 }
             }
         }
         for (i, theta) in offsets.iter().enumerate() {
             eprintln!(
-                "|θ| = {theta} K : correction tabulée {:.2e} de ρ, montée de θ sur 1 bar {:.2e}",
-                density[i], response[i]
+                "|θ| = {theta} K : correction tabulée {:.2e} de ρ, pente {:.2e}, montée de θ sur \
+                 1 bar {:.2e}",
+                density[i], slope[i], response[i]
             );
         }
-        let limit = offsets
-            .iter()
-            .position(|&x| x == TABULATED_OFFSET_LIMIT_K)
-            .unwrap();
-        assert!(density[limit] < 1e-8, "{}", density[limit]);
-        assert!(response[limit] < 1e-4, "{}", response[limit]);
+        assert_eq!(offsets[n - 1], TABULATED_OFFSET_LIMIT_K);
+        assert!(density.iter().all(|&e| e < 1e-8), "{density:?}");
+        // Near a line, the slope of the second-order expansion keeps a second-order remainder
+        // (1,1·10⁻⁵ of C′ at δ = 0,2 K); Newton differentiates the polynomial it evaluates.
+        assert!(slope.iter().all(|&e| e < 2e-5), "{slope:?}");
+        assert!(response.iter().all(|&e| e < 1e-4), "{response:?}");
+        // Past the lines, the EOS takes over.
+        let past = TABULATED_OFFSET_LIMIT_K + 0.1;
+        assert!(gas.tabulated_response(&line(), 70e5, past, 20.0, 1.0, 1.0).unwrap().is_none());
+        let mut frozen = ThermalResponse::frozen(70e5, past);
+        frozen.tabulated = true;
+        assert!(gas.tabulated_correction(&frozen, 70e5).is_none());
         // θ = 0 gives a strictly zero correction and the isothermal density, without EOS.
         let (zero, _) = gas
             .tabulated_response(&line(), 70e5, 0.0, 20.0, 1.0, 0.0)

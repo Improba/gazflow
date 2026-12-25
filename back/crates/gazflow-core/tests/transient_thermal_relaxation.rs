@@ -1061,3 +1061,83 @@ fn expanded_storage_correction_stays_with_the_exact_form() {
         assert!(pressure < 2e-8 && density < 2e-8 && theta < 5e-6);
     }
 }
+
+/// Wall time of the reference sudden closure (2 km, 40 cells, 50 steps) and of the filling of
+/// a closed volume (200 m, 4 cells, 80 steps of 0,25 s then 30 of 10 s), table bound, in the
+/// three storage forms. Run with `--release --ignored --nocapture`; nothing is asserted.
+#[test]
+#[ignore = "mesure de temps, à lancer en --release"]
+fn storage_forms_cost_on_closure_and_filling() {
+    use std::time::Instant;
+    let continuity = SolverOptions::default().continuity_tolerance;
+    let forms = [
+        ("isotherme", PipeStorage::Isothermal, false),
+        ("relaxation exacte", PipeStorage::ThermalRelaxation, true),
+        ("relaxation rapide", PipeStorage::ThermalRelaxation, false),
+    ];
+    let table = methane_table();
+    let methane = Composition::pure(Component::Methane);
+    let network = line(200.0, 0.5);
+    let mut hydraulic = SteadyConfig::new(
+        &Gerg2008,
+        &methane,
+        Temperature::from_kelvin(TEMPERATURE).unwrap(),
+    );
+    hydraulic.max_cell_length_m = Some(50.0);
+    hydraulic.table = Some((&table, &[1.0]));
+    let start = steady_state(
+        &network,
+        &TransientConfig::new(hydraulic.clone()),
+        &conditions(Some(50e5), None, 0.0),
+        EosModel::Gerg2008,
+    );
+    let filling = 20.0;
+    // The thermal lines are built on first use: one warm-up of each case first, then the
+    // mean of ten repetitions.
+    const REPEATS: u32 = 10;
+    for round in 0..2 {
+        for (name, storage, exact) in forms {
+            let repeats = if round == 0 { 1 } else { REPEATS };
+            let started = Instant::now();
+            let mut closure = close_with(storage, 1.0, true, continuity, Some((&table, exact)));
+            for _ in 1..repeats {
+                closure = close_with(storage, 1.0, true, continuity, Some((&table, exact)));
+            }
+            let closing = started.elapsed().as_secs_f64() / f64::from(repeats);
+            let mut config = TransientConfig::new(hydraulic.clone());
+            config.exact_relaxed_storage = exact;
+            let run = Run {
+                network: &network,
+                config: &config,
+                storage,
+                eos: EosModel::Gerg2008,
+                continuity,
+            };
+            if round > 0 {
+                eprintln!("TEMPS {name} : fermeture {closing:.4} s (saut {:.1} Pa)", closure.jump);
+            }
+            // 10 kg/s reach θ ≈ 11 K, past the thermal lines; 4 kg/s stay within them.
+            for rate in [10.0, 4.0] {
+                let at = |t: f64| conditions(None, Some(if t <= filling { rate } else { 0.0 }), 0.0);
+                let started = Instant::now();
+                let (mut full, mut rest) = (start.clone(), start.clone());
+                for _ in 0..repeats {
+                    full = run.steps(&start, 0.0, 0.25, 80, at, true, |_, _, _| {});
+                    rest = run.steps(&full, filling, 10.0, 30, at, true, |_, _, _| {});
+                }
+                let filled = started.elapsed().as_secs_f64() / f64::from(repeats);
+                let warm = full
+                    .pipe_cell_temperature_offset_k
+                    .get("line")
+                    .map_or(0.0, |cells| cells[0][0]);
+                if round > 0 {
+                    eprintln!(
+                        "TEMPS {name} : remplissage {rate} kg/s {filled:.4} s (θ {warm:.2} K, \
+                         p finale {:.0} Pa)",
+                        rest.pipes["line"][0].pressure_pa_abs
+                    );
+                }
+            }
+        }
+    }
+}

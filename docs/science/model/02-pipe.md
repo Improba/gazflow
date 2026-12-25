@@ -271,35 +271,54 @@ développement n'apporterait rien et n'est pas employé. La forme exacte reste
 accessible pour comparaison par `TransientConfig::exact_relaxed_storage`,
 réglage interne absent de l'API d'étude.
 
-**Grandeurs tabulées à `T_réf`.** Le développement en pression demande
+**Lignes thermiques de la table.** Le développement en pression demande
 encore six états de l'EOS par point et par étage (deux pour la réponse,
 quatre pour le développement). Avec une table isotherme liée à une source,
-une ligne thermique est donc calculée une fois par table, aux nœuds de
-pression de celle-ci. Elle donne `ρ_T = (∂ρ/∂T)_p`, `ρ_TT = (∂²ρ/∂T²)_p`,
-`κ_s` et `∂κ_s/∂T` à `T_réf`, avec leurs pentes en pression. Les dérivées en
-température et en pression sont des différences centrées des dérivées
-analytiques de l'EOS, au pas `x ε^(1/3)`, soit neuf états par nœud. Chaque
-grandeur est interpolée par un polynôme cubique d'Hermite. Tant que
-`|θ| ≤ 0,2 K` ([`TABULATED_OFFSET_LIMIT_K`](../../../back/crates/gazflow-core/src/elements/pipe/relaxation.rs)),
-la réponse de l'étage et la correction de stockage s'en déduisent sans EOS :
+des lignes thermiques sont donc calculées aux nœuds de pression de celle-ci,
+aux températures `T_j = T_réf + j Δ`, `Δ = 1 K`, `|j| ≤ 6`. Chaque ligne
+donne `D_j = ρ(p, T_j) − ρ(p, T_réf)` (nul sur la ligne de référence),
+`ρ_T = (∂ρ/∂T)_p`, `ρ_TT = (∂²ρ/∂T²)_p`, `κ_s` et `∂κ_s/∂T` à `T_j`, avec
+leurs pentes en pression. Les dérivées en température et en pression sont
+des différences centrées des dérivées analytiques de l'EOS, au pas
+`x ε^(1/3)`, soit neuf états par nœud sur la ligne de référence et douze sur
+les autres. Une ligne est calculée à sa première lecture, une fois par
+table : une journée lente n'en lit qu'une. Chaque grandeur est interpolée en
+pression par un polynôme cubique d'Hermite. Tant que `|θ| ≤ 6 K`
+([`TABULATED_OFFSET_LIMIT_K`](../../../back/crates/gazflow-core/src/elements/pipe/relaxation.rs)),
+la réponse de l'étage et la correction de stockage s'en déduisent sans EOS.
+À moins de 0,2 K de la ligne `j` la plus proche
+([`NEAR_LINE_K`](../../../back/crates/gazflow-core/src/elements/pipe/relaxation.rs)),
+avec `δ = θ − j Δ`, au coût d'une seule ligne :
 
 ```text
-κ = κ(p⁰) + κ_T θ⁰        κ′ = κ_p + κ_pT θ⁰ + κ κ_T
-ρ = ρ_table + ρ_T θ⁰ + ½ ρ_TT θ⁰²,  (∂ρ/∂T)_p = ρ_T + ρ_TT θ⁰   (temps d'échange)
-C(p) = ρ_T(p) θ(p) + ½ ρ_TT(p) θ(p)²
+κ = κ_j(p⁰) + κ_T δ⁰        κ′ = κ_p + κ_pT δ⁰ + κ κ_T
+ρ = ρ_table + D_j + ρ_T δ⁰ + ½ ρ_TT δ⁰²,  (∂ρ/∂T)_p = ρ_T + ρ_TT δ⁰   (temps d'échange)
+C(p) = D_j(p) + ρ_T(p) δ(p) + ½ ρ_TT(p) δ(p)²
 ```
 
-La pente et la courbure de `C` sont les dérivées totales en `p` de cette
-même expression. La viscosité vient de la corrélation préparée de la table,
-si bien que le temps d'échange ne demande pas non plus d'état de l'EOS. Pour
-`θ = 0`, la correction est strictement nulle. Au-delà de la limite, la voie
-précédente reprend : réponse de l'EOS puis développement en pression. Au
-méthane GERG de 20 à 100 bar, l'écart de `C` à la forme exacte vaut environ
-`6·10⁻⁷ (θ/1 K)³` de la masse volumique : 5,7·10⁻¹³ à 0,01 K, 5,9·10⁻¹⁰
-à 0,1 K, 4,8·10⁻⁹ à 0,2 K, 7,5·10⁻⁸ à 0,5 K et 6·10⁻⁷ à 1 K. La limite
-place donc cet écart sous la tolérance relative de Newton. La montée de `θ`
-sur 1 bar s'écarte de celle de la réponse de l'EOS de moins de 5·10⁻⁶ en
-relatif.
+Plus loin, entre les deux lignes `k` et `k + 1` qui encadrent `θ`, chaque
+paire (grandeur, dérivée en température) est interpolée en température par
+un polynôme cubique d'Hermite, continu avec sa dérivée d'une ligne à
+l'autre : `(D, ρ_T)` pour la correction, la masse volumique et `(∂ρ/∂T)_p`
+du temps d'échange, `(κ, κ_T)` et `(κ_p, κ_pT)` pour la réponse. La pente
+et la courbure de `C` sont les dérivées totales en `p` de la même
+expression. La viscosité vient de la corrélation préparée de la table, si
+bien que le temps d'échange ne demande pas non plus d'état de l'EOS. Pour
+`θ = 0`, la correction est strictement nulle. Au-delà de 6 K, la voie
+précédente reprend : réponse de l'EOS puis développement en pression.
+
+Au méthane GERG de 20 à 100 bar, entre les nœuds de pression, l'écart de `C`
+à la forme exacte, rapporté à la masse volumique, vaut 5,9·10⁻¹³ à 0,01 K,
+6,0·10⁻¹⁰ à 0,1 K et 4,8·10⁻⁹ à 0,2 K (reste d'ordre trois du développement
+près d'une ligne, environ `6·10⁻⁷ (δ/1 K)³`), puis au plus 5,5·10⁻¹⁰ entre
+les lignes, de 0,21 à 6 K (5,0·10⁻⁹ à 1,2 K, de nouveau près d'une ligne).
+Il reste partout sous la tolérance relative de Newton (10⁻⁸), sans
+condition sur l'écart de pression de l'étage. La montée de `θ` sur 1 bar
+s'écarte de celle de la réponse de l'EOS de moins de 4,1·10⁻⁶ près d'une
+ligne et de 1,8·10⁻⁷ entre les lignes (écart propre à la différence avant
+de `κ′` de la réponse de l'EOS). Les versions précédentes s'arrêtaient à
+`|θ| ≤ 0,2 K` ; un coup de bélier de plusieurs kelvins retombait sur la
+forme exacte.
 
 La réponse de l'étage (`κ`, `κ′`, `τ`) et le développement sont calculés une
 seule fois par point partagé : pour un gaz homogène, la sortie d'une maille
@@ -410,16 +429,36 @@ multiplie `τ` pour les essais de sensibilité (1 par défaut).
   le choix isotherme déplace la phase de l'oscillation de plusieurs
   dizaines de kPa.
 - Voie sans EOS contre forme exacte, table GERG isotherme liée (241 points
-  de 1 à 250 bar). La voie combine les grandeurs tabulées pour `|θ| ≤ 0,2 K`
-  et le développement en pression au-delà. Sur la fermeture brusque avec
-  frottement ci-dessus, les deux formes donnent le même saut (44 364,7 Pa).
-  Les écarts relatifs maximaux valent 1,2·10⁻⁸ sur les pressions et
-  8,5·10⁻⁹ sur les masses volumiques, et `|Δθ|` reste sous 8,8·10⁻⁷ K. Sur
-  le remplissage du volume fermé (10 kg/s pendant 20 s depuis 50 bar, hausse
-  de 18 %, `θ = 10,8 K`, puis 5 min au repos), les pas de 0,25 s (0,2 % par
-  pas) donnent 7,4·10⁻⁹, 5,4·10⁻⁹ et 1,4·10⁻⁶ K. Les pas de 1 s (0,9 % par
-  pas, où la forme exacte reprend) donnent 7,5·10⁻¹⁰, 5,9·10⁻¹¹ et
-  6,3·10⁻⁸ K.
+  de 1 à 250 bar). La voie lit les lignes thermiques pour `|θ| ≤ 6 K` et le
+  développement en pression au-delà. Sur la fermeture brusque avec
+  frottement ci-dessus (`θ ≈ 0,5 K`), les deux formes donnent le même saut
+  (44 364,7 Pa). Les écarts relatifs maximaux valent 1,1·10⁻⁸ sur les
+  pressions et 8,2·10⁻⁹ sur les masses volumiques, et `|Δθ|` reste sous
+  8,4·10⁻⁷ K. Sur le remplissage du volume fermé (10 kg/s pendant 20 s
+  depuis 50 bar, hausse de 18 %, `θ = 10,8 K`, puis 5 min au repos), les
+  pas de 0,25 s (0,2 % par pas) donnent 3,6·10⁻⁹, 2,6·10⁻⁹ et 9,7·10⁻⁷ K ;
+  les pas de 1 s (0,9 % par pas) 3,2·10⁻⁹, 2,5·10⁻⁹ et 7,5·10⁻⁷ K.
+- Temps de calcul, table liée, compilation optimisée, moyenne de dix
+  passages après un passage de chauffe sur le même poste (essai
+  `storage_forms_cost_on_closure_and_filling`, ignoré par défaut) :
+  fermeture brusque de référence (40 mailles, 50 pas) et remplissage du
+  volume fermé (4 mailles, 80 pas de 0,25 s puis 30 de 10 s) à 10 kg/s
+  (`θ` jusqu'à 10,8 K) et à 4 kg/s (`θ` jusqu'à 4,9 K). Les temps varient
+  de 10 à 20 % d'une série à l'autre.
+
+| Stockage | Fermeture (ms) | Remplissage 10 kg/s (ms) | Remplissage 4 kg/s (ms) |
+|---|---|---|---|
+| Isotherme | 12,7 à 15,6 | 4,9 à 5,8 | 4,3 à 5,1 |
+| Relaxation, forme exacte | 139 | 77 à 82 | 67 à 71 |
+| Relaxation rapide, ligne à `T_réf` seule (avant) | 30,8 | 14,1 | 13,2 |
+| Relaxation rapide, lignes jusqu'à 6 K | 16,4 | 11,1 | 7,5 |
+
+  Le remplissage à 10 kg/s dépasse 6 K : la fin de la montée reprend la
+  voie de l'EOS, d'où un gain moindre. Sur la journée D14 ci-dessous,
+  `|θ|` reste sous 0,01 K : seule la ligne de référence est lue, la
+  trajectoire et les 2 817 états GERG sont inchangés au bit près, et la
+  durée reste de 12,2 à 12,3 s contre 7,9 à 8,1 s en isotherme sur le même
+  poste.
 
 **Coût.** Sur la journée D14 de GasLib-135 (3 533 mailles, 3 674 points,
 table GERG isotherme, TR-BDF2 adaptatif, 288 pas et 1 728 étages, deux
@@ -470,10 +509,13 @@ vient des variations de `τ` au cours de la journée.
   derrière un front rapide n'est plus dans ce cas.
 - `τ`, `κ` et `κ′` figés sur chaque étage : ordre deux en `Δp` le long de
   l'isentrope, ordre un en `Δt` pour la dépendance de `τ` à `θ`. Avec une
-  table liée, la correction de stockage est elle aussi développée à l'ordre
-  deux, dans `|Δp| ≤ 0,3 %` de `p⁰` ; pour `|θ| ≤ 0,2 K`, réponse et
-  correction sont développées en `θ` autour de `T_réf` (premier ordre pour
-  `κ`, second pour `C`).
+  table liée, pour `|θ| ≤ 6 K`, réponse et correction sont lues sur les
+  lignes thermiques (développement autour d'une ligne à moins de 0,2 K,
+  interpolation d'Hermite en température entre deux lignes) ; au-delà, la
+  correction est développée à l'ordre deux en pression, dans
+  `|Δp| ≤ 0,3 %` de `p⁰`, puis évaluée sous sa forme exacte. Le passage
+  d'une voie à l'autre (0,2 K d'une ligne, 6 K, 0,3 %) laisse un saut de
+  la correction de l'ordre de son erreur, sous 10⁻⁸ de la masse volumique.
 - Avec la thermique couplée (`model_options.thermal`), le stockage reste
   isotherme pour l'instant : le transport des lots ajoute déjà le travail de
   pression, avec un pas de retard. L'estampille indique alors `isothermal`.
