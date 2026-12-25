@@ -40,12 +40,12 @@ pub struct ModelOptions {
     pub quality: bool,
     pub reference_conditions: ReferenceConditions,
     /// Loi de stockage des mailles de conduite en transitoire, `thermal_relaxation` par défaut
-    /// dans une entrée d'étude. Absente de la sérialisation ordinaire quand elle vaut
-    /// `isothermal` ; l'estampille ([`crate::result::ModelStamp`]) l'écrit toujours et lit
-    /// son absence, propre aux archives antérieures au champ, comme `isothermal`. Avec
-    /// `thermal`, la relaxation est ramenée au stockage isotherme
-    /// ([`ModelOptions::effective_pipe_storage`]).
-    #[serde(skip_serializing_if = "PipeStorage::is_isothermal")]
+    /// dans une entrée d'étude. Absente de la sérialisation ordinaire quand elle vaut la loi
+    /// par défaut, de sorte qu'une entrée relue garde sa loi ; l'estampille
+    /// ([`crate::result::ModelStamp`]) l'écrit toujours et lit son absence, propre aux archives
+    /// antérieures au champ, comme `isothermal`. Avec `thermal`, la relaxation est ramenée au
+    /// stockage isotherme ([`ModelOptions::effective_pipe_storage`]).
+    #[serde(skip_serializing_if = "PipeStorage::is_default")]
     pub pipe_storage: PipeStorage,
 }
 
@@ -85,6 +85,11 @@ pub enum PipeStorage {
 impl PipeStorage {
     pub fn is_isothermal(&self) -> bool {
         *self == Self::Isothermal
+    }
+
+    /// Vrai pour la loi par défaut, omise de la sérialisation ordinaire des options.
+    pub fn is_default(&self) -> bool {
+        *self == Self::default()
     }
 }
 

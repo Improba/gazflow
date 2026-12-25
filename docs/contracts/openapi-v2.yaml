@@ -1275,7 +1275,7 @@ components:
             relaxer l’écart de température du gaz vers la paroi avec un temps d’échange calculé
             (convection forcée, libre, conduction) : célérité adiabatique c_s pour une variation
             rapide devant ce temps, isotherme c_T pour une variation lente, sans réglage.
-            `isothermal` (omis des estampilles) donne la célérité isotherme c_T. `isentropic`
+            `isothermal` donne la célérité isotherme c_T. `isentropic`
             place chaque point de conduite sur l’isentrope de son état de départ, sans échange :
             limite adiabatique, sur quelques minutes au plus. Avec `thermal`,
             `thermal_relaxation` est ramené à `isothermal` et `isentropic` est refusé. Sans
