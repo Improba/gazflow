@@ -201,13 +201,23 @@ référence ; la masse volumique de stockage entre aussi dans le flux
 convectif quand il est actif.
 
 **Discrétisation.** Sur un étage implicite dont l'instant est à `Δt` de
-l'état accepté `(p⁰, θ⁰)` qui lui fournit son historique, la solution exacte
-de l'équation pour une rampe linéaire de pression donne
+l'état accepté `(p⁰, θ⁰)` qui lui fournit son historique, l'étage emploie
 
 ```text
 E = exp(−Δt/τ)        G = (1 − E) τ/Δt     (G → 1 si Δt ≪ τ, G → τ/Δt si Δt ≫ τ)
 θ(p) = E θ⁰ + G [κ (p − p⁰) + ½ κ′ (p − p⁰)²]
 ```
+
+Pour une rampe linéaire de pression, `E θ⁰ + G κ (p − p⁰)` est la solution
+exacte à `κ` constant. Le terme en `κ′` ne l'est que dans la limite
+adiabatique : à `κ` affine en `p`, la solution exacte lui donne le
+coefficient `(1 − G) τ/Δt` au lieu de `½ G`. Les deux valent `½` pour
+`Δt ≪ τ` ; pour `Δt ≫ τ`, `½ G` en vaut la moitié. Rapporté au terme
+linéaire, l'écart vaut au plus `½ |κ′/κ| |p − p⁰|` (0,8 % de ce terme à
+`Δt = τ/10`, 8 % à `Δt = τ`, 40 % à `Δt = 10 τ`), soit, pour le méthane
+(`|κ′/κ| ≈ 0,7/p`), moins de `0,35 |p − p⁰|/p⁰` de l'écart créé sur l'étage ;
+quand `Δt ≫ τ`, cet écart est lui-même réduit d'un facteur `τ/Δt`.
+Relevé du 25 décembre 2026, sans changement du code.
 
 `κ`, `τ` et `κ′ = dκ/dp` le long de l'isentrope (différence avant, un état
 de l'EOS de plus) sont évalués une fois par côté de maille et par étage à

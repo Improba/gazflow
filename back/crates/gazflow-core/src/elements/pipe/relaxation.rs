@@ -9,7 +9,7 @@
 //!
 //! où `τ` est le temps d'échange du gaz avec une paroi tenue à `T_réf`. La masse volumique
 //! de stockage est `ρ(p, T_réf + θ)`. Sur un étage implicite de durée écoulée `Δt` depuis
-//! l'état accepté `(p⁰, θ⁰)`, la solution exacte pour une rampe linéaire de pression donne
+//! l'état accepté `(p⁰, θ⁰)`, l'étage emploie
 //!
 //! ```text
 //! E = exp(−Δt/τ)   G = (1 − E) τ/Δt
@@ -17,7 +17,9 @@
 //! ```
 //!
 //! avec `κ`, `κ′ = dκ/dp` le long de l'isentrope et `τ` évalués une fois par étage à l'état
-//! accepté. `τ → ∞` donne l'isentrope (célérité `c_s`), `τ → 0` l'isotherme (`c_T`).
+//! accepté. Pour une rampe linéaire de pression, `E θ⁰ + G κ (p − p⁰)` est exact à `κ`
+//! constant ; le terme en `κ′` ne l'est que pour `Δt ≪ τ` (coefficient exact `(1 − G) τ/Δt`,
+//! qui tend vers `τ/Δt` et non `½ τ/Δt` pour `Δt ≫ τ`), écart d'ordre deux en `Δp`. `τ → ∞` donne l'isentrope (célérité `c_s`), `τ → 0` l'isotherme (`c_T`).
 //! Voir `docs/science/model/02-pipe.md` (stockage à relaxation thermique).
 
 use super::isentropic::temperature_slope;
