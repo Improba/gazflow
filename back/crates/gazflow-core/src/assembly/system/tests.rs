@@ -97,6 +97,7 @@ fn contracted_station_bypass_matches_the_explicit_transient_equations() {
                 model: options,
                 pressure_ref: system.pressure_ref,
                 flow_ref: system.flow_ref,
+                slot: 0,
             },
             &|_| panic!("default tolerances must skip refinement"),
         )

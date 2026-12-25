@@ -1036,11 +1036,19 @@ impl TransientStepper<'_, '_> {
         #[cfg(feature = "d14-timings")]
         drop(_cost_history);
         let time = TimeTerm::Implicit { forcing: &forcing };
+        // With a finite, nonzero exchange time, the relaxation storage slope depends on the
+        // time elapsed since the history state, which differs between the TR and BDF stages.
+        let factor = self.config.exchange_time_factor;
+        let elapsed_slope = pipe_storage(self.config, stamp)
+            == crate::options::PipeStorage::ThermalRelaxation
+            && factor > 0.0
+            && factor.is_finite();
         let context = LinearizationContext {
             seconds,
             model: *stamp.model_options(),
             pressure_ref: system.pressure_ref,
             flow_ref: system.flow_ref,
+            slot: usize::from(elapsed_slope && matches!(scheme, StageScheme::Bdf { .. })),
         };
         #[cfg(feature = "d14-timings")]
         let _cost_newton_total = crate::timings::scope("newton_total");

@@ -26,6 +26,8 @@ const MAX_BACKTRACKS: usize = 32;
 const STAGNANT_PROGRESS: f64 = 1e-3;
 const MAX_STAGNANT_STEPS: u32 = 3;
 const MAX_REUSED_STEP_RATIO: f64 = 1.5;
+/// Separately cached linearizations of a transient study (see [`LinearizationContext::slot`]).
+pub(crate) const TANGENT_SLOTS: usize = 2;
 const MAX_REUSED_SCALE_RATIO: f64 = 1.25;
 const MIN_MODIFIED_NEWTON_CONTRACTION_SQUARED: f64 = 0.25;
 const ZERO_COLUMN: &str = "zero Jacobian column";
@@ -126,6 +128,10 @@ pub(crate) struct LinearizationContext {
     pub model: ModelOptions,
     pub pressure_ref: f64,
     pub flow_ref: f64,
+    /// Cached linearization used by this stage. The thermal relaxation storage slope
+    /// depends on the time elapsed since the history state, which differs between the
+    /// trapezoidal and BDF stages: each keeps its own factors.
+    pub slot: usize,
 }
 
 impl LinearizationContext {
@@ -144,8 +150,8 @@ impl LinearizationContext {
 pub(crate) struct TransientLinearCache {
     pattern: Option<CscPattern>,
     symbolic: Option<FaerSymbolicLu>,
-    numeric: Option<Numerical>,
-    context: Option<LinearizationContext>,
+    numeric: [Option<Numerical>; TANGENT_SLOTS],
+    context: [Option<LinearizationContext>; TANGENT_SLOTS],
     fixed_bypasses: Vec<FixedStationBypass>,
     buffers: EvaluationBuffers,
 }
@@ -206,8 +212,8 @@ pub(crate) fn solve_step(
     if !same_structure {
         cache.pattern = system.pattern.clone();
         cache.symbolic = analyze(system)?;
-        cache.numeric = None;
-        cache.context = None;
+        cache.numeric = Default::default();
+        cache.context = Default::default();
     }
     let mut solver = Newton::new(
         system,
@@ -223,16 +229,18 @@ pub(crate) fn solve_step(
     // have an affine pressure row, independent of flow and the NCP method.
     let fixed_bypasses = system.fixed_bypasses();
     solver.reuse_numeric = fixed_bypasses.is_some();
+    let slot = context.slot;
+    if fixed_bypasses.as_ref() != Some(&cache.fixed_bypasses) {
+        cache.numeric = Default::default();
+        cache.context = Default::default();
+    }
     if solver.reuse_numeric
-        && fixed_bypasses.as_ref() == Some(&cache.fixed_bypasses)
-        && cache
-            .context
-            .is_some_and(|origin| origin.compatible_with(context))
+        && cache.context[slot].is_some_and(|origin| origin.compatible_with(context))
     {
-        solver.numeric = cache.numeric.take();
+        solver.numeric = cache.numeric[slot].take();
     } else {
-        cache.numeric = None;
-        cache.context = None;
+        cache.numeric[slot] = None;
+        cache.context[slot] = None;
     }
     let mut result = solver.stage(None, options.max_iterations);
     if matches!(&result, Err(failure) if failure.reason.starts_with(ZERO_COLUMN)) {
@@ -258,10 +266,10 @@ pub(crate) fn solve_step(
         })?;
     }
     if solver.numeric.is_some() && solver.factorizations > 0 {
-        cache.context = Some(context);
+        cache.context[slot] = Some(context);
     }
     cache.fixed_bypasses = fixed_bypasses.unwrap_or_default();
-    cache.numeric = solver.numeric.take();
+    cache.numeric[slot] = solver.numeric.take();
     let balances = system.transient_cell_balance(&solver.eval);
     cache.buffers.store(system, [solver.eval, solver.trial_eval]);
     Ok(SolvedStep {
