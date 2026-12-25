@@ -106,7 +106,28 @@ pub(super) fn fit_next_step(
         .min(remaining - physical_minimum)
         .min(remaining / (1.0 + limits.max_step_ratio.recip()));
     if split >= limits.min_seconds {
-        Some(split)
+        // The next step is capped at `ratio * split`, a cap that yields only to its own floor
+        // `physical_minimum`. A tail beyond that reach but short of two floors is stranded: the
+        // step after a restart, held to the larger floor of the study integrator, meets it when
+        // the restart step is shorter than that floor divided by the ratio.
+        let tail = remaining - split;
+        let reach = (limits.max_step_ratio * split).max(physical_minimum);
+        if tail <= reach || tail >= 2.0 * physical_minimum {
+            return Some(split);
+        }
+        // Lengthen the step until the next one reaches the end, or shorten it to leave room for
+        // two steps at the floor.
+        let longer = remaining / (1.0 + limits.max_step_ratio);
+        let shorter = remaining - 2.0 * physical_minimum;
+        if longer <= limits.max_seconds && remaining - longer >= physical_minimum {
+            Some(longer)
+        } else if shorter >= limits.min_seconds {
+            Some(shorter)
+        } else if remaining <= limits.max_seconds {
+            Some(remaining)
+        } else {
+            None
+        }
     } else if remaining <= limits.max_seconds {
         Some(remaining)
     } else {

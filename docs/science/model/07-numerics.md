@@ -1022,7 +1022,7 @@ ne traverse ni un changement d’état ni une frontière de tâche parallèle.
 
 La borne peut augmenter entre le début et la fin d’un pas.
 Le [contrôleur](../../../back/crates/gazflow-core/src/transient/step_control.rs)
-applique quatre règles.
+applique cinq règles.
 
 1. Il place un pas au plancher avec une marge relative de `10⁻⁶` et une
    marge d’arrondi liée au temps absolu.
@@ -1033,6 +1033,17 @@ applique quatre règles.
 4. Avant une rupture, il réserve la place du pas suivant avec le plancher
    de l’intégrateur de l’étude. Le plancher d’un pas Euler de reprise
    peut être trop faible pour garantir le retour à TR-BDF2.
+5. La réserve tient compte du plafond de croissance du pas suivant, `rapport ×
+   pas`, qui ne cède qu'au plancher de ce pas suivant. Un reste plus long que
+   cette portée mais plus court que deux planchers ne peut être couvert : le
+   pas est alors allongé jusqu'à `reste / (1 + rapport)`, pour que le suivant
+   atteigne la rupture, ou raccourci pour laisser deux planchers. Avec la
+   relaxation thermique (célérité adiabatique), une bissection d'événement
+   au plancher Euler de 1,09 s laissait 8,41 s avant la fin, au-delà de
+   `max(4 × 1,09 ; 7,45)` s, et l'étude s'arrêtait. Le pas est désormais de
+   1,9 s (`a_restart_bisection_leaves_a_tail_that_the_next_tr_step_reaches`).
+   Pour un rapport d'au moins deux et une réserve égale au plancher du pas,
+   la règle ne s'applique jamais.
 
 Les tests `a_step_set_on_the_floor_clears_a_floor_that_grew_by_8e_9`
 et `a_refusal_on_the_candidate_state_redoes_the_step_above_the_candidate_floor`

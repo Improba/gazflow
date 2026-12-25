@@ -138,6 +138,30 @@ fn rounding_a_split_preserves_room_for_the_last_step() {
 }
 
 #[test]
+fn a_restart_step_never_strands_a_tail_beyond_the_reach_of_the_next_floor() {
+    // Euler restart at its floor 1,0911 s, next adaptive TR-BDF2 floor 7,4503 s, 9,5 s left.
+    let euler_floor = 1.0910905422694364;
+    let reserve = 7.450432254386526;
+    let limits = StepControl {
+        min_seconds: euler_floor,
+        max_seconds: 48.0,
+        max_step_ratio: 4.0,
+        ..Default::default()
+    };
+    // Before: a step at the Euler floor left 8,41 s, more than max(4 × 1,09, 7,45) s and less
+    // than two floors.
+    let seconds = fit_next_step(9.5, euler_floor, limits, reserve).unwrap();
+    let tail = 9.5 - seconds;
+    assert!((seconds - 1.9).abs() < 1e-12, "{seconds}");
+    assert!(tail >= reserve && tail <= limits.max_step_ratio * seconds);
+    // With ordinary floors (reserve at the step minimum and a ratio of at least two) the rule
+    // never applies: the split is unchanged.
+    assert_eq!(fit_next_step(9.5, 2.0, limits, euler_floor), Some(2.0));
+    // Room for two floors after the step: unchanged too.
+    assert_eq!(fit_next_step(20.0, euler_floor, limits, reserve), Some(euler_floor));
+}
+
+#[test]
 fn imposed_step_anticipates_a_tail_that_cannot_be_partitioned() {
     let limits = StepControl {
         adaptive: false,
