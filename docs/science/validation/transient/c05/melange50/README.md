@@ -1,5 +1,7 @@
 # R08 · Boucle de mélange à une seule alimentation
 
+**Note du 25 décembre 2026.** Les calculs transitoires de cette fiche ont été faits en stockage isotherme des conduites, la loi par défaut de l'époque. La loi par défaut est désormais la [relaxation thermique](../../../../model/02-pipe.md#stockage-à-relaxation-thermique). La fiche n'a pas été recalculée et l'écart n'a pas été mesuré ; `pipe_storage: isothermal` rétablit la loi de stockage du calcul publié.
+
 La [grille de pression 1590](../nomination50/pression.json) conservait six refus
 du mélange stationnaire à demande égale. La [sonde](sonde.patch) examine deux
 de ces refus et un témoin convergent. Le [rejeu](resultats.json) concerne les

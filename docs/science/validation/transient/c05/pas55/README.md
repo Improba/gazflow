@@ -21,6 +21,17 @@ avec les mêmes départs, commandes et bornes.
 Quatre nœuds restent exactement à leur pression maximale sur toutes les
 grilles. Ailleurs, la plus petite marge de pression vaut 10 484 Pa.
 
+**Note du 25 décembre 2026.** Ces journées ont été calculées en stockage
+isotherme des conduites, avant que la
+[relaxation thermique](../../../../model/02-pipe.md#stockage-à-relaxation-thermique)
+devienne la loi par défaut, et n'ont pas été recalculées. Une mesure isolée,
+sur la nomination 2476 à 300 s avec le couplage par défaut de
+[composition56](../composition56/README.md),
+donne en relaxation un creux de stock de −163 620 kg au lieu de
+−164 439 kg en isotherme, un stock final à −1 161 kg du départ au lieu de
+−2,5 kg, 316 pas au lieu de 324, et aucun dépassement de limite. Les
+commandes de cette journée avaient été réglées en stockage isotherme.
+
 ## L'écart entre grilles
 
 Plus grand écart de pression aux 24 heures rondes, sur tous les nœuds :

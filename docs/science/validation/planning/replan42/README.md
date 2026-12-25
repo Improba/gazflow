@@ -1,5 +1,7 @@
 # GasLib-582 à compression active, reprise à minuit
 
+**Note du 25 décembre 2026.** Les calculs transitoires de cette fiche ont été faits en stockage isotherme des conduites, la loi par défaut de l'époque. La loi par défaut est désormais la [relaxation thermique](../../../model/02-pipe.md#stockage-à-relaxation-thermique). La fiche n'a pas été recalculée et l'écart n'a pas été mesuré ; `pipe_storage: isothermal` rétablit la loi de stockage du calcul publié.
+
 **Une sauvegarde à 21 h et trois pressions simulées suffisent ici pour retrouver le stock de minuit.** La pression baisse de 48 à 47,90 bar absolus entre 21 h et 24 h. Le stock diminue de 770,345 kg. Conserver l’état de 21 h masquerait cette baisse. Le rejeu des trois dernières heures reproduit les 72 pas de J1 à l’octet près en 13,55 s.
 
 ## Ce qui est connu à la coupure

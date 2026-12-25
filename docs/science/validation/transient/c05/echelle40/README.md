@@ -1,5 +1,7 @@
 # R08 · GasLib-4197 avec commandes et limites dérivées
 
+**Note du 25 décembre 2026.** Les calculs transitoires de cette fiche ont été faits en stockage isotherme des conduites, la loi par défaut de l'époque. La loi par défaut est désormais la [relaxation thermique](../../../../model/02-pipe.md#stockage-à-relaxation-thermique). La fiche n'a pas été recalculée et l'écart n'a pas été mesuré ; `pipe_storage: isothermal` rétablit la loi de stockage du calcul publié.
+
 L’étude applique la nomination publique `hot_2476` aux **4 197 nœuds, 4 466 liaisons et 4 292 cellules** de GasLib-4197. Elle mesure les écarts par rapport au CDF et aux valeurs techniques publiées sur tout le réseau. Le 28 dessert `sink_178`. Le 110 et le 100 alimentent en série les quatre sorties du secteur 110, derrière les vannes 413, 421 et 422 fermées. [GasLib-4197 v1](https://gaslib.zib.de/data.html)
 
 ## Lecture stricte des données

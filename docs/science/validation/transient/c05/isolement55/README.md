@@ -5,6 +5,17 @@ et 13 et la station 8 ne transportent aucun gaz au départ. Ils restent
 pourtant ouverts. Pendant la journée, les échanges de stock de part et
 d’autre les traversent parfois à contresens.
 
+**Note du 25 décembre 2026.** Ces journées ont été calculées en stockage
+isotherme des conduites, avant que la
+[relaxation thermique](../../../../model/02-pipe.md#stockage-à-relaxation-thermique)
+devienne la loi par défaut, et n'ont pas été recalculées. Une mesure isolée,
+sur la nomination 2476 à 300 s avec le couplage par défaut de
+[composition56](../composition56/README.md),
+donne en relaxation un creux de stock de −163 620 kg au lieu de
+−164 439 kg en isotherme, un stock final à −1 161 kg du départ au lieu de
+−2,5 kg, 316 pas au lieu de 324, et aucun dépassement de limite. Les
+commandes de cette journée avaient été réglées en stockage isotherme.
+
 On ferme ces deux régulateurs et on arrête cette station. Le régulateur 2
 isole alors une poche de cinq nœuds sans client ni source. Sa pression de
 départ est conservée au nœud innode_1, qui n’injecte aucun gaz. La

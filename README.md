@@ -470,6 +470,12 @@ nouvelles pannes, commandes et mesures.
 | [GasLib-582, deux programmes du lendemain](docs/science/validation/planning/cache42/README.md) | 6,66 s et 6,20 s | Intégration de chaque plan avec cache, hors préparation |
 | [GasLib-4197, 39 limites modifiées](docs/science/validation/transient/c05/stabilite46/README.md) | 144,51 s à deux threads et 140,95 s à quatre | Commande du banc, amorce déjà préparée, lecture et écriture comprises |
 
+Note du 25 décembre 2026 : ces temps ont été mesurés en stockage isotherme
+des conduites. Le stockage à relaxation thermique, devenu la loi par défaut,
+porte la journée D14 de GasLib-135 à 1,5 fois son temps isotherme
+([coût mesuré](docs/science/model/02-pipe.md#stockage-à-relaxation-thermique)) ;
+les trois lignes ci-dessus n'ont pas été rechronométrées.
+
 Sur le grand réseau, les quatre essais terminent en moins de cinq minutes.
 Les 325 observations concordent. Les 38 plafonds de pression d’origine
 et le minimum de débit du régulateur restent enfreints. Ce temps ne couvre

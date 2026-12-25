@@ -1,5 +1,7 @@
 # Bancs de transitoire isotherme GasLib
 
+**Note du 25 décembre 2026.** Les calculs transitoires de cette fiche ont été faits en stockage isotherme des conduites, la loi par défaut de l'époque. La loi par défaut est désormais la [relaxation thermique](../../model/02-pipe.md#stockage-à-relaxation-thermique). La fiche n'a pas été recalculée et l'écart n'a pas été mesuré ; `pipe_storage: isothermal` rétablit la loi de stockage du calcul publié.
+
 Le banc reprend les réseaux du lot L4. GasLib-135 suit la nomination
 passive employée pour la comparaison pandapipes. GasLib-582 suit le
 cas passif du banc L4. GasLib-4197 reprend le scénario admissible

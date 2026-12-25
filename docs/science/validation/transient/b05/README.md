@@ -1,5 +1,7 @@
 # B05 · Références transitoires indépendantes
 
+**Note du 25 décembre 2026.** Les calculs transitoires de cette fiche ont été faits en stockage isotherme des conduites, la loi par défaut de l'époque. La loi par défaut est désormais la [relaxation thermique](../../../model/02-pipe.md#stockage-à-relaxation-thermique). La fiche n'a pas été recalculée et l'écart n'a pas été mesuré ; `pipe_storage: isothermal` rétablit la loi de stockage du calcul publié.
+
 ## Inventaire vérifié sur fichiers
 
 Les pièces originales restent à leurs adresses publiques. [sources.json](sources.json) fige les URL complètes, les révisions, les licences et les SHA-256 des six téléchargements du 16 décembre 2026. Le script recalcule les empreintes, examine le contenu et vérifie que les entrées à t = 0 de chaque paire correspondent à l’état initial correspondant.

@@ -1,5 +1,7 @@
 # C09 Allocation des coûts de transport
 
+**Note du 25 décembre 2026.** Les calculs transitoires de cette fiche ont été faits en stockage isotherme des conduites, la loi par défaut de l'époque. La loi par défaut est désormais la [relaxation thermique](../../../model/02-pipe.md#stockage-à-relaxation-thermique). La fiche n'a pas été recalculée et l'écart n'a pas été mesuré ; `pipe_storage: isothermal` rétablit la loi de stockage du calcul publié.
+
 La règle facultative `source_mass_v1` produit une valorisation analytique en
 EUR sur l’horizon transitoire demandé. Elle utilise les quantités transportées
 sur les pas acceptés, indépendamment des pas publiés. Le dossier ZIP conserve

@@ -1,5 +1,7 @@
 # Références transitoires
 
+**Note du 25 décembre 2026.** La loi de stockage par défaut des conduites est désormais la [relaxation thermique](../../model/02-pipe.md#stockage-à-relaxation-thermique). La ligne B03 et les fiches C03, C04, couplage56, B02 et B04 ont été recalculées avec elle ; les autres références de ce tableau, calculées auparavant, l'ont été en stockage isotherme ou fixent cette loi ([état des fiches](../README.md#choisir-une-vérification)).
+
 Quand un pas échoue, la réponse HTTP et l’archive conservent les déclenchements déjà observés, le nombre de pas de reprise Euler acceptés et les réductions de pas après échec de Newton. À 400,001 s, la dernière milliseconde impossible à intégrer laisse intacts les états et le déclenchement du cas témoin de 400 s. Une date d’action programmée après le dernier pas accepté ne prouve pas l’exécution de cette action. Le flux terminal expose le bilan et la couverture. Les diagnostics détaillés se consultent dans le résultat archivé.
 
 | Scénario | Référence disponible | Comparaison GazFlow |
@@ -8,7 +10,7 @@ Quand un pas échoue, la réponse HTTP et l’archive conservent les déclenchem
 | [Réservoir idéal B07](b07-reservoir.md) | Inventaire analytique à débits constants et enveloppes affines. | Premier contact à 3 600 s sur le cas R05, saturation, coupure, reprise et masse non servie. |
 | [Réseaux passifs B05](b05/reseaux-passifs.md) | Volumes finis et Radau, pressions et débits publics TRR154, 289 sorties par journée. | Débits des deux ports, pressions libres, stock, phase et amplitude sur 11 et 40. Échec explicite sur le 40 brut, essai distinct à pressions relevées. |
 | [Onde de pression B05](b05/README.md) | Caractéristiques du modèle linéarisé et intégrale analytique du stock. | Pression, débit, masse, phase et amplitude sur 32 instants communs et trois couples de pas et maille. |
-| [Station C4 B03](b03-c4-station-restart.md) | Paliers analytiques et deux raffinements. | Quatre rejets, puissance et débit vérifiés sur les paliers. Retards de 9,62 et 15,28 s pour les deux bascules. |
+| [Station C4 B03](b03-c4-station-restart.md) | Paliers analytiques et deux raffinements. | Puissance et débit vérifiés sur les paliers. Avec le stockage par défaut (relaxation thermique, 25 décembre 2026), huit rejets et retards de 2,04 et 7,43 s pour les deux bascules ; quatre rejets en stockage isotherme (retards publiés auparavant : 9,62 et 15,28 s). |
 | [Régulateur C5 B02](b02-c5-pressure-slope.md) | Pression imposée par morceaux, deux bascules attendues. | Référence à pas imposé vérifiée. L’adaptatif atteint 14 400 s avec quatre rejets et deux bascules. Deux raffinements quantifient les écarts à la fin de la rampe. |
 | [GasLib-11 TRR154](trr154_gaslib11/README.md) | État initial de la distribution FAU, méthode ISO4 décrite par les auteurs et conditions aux limites sur 24 h. | Comparaison à l’intégrale analytique et écarts descriptifs aux valeurs initiales ISO4, sous les modes publiés. La trajectoire après t=0 demande une référence indépendante. |
 | [Triangle d'Osiadacz](osiadacz_triangle/README.md) | Entrées publiées, pressions Osiadacz à ±0,01 bar, débits Pambour et SIMONE à ±0,3 Sm³/s. | [343 points par configuration comparés à SIMONE](osiadacz_triangle/simone.md). Référence V4 partielle. La qualification de L6 attend les paramètres de fermeture et la base massique. |

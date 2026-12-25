@@ -1,5 +1,7 @@
 # GasLib-582, choisir à 6 h depuis un état estimé
 
+**Note du 25 décembre 2026.** Les calculs transitoires de cette fiche ont été faits en stockage isotherme des conduites, la loi par défaut de l'époque. La loi par défaut est désormais la [relaxation thermique](../../../model/02-pipe.md#stockage-à-relaxation-thermique). La fiche n'a pas été recalculée et l'écart n'a pas été mesuré ; `pipe_storage: isothermal` rétablit la loi de stockage du calcul publié.
+
 **Le choix de [matin55](../matin55/README.md) ne change pas quand l'état de
 6 h est estimé au lieu d'être connu.** « Décaler » reste choisi aux trois
 tarifs, avec un regret nul dans les réalisations. Ici, le relevé du client

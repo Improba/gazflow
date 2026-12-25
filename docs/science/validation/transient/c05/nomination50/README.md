@@ -1,5 +1,7 @@
 # R08 · Changer la demande sur le réseau à 4 197 nœuds
 
+**Note du 25 décembre 2026.** Les calculs transitoires de cette fiche ont été faits en stockage isotherme des conduites, la loi par défaut de l'époque. La loi par défaut est désormais la [relaxation thermique](../../../../model/02-pipe.md#stockage-à-relaxation-thermique). La fiche n'a pas été recalculée et l'écart n'a pas été mesuré ; `pipe_storage: isothermal` rétablit la loi de stockage du calcul publié.
+
 **Le réglage de la journée initiale ne passe sur aucune des trois nouvelles
 nominations.** La plus proche peut néanmoins être simulée sur 24 h après
 une correction de pression. Le point de départ, la trajectoire, le stock

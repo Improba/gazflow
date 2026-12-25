@@ -20,6 +20,25 @@ est comparé à 96 lectures, avec trois conductances par cuve. La
 [convection locale sur vingt branches](transient/e06/branches53/README.md)
 donne 24 dates hors marge et ne qualifie pas R21.
 
+**Stockage des conduites, 25 décembre 2026.** La loi par défaut du
+transitoire est devenue la [relaxation thermique](../model/02-pipe.md#stockage-à-relaxation-thermique).
+Les fiches recalculées avec elle donnent les nouvelles valeurs et rappellent
+les anciennes : [C03](transient/c03/README.md),
+[C04](transient/c04-delivery/README.md),
+[couplage56](transient/couplage56/README.md),
+[B02](transient/b02-c5-pressure-slope.md),
+[B03](transient/b03-c4-station-restart.md) et
+[B04](transient/b04-conditional-events.md). Les fiches dont l'essai fixe
+`pipe_storage: isothermal` (références analytiques isothermes) ne changent
+pas. Les autres résultats transitoires publiés avant cette date, journées de
+GasLib-135 et de GasLib-4197, réseaux TRR154, triangle d'Osiadacz,
+planification, ont été calculés en stockage isotherme et n'ont pas été
+recalculés ; une note datée le signale dans chaque fiche concernée. Seul
+écart mesuré : sur la journée 2476 de GasLib-4197 à 300 s, creux de stock
+−163 620 kg au lieu de −164 439 kg, stock final à −1 161 kg du départ au
+lieu de −2,5 kg, 316 pas au lieu de 324, sans dépassement
+([composition56](transient/c05/composition56/README.md)).
+
 ## Choisir une vérification
 
 | Objet du contrôle | Essais et résultats |
@@ -42,7 +61,7 @@ Utiliser cette grille avec chaque rapport. La provenance du réseau, la sollicit
 |---|---|---|---|
 | B14 · [Précision sur le 11](transient/b14/precision50/README.md) | Trois commandes à deux tolérances, deux passages | Nominal et pointe avec double soutien acceptés. Pression seule insuffisante de 26 544 Pa. | Autres conditions initiales et régimes |
 | R08 · [Mélange stationnaire](transient/c05/melange50/README.md) | Seize pressions à nomination fixe, six refus historiques | Le repli à entrée unique permet de calculer les 16 régimes. Quinze respectent les limites d’étude au départ. | Composition réelle dans les zones presque stagnantes |
-| R08 · [Journées du 4197 sans débit inverse](transient/c05/isolement55/README.md) | Deux nominations chaudes, bornes publiées, 24 h | Aucun dépassement aux 320 et 317 fins de pas. Avec le couplage d'origine (retard d'un pas), stock restitué à moins de 1 kg et calcul en moins de cinq minutes. Avec le [couplage par défaut](transient/c05/composition56/README.md), le stock s'écarte de 5,3 kg (1590) et 2,5 kg (2476) à 300 s et la journée 2476 passe de 188 à 483 s. | Demande synthétique, commandes CDF non conformes dans 79 groupes |
+| R08 · [Journées du 4197 sans débit inverse](transient/c05/isolement55/README.md) | Deux nominations chaudes, bornes publiées, 24 h | Aucun dépassement aux 320 et 317 fins de pas. Avec le couplage d'origine (retard d'un pas), stock restitué à moins de 1 kg et calcul en moins de cinq minutes. Avec le [couplage par défaut](transient/c05/composition56/README.md), le stock s'écarte de 5,3 kg (1590) et 2,5 kg (2476) à 300 s et la journée 2476 passe de 188 à 483 s. Calculs en stockage isotherme ; en relaxation thermique, défaut depuis le 25 décembre 2026, la journée 2476 à 300 s finit à −1 161 kg du départ en 316 pas, sans dépassement ([note](transient/c05/composition56/README.md#ce-que-cela-coûte)). | Demande synthétique, commandes CDF non conformes dans 79 groupes |
 | R08 · [Pas de 150 et 75 s sur le 4197](transient/c05/pas55/README.md) | Mêmes journées, critère écrit avant calcul | Aucun dépassement sur les trois grilles. Écart de pression entre grilles de 210 Pa au plus. | Convergence en temps non établie sur 2476, extrema entre deux pas |
 | R04 et R08 · [Composition et débits résolus ensemble](transient/couplage56/README.md) | Trois solutions exactes sur une conduite, quatre pas de temps | Ordre deux en thermique, 3 Pa d’écart au plus en isotherme sur 42,9 bar. Aucune oscillation après un passage à 100 % d’hydrogène. | Une conduite, gaz parfait, aucune mesure |
 | R08 · [Composition prédite sur le 4197](transient/c05/composition56/README.md) | Quatre grilles, deux couplages, critère écrit avant calcul | Écart quadratique entre grilles de 1,64 à 0,13 Pa et de 0,90 à 0,13 Pa, hors nœuds figés. | Tronçons isolés par une vanne, comparaison incomplète à 37,5 s, thermique |

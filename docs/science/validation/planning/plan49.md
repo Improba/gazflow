@@ -1,5 +1,7 @@
 # R11 · Première reprise sur 49 h du GasLib-40
 
+**Note du 25 décembre 2026.** Les calculs transitoires de cette fiche ont été faits en stockage isotherme des conduites, la loi par défaut de l'époque. La loi par défaut est désormais la [relaxation thermique](../../model/02-pipe.md#stockage-à-relaxation-thermique). La fiche n'a pas été recalculée et l'écart n'a pas été mesuré ; `pipe_storage: isothermal` rétablit la loi de stockage du calcul publié.
+
 Le témoin reprend le réseau, le gaz isotherme, le maillage, la nomination GasLib à 40 % et les deux vitesses de station du [banc GasLib-40 de 24 h](../transient/b14/choix40.md). Les empreintes publiées du réseau et des fichiers GasLib restent la référence de provenance. La première partie de cette note fixe les entrées avant mesure.
 
 | Repère | Heure Europe/Paris | UTC | Temps physique |

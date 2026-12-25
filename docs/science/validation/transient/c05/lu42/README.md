@@ -1,5 +1,7 @@
 # Réutilisation de la factorisation du mélange sur un intervalle
 
+**Note du 25 décembre 2026.** Les calculs transitoires de cette fiche ont été faits en stockage isotherme des conduites, la loi par défaut de l'époque. La loi par défaut est désormais la [relaxation thermique](../../../../model/02-pipe.md#stockage-à-relaxation-thermique). La fiche n'a pas été recalculée et l'écart n'a pas été mesuré ; `pipe_storage: isothermal` rétablit la loi de stockage du calcul publié.
+
 **Sur 150 s de transport à débits imposés, la réutilisation de la LU réduit le temps médian de 16,50 % en gaz homogène et de 22,78 % avec des fronts de mélange.** Les états et les bilans sérialisés coïncident à l’octet près entre les deux versions.
 
 | Cas | Référence (ms) | Avec réutilisation (ms) | Réduction du temps médian | Paires plus rapides |

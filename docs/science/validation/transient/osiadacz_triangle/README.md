@@ -1,5 +1,7 @@
 # Réseau triangulaire d'Osiadacz
 
+**Note du 25 décembre 2026.** Les calculs transitoires de cette fiche ont été faits en stockage isotherme des conduites, la loi par défaut de l'époque. La loi par défaut est désormais la [relaxation thermique](../../../model/02-pipe.md#stockage-à-relaxation-thermique). La fiche n'a pas été recalculée et l'écart n'a pas été mesuré ; `pipe_storage: isothermal` rétablit la loi de stockage du calcul publié.
+
 A. J. Osiadacz, *Simulation and Analysis of Gas Networks*, E. & F. N. Spon, Londres, 1987, ISBN 0-419-12480-2. Les notices consultées donnent la référence de l'ouvrage et un aperçu limité. Les valeurs d'origine et une série temporelle exploitable pour ce cas n'ont pas été retrouvées dans ces accès. [Notice Open Library](https://openlibrary.org/books/OL15035571M/Simulation_and_analysis_of_gas_networks) · [Aperçu de l'édition américaine](https://books.google.com/books/about/Simulation_and_Analysis_of_Gas_Networks.html?id=cMxTAAAAMAAJ)
 
 Le [rejeu face aux courbes attribuées à SIMONE](simone.md) compare

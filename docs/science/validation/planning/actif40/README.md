@@ -1,5 +1,7 @@
 # GasLib-582 · Compression et achats sur deux jours
 
+**Note du 25 décembre 2026.** Les calculs transitoires de cette fiche ont été faits en stockage isotherme des conduites, la loi par défaut de l'époque. La loi par défaut est désormais la [relaxation thermique](../../../model/02-pipe.md#stockage-à-relaxation-thermique). La fiche n'a pas été recalculée et l'écart n'a pas été mesuré ; `pipe_storage: isothermal` rétablit la loi de stockage du calcul publié.
+
 **Sur 48 h, la hausse temporaire de pression économise 150,967 kg de combustible à service identique.** Elle réduit les achats de 75,48 € à prix fixe. Une majoration de deux centimes par kg entre 3 et 9 h les deux jours donne l’avantage au maintien pour 5,62 €. La hausse demande de remplir les conduites pendant les heures chères. Elle déplace 4 055,365 kg d’achats supplémentaires sur ces heures, assez pour inverser le choix malgré la moindre consommation de gaz.
 
 ## Résultats des deux plans maintenus sur 48 h

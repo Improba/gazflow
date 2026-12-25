@@ -1,5 +1,7 @@
 # GasLib-582, reporter le défaut de masse d'un pas sur le suivant
 
+**Note du 25 décembre 2026.** Les calculs transitoires de cette fiche ont été faits en stockage isotherme des conduites, la loi par défaut de l'époque. La loi par défaut est désormais la [relaxation thermique](../../../model/02-pipe.md#stockage-à-relaxation-thermique). La fiche n'a pas été recalculée et l'écart n'a pas été mesuré ; `pipe_storage: isothermal` rétablit la loi de stockage du calcul publié.
+
 **Le défaut de masse de J2 passe de 103,74 à 0,85 µg sur le programme qui
 était refusé, avec le même seuil de 100 µg.** Les deux programmes passent
 tous les contrôles sur les grilles à 100 s et à 90 s, et leur classement

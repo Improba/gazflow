@@ -1,5 +1,7 @@
 # GasLib-582, la demande change de pointe et le régulateur s'ouvre
 
+**Note du 25 décembre 2026.** Les calculs transitoires de cette fiche ont été faits en stockage isotherme des conduites, la loi par défaut de l'époque. La loi par défaut est désormais la [relaxation thermique](../../../model/02-pipe.md#stockage-à-relaxation-thermique). La fiche n'a pas été recalculée et l'écart n'a pas été mesuré ; `pipe_storage: isothermal` rétablit la loi de stockage du calcul publié.
+
 **Avec la pointe à 6 h, les trois choix annoncés à minuit restent les meilleurs des deux programmes. Avec la même demande journalière mais une pointe à 9 h, les deux programmes sortent de la grille requise.** Le second cas ne permet pas de valider un choix économique.
 
 Ce rapport conserve les résultats du moteur de cette campagne. Le

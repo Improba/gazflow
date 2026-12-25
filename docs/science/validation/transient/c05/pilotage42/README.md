@@ -1,5 +1,7 @@
 # R08 · Pilotage anticipé des apports sur GasLib-4197 modifié
 
+**Note du 25 décembre 2026.** Les calculs transitoires de cette fiche ont été faits en stockage isotherme des conduites, la loi par défaut de l'époque. La loi par défaut est désormais la [relaxation thermique](../../../../model/02-pipe.md#stockage-à-relaxation-thermique). La fiche n'a pas été recalculée et l'écart n'a pas été mesuré ; `pipe_storage: isothermal` rétablit la loi de stockage du calcul publié.
+
 Sur le réseau **modifié**, le pilotage passe les 24 h avec **0 fin de pas hors pression d’étude sur 325**. La référence en comptait 212 sur 302. Le stock termine à **+2,102 kg** du départ, contre +316 224 kg. Le bilan interne final vaut +8,118 × 10⁻⁸ kg. Les 38 plafonds de pression d’origine et la borne basse du régulateur 1 restent enfreints à chacune des 325 fins de pas.
 
 | Journée complète | Pas acceptés / rejets | Fins de pas hors pression d’étude | Défaut interne final (kg) | Variation de stock à 24 h (kg) | Intégration (s) |

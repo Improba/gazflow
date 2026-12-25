@@ -1,5 +1,7 @@
 # C12 · Régler la pression avant la station 5 sur GasLib-582
 
+**Note du 25 décembre 2026.** Les calculs transitoires de cette fiche ont été faits en stockage isotherme des conduites, la loi par défaut de l'époque. La loi par défaut est désormais la [relaxation thermique](../../../model/02-pipe.md#stockage-à-relaxation-thermique). La fiche n'a pas été recalculée et l'écart n'a pas été mesuré ; `pipe_storage: isothermal` rétablit la loi de stockage du calcul publié.
+
 **À prix constant, la hausse temporaire à 48,25 bar réduit la dépense
 simulée de 37,74 € en 24 h au pas de 300 s.** Si le gaz acheté entre
 3 h et 9 h coûte deux centimes de plus par kg, le maintien à 48 bar

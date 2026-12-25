@@ -1,5 +1,7 @@
 # GasLib-582, replanifier à minuit avec des mesures tardives
 
+**Note du 25 décembre 2026.** Les calculs transitoires de cette fiche ont été faits en stockage isotherme des conduites, la loi par défaut de l'époque. La loi par défaut est désormais la [relaxation thermique](../../../model/02-pipe.md#stockage-à-relaxation-thermique). La fiche n'a pas été recalculée et l'écart n'a pas été mesuré ; `pipe_storage: isothermal` rétablit la loi de stockage du calcul publié.
+
 **Campagne historique sur `4183e1a`.** Cette page conserve les refus et les résultats des copies d’essai. Pour le moteur actuel, voir la [règle de raffinement](../newton50/README.md) et le [rejeu à pas de temps distincts](../replan50/README.md). Ne pas réappliquer le correctif historique au moteur actuel.
 
 **Sur cette journée simulée, la hausse de pression économise 37,74 € à prix fixe. Avec une majoration de 0,02 €/kg le matin, conserver 48 bar économise 2,81 €.** Pour valider à la fois les prévisions et les réalisations face à une demande imprévue de 20 212,50 kg sur J2, nous avons testé un [raffinement expérimental de Newton](newton.patch) appliqué à une copie du moteur. Les refus obtenus avec le moteur inchangé restent publiés.

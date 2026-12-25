@@ -1,5 +1,7 @@
 # Référence numérique indépendante sur deux réseaux passifs TRR154
 
+**Note du 25 décembre 2026.** Les calculs transitoires de cette fiche ont été faits en stockage isotherme des conduites, la loi par défaut de l'époque. La loi par défaut est désormais la [relaxation thermique](../../../model/02-pipe.md#stockage-à-relaxation-thermique). La fiche n'a pas été recalculée et l'écart n'a pas été mesuré ; `pipe_storage: isothermal` rétablit la loi de stockage du calcul publié.
+
 Trois calculs sur 24 h concordent pour GasLib-11 avec les frontières brutes de TRR154 échantillonnées toutes les 60 s. Pour GasLib-40, les deux codes quittent le domaine commun avant la fin de la journée avec les frontières brutes. Un témoin distinct conserve tous les soutirages du 40 et relève les trois pressions d’alimentation selon une règle stationnaire explicite. Il permet de comparer les deux trajectoires sur 24 h.
 
 ## Entrées et modèle commun
