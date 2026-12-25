@@ -319,6 +319,20 @@ fn scaled_ports<R: Real>([a, b, l, r]: [R; 4], pressure: f64, flow: f64) -> Pipe
     }
 }
 
+/// Gas-wall exchange of the coupled thermal model over a stage, by pipe identifier.
+#[derive(Clone, Debug, Default)]
+pub struct CoupledExchange {
+    pub pipes: BTreeMap<String, PipeWallExchange>,
+}
+
+/// Exchange of one pipe: coefficient on the inner surface and wall or ground temperature of
+/// each cell (a single value for the whole pipe with the global coefficient).
+#[derive(Clone, Debug)]
+pub struct PipeWallExchange {
+    pub transfer_w_m2_k: f64,
+    pub wall_k: Vec<f64>,
+}
+
 /// Refusal of an implicit stage by the inverse-CFL control.
 #[derive(Clone, Debug)]
 pub struct InverseCflRefusal {
@@ -432,6 +446,12 @@ impl System<'_> {
     /// state, with the expansion of the storage correction unless `exact` is set. For a
     /// uniform gas, the outlet of a cell and the inlet of the next one share the point, its
     /// pressure, offset, flow and pipe: the inlet then takes the outlet's law.
+    ///
+    /// With `coupled`, the coupled thermal model gives each pipe its own exchange: the offsets
+    /// are relative to the cell gas, the gas of the stage parcels, and relax towards the wall or
+    /// ground temperature of the cell with the exchange coefficient of the study
+    /// ([`crate::elements::pipe::IsothermalGas::coupled_response`]). They are zero after an
+    /// accepted step, whose parcels already carry its work and exchange.
     pub fn relax_storage(
         &self,
         old: &[CellHistory],
@@ -439,6 +459,7 @@ impl System<'_> {
         elapsed_s: f64,
         time_factor: f64,
         exact: bool,
+        coupled: Option<&CoupledExchange>,
     ) -> Result<(), String> {
         if !old
             .iter()
@@ -454,6 +475,23 @@ impl System<'_> {
                 return None;
             };
             Some((box_cell.old_index, h, offsets))
+        };
+        // Exchange coefficient and wall temperature of a cell in the coupled thermal model.
+        let wall = |index: usize| -> Result<Option<(f64, f64)>, String> {
+            let Some(coupled) = coupled else {
+                return Ok(None);
+            };
+            let cell = &self.cells[index];
+            let id = &self.network.elements[cell.element].link().id;
+            coupled
+                .pipes
+                .get(id)
+                .and_then(|pipe| {
+                    let wall_k = pipe.wall_k.get(cell.local_index).or(pipe.wall_k.first())?;
+                    Some((pipe.transfer_w_m2_k, *wall_k))
+                })
+                .map(Some)
+                .ok_or_else(|| format!("{id}: missing coupled gas-wall exchange"))
         };
         // The inlet of `index` is the outlet of `index − 1`, with the same law.
         let shared_inlet = |index: usize, h: &CellHistory, offsets: [f64; 2]| {
@@ -474,6 +512,11 @@ impl System<'_> {
                 && last.pressure_pa_abs[1].to_bits() == h.pressure_pa_abs[0].to_bits()
                 && last_offsets[1].to_bits() == offsets[0].to_bits()
                 && last.state.mass_flow_kg_s[1].to_bits() == h.state.mass_flow_kg_s[0].to_bits()
+                && matches!(
+                    (wall(index - 1), wall(index)),
+                    (Ok(a), Ok(b)) if a.map(|(u, t)| (u.to_bits(), t.to_bits()))
+                        == b.map(|(u, t)| (u.to_bits(), t.to_bits()))
+                )
         };
         let laws = self.map_cells(|index| {
             let (old_index, h, offsets) = history(index)?;
@@ -482,7 +525,29 @@ impl System<'_> {
                 unreachable!("pipe box");
             };
             let gas = self.gas_at(cell.element, cell.local_index);
+            let exchange = wall(index);
             let response = |side: usize| {
+                let exchange = exchange.clone()?;
+                let fail = |error: crate::elements::pipe::ElementError| {
+                    let id = &self.network.elements[cell.element].link().id;
+                    format!("{id}[{}]: {error}", cell.local_index + 1)
+                };
+                if let Some((transfer_w_m2_k, wall_k)) = exchange {
+                    return gas
+                        .coupled_response(
+                            pipe,
+                            h.pressure_pa_abs[side],
+                            offsets[side],
+                            wall_k - gas.temperature().kelvin(),
+                            transfer_w_m2_k,
+                            elapsed_s,
+                        )
+                        .and_then(|(response, _)| {
+                            if exact { Ok(response) } else { gas.expand_correction(response) }
+                        })
+                        .map(StorageLaw::Relaxation)
+                        .map_err(fail);
+                }
                 let state = (
                     h.pressure_pa_abs[side],
                     offsets[side],
@@ -514,10 +579,7 @@ impl System<'_> {
                             }),
                     })
                     .map(StorageLaw::Relaxation)
-                .map_err(|error| {
-                    let id = &self.network.elements[cell.element].link().id;
-                    format!("{id}[{}]: {error}", cell.local_index + 1)
-                })
+                    .map_err(fail)
             };
             let inlet = if shared_inlet(index, &h, offsets) {
                 None

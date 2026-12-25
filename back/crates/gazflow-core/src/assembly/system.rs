@@ -46,6 +46,7 @@ use station::{StationBlock, StationEvaluation};
 use crate::transient::{
     TransientConfig, TransientState, mesh::PipeMesh, pipe::PipeForcing, quality::GasField,
 };
+pub(crate) use transient::{CoupledExchange, PipeWallExchange};
 use transient::{BoxLayout, BoxWork, TransientPreparation};
 
 const MIN_FLOW_SCALE_KG_S: f64 = 1.0;

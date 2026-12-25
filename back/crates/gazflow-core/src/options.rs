@@ -43,23 +43,10 @@ pub struct ModelOptions {
     /// dans une entrée d'étude. Absente de la sérialisation ordinaire quand elle vaut la loi
     /// par défaut, de sorte qu'une entrée relue garde sa loi ; l'estampille
     /// ([`crate::result::ModelStamp`]) l'écrit toujours et lit son absence, propre aux archives
-    /// antérieures au champ, comme `isothermal`. Avec `thermal`, la relaxation est ramenée au
-    /// stockage isotherme ([`ModelOptions::effective_pipe_storage`]).
+    /// antérieures au champ, comme `isothermal`. Avec `thermal`, la relaxation suit l'échange
+    /// du modèle thermique de l'étude (`docs/science/model/05b-transient-thermal-coupling.md`).
     #[serde(skip_serializing_if = "PipeStorage::is_default")]
     pub pipe_storage: PipeStorage,
-}
-
-impl ModelOptions {
-    /// Loi de stockage appliquée : la thermique couplée garde pour l'instant le stockage
-    /// isotherme, car le transport des lots ajoute déjà le travail de pression avec un pas
-    /// de retard. Le stockage isentropique explicite y reste refusé.
-    pub fn effective_pipe_storage(&self) -> PipeStorage {
-        if self.thermal && self.pipe_storage == PipeStorage::ThermalRelaxation {
-            PipeStorage::Isothermal
-        } else {
-            self.pipe_storage
-        }
-    }
 }
 
 /// Masse volumique utilisée par le terme de stockage d'une maille de conduite transitoire.
@@ -77,7 +64,8 @@ pub enum PipeStorage {
     /// `ρ(p, T_réf + θ)`, où l'écart de température `θ` de chaque côté de maille suit
     /// `dθ/dt = (∂T/∂p)_s dp/dt − θ/τ`, avec un temps d'échange `τ` gaz-paroi calculé.
     /// Adiabatique (`c_s`) pour une variation rapide devant `τ`, isotherme (`c_T`) pour une
-    /// variation lente. Loi par défaut, hors thermique couplée pour l'instant.
+    /// variation lente. Loi par défaut. En thermique couplée, `τ` et la température de paroi
+    /// sont ceux du modèle thermique de l'étude et l'écart part du gaz des lots.
     #[default]
     ThermalRelaxation,
 }

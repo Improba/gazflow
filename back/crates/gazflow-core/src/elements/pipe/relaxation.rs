@@ -261,9 +261,56 @@ impl<E: Eos + ?Sized> IsothermalGas<'_, E> {
         stage_response(
             pressure_pa,
             offset_k,
+            0.0,
             kappa,
             kappa_slope,
             time_factor / rates.inverse_time(),
+            elapsed_s,
+            false,
+        )
+    }
+
+    /// Réponse d'un côté de maille en thermique couplée, avec l'échange du modèle thermique
+    /// de l'étude. L'écart `θ⁰` est rapporté à la température de ce gaz, celle des lots de
+    /// l'étage : nul après un pas accepté, dont le transport a déjà porté le travail et
+    /// l'échange, celui de l'étage intermédiaire pour l'étage BDF. Le gaz relaxe vers la paroi
+    /// ou le sol, d'écart `wall_offset_k`, avec le coefficient `transfer_w_m2_k` rapporté à la
+    /// surface interne : `τ = ρ c_p D/(4 U)`, `ρ` et `c_p` à `(p⁰, T + θ⁰)`. `U = 0` donne
+    /// l'adiabatique (`E = G = 1`). Rend aussi le temps d'échange retenu, en s.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn coupled_response(
+        &self,
+        cell: &PipeCell,
+        pressure_pa: f64,
+        offset_k: f64,
+        wall_offset_k: f64,
+        transfer_w_m2_k: f64,
+        elapsed_s: f64,
+    ) -> Result<(ThermalResponse, f64), ElementError> {
+        if !(transfer_w_m2_k.is_finite() && transfer_w_m2_k >= 0.0 && wall_offset_k.is_finite())
+        {
+            return Err(ElementError::InvalidParameter("coupled gas-wall exchange"));
+        }
+        let t = self.temperature().kelvin() + offset_k;
+        let state = self.isentropic_state(pressure_pa, t)?;
+        let kappa = temperature_slope(&state, t);
+        let h = pressure_pa * f64::EPSILON.cbrt();
+        let shifted = t + kappa * h;
+        let next = self.isentropic_state(pressure_pa + h, shifted)?;
+        let kappa_slope = (temperature_slope(&next, shifted) - kappa) / h;
+        let tau = if transfer_w_m2_k == 0.0 {
+            f64::INFINITY
+        } else {
+            state.values.density_kg_m3 * state.values.cp_j_kg_k * cell.diameter_m
+                / (4.0 * transfer_w_m2_k)
+        };
+        stage_response(
+            pressure_pa,
+            offset_k,
+            wall_offset_k,
+            kappa,
+            kappa_slope,
+            tau,
             elapsed_s,
             false,
         )
@@ -343,6 +390,7 @@ impl<E: Eos + ?Sized> IsothermalGas<'_, E> {
         stage_response(
             pressure_pa,
             offset_k,
+            0.0,
             kappa,
             kappa_slope,
             time_factor / rates.inverse_time(),
@@ -479,9 +527,14 @@ impl TemperatureHermite {
 }
 
 /// Réponse d'un étage à partir de `κ`, `κ′` et `τ` évalués à l'état accepté.
+///
+/// `wall_offset_k` est l'écart de la température vers laquelle le gaz relaxe, nul pour une
+/// paroi tenue à la température du gaz de référence : `θ(p⁰) = E θ⁰ + (1 − E) θ_paroi`.
+#[allow(clippy::too_many_arguments)]
 fn stage_response(
     pressure_pa: f64,
     offset_k: f64,
+    wall_offset_k: f64,
     kappa: f64,
     kappa_slope: f64,
     tau: f64,
@@ -489,9 +542,14 @@ fn stage_response(
     tabulated: bool,
 ) -> Result<(ThermalResponse, f64), ElementError> {
     let (e, g) = relaxation_weights(elapsed_s, tau);
+    let relaxed = if wall_offset_k == 0.0 {
+        e * offset_k
+    } else {
+        e * offset_k + (1.0 - e) * wall_offset_k
+    };
     let response = ThermalResponse {
         pressure_pa,
-        offset_k: e * offset_k,
+        offset_k: relaxed,
         linear_k_pa: g * kappa,
         quadratic_k_pa2: 0.5 * g * kappa_slope,
         expansion: None,

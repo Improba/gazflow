@@ -534,7 +534,7 @@ impl TransportState {
         duration_s: f64,
     ) -> Result<TransportBalance, String> {
         Ok(self
-            .advance_with_sources(constituents, flows, injections, duration_s, None, None)?
+            .advance_with_sources(constituents, flows, injections, duration_s, None, None, true)?
             .0)
     }
 
@@ -554,6 +554,34 @@ impl TransportState {
             duration_s,
             Some(phase),
             None,
+            true,
+        )?;
+        Ok((
+            material,
+            thermal.ok_or("missing thermal transport balance")?,
+        ))
+    }
+
+    /// Advects the thermal parcels without pressure work nor exchange with the wall or the
+    /// ground: each parcel keeps its enthalpy, and the wall and soil temperatures stay as
+    /// they are. This is the gas seen by the hydraulic stages of the coupled thermal model,
+    /// whose storage law carries the work and the exchange of the step itself.
+    pub fn advance_thermal_advection(
+        &mut self,
+        flows: &TransportFlows,
+        injections: &BTreeMap<String, Composition>,
+        duration_s: f64,
+        phase: &ThermalPhase<'_>,
+        model: Option<&DynamicThermalInput>,
+    ) -> Result<(TransportBalance, ThermalTransportBalance), String> {
+        let (material, thermal) = self.advance_with_sources(
+            &Constituents::Gerg,
+            flows,
+            injections,
+            duration_s,
+            Some(phase),
+            model,
+            false,
         )?;
         Ok((
             material,
@@ -577,6 +605,7 @@ impl TransportState {
             duration_s,
             Some(phase),
             Some(model),
+            true,
         )?;
         Ok((
             material,
@@ -584,6 +613,7 @@ impl TransportState {
         ))
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn advance_with_sources(
         &mut self,
         constituents: &Constituents,
@@ -592,6 +622,7 @@ impl TransportState {
         duration_s: f64,
         phase: Option<&ThermalPhase<'_>>,
         model: Option<&DynamicThermalInput>,
+        sources: bool,
     ) -> Result<(TransportBalance, Option<ThermalTransportBalance>), String> {
         if !duration_s.is_finite() || duration_s <= 0.0 {
             return Err("transport interval must be finite and positive".into());
@@ -672,7 +703,9 @@ impl TransportState {
                 nodes = plan.mix(&mut mixer, &columns, &nodes)?;
             }
             if let Some(thermal) = thermal.as_mut() {
-                thermal.relax(&mut columns, 0.5 * interval)?;
+                if sources {
+                    thermal.relax(&mut columns, 0.5 * interval)?;
+                }
                 thermal.mix(&plan, &columns, &nodes)?;
                 thermal.exchange(&plan, interval);
             }
@@ -720,7 +753,7 @@ impl TransportState {
                     return Err(format!("{}: transport would empty the pipe", pipe.id));
                 }
             }
-            if let Some(thermal) = thermal.as_mut() {
+            if let Some(thermal) = thermal.as_mut().filter(|_| sources) {
                 thermal.relax(&mut columns, 0.5 * interval)?;
             }
             if interval == remaining {

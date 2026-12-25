@@ -163,10 +163,6 @@ impl Study {
                         "le stockage isentropique exclut la thermique couplée, qui ajoute déjà le travail de pression",
                     ));
                 }
-                // The coupled thermal model keeps the isothermal storage for now: the stamp
-                // states the law actually applied.
-                let mut model = model;
-                model.pipe_storage = model.effective_pipe_storage();
                 for (field, enabled, present) in [
                     ("thermal", model.thermal, closure.thermal.is_some()),
                     ("quality", model.quality, closure.quality.is_some()),

@@ -17,6 +17,7 @@ use gazflow_core::{
     options::{EosModel, Integrator, ModelOptions, PipeStorage, SolverOptions},
     result::{EosEvaluation, Fingerprint, ModelStamp},
     steady::{SteadyConfig, solve},
+    thermal::ThermalInput,
     transient::{TransientConfig, TransientState, TransientStepper, initial_state, step_euler},
     units::{MassFlow, Pressure, Temperature},
 };
@@ -49,8 +50,18 @@ fn fixture() -> (Network, SimulationConditions, SimulationConditions) {
 }
 
 fn stamp(storage: Option<PipeStorage>, method: Integrator, continuity: f64) -> ModelStamp {
+    thermal_stamp(storage, method, continuity, false)
+}
+
+fn thermal_stamp(
+    storage: Option<PipeStorage>,
+    method: Integrator,
+    continuity: f64,
+    thermal: bool,
+) -> ModelStamp {
     let mut model = ModelOptions {
         eos: EosModel::Gerg2008,
+        thermal,
         ..Default::default()
     };
     if let Some(storage) = storage {
@@ -98,7 +109,34 @@ struct Closure {
 }
 
 fn close(storage: Option<PipeStorage>, sound: f64, continuity: f64) -> Closure {
+    close_with(storage, sound, continuity, false)
+}
+
+/// Échange nul avec le sol, gaz entrant à la température initiale.
+fn insulated() -> ThermalInput {
+    let kelvin = Temperature::from_kelvin(TEMPERATURE).unwrap();
+    ThermalInput {
+        dynamic: None,
+        ground_temperature_k: Some(kelvin),
+        pipe_ground_temperature_k: Default::default(),
+        default_heat_transfer_w_m2_k: Some(0.0),
+        pipe_heat_transfer_w_m2_k: Default::default(),
+        injection_temperature_k: [("a".into(), kelvin), ("b".into(), kelvin)].into(),
+        max_iterations: 80,
+        damping: 0.8,
+        temperature_tolerance_k: 1e-8,
+        pressure_tolerance_pa: 1e-4,
+    }
+}
+
+fn close_with(
+    storage: Option<PipeStorage>,
+    sound: f64,
+    continuity: f64,
+    thermal: bool,
+) -> Closure {
     let (network, flowing, closed) = fixture();
+    let heat = insulated();
     let methane = Composition::pure(Component::Methane);
     let mut hydraulic = SteadyConfig::new(
         &Gerg2008,
@@ -107,9 +145,19 @@ fn close(storage: Option<PipeStorage>, sound: f64, continuity: f64) -> Closure {
     );
     hydraulic.friction = Some(PipeFriction::Frictionless);
     hydraulic.max_cell_length_m = Some(LENGTH / CELLS);
-    let config = TransientConfig::new(hydraulic);
-    let euler = stamp(storage, Integrator::ImplicitEuler, continuity);
-    let steady = solve(&network, &flowing, &config.hydraulic, None, euler.clone()).unwrap();
+    let mut config = TransientConfig::new(hydraulic);
+    let steady = solve(
+        &network,
+        &flowing,
+        &config.hydraulic,
+        None,
+        stamp(storage, Integrator::ImplicitEuler, continuity),
+    )
+    .unwrap();
+    if thermal {
+        config.hydraulic.thermal = Some(&heat);
+    }
+    let euler = thermal_stamp(storage, Integrator::ImplicitEuler, continuity, thermal);
     let mut previous = initial_state(&network, &config, &steady).unwrap();
     let transit = LENGTH / sound;
     let dt = transit / STEPS_PER_TRANSIT;
@@ -127,7 +175,7 @@ fn close(storage: Option<PipeStorage>, sound: f64, continuity: f64) -> Closure {
                 &closed,
                 &previous,
                 dt,
-                stamp(storage, Integrator::TrBdf2, continuity),
+                thermal_stamp(storage, Integrator::TrBdf2, continuity, thermal),
             )
         }
         .unwrap();
@@ -205,6 +253,36 @@ fn closure_surge_and_round_trip_follow_the_selected_storage_sound_speed() {
     let ratio = jumps[1] / jumps[0];
     assert!((ratio / (c_s / c_t) - 1.0).abs() < 0.01, "{ratio}");
     assert!(c_s / c_t > 1.2);
+}
+
+/// Thermique couplée sans échange (`U = 0`) : l'étage suit l'isentrope, comme le transport
+/// des lots, et le saut de fermeture vaut `ρ c_s Δv`.
+#[test]
+fn coupled_thermal_relaxation_without_exchange_gives_the_adiabatic_surge() {
+    let methane = Composition::pure(Component::Methane);
+    let (_, c_s) = sound_speeds(&methane);
+    let area = FRAC_PI_4 * DIAMETER.powi(2);
+    let dx = LENGTH / CELLS;
+    let continuity = SolverOptions::default().continuity_tolerance;
+    let coupled = close_with(None, c_s, continuity, true);
+    let isentropic = close(Some(PipeStorage::Isentropic), c_s, continuity);
+    let exact = c_s * FLOW / area;
+    eprintln!(
+        "coupled thermal, U = 0: jump {:.2} Pa vs ρc_sΔv = {exact:.2} Pa ({:+.3} %), \
+         isentropic storage {:.2} Pa, arrival {:.4} s vs L/c_s = {:.4} s, \
+         round trip {:.4} s vs 2L/c_s = {:.4} s",
+        coupled.jump,
+        100.0 * (coupled.jump / exact - 1.0),
+        isentropic.jump,
+        coupled.arrival,
+        LENGTH / c_s,
+        coupled.round_trip,
+        2.0 * LENGTH / c_s,
+    );
+    assert!((coupled.jump / exact - 1.0).abs() < 0.01);
+    assert!((coupled.jump / isentropic.jump - 1.0).abs() < 1e-3);
+    assert!((coupled.arrival - LENGTH / c_s).abs() < dx / c_s);
+    assert!((coupled.round_trip - 2.0 * LENGTH / c_s).abs() < 2.0 * dx / c_s);
 }
 
 #[test]

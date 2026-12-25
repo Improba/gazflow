@@ -76,9 +76,9 @@ fn blend() -> Composition {
     Composition::new(fractions).unwrap()
 }
 
-fn stamp(thermal: bool, quality: bool, solver: SolverOptions) -> ModelStamp {
+fn stamp(thermal: bool, quality: bool, solver: SolverOptions, storage: PipeStorage) -> ModelStamp {
     ModelStamp::new(
-        ModelOptions { eos: EosModel::IdealGas, thermal, quality, pipe_storage: PipeStorage::Isothermal, ..Default::default() },
+        ModelOptions { eos: EosModel::IdealGas, thermal, quality, pipe_storage: storage, ..Default::default() },
         solver,
         Fingerprint::from_bytes(b"closed pipe"),
         Fingerprint::from_bytes(b"filling"),
@@ -93,6 +93,7 @@ fn fill(
     coupling: CompositionCoupling,
     integrator: Integrator,
     seconds: f64,
+    storage: PipeStorage,
 ) -> TransientResult {
     let network = network();
     let methane = Composition::pure(Component::Methane);
@@ -113,7 +114,7 @@ fn fill(
         &rest,
         &hydraulic,
         None,
-        stamp(false, false, SolverOptions::default()),
+        stamp(false, false, SolverOptions::default(), storage),
     )
     .unwrap();
     let mut quality = QualityInput::new(CombustionTemperature::C25, MeteringTemperature::C15);
@@ -165,7 +166,7 @@ fn fill(
         &config,
         &initial,
         DURATION_S,
-        stamp(thermal, !thermal, solver),
+        stamp(thermal, !thermal, solver, storage),
     )
     .unwrap();
     series.samples.last().unwrap().values.clone()
@@ -181,14 +182,23 @@ fn exact_pa(thermal: bool) -> f64 {
 }
 
 fn errors(thermal: bool, coupling: CompositionCoupling, steps: [f64; 4]) -> [f64; 4] {
+    storage_errors(thermal, coupling, steps, PipeStorage::Isothermal)
+}
+
+fn storage_errors(
+    thermal: bool,
+    coupling: CompositionCoupling,
+    steps: [f64; 4],
+    storage: PipeStorage,
+) -> [f64; 4] {
     let exact = exact_pa(thermal);
     let errors = steps.map(|seconds| {
-        let last = fill(thermal, coupling, Integrator::TrBdf2, seconds);
+        let last = fill(thermal, coupling, Integrator::TrBdf2, seconds, storage);
         let mass = last.state.cumulative_boundary_mass_kg;
         assert!((mass - injected_kg()).abs() < 1e-9 * injected_kg(), "{mass} kg");
         (last.state.pressure_pa_abs["b"] - exact).abs()
     });
-    println!("thermal {thermal} {coupling:?} {steps:?} s: {errors:?} Pa of {exact} Pa");
+    println!("thermal {thermal} {coupling:?} {storage:?} {steps:?} s: {errors:?} Pa of {exact} Pa");
     errors
 }
 
@@ -216,4 +226,26 @@ fn the_adiabatic_filling_converges_to_the_exact_pressure_with_order_two() {
     assert_order_one(errors(true, CompositionCoupling::Lagged, STEPS_S));
     let predicted = orders(errors(true, CompositionCoupling::Predicted, STEPS_S));
     assert!(predicted.iter().all(|order| *order > 1.7), "{predicted:?}");
+}
+
+/// Default relaxed storage with the coupled thermal model and `U = 0`: the stage follows the
+/// isentrope, like the parcel transport, which no longer adds the work a second time.
+#[test]
+fn the_relaxed_adiabatic_filling_keeps_order_two_without_degrading() {
+    let isothermal = errors(true, CompositionCoupling::Predicted, STEPS_S);
+    let relaxed = storage_errors(
+        true,
+        CompositionCoupling::Predicted,
+        STEPS_S,
+        PipeStorage::ThermalRelaxation,
+    );
+    let lagged = storage_errors(
+        true,
+        CompositionCoupling::Lagged,
+        STEPS_S,
+        PipeStorage::ThermalRelaxation,
+    );
+    println!("relaxed orders: predicted {:?}, lagged {:?}", orders(relaxed), orders(lagged));
+    assert!(orders(relaxed).iter().all(|order| *order > 1.7), "{relaxed:?}");
+    assert!(relaxed.iter().zip(isothermal).all(|(new, old)| *new <= old), "{relaxed:?}");
 }

@@ -757,14 +757,13 @@ fn validate_step(
     validate_config(config, stamp, false)
 }
 
-/// Stored law of the pipe cells. The coupled thermal model keeps the isothermal storage.
+/// Stored law of the pipe cells, as stamped. With the coupled thermal model, the thermal
+/// relaxation follows the exchange of that model ([`thermal::stage_exchange`]).
 pub(super) fn pipe_storage(
-    config: &TransientConfig<'_>,
+    _config: &TransientConfig<'_>,
     stamp: &ModelStamp,
 ) -> crate::options::PipeStorage {
-    let mut options = *stamp.model_options();
-    options.thermal |= config.hydraulic.thermal.is_some();
-    options.effective_pipe_storage()
+    stamp.model_options().pipe_storage
 }
 
 fn validate_config(
@@ -954,7 +953,7 @@ impl TransientStepper<'_, '_> {
         #[cfg(feature = "d14-timings")]
         let _cost = crate::timings::scope("transport");
         let snapshot = stage.transport.take().expect("parcel stage flow history");
-        quality::advance(
+        let result = quality::advance(
             &mut stage.state,
             self.network,
             previous,
@@ -967,7 +966,15 @@ impl TransientStepper<'_, '_> {
             reason,
             report: stage.report.clone(),
             model_stamp: Box::new(stamp.clone()),
-        })
+        })?;
+        if self.config.hydraulic.thermal.is_some() {
+            // The accepted parcels carry the work and the exchange of the step: the relaxed
+            // storage of the next step starts from their temperature.
+            for offsets in stage.state.pipe_cell_temperature_offset_k.values_mut() {
+                offsets.fill([0.0; 2]);
+            }
+        }
+        Ok(result)
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -981,6 +988,7 @@ impl TransientStepper<'_, '_> {
         quality: Option<&GasField<'_>>,
         start: Option<&TransientState>,
         publish: bool,
+        origin: &TransientState,
     ) -> Result<AcceptedStage, SolveError> {
         let report_error = |reason| ill_posed(stamp, reason, vec![]);
         // The isentropic storage keeps the origin of each pipe point from the first step on;
@@ -1024,6 +1032,14 @@ impl TransientStepper<'_, '_> {
         let mut forcing = system
             .transient_forcing(&historical, seconds, scheme, self.cache.previous(&system))
             .map_err(report_error)?;
+        let coupled = if pipe_storage(self.config, stamp)
+            == crate::options::PipeStorage::ThermalRelaxation
+        {
+            thermal::stage_exchange(self.network, &self.config.hydraulic, origin)
+                .map_err(report_error)?
+        } else {
+            None
+        };
         system
             .relax_storage(
                 &historical,
@@ -1031,6 +1047,7 @@ impl TransientStepper<'_, '_> {
                 scheme.elapsed_seconds(seconds),
                 self.config.exchange_time_factor,
                 self.config.exact_relaxed_storage,
+                coupled.as_ref(),
             )
             .map_err(report_error)?;
         #[cfg(feature = "d14-timings")]

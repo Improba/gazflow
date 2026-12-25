@@ -10,7 +10,8 @@ use gazflow_core::{
     },
     network::{Network, SimulationConditions},
     options::{
-        CompositionCoupling, EosModel, Integrator, ModelOptions, SolverOptions, StepControl,
+        CompositionCoupling, EosModel, Integrator, ModelOptions, PipeStorage, SolverOptions,
+        StepControl,
     },
     result::{EosEvaluation, Fingerprint, ModelStamp},
     steady::{self, SteadyConfig},
@@ -89,6 +90,18 @@ fn with_coupling(model: &ModelStamp, coupling: CompositionCoupling) -> ModelStam
     .unwrap()
 }
 
+/// Same stamp with another pipe storage law.
+fn with_storage(model: &ModelStamp, storage: PipeStorage) -> ModelStamp {
+    ModelStamp::new(
+        ModelOptions { pipe_storage: storage, ..*model.model_options() },
+        *model.solver_options(),
+        Fingerprint::from_bytes(b"network"),
+        Fingerprint::from_bytes(b"conditions"),
+        EosEvaluation::Direct,
+    )
+    .unwrap()
+}
+
 fn config<'a>(eos: &'a IdealGas, composition: &'a Composition) -> TransientConfig<'a> {
     let mut hydraulic = SteadyConfig::new(eos, composition, temperature(GAS_TEMPERATURE));
     hydraulic.friction = Some(PipeFriction::Constant(0.02));
@@ -127,8 +140,10 @@ fn assert_energy(thermal: &TransientThermalResult) {
     );
 }
 
-/// With the lagged coupling the pressure ignores the cooling of the current step. The first step
-/// therefore cools at constant pressure, with `cp`, although the pipe is closed.
+/// With the lagged coupling and the isothermal storage, the pressure ignores the cooling of the
+/// current step. The first step therefore cools at constant pressure, with `cp`, although the
+/// pipe is closed. The relaxed storage, which carries the exchange of the step, is checked by
+/// `closed_pipe_converges_to_the_exact_cooling_at_constant_volume`.
 #[test]
 fn stagnant_pipe_relaxes_exponentially_and_restarts_with_thermal_density() {
     let (network, conditions) = fixture(0.0);
@@ -155,9 +170,12 @@ fn stagnant_pipe_relaxes_exponentially_and_restarts_with_thermal_density() {
     let initial = initial_state(&network, &config, &stationary).unwrap();
     let mut sealed = conditions;
     sealed.pressure_pa_abs.clear();
-    let model = with_coupling(
-        &stamp(&network, &sealed, true, Integrator::ImplicitEuler, options),
-        CompositionCoupling::Lagged,
+    let model = with_storage(
+        &with_coupling(
+            &stamp(&network, &sealed, true, Integrator::ImplicitEuler, options),
+            CompositionCoupling::Lagged,
+        ),
+        PipeStorage::Isothermal,
     );
     let step =
         |previous| step_euler(&network, &sealed, &config, previous, 60.0, model.clone()).unwrap();
@@ -184,6 +202,10 @@ fn stagnant_pipe_relaxes_exponentially_and_restarts_with_thermal_density() {
 }
 
 /// A closed pipe cools at constant volume: `T - Tg` decays with `U S / (m cv)`.
+///
+/// With the isothermal storage, the lagged coupling keeps a step of delay (order one) and the
+/// prediction reaches order two. The relaxed storage, the default, follows the exchange of the
+/// thermal model in the stage itself: both couplings coincide here, without flow, at order two.
 #[test]
 fn closed_pipe_converges_to_the_exact_cooling_at_constant_volume() {
     let (network, conditions) = fixture(0.0);
@@ -203,12 +225,15 @@ fn closed_pipe_converges_to_the_exact_cooling_at_constant_volume() {
     let rate = PI * DIAMETER_M * LENGTH_M * 10.0 / (mass * (HEAT_CAPACITY - 500.0));
     let duration_s = 960.0;
     let exact = 280.0 + (GAS_TEMPERATURE - 280.0) * (-rate * duration_s).exp();
-    let errors = |coupling| {
+    let errors = |coupling, storage| {
         [120.0, 60.0, 30.0, 15.0].map(|seconds| {
             let control = StepControl { adaptive: false, max_seconds: seconds, ..steady };
-            let model = with_coupling(
-                &stamp(&network, &sealed, true, Integrator::TrBdf2, control),
-                coupling,
+            let model = with_storage(
+                &with_coupling(
+                    &stamp(&network, &sealed, true, Integrator::TrBdf2, control),
+                    coupling,
+                ),
+                storage,
             );
             let schedule = BoundarySchedule::new(vec![BoundaryKnot {
                 time_s: 0.0,
@@ -226,13 +251,21 @@ fn closed_pipe_converges_to_the_exact_cooling_at_constant_volume() {
             (kelvin - exact).abs()
         })
     };
-    let lagged = errors(CompositionCoupling::Lagged);
-    let predicted = errors(CompositionCoupling::Predicted);
     let orders = |e: [f64; 4]| [0, 1, 2].map(|i| (e[i] / e[i + 1]).log2());
-    println!("exact {exact} K, errors: lagged {lagged:?} K, predicted {predicted:?} K");
+    let lagged = errors(CompositionCoupling::Lagged, PipeStorage::Isothermal);
+    let predicted = errors(CompositionCoupling::Predicted, PipeStorage::Isothermal);
+    println!("exact {exact} K, isothermal storage: lagged {lagged:?} K, predicted {predicted:?} K");
     println!("orders: lagged {:?}, predicted {:?}", orders(lagged), orders(predicted));
     assert!(orders(lagged).iter().all(|order| (0.8..1.2).contains(order)));
     assert!(orders(predicted).iter().all(|order| *order > 1.7));
+    let relaxed_lagged = errors(CompositionCoupling::Lagged, PipeStorage::ThermalRelaxation);
+    let relaxed = errors(CompositionCoupling::Predicted, PipeStorage::ThermalRelaxation);
+    println!("relaxed storage: lagged {relaxed_lagged:?} K, predicted {relaxed:?} K");
+    println!("orders: lagged {:?}, predicted {:?}", orders(relaxed_lagged), orders(relaxed));
+    assert!(orders(relaxed_lagged).iter().all(|order| *order > 1.7));
+    assert!(orders(relaxed).iter().all(|order| *order > 1.7));
+    // Not worse than the prediction with the isothermal storage, at every step.
+    assert!(relaxed.iter().zip(predicted).all(|(new, old)| *new <= old));
 }
 
 #[test]
@@ -521,4 +554,161 @@ fn reversal_requires_a_temperature_at_the_new_injector() {
             .abs()
             < 1e-9
     );
+}
+
+/// Closed at `a`, the pipe delivers 2 kg/s at `b` from 30 bar, with the default relaxed storage
+/// or the explicit isothermal one, an exchange `u` towards the ground at `ground_k`. Returns
+/// every accepted result of `steps` TR-BDF2 steps of `dt`.
+fn blowdown(
+    storage: PipeStorage,
+    u: f64,
+    ground_k: f64,
+    dt: f64,
+    steps: usize,
+) -> Vec<gazflow_core::transient::TransientResult> {
+    let (network, conditions) = fixture(0.0);
+    let mix = Composition::pure(Component::Methane);
+    let eos = IdealGas::with_specific_gas_constant(HEAT_CAPACITY, 500.0).unwrap();
+    let mut config = config(&eos, &mix);
+    let options = StepControl::default();
+    let stationary = steady::solve(
+        &network,
+        &conditions,
+        &config.hydraulic,
+        None,
+        stamp(&network, &conditions, false, Integrator::ImplicitEuler, options),
+    )
+    .unwrap();
+    let mut heat = exchange(u);
+    heat.ground_temperature_k = Some(temperature(ground_k));
+    config.hydraulic.thermal = Some(&heat);
+    let initial = initial_state(&network, &config, &stationary).unwrap();
+    let mut open = conditions;
+    open.pressure_pa_abs.clear();
+    open.mass_injection_kg_s
+        .insert("b".into(), MassFlow::from_kg_per_second(-2.0).unwrap());
+    let model = with_storage(
+        &stamp(&network, &open, true, Integrator::TrBdf2, options),
+        storage,
+    );
+    let mut state = initial;
+    let mut results = Vec::with_capacity(steps);
+    for _ in 0..steps {
+        let step = step_tr_bdf2(&network, &open, &open, &config, &state, dt, model.clone())
+            .unwrap();
+        let values = step.values().clone();
+        assert_energy(values.thermal.as_ref().unwrap());
+        state = values.state.clone();
+        results.push(values);
+    }
+    results
+}
+
+/// Largest relative gap, over the cell sides of an accepted state, between the stored density of
+/// the hydraulic stage and the density of the transported parcels at the same pressure, the
+/// start of the next step: `ρ_stored / ρ(pⁿ, T_lots) − 1` for the perfect gas.
+fn storage_jump(result: &gazflow_core::transient::TransientResult) -> f64 {
+    let points = &result.state.pipes["p"];
+    let lots = &result.thermal.as_ref().unwrap().cell_temperature_k["p"];
+    result.state.pipe_cell_density_kg_m3["p"]
+        .iter()
+        .enumerate()
+        .flat_map(|(cell, pair)| {
+            (0..2).map(move |side| {
+                let pressure = points[cell + side].pressure_pa_abs;
+                (pair[side] * 500.0 * lots[cell].kelvin() / pressure - 1.0).abs()
+            })
+        })
+        .fold(0.0, f64::max)
+}
+
+/// The stage and the parcel transport describe the same exchange: the gap left at the start of
+/// the next step shrinks with the step, while the isothermal storage keeps a gap of the order of
+/// the work and the exchange of a whole step. The ledger closes at every step (`blowdown`).
+#[test]
+fn relaxed_storage_and_parcels_agree_at_the_start_of_each_step() {
+    let jumps = |storage, dt: f64| {
+        let steps = (60.0 / dt) as usize;
+        let results = blowdown(storage, 10.0, GAS_TEMPERATURE, dt, steps);
+        let cooled = GAS_TEMPERATURE
+            - results.last().unwrap().thermal.as_ref().unwrap().cell_temperature_k["p"][0]
+                .kelvin();
+        (results.iter().map(storage_jump).fold(0.0, f64::max), cooled)
+    };
+    let relaxed = [12.0, 6.0, 3.0].map(|dt| jumps(PipeStorage::ThermalRelaxation, dt));
+    let isothermal = [12.0, 6.0, 3.0].map(|dt| jumps(PipeStorage::Isothermal, dt));
+    println!("blowdown 60 s, U = 10 W/m²K, dt = 12, 6, 3 s: largest density gap and cooling (K)");
+    println!("relaxed {relaxed:?}");
+    println!("isothermal {isothermal:?}");
+    for i in 0..2 {
+        assert!(relaxed[i + 1].0 < 0.6 * relaxed[i].0, "{relaxed:?}");
+    }
+    assert!(relaxed.iter().zip(&isothermal).all(|(new, old)| new.0 < 0.1 * old.0));
+}
+
+/// A strong exchange brings the relaxed storage to the isothermal storage at the ground
+/// temperature; without exchange it stays on the isentrope, far from it.
+#[test]
+fn relaxed_storage_tends_to_the_isothermal_one_at_strong_exchange() {
+    let last_pressure = |storage, u| {
+        blowdown(storage, u, GAS_TEMPERATURE, 6.0, 10)
+            .last()
+            .unwrap()
+            .state
+            .pressure_pa_abs["b"]
+    };
+    let isothermal = last_pressure(PipeStorage::Isothermal, 1e5);
+    let strong = last_pressure(PipeStorage::ThermalRelaxation, 1e5);
+    let adiabatic = last_pressure(PipeStorage::ThermalRelaxation, 0.0);
+    println!(
+        "U = 1e5 W/m²K: relaxed {strong} Pa, isothermal {isothermal} Pa; U = 0: relaxed {adiabatic} Pa"
+    );
+    assert!((strong - isothermal).abs() < 1e-3 * (adiabatic - isothermal).abs());
+}
+
+/// A restart from a serialized relaxed state replays the following TR-BDF2 steps bit for bit,
+/// and every accepted state carries zero offsets: its parcels hold the work and the exchange.
+#[test]
+fn relaxed_storage_restarts_bit_for_bit() {
+    let (network, conditions) = fixture(0.0);
+    let mix = Composition::pure(Component::Methane);
+    let eos = IdealGas::with_specific_gas_constant(HEAT_CAPACITY, 500.0).unwrap();
+    let mut config = config(&eos, &mix);
+    let options = StepControl::default();
+    let stationary = steady::solve(
+        &network,
+        &conditions,
+        &config.hydraulic,
+        None,
+        stamp(&network, &conditions, false, Integrator::ImplicitEuler, options),
+    )
+    .unwrap();
+    let heat = exchange(10.0);
+    config.hydraulic.thermal = Some(&heat);
+    let initial = initial_state(&network, &config, &stationary).unwrap();
+    let mut open = conditions;
+    open.pressure_pa_abs.clear();
+    open.mass_injection_kg_s
+        .insert("b".into(), MassFlow::from_kg_per_second(-2.0).unwrap());
+    let model = stamp(&network, &open, true, Integrator::TrBdf2, options);
+    let step = |state: &TransientState| {
+        step_tr_bdf2(&network, &open, &open, &config, state, 6.0, model.clone())
+            .unwrap()
+            .values()
+            .clone()
+    };
+    let mut state = initial;
+    for _ in 0..3 {
+        state = step(&state).state;
+        let offsets = &state.pipe_cell_temperature_offset_k["p"];
+        assert!(offsets.iter().flatten().all(|offset| *offset == 0.0));
+    }
+    let restored: TransientState =
+        serde_json::from_slice(&serde_json::to_vec(&state).unwrap()).unwrap();
+    let (mut direct, mut resumed) = (state, restored);
+    for _ in 0..3 {
+        let (a, b) = (step(&direct), step(&resumed));
+        assert_eq!(serde_json::to_value(&a).unwrap(), serde_json::to_value(&b).unwrap());
+        (direct, resumed) = (a.state, b.state);
+    }
 }

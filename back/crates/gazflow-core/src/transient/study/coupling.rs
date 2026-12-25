@@ -1,6 +1,7 @@
 //! Gas composition and flows of an implicit stage, solved together.
 
 use super::*;
+use crate::options::PipeStorage;
 
 /// Largest relative density change left between the predicted gas and the solved flows.
 const COUPLING_TOLERANCE: f64 = 1e-5;
@@ -55,13 +56,16 @@ impl TransientStepper<'_, '_> {
                     .map_err(error)?;
             let stage = self.solve_stage(
                 &conditions, previous, stage_seconds, scheme, stamp, gas.as_ref(), None, publish,
+                origin,
             )?;
             return Ok((stage, None));
         };
         let merge_k = stamp.solver_options().step_control.absolute_temperature_k;
+        let relaxed = pipe_storage(self.config, stamp) == PipeStorage::ThermalRelaxation;
         let predict = |flows: &SpanFlows, earlier| {
             quality::predict(
                 self.network, config, origin, boundary, merge_k, flows, span.seconds, earlier,
+                relaxed,
             )
         };
         // The flows of the previous step can be impossible in this one, after a sudden change
@@ -82,7 +86,7 @@ impl TransientStepper<'_, '_> {
                 .map_err(error)?;
             let mut stage = self.solve_stage(
                 &resolved, previous, stage_seconds, scheme, stamp, gas.as_ref(), start.as_ref(),
-                publish,
+                publish, origin,
             )?;
             work.0 = work.0.saturating_add(stage.report.iterations);
             work.1 += stage.numeric_factorizations;

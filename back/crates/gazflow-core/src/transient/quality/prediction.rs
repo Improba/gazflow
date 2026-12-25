@@ -191,6 +191,7 @@ pub(in crate::transient) fn predict(
     flows: &SpanFlows,
     seconds: f64,
     earlier: Option<Prediction>,
+    relaxed_storage: bool,
 ) -> Result<Prediction, String> {
     let quality = state.quality.as_ref().expect("active parcel history");
     let remaining;
@@ -234,6 +235,7 @@ pub(in crate::transient) fn predict(
             &cell_mass_kg,
             seconds,
             merge_temperature_tolerance_k,
+            relaxed_storage,
         )?;
         cell_pressure = phase
             .pipes
@@ -244,6 +246,14 @@ pub(in crate::transient) fn predict(
             .collect();
         let (ports, recipes) = (advance_flows, &boundary.recipes);
         match &input.dynamic {
+            // The relaxed storage of the stage carries the pressure work and the exchange.
+            dynamic if relaxed_storage => transport.advance_thermal_advection(
+                ports,
+                recipes,
+                advance_s,
+                &phase,
+                dynamic.as_ref(),
+            )?,
             Some(dynamic) => {
                 transport.advance_thermal_dynamic(ports, recipes, advance_s, &phase, dynamic)?
             }

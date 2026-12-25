@@ -127,6 +127,14 @@ pub(crate) struct RadialGeometry {
     r_soil_far_m_k_w: f64,
 }
 
+impl RadialGeometry {
+    /// Gas-wall conductance per unit inner surface, film and inner half of the wall in
+    /// series, as in the transport of the parcels: `1/(π D R_gaz-paroi)`.
+    pub(crate) fn gas_wall_transfer_w_m2_k(&self, diameter_m: f64) -> f64 {
+        1.0 / (PI * diameter_m * self.r_gas_wall_m_k_w)
+    }
+}
+
 impl RadialPipeInput {
     pub(crate) fn geometry(&self, diameter_m: f64) -> Result<RadialGeometry, String> {
         let ri = diameter_m / 2.0;

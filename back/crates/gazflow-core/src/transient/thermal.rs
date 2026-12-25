@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use serde::Serialize;
 
 use crate::{
+    assembly::system::{CoupledExchange, PipeWallExchange},
     elements::pipe::cross_section,
     network::{Element, Network},
     quality::transport::{
@@ -169,7 +170,10 @@ pub(super) fn phase<'a>(
 /// Thermal forcing at `instant` seconds after an accepted state, before the step is solved.
 ///
 /// Pressures follow the mean rates of the last accepted step. A restart file that does not match
-/// the mesh, or an extrapolated pressure that is not positive, is refused.
+/// the mesh, or an extrapolated pressure that is not positive, is refused. With
+/// `relaxed_storage`, the pipe cells keep the pressures of the accepted state: their parcels are
+/// only advected, and the storage law of the stage adds the work of the pressure change.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn predicted_phase<'a>(
     network: &Network,
     config: &'a SteadyConfig<'_>,
@@ -178,6 +182,7 @@ pub(super) fn predicted_phase<'a>(
     cell_mass_kg: &BTreeMap<String, Vec<f64>>,
     instant: f64,
     merge_temperature_tolerance_k: f64,
+    relaxed_storage: bool,
 ) -> Result<ThermalPhase<'a>, String> {
     let quality = state.quality.as_ref().expect("active thermal history");
     let still;
@@ -222,11 +227,78 @@ pub(super) fn predicted_phase<'a>(
     }
     for (id, pipe) in &mut phase.pipes {
         for (cell, &mass_kg) in pipe.cells.iter_mut().zip(&cell_mass_kg[id]) {
-            advance(id, &mut cell.pressure_pa_abs, cell.pressure_rate_pa_s)?;
+            if relaxed_storage {
+                cell.pressure_rate_pa_s = 0.0;
+            } else {
+                advance(id, &mut cell.pressure_pa_abs, cell.pressure_rate_pa_s)?;
+            }
             cell.mass_kg = mass_kg;
         }
     }
     Ok(phase)
+}
+
+/// Gas-wall exchange of the coupled thermal model for the stages of a step from `origin`:
+/// global coefficient towards the ground temperature, or, with the radial model, the gas-wall
+/// conductance of the transport towards the wall temperature of each cell at `origin`.
+pub(super) fn stage_exchange(
+    network: &Network,
+    config: &SteadyConfig<'_>,
+    origin: &TransientState,
+) -> Result<Option<CoupledExchange>, String> {
+    let Some(thermal) = config.thermal else {
+        return Ok(None);
+    };
+    let radial_cells = origin
+        .quality
+        .as_ref()
+        .map(|quality| quality.transport.radial_cells());
+    let mut pipes = BTreeMap::new();
+    for element in &network.elements {
+        let Element::Pipe {
+            link,
+            diameter_m,
+            heat_transfer_w_m2_k,
+            ..
+        } = element
+        else {
+            continue;
+        };
+        let id = &link.id;
+        let diameter = diameter_m.metres();
+        let radial = thermal
+            .dynamic
+            .as_ref()
+            .and_then(|model| model.pipes.get(id));
+        let exchange = match radial {
+            Some(radial) => {
+                let geometry = radial
+                    .geometry(diameter)
+                    .map_err(|why| format!("{id}: {why}"))?;
+                let walls = radial_cells
+                    .and_then(|cells| cells.get(id))
+                    .ok_or_else(|| format!("{id}: missing radial wall temperatures"))?;
+                PipeWallExchange {
+                    transfer_w_m2_k: geometry.gas_wall_transfer_w_m2_k(diameter),
+                    wall_k: walls.iter().map(|cell| cell.wall_k.kelvin()).collect(),
+                }
+            }
+            None => {
+                let (transfer, ground) = thermal.pipe_exchange(
+                    id,
+                    *heat_transfer_w_m2_k,
+                    diameter,
+                    config.temperature,
+                )?;
+                PipeWallExchange {
+                    transfer_w_m2_k: transfer,
+                    wall_k: vec![ground.kelvin()],
+                }
+            }
+        };
+        pipes.insert(id.clone(), exchange);
+    }
+    Ok(Some(CoupledExchange { pipes }))
 }
 
 pub(super) fn initial_radial(
