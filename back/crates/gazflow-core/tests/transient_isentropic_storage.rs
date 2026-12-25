@@ -230,47 +230,60 @@ fn isentropic_storage_conserves_mass_at_roundoff() {
 }
 
 #[test]
-fn explicit_isothermal_storage_reproduces_the_default_bit_for_bit() {
+fn the_default_is_the_relaxation_and_the_stamp_always_names_the_law() {
     let methane = Composition::pure(Component::Methane);
     let (c_t, _) = sound_speeds(&methane);
     let continuity = SolverOptions::default().continuity_tolerance;
+    // A study without the field takes the thermal relaxation, bit for bit.
     let absent = close(None, c_t, continuity);
-    let explicit = close(Some(PipeStorage::Isothermal), c_t, continuity);
+    let relaxed = close(Some(PipeStorage::ThermalRelaxation), c_t, continuity);
     assert_eq!(
         serde_json::to_string(&absent.states).unwrap(),
-        serde_json::to_string(&explicit.states).unwrap()
+        serde_json::to_string(&relaxed.states).unwrap()
     );
     assert!(
-        absent
-            .states
+        absent.states[1..]
             .iter()
-            .all(|state| state.pipe_isentropic_reference_pa_abs.is_empty())
+            .all(|state| state.pipe_cell_temperature_offset_k.contains_key("line"))
     );
-    // The default stamp does not name the option: existing archives are unchanged.
-    let model = serde_json::to_value(
-        stamp(
-            Some(PipeStorage::Isothermal),
-            Integrator::TrBdf2,
-            continuity,
-        )
-        .model_options(),
-    )
-    .unwrap();
-    assert!(model.get("pipe_storage").is_none(), "{model}");
-    let isentropic = serde_json::to_value(
-        stamp(
-            Some(PipeStorage::Isentropic),
-            Integrator::TrBdf2,
-            continuity,
-        )
-        .model_options(),
-    )
-    .unwrap();
-    assert_eq!(isentropic["pipe_storage"], "isentropic");
-    // An options object written before the field existed reads as isothermal.
-    let legacy: ModelOptions =
+    // The isothermal storage stays available on request, without offsets.
+    let isothermal = close(Some(PipeStorage::Isothermal), c_t, continuity);
+    assert!(isothermal.states.iter().all(|state| {
+        state.pipe_cell_temperature_offset_k.is_empty()
+            && state.pipe_isentropic_reference_pa_abs.is_empty()
+    }));
+    assert!(isothermal.jump < 0.85 * absent.jump);
+    // The stamp always writes the law, the isothermal one included.
+    for (storage, name) in [
+        (None, "thermal_relaxation"),
+        (Some(PipeStorage::Isothermal), "isothermal"),
+        (Some(PipeStorage::Isentropic), "isentropic"),
+    ] {
+        let stamped = stamp(storage, Integrator::TrBdf2, continuity);
+        let mut value = serde_json::to_value(&stamped).unwrap();
+        assert_eq!(value["model_options"]["pipe_storage"], name);
+        // A stamp without the field predates it: its transient was computed isothermally.
+        value["model_options"]
+            .as_object_mut()
+            .unwrap()
+            .remove("pipe_storage");
+        let archived: ModelStamp = serde_json::from_value(value).unwrap();
+        assert_eq!(archived.model_options().pipe_storage, PipeStorage::Isothermal);
+    }
+    // Ordinary options: a study input without the field takes the default law, and an explicit
+    // law survives a round trip.
+    let input: ModelOptions =
         serde_json::from_value(json!({"eos": "gerg2008", "friction": "colebrook_white"})).unwrap();
-    assert_eq!(legacy.pipe_storage, PipeStorage::Isothermal);
+    assert_eq!(input.pipe_storage, PipeStorage::ThermalRelaxation);
+    for law in [PipeStorage::Isothermal, PipeStorage::Isentropic, PipeStorage::ThermalRelaxation] {
+        let options = ModelOptions {
+            pipe_storage: law,
+            ..Default::default()
+        };
+        let reread: ModelOptions =
+            serde_json::from_str(&serde_json::to_string(&options).unwrap()).unwrap();
+        assert_eq!(reread.pipe_storage, law);
+    }
 }
 
 #[test]

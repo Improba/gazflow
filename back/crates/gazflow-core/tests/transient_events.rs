@@ -551,11 +551,11 @@ fn simultaneous_events_read_one_state_and_later_commands_win_in_declaration_orde
 
 #[test]
 fn an_interior_witness_with_two_safe_endpoints_is_unresolved_and_does_not_command() {
-    // At a 60 s step, TR-BDF2's stage at 95.147 s reads about 4 977 337 Pa
-    // at b, between accepted values of about 4 979 582 Pa and 4 986 247 Pa.
-    let threshold = 4_978_000.0;
+    // At a 60 s step, TR-BDF2's stage at 95.147 s reads about 4 963 500 Pa
+    // at b, below accepted values of about 4 966 216 Pa and 4 981 031 Pa.
+    let threshold = 4_965_000.0;
     let base = conditions(5.00e6, -6.0, &[]);
-    let peak = conditions(5.00e6, -22.0, &[]);
+    let peak = conditions(5.00e6, -40.0, &[]);
     let mut event = close_v_when_a_below(None, 0.0);
     event.id = "low-b".into();
     event.quantity = gazflow_core::transient::EventQuantity::NodePressure { node_id: "b".into() };
@@ -614,24 +614,32 @@ fn a_missing_initial_observation_cannot_arm_a_flow_event() {
     assert_eq!((interval.start_time_s, interval.end_time_s), (0.0, 60.0));
 }
 
-#[test]
-fn restart_cannot_bisect_when_the_next_tr_step_would_not_fit() {
-    // At 12 s the command jumps. The remaining 9.5 s fit a single Euler restart,
-    // but not that restart plus the reserve for the next adaptive TR-BDF2 step.
+/// Pressure step at 12 s that closes the valve, with a tolerance of one second.
+fn jump_at_twelve_seconds() -> BoundarySchedule {
     let mut event = close_v_when_a_below(None, 0.0);
     event.time_tolerance_s = 1.0;
-    let schedule = BoundarySchedule::new(vec![
+    BoundarySchedule::new(vec![
         knot(0.0, &conditions(5e6, -6.0, &[]), Transition::Hold),
         knot(12.0, &conditions(4.94e6, -6.0, &[]), Transition::Hold),
     ])
     .unwrap()
     .with_conditional_events(vec![event])
-    .unwrap();
-    let series = run(&schedule, adaptive(), 21.5).unwrap();
+    .unwrap()
+}
+
+// Inverse-CFL floors of the 1 000 m cells at the adiabatic speed of the thermal relaxation
+// storage, c_s = √(1,4 × 500 × 300) = 458,3 m/s: 1,0911 s for the Euler restart and
+// 1,0911 / (γ/2) = 7,4503 s for the adaptive TR-BDF2 step that follows (γ = 2 − √2).
+
+#[test]
+fn restart_cannot_bisect_when_the_next_tr_step_would_not_fit() {
+    // At 12 s the command jumps. The remaining 8 s fit a single Euler restart, but not that
+    // restart plus the reserve for the next adaptive TR-BDF2 step (1,0911 + 7,4503 = 8,54 s).
+    let series = run(&jump_at_twelve_seconds(), adaptive(), 20.0).unwrap();
     assert_eq!(series.events.len(), 1);
     let observed = &series.events[0];
     assert_eq!(observed.bracket_start_s, 12.0);
-    assert_eq!(observed.trigger_time_s, 21.5);
+    assert_eq!(observed.trigger_time_s, 20.0);
     assert!(!observed.tolerance_met);
     let monitor = series.conditional_monitoring.unwrap();
     assert_eq!(monitor.unresolved_intervals.len(), 1);
@@ -639,5 +647,24 @@ fn restart_cannot_bisect_when_the_next_tr_step_would_not_fit() {
     assert_eq!(interval.reason, UnresolvedEventReason::TimeTolerance);
     assert_eq!(interval.event_id, observed.event_id);
     assert_eq!(interval.start_time_s, observed.bracket_start_s);
+    assert_eq!(interval.end_time_s, observed.trigger_time_s);
+}
+
+#[test]
+fn a_restart_bisection_leaves_a_tail_that_the_next_tr_step_reaches() {
+    // With 9,5 s left, the bisection toward the crossing would stop at the Euler floor and
+    // leave 8,41 s: beyond the reach of the next TR-BDF2 step (four times 1,09 s, raised to its
+    // own floor of 7,45 s) and short of two such steps. The restart step is lengthened to
+    // 9,5 / 5 = 1,9 s so that the tail is reached in one step.
+    let series = run(&jump_at_twelve_seconds(), adaptive(), 21.5).unwrap();
+    let times: Vec<_> = series.samples.iter().map(|sample| sample.time_s).collect();
+    let [observed] = &series.events[..] else { unreachable!() };
+    assert_eq!(observed.bracket_start_s, 12.0);
+    assert!((observed.trigger_time_s - 13.9).abs() < 1e-9, "{times:?}");
+    assert!(!observed.tolerance_met);
+    assert_eq!(times.last(), Some(&21.5));
+    let monitor = series.conditional_monitoring.unwrap();
+    let [interval] = &monitor.unresolved_intervals[..] else { unreachable!() };
+    assert_eq!(interval.reason, UnresolvedEventReason::TimeTolerance);
     assert_eq!(interval.end_time_s, observed.trigger_time_s);
 }

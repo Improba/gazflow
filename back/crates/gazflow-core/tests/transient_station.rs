@@ -11,7 +11,7 @@ use gazflow_core::{
         eos::IdealGas,
     },
     network::{Network, SimulationConditions},
-    options::{EosModel, Integrator, ModelOptions, SolverOptions, StepControl},
+    options::{EosModel, Integrator, ModelOptions, PipeStorage, SolverOptions, StepControl},
     result::{EosEvaluation, Fingerprint, ModelStamp, Solution},
     steady::{SteadyConfig, SteadyResult, solve},
     transient::{
@@ -91,6 +91,11 @@ fn conditions(p_c_bar: f64, gas_motor: bool) -> SimulationConditions {
     .unwrap()
 }
 
+thread_local! {
+    /// Pipe storage law of the stamps of this test thread: the default unless a test pins it.
+    static STORAGE: std::cell::Cell<PipeStorage> = std::cell::Cell::new(PipeStorage::default());
+}
+
 fn stamp(
     n: &Network,
     c: &SimulationConditions,
@@ -98,7 +103,11 @@ fn stamp(
     step_control: StepControl,
 ) -> ModelStamp {
     ModelStamp::new(
-        ModelOptions { eos: EosModel::IdealGas, ..Default::default() },
+        ModelOptions {
+            eos: EosModel::IdealGas,
+            pipe_storage: STORAGE.get(),
+            ..Default::default()
+        },
         SolverOptions {
             integrator,
             step_control,
@@ -345,6 +354,16 @@ fn adaptive() -> StepControl {
 fn c4_follows_the_c5_profile_through_the_outlet_limit_and_back() {
     let (rejected, _) = c4_follows_the_c5_profile(adaptive());
     eprintln!("C4 adaptive: {rejected} rejections");
+    // Default thermal relaxation storage: 8 rejections measured, against 4 with the
+    // isothermal storage (test below) for the same profile and controller.
+    assert!(rejected <= 8, "{rejected} rejected");
+}
+
+/// Budget of the B03 validation, measured with the isothermal storage.
+#[test]
+fn c4_keeps_the_b03_budget_of_four_rejections_with_the_isothermal_storage() {
+    STORAGE.set(PipeStorage::Isothermal);
+    let (rejected, _) = c4_follows_the_c5_profile(adaptive());
     assert!(rejected <= 4, "{rejected} rejected");
 }
 

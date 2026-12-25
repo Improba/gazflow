@@ -135,19 +135,38 @@ fn a_cell_defect_never_exceeds_its_last_step() {
         for ((defect, summed), mass) in left.iter().zip(&result.summed).zip(masses(&result.last)) {
             let mass = mass[0] + mass[1];
             // 600 steps later, one continuity request still bounds the whole history.
-            assert!(defect.abs() <= 4e-14 * mass, "{defect:e} for {mass}");
+            assert!(defect.abs() <= CARRIED_DEFECT * mass, "{defect:e} for {mass}");
             assert!((defect - summed).abs() <= 1e-15 * mass, "{defect:e} {summed:e}");
         }
     }
 }
 
+/// Largest network defect allowed with the carry: one continuity request on the whole stock,
+/// the bound that `a_cell_defect_never_exceeds_its_last_step` checks cell by cell, whatever the
+/// number of steps.
+const CARRIED_DEFECT: f64 = 4.0 * 1e-14;
+
 #[test]
-fn both_schemes_lose_less_mass_with_the_carry() {
+fn both_schemes_keep_the_carried_defect_under_one_request() {
     for integrator in [Integrator::ImplicitEuler, Integrator::TrBdf2] {
         let with = run(&Gerg2008, EosModel::Gerg2008, strict(integrator), 600, true);
         let without = run(&Gerg2008, EosModel::Gerg2008, strict(integrator), 600, false);
-        println!("{integrator:?}: {:e} kg against {:e} kg", with.peak, without.peak);
-        assert!(with.peak < 0.5 * without.peak);
+        let stock: f64 = masses(&with.last).iter().map(|m| m[0] + m[1]).sum();
+        println!(
+            "{integrator:?}: {:e} kg against {:e} kg, ceiling {:e} kg",
+            with.peak,
+            without.peak,
+            CARRIED_DEFECT * stock
+        );
+        // The carry never makes the balance worse, and bounds the defect by one request.
+        assert!(with.peak <= without.peak);
+        assert!(with.peak <= CARRIED_DEFECT * stock);
+        // Without the carry nothing bounds the sum of 600 requests; the signed defects of
+        // successive steps mostly cancel and the measured peaks stay under the same ceiling
+        // (Euler 2.0e-8 kg, TR-BDF2 2.6e-9 kg for 4.4e-8 kg). Their ratio to the carried peak
+        // depends on the storage law: 1.2 with TR-BDF2 and the default thermal relaxation,
+        // 11.6 with the isothermal storage.
+        assert!(without.peak <= CARRIED_DEFECT * stock);
         for (a, b) in with.last.pipes["line"].iter().zip(&without.last.pipes["line"]) {
             assert!((a.pressure_pa_abs - b.pressure_pa_abs).abs() < 1e-3);
             assert!((a.mass_flow_kg_s - b.mass_flow_kg_s).abs() < 1e-7);

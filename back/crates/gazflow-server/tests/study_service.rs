@@ -66,9 +66,13 @@ async fn gaslib11_fixed_commands_match_the_service() {
         steps[0]["compressor_stations"].as_object().unwrap().len(),
         2
     );
+    // The fingerprint covers the default mesh, sized with the adiabatic speed of the default
+    // thermal relaxation storage. With `pipe_storage: isothermal`, it is still
+    // e604052aa98651e57b2b87e4db8424d132449b1134f4f9f6c7dfbf0bddd086dd, the value before the
+    // relaxation became the default.
     assert_eq!(
         http["model_stamp"]["boundaries_sha256"],
-        "e604052aa98651e57b2b87e4db8424d132449b1134f4f9f6c7dfbf0bddd086dd"
+        "dd4f79e55e9556286427f5a890708059b5ca9f36b4d6c0f692ba47a88d8fa040"
     );
     assert!(
         (steps[0]["pressure_pa_abs"]["exit01"].as_f64().unwrap() - 4_207_166.359_449_930_5).abs()

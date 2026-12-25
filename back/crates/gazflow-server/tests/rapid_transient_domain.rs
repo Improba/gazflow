@@ -169,13 +169,18 @@ async fn numeric_step_limit_and_subsonic_domain_are_distinct_diagnostics() {
 #[tokio::test]
 async fn isentropic_pipe_storage_is_stamped_and_moves_the_inverse_cfl_floor() {
     let (_dir, app) = fixture();
+    // The stamp always names the law: the default one, or the isothermal one when requested.
     let default = send(&app, "simulate/transient", study(0.0), StatusCode::OK).await;
-    assert!(
-        default["model_stamp"]["model_options"]
-            .get("pipe_storage")
-            .is_none(),
+    assert_eq!(
+        default["model_stamp"]["model_options"]["pipe_storage"],
+        "thermal_relaxation",
         "{default}"
     );
+    let mut isothermal = study(0.0);
+    isothermal["model_options"]["pipe_storage"] = json!("isothermal");
+    let run = send(&app, "simulate/transient", isothermal.clone(), StatusCode::OK).await;
+    assert_eq!(run["status"], "converged", "{run}");
+    assert_eq!(run["model_stamp"]["model_options"]["pipe_storage"], "isothermal");
     let mut isentropic = study(0.0);
     isentropic["model_options"]["pipe_storage"] = json!("isentropic");
     let run = send(
@@ -189,11 +194,13 @@ async fn isentropic_pipe_storage_is_stamped_and_moves_the_inverse_cfl_floor() {
     assert_eq!(run["model_stamp"]["model_options"]["pipe_storage"], "isentropic");
 
     // One ideal-gas cell at rest: the floor is Δx/(2c) with c = √(γ R T), γ = cp/(cp − R) = 1,4,
-    // instead of √(R T) for the isothermal storage.
+    // for the isentropic and the default storage, instead of √(R T) for the isothermal storage.
     let floor = |c: f64| format!("{:.9}", 1000.0 / (2.0 * c));
+    let adiabatic = (1.4_f64 * 500.0 * 300.0).sqrt();
     for (mut request, sound) in [
-        (study(0.0), (500.0_f64 * 300.0).sqrt()),
-        (isentropic, (1.4_f64 * 500.0 * 300.0).sqrt()),
+        (isothermal, (500.0_f64 * 300.0).sqrt()),
+        (study(0.0), adiabatic),
+        (isentropic, adiabatic),
     ] {
         request["duration_s"] = json!(0.2);
         let refused = send(&app, "simulate/transient", request, StatusCode::OK).await;

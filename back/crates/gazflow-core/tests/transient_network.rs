@@ -444,8 +444,10 @@ fn scheduled_valve_event_lands_on_the_break_and_restarts_in_euler() {
     );
 }
 
-#[test]
-fn adaptive_demand_ramp_rejects_a_large_step_and_keeps_differential_error_bounded() {
+/// Demand at b ramped from 2 to 8 kg/s in 20 s, then held, under the adaptive controller.
+fn demand_ramp(
+    pipe_storage: gazflow_core::options::PipeStorage,
+) -> gazflow_core::transient::TransientSeries {
     use gazflow_core::transient::{BoundaryKnot, BoundarySchedule, Transition, simulate};
     let (n, c) = fixture(false);
     let mixture = Composition::pure(Component::Methane);
@@ -474,6 +476,7 @@ fn adaptive_demand_ramp_rejects_a_large_step_and_keeps_differential_error_bounde
     let provenance = ModelStamp::new(
         ModelOptions {
             eos: EosModel::IdealGas,
+            pipe_storage,
             ..Default::default()
         },
         SolverOptions {
@@ -492,7 +495,14 @@ fn adaptive_demand_ramp_rejects_a_large_step_and_keeps_differential_error_bounde
         EosEvaluation::Direct,
     )
     .unwrap();
-    let series = simulate(&n, &schedule, &config, &previous, 60.0, provenance).unwrap();
+    simulate(&n, &schedule, &config, &previous, 60.0, provenance).unwrap()
+}
+
+#[test]
+fn adaptive_demand_ramp_rejects_a_large_step_and_keeps_differential_error_bounded() {
+    // The controller mechanism is exercised with the isothermal storage: with the default
+    // thermal relaxation, the same ramp is accepted in full steps (test below).
+    let series = demand_ramp(gazflow_core::options::PipeStorage::Isothermal);
     assert!(series.rejected_steps > 0);
     let steps: Vec<_> = std::iter::once(0.0)
         .chain(series.samples.iter().map(|sample| sample.time_s))
@@ -520,6 +530,23 @@ fn adaptive_demand_ramp_rejects_a_large_step_and_keeps_differential_error_bounde
     );
     let last = series.samples.last().unwrap();
     assert_eq!(last.time_s, 60.0);
+    assert!((last.values.state.pipes["p"].last().unwrap().mass_flow_kg_s - 8.0).abs() < 1e-10);
+}
+
+#[test]
+fn the_default_storage_takes_the_demand_ramp_in_full_steps() {
+    // Measured: three steps of 20 s, each under the error tolerance, and no rejection.
+    let series = demand_ramp(gazflow_core::options::PipeStorage::default());
+    assert_eq!(series.rejected_steps, 0);
+    let times: Vec<_> = series.samples.iter().map(|sample| sample.time_s).collect();
+    assert_eq!(times, [20.0, 40.0, 60.0]);
+    assert!(
+        series
+            .samples
+            .iter()
+            .all(|sample| sample.normalized_error.is_some_and(|error| error <= 1.0))
+    );
+    let last = series.samples.last().unwrap();
     assert!((last.values.state.pipes["p"].last().unwrap().mass_flow_kg_s - 8.0).abs() < 1e-10);
 }
 

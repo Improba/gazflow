@@ -1,7 +1,8 @@
 //! Frozen trajectory of a meshed network under the adaptive TR-BDF2 controller.
 //!
-//! The constants were captured before the transient performance work. Any change of
-//! the scheme, the step control, the tolerances or the laws changes them; a pure
+//! The isothermal constants were captured before the transient performance work; the default
+//! constants, with the thermal relaxation storage, when it became the default law. Any change
+//! of the scheme, the step control, the tolerances or the laws changes them; a pure
 //! restructuring of the computation must keep them to the last bit.
 
 use gazflow_core::{
@@ -10,7 +11,7 @@ use gazflow_core::{
         eos::IdealGas,
     },
     network::{Element, Network, SimulationConditions},
-    options::{EosModel, Integrator, ModelOptions, SolverOptions, StepControl},
+    options::{EosModel, Integrator, ModelOptions, PipeStorage, SolverOptions, StepControl},
     result::{EosEvaluation, Fingerprint, ModelStamp},
     steady::{AssemblyMode, SteadyConfig, solve},
     transient::{
@@ -85,7 +86,7 @@ fn inventories(network: &Network, state: &TransientState) -> (f64, f64) {
     (historical, exact as f64 / SCALE)
 }
 
-fn trajectory(assembly: AssemblyMode) -> (usize, u32, Vec<Probe>) {
+fn trajectory(assembly: AssemblyMode, pipe_storage: PipeStorage) -> (usize, u32, Vec<Probe>) {
     let n = network();
     let start = conditions(-6.0, -4.0);
     let mixture = Composition::pure(Component::Methane);
@@ -98,6 +99,7 @@ fn trajectory(assembly: AssemblyMode) -> (usize, u32, Vec<Probe>) {
         ModelStamp::new(
             ModelOptions {
                 eos: EosModel::IdealGas,
+                pipe_storage,
                 ..Default::default()
             },
             SolverOptions {
@@ -164,11 +166,23 @@ fn trajectory(assembly: AssemblyMode) -> (usize, u32, Vec<Probe>) {
 
 #[test]
 fn adaptive_tr_bdf2_on_a_meshed_network_follows_the_frozen_trajectory() {
-    let (samples, rejected, captured) = trajectory(AssemblyMode::Sequential);
+    let (samples, rejected, captured) =
+        trajectory(AssemblyMode::Sequential, PipeStorage::default());
     eprintln!("FROZEN samples={samples} rejected={rejected} {captured:?}");
     assert_eq!(samples, FROZEN_SAMPLES);
     assert_eq!(rejected, FROZEN_REJECTED);
     assert_eq!(captured.as_slice(), FROZEN.as_slice());
+}
+
+/// The isothermal storage still follows the trajectory frozen before the thermal relaxation
+/// became the default: only the storage law moves the default constants.
+#[test]
+fn the_isothermal_storage_keeps_the_trajectory_frozen_before_the_relaxation() {
+    let (samples, rejected, captured) =
+        trajectory(AssemblyMode::Sequential, PipeStorage::Isothermal);
+    assert_eq!(samples, FROZEN_ISOTHERMAL_SAMPLES);
+    assert_eq!(rejected, FROZEN_ISOTHERMAL_REJECTED);
+    assert_eq!(captured.as_slice(), FROZEN_ISOTHERMAL.as_slice());
 }
 
 #[test]
@@ -177,16 +191,47 @@ fn the_parallel_assembly_follows_the_same_frozen_trajectory_bit_for_bit() {
         .num_threads(3)
         .build()
         .unwrap();
-    let (samples, rejected, captured) = pool.install(|| trajectory(AssemblyMode::Parallel));
+    let (samples, rejected, captured) = pool.install(|| trajectory(AssemblyMode::Parallel, PipeStorage::default()));
     assert_eq!(samples, FROZEN_SAMPLES);
     assert_eq!(rejected, FROZEN_REJECTED);
     assert_eq!(captured.as_slice(), FROZEN.as_slice());
 }
 
-const FROZEN_SAMPLES: usize = 33;
-const FROZEN_REJECTED: u32 = 4;
-/// Time, pressure at c, pressure at d, flow leaving `ab`, flow in the second point of `bd`, linepack.
+const FROZEN_SAMPLES: usize = 34;
+const FROZEN_REJECTED: u32 = 7;
+/// Default storage (thermal relaxation). Time, pressure at c, pressure at d, flow leaving `ab`,
+/// flow in the second point of `bd`, linepack.
 const FROZEN: [(f64, f64, f64, f64, f64, f64); 3] = [
+    (
+        158.9266519091306,
+        4977827.2779606255,
+        4977827.2779606255,
+        6.094415809649405,
+        4.911177461919602,
+        181581.3121354212,
+    ),
+    (
+        580.0,
+        4979024.246116271,
+        4979024.246116271,
+        6.507338606008895,
+        4.83108758836495,
+        181591.09503627042,
+    ),
+    (
+        1200.0,
+        4980081.064732683,
+        4980081.064732683,
+        3.4609466658182115,
+        4.8055974911653605,
+        181616.56866109467,
+    ),
+];
+
+const FROZEN_ISOTHERMAL_SAMPLES: usize = 33;
+const FROZEN_ISOTHERMAL_REJECTED: u32 = 4;
+/// Isothermal storage. Time, pressure at c, pressure at d, flow leaving `ab`, flow in the second point of `bd`, linepack.
+const FROZEN_ISOTHERMAL: [(f64, f64, f64, f64, f64, f64); 3] = [
     (
         208.5994626834225,
         4977167.19395288,
