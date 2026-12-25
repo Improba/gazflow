@@ -519,6 +519,11 @@ vient des variations de `τ` au cours de la journée.
 - Avec la thermique couplée (`model_options.thermal`), le stockage reste
   isotherme pour l'instant : le transport des lots ajoute déjà le travail de
   pression, avec un pas de retard. L'estampille indique alors `isothermal`.
+  Une relaxation dans l'étage hydraulique demande la même loi d'échange
+  gaz-paroi que le transport des lots, qui ne connaît que l'échange global
+  `U` vers le sol ou le film radial configuré : avec le film des
+  corrélations dans l'étage seul, la chaleur cédée à la paroi pendant
+  l'étage resterait dans les lots et reviendrait au pas suivant.
 - Ruptures et écoulements critiques hors du domaine.
 
 **Isentrope d'origine fixe.** La loi `pipe_storage: isentropic` est la
