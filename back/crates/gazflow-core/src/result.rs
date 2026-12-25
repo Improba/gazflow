@@ -53,12 +53,73 @@ pub enum EosEvaluation {
 #[serde(deny_unknown_fields)]
 pub struct ModelStamp {
     version: String,
+    #[serde(
+        serialize_with = "stamped_model_options",
+        deserialize_with = "archived_model_options"
+    )]
     model_options: ModelOptions,
     #[serde(deserialize_with = "validated_options")]
     solver_options: SolverOptions,
     network_sha256: Fingerprint,
     boundaries_sha256: Fingerprint,
     eos_evaluation: EosEvaluation,
+}
+
+/// Key of the transient pipe storage law in the model options of a stamp.
+const PIPE_STORAGE_KEY: &str = "pipe_storage";
+
+/// Model options of a stamp, in the field order of [`ModelOptions`], always with the pipe
+/// storage law, including `isothermal`.
+fn stamped_model_options<S: serde::Serializer>(
+    options: &ModelOptions,
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    #[derive(Serialize)]
+    struct Stamped<'a> {
+        eos: &'a crate::options::EosModel,
+        friction: &'a crate::options::FrictionLaw,
+        convective_term: bool,
+        thermal: bool,
+        quality: bool,
+        reference_conditions: &'a crate::units::ReferenceConditions,
+        pipe_storage: crate::options::PipeStorage,
+    }
+    // Exhaustive: a new model option must be stamped here too.
+    let ModelOptions {
+        eos,
+        friction,
+        convective_term,
+        thermal,
+        quality,
+        reference_conditions,
+        pipe_storage,
+    } = options;
+    Stamped {
+        eos,
+        friction,
+        convective_term: *convective_term,
+        thermal: *thermal,
+        quality: *quality,
+        reference_conditions,
+        pipe_storage: *pipe_storage,
+    }
+    .serialize(serializer)
+}
+
+/// A stamp written before the pipe storage law existed has no such key: its transient was
+/// computed with the isothermal storage, whatever the default of a new study is.
+fn archived_model_options<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> Result<ModelOptions, D::Error> {
+    let mut value = serde_json::Value::deserialize(d)?;
+    if let Some(object) = value.as_object_mut()
+        && !object.contains_key(PIPE_STORAGE_KEY)
+    {
+        let law = serde_json::to_value(crate::options::PipeStorage::Isothermal)
+            .map_err(serde::de::Error::custom)?;
+        object.insert(PIPE_STORAGE_KEY.into(), law);
+    }
+    ModelOptions::deserialize(value).map_err(serde::de::Error::custom)
 }
 
 fn validated_options<'de, D: serde::Deserializer<'de>>(d: D) -> Result<SolverOptions, D::Error> {
@@ -235,5 +296,63 @@ impl<T> Solution<T> {
 
     pub fn stamp(&self) -> &ModelStamp {
         &self.model_stamp
+    }
+}
+
+#[cfg(test)]
+mod stamp_tests {
+    use super::*;
+    use crate::options::PipeStorage;
+
+    fn stamp(pipe_storage: PipeStorage) -> ModelStamp {
+        ModelStamp::new(
+            ModelOptions {
+                pipe_storage,
+                ..Default::default()
+            },
+            SolverOptions::default(),
+            Fingerprint::from_bytes(b"network"),
+            Fingerprint::from_bytes(b"boundaries"),
+            EosEvaluation::Direct,
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn stamp_always_records_the_pipe_storage_and_reads_its_absence_as_isothermal() {
+        for law in [
+            PipeStorage::Isothermal,
+            PipeStorage::Isentropic,
+            PipeStorage::ThermalRelaxation,
+        ] {
+            let original = stamp(law);
+            let mut value = serde_json::to_value(&original).unwrap();
+            assert_eq!(
+                value["model_options"]["pipe_storage"],
+                serde_json::to_value(law).unwrap()
+            );
+            let read: ModelStamp = serde_json::from_value(value.clone()).unwrap();
+            assert_eq!(read, original);
+            // An archive written before the field existed was computed isothermally.
+            value["model_options"]
+                .as_object_mut()
+                .unwrap()
+                .remove("pipe_storage");
+            let legacy: ModelStamp = serde_json::from_value(value).unwrap();
+            assert_eq!(legacy.model_options().pipe_storage, PipeStorage::Isothermal);
+        }
+        // The other model options keep their order, the law comes last.
+        let text = serde_json::to_string(&stamp(PipeStorage::Isothermal)).unwrap();
+        let options = &text[text.find("\"model_options\"").unwrap()..];
+        let position = |key: &str| options.find(&format!("\"{key}\"")).unwrap();
+        assert!(position("eos") < position("reference_conditions"));
+        assert!(position("reference_conditions") < position("pipe_storage"));
+        // A study input without the field takes the default law.
+        let input: ModelOptions = serde_json::from_str("{}").unwrap();
+        assert_eq!(input.pipe_storage, PipeStorage::ThermalRelaxation);
+        // Unknown model options stay refused in a stamp.
+        let mut value = serde_json::to_value(stamp(PipeStorage::Isothermal)).unwrap();
+        value["model_options"]["unknown"] = serde_json::json!(1);
+        assert!(serde_json::from_value::<ModelStamp>(value).is_err());
     }
 }

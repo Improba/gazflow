@@ -39,10 +39,12 @@ pub struct ModelOptions {
     pub thermal: bool,
     pub quality: bool,
     pub reference_conditions: ReferenceConditions,
-    /// Loi de stockage des mailles de conduite en transitoire, `thermal_relaxation` par défaut.
-    /// Absente à la sérialisation quand elle vaut `isothermal`, si bien qu'une estampille
-    /// isotherme garde la forme qu'elle avait avant l'existence du champ. Avec `thermal`, la
-    /// relaxation est ramenée au stockage isotherme ([`ModelOptions::effective_pipe_storage`]).
+    /// Loi de stockage des mailles de conduite en transitoire, `thermal_relaxation` par défaut
+    /// dans une entrée d'étude. Absente de la sérialisation ordinaire quand elle vaut
+    /// `isothermal` ; l'estampille ([`crate::result::ModelStamp`]) l'écrit toujours et lit
+    /// son absence, propre aux archives antérieures au champ, comme `isothermal`. Avec
+    /// `thermal`, la relaxation est ramenée au stockage isotherme
+    /// ([`ModelOptions::effective_pipe_storage`]).
     #[serde(skip_serializing_if = "PipeStorage::is_isothermal")]
     pub pipe_storage: PipeStorage,
 }
