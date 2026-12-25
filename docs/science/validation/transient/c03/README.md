@@ -46,15 +46,17 @@ Le code du circuit de référence utilise la géométrie et les propriétés d�
 
 ## Mesures
 
-Sur le cycle de trois jours, le pire écart parmi les températures du gaz, de la paroi et du sol passe de 0,053456 K à 600 s à 0,003544 K à 150 s. Dans la conduite scellée, la pression reste la grandeur la plus sensible au retard de couplage. À 240 et 60 s, les écarts maximaux dépassent 3 kPa. Le pas de 12 s passe sous les deux seuils de la recette. Le plus grand résidu du bilan combiné à ce pas vaut 4,87×10⁻⁵ J, sous le seuil de 10⁻⁴ J du témoin. Les incréments du sol sont additionnés avant leur arrondi à la température absolue.
+Depuis le 25 décembre 2026, les mesures hydrauliques suivent le stockage par défaut des conduites, la [relaxation thermique avec l'échange de la thermique couplée](../../../model/02-pipe.md#thermique-couplée) : l'étage hydraulique porte le travail de pression et l'échange du pas au lieu de les recevoir avec un pas de retard. Les valeurs publiées auparavant, en stockage isotherme, sont rappelées pour mémoire ; elles restent celles de `pipe_storage: isothermal`.
 
-| Pas | Pression maximale en écart au RK4 | Enthalpie spécifique maximale en écart au RK4 |
-| ---: | ---: | ---: |
-| 240 s | 30 987,96 Pa | 1 374,07 J/kg |
-| 60 s | 10 045,88 Pa | 474,24 J/kg |
-| 12 s | 2 289,00 Pa | 114,88 J/kg |
+Sur le cycle de trois jours, le pire écart parmi les températures du gaz, de la paroi et du sol passe de 0,053456 K à 600 s à 0,003544 K à 150 s (inchangé : la pression y est prescrite). Dans la conduite scellée, la pression reste la grandeur la plus sensible au couplage. Les trois pas passent sous les deux seuils de la recette ; en stockage isotherme, les écarts maximaux dépassaient 3 kPa à 240 et 60 s et seul le pas de 12 s passait. Le plus grand résidu du bilan combiné, au pas de 12 s, vaut 5,11×10⁻⁵ J (4,87×10⁻⁵ J auparavant), sous le seuil de 10⁻⁴ J du témoin. Les incréments du sol sont additionnés avant leur arrondi à la température absolue.
 
-Pendant l’inversion avec H₂, le plus grand résidu par constituant vaut 1,307×10⁻¹² mol et le travail de pression vaut −112 979,99 J. La reprise relit le même état et reproduit le même résultat. Le test TR-BDF2 avec pas adaptatif vérifie le passage d’un chauffage à un refroidissement lorsque la source s’échauffe, ainsi que la continuité du stock de paroi aux pas acceptés. Ce contrôle isole le cumul du conditionnement des difficultés de démarrage : les conditions thermiques initiales sont en équilibre, la température livrée reste à 310 K et la température brute passe de 309,99 à 310,01 K. Un démarrage hors équilibre sur le même cas a demandé un pas inférieur à celui admissible au sens du CFL inverse. Le scénario d’inversion est qualifié à pas imposés.
+| Pas | Pression maximale en écart au RK4 | Enthalpie spécifique maximale en écart au RK4 | Pour mémoire, stockage isotherme |
+| ---: | ---: | ---: | ---: |
+| 240 s | 661,94 Pa | 151,01 J/kg | 30 987,96 Pa ; 1 374,07 J/kg |
+| 60 s | 176,87 Pa | 41,13 J/kg | 10 045,88 Pa ; 474,24 J/kg |
+| 12 s | 36,75 Pa | 8,41 J/kg | 2 289,00 Pa ; 114,88 J/kg |
+
+Pendant l’inversion avec H₂, le plus grand résidu par constituant vaut 4,832×10⁻¹³ mol et le travail de pression vaut −112 944,77 J (1,307×10⁻¹² mol et −112 979,99 J en stockage isotherme). La reprise relit le même état et reproduit le même résultat. Le test TR-BDF2 avec pas adaptatif vérifie le passage d’un chauffage à un refroidissement lorsque la source s’échauffe, ainsi que la continuité du stock de paroi aux pas acceptés. Ce contrôle isole le cumul du conditionnement des difficultés de démarrage : les conditions thermiques initiales sont en équilibre, la température livrée reste à 310 K et la température brute passe de 309,99 à 310,01 K. Un démarrage hors équilibre sur le même cas a demandé un pas inférieur à celui admissible au sens du CFL inverse. Le scénario d’inversion est qualifié à pas imposés.
 
 ## Reproduction
 

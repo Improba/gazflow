@@ -1,6 +1,6 @@
 # B02 · Ruptures de pente du régulateur C5
 
-Le cas C5 adaptatif à 500 m atteint 14 400 s avec les deux bascules, les valeurs C2 et quatre rejets. Trois sont des détections de changement de mode. Le quatrième est un dépassement de l'estimation au début de la rampe descendante à 7 200 s. Le pas imposé de 60 s garde quatre rejets et aucune réduction. À 250 m, le cas adaptatif compte trois rejets.
+Le cas C5 adaptatif à 500 m atteint 14 400 s avec les deux bascules, les valeurs C2 et quatre rejets. Trois sont des détections de changement de mode. Le quatrième est un dépassement de l'estimation au début de la rampe descendante à 7 200 s. Le pas imposé de 60 s garde quatre rejets et aucune réduction. À 250 m, le cas adaptatif compte cinq rejets avec le stockage par défaut des conduites, la [relaxation thermique](../../model/02-pipe.md#stockage-à-relaxation-thermique) depuis le 25 décembre 2026 (trois en stockage isotherme, valeur publiée auparavant).
 
 ```sh
 docker compose run --rm --no-deps back cargo test --locked -p gazflow-core \
@@ -26,13 +26,15 @@ La résolution linéaire utilise la tangente implicite exacte au point final, av
 
 À 3 600 s, dans le relevé de défaut au plancher d'Euler, la plus grande contribution du débit passe de 1,8354 brute à 0,8271 filtrée. Le prototype de filtrage de l'embarqué TR-BDF2 reste supérieur à un au plancher de son pas unique (2,203867582 s), de 3,4440 brut à 1,6184 filtré. L'embarqué TR-BDF2 est donc conservé tel quel hors des courtes reprises.
 
-Les écarts ci-dessous comparent les pressions aux points communs, les moyennes des débits aux mêmes extrémités de maille et le stock total. Les séries imposées sont interpolées linéairement dans le temps aux instants acceptés du calcul à 500 m.
+Les écarts ci-dessous comparent les pressions aux points communs, les moyennes des débits aux mêmes extrémités de maille et le stock total. Les séries imposées sont interpolées linéairement dans le temps aux instants acceptés du calcul à 500 m. Valeurs avec le stockage par défaut (relaxation thermique), recalculées le 25 décembre 2026 ; entre parenthèses, celles publiées auparavant en stockage isotherme.
 
 | Comparaison | Premier pas après 3 600 s, Pa / kg/s / kg | Maximum sur 3 600 à 3 630 s, Pa / kg/s / kg |
 |---|---:|---:|
-| Adaptatif 500 m et imposé 125 m / 1 s | 2,57 / 0,00066 / 0,0114 | 34,40 / 0,01385 / 0,2433 |
-| Adaptatif 500 m et imposé 62,5 m / 0,5 s | 1,15 / 0,00048 / 0,0149 | 34,94 / 0,01326 / 0,2436 |
-| Imposés 125 m / 1 s et 62,5 m / 0,5 s | 5,48 / 0,00195 / 0,00022 | 8,25 / 0,00383 / 0,00092 |
+| Adaptatif 500 m et imposé 125 m / 1 s | 4,49 / 0,00080 / 0,0073 (2,57 / 0,00066 / 0,0114) | 30,41 / 0,01016 / 0,1978 (34,40 / 0,01385 / 0,2433) |
+| Adaptatif 500 m et imposé 62,5 m / 0,5 s | 1,92 / 0,00043 / 0,0114 (1,15 / 0,00048 / 0,0149) | 30,09 / 0,00967 / 0,1992 (34,94 / 0,01326 / 0,2436) |
+| Imposés 125 m / 1 s et 62,5 m / 0,5 s | 5,17 / 0,00197 / 0,00024 (5,48 / 0,00195 / 0,00022) | 8,12 / 0,00317 / 0,00065 (8,25 / 0,00383 / 0,00092) |
+
+Le relevé de défaut au plancher d'Euler ci-dessus, les variantes et le balayage de maillage qui suivent ont été obtenus en stockage isotherme avec le contrôleur de leur époque et n'ont pas été recalculés.
 
 Le premier pas effectivement retenu après 3 600 s dure 0,676485551 s, compte tenu du rapport au dernier pas avant le nœud. Le premier écart de débit à la référence fine reste sous l'échelle locale d'environ 0,0034 kg/s. L'écart maximal sur la fenêtre dépasse cette échelle. La fenêtre mesure à la fois l'accumulation dans le temps et la sensibilité au maillage. Les deux références utilisent le schéma boîte de GazFlow et éprouvent le raffinement du calcul, avec une indépendance limitée au régime de pas et au maillage.
 

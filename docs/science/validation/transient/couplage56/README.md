@@ -2,25 +2,41 @@
 
 **Sur une conduite, le couplage par défaut retrouve trois solutions
 mathématiques exactes.** L'ancien couplage, en retard d'un pas, y converge
-aussi, mais à l'ordre un et avec des erreurs bien plus grandes.
+aussi, mais à l'ordre un et avec des erreurs plus grandes dans les deux
+remplissages.
 
 Ces références sont calculées à la main. Aucune ne vient de GazFlow.
 
 ## Résultat
 
-Erreur selon la durée du pas, avec TR-BDF2 :
+Erreur selon la durée du pas, avec TR-BDF2. Depuis le 25 décembre 2026, les
+deux cas thermiques suivent le stockage par défaut des conduites, la
+[relaxation thermique](../../../model/02-pipe.md#thermique-couplée) avec
+l'échange du modèle thermique de l'étude. Le remplissage isotherme, sans
+thermique, garde le stockage isotherme (`pipe_storage: isothermal`), que sa
+solution exacte suppose.
 
 | Cas et valeur exacte | Couplage | 120 s | 60 s | 30 s | 15 s | Ordre |
 |---|---|---:|---:|---:|---:|---:|
 | Remplissage isotherme, 42,88 bar | en retard | 55 865 Pa | 29 313 Pa | 15 090 Pa | 7 473 Pa | 1 |
 | | par défaut | 3 Pa | 3 Pa | 2 Pa | 1 Pa | sans objet |
-| Remplissage adiabatique, 43,45 bar | en retard | 84 167 Pa | 42 018 Pa | 21 065 Pa | 10 546 Pa | 1 |
-| | par défaut | 7 899 Pa | 1 976 Pa | 496 Pa | 125 Pa | 2 |
-| Refroidissement d'une conduite fermée, 283,045 K | en retard | 0,640 K | 0,287 K | 0,138 K | 0,068 K | 1 |
-| | par défaut | 0,051 K | 0,012 K | 0,003 K | 0,001 K | 2 |
+| Remplissage adiabatique, 43,45 bar | en retard | 7 997 Pa | 3 073 Pa | 1 461 Pa | 700 Pa | 1 |
+| | par défaut | 1 721 Pa | 445 Pa | 110 Pa | 25 Pa | 2 |
+| Refroidissement d'une conduite fermée, 283,045 K | en retard | 0,0057 K | 0,0015 K | 0,00037 K | 0,000093 K | 2 |
+| | par défaut | 0,0057 K | 0,0015 K | 0,00037 K | 0,000093 K | 2 |
 
 Dans le remplissage isotherme, le transport des lots est exact à tout pas. Il
 ne reste que l'arrêt de la boucle de correction, réglé à 10⁻⁵ sur les densités.
+
+Dans la conduite fermée, sans débit, les deux couplages coïncident : l'étage
+hydraulique porte lui-même l'échange du pas, et le retard d'un pas ne porte
+plus que sur la composition, constante ici.
+
+Pour mémoire, valeurs publiées avant le 25 décembre 2026, en stockage
+isotherme décalé d'un pas : remplissage adiabatique 84 167, 42 018, 21 065 et
+10 546 Pa en retard, 7 899, 1 976, 496 et 125 Pa par défaut ; refroidissement
+0,640, 0,287, 0,138 et 0,068 K en retard, 0,051, 0,012, 0,003 et 0,001 K par
+défaut. Ces valeurs restent celles de `pipe_storage: isothermal`.
 
 ## Les trois cas
 
