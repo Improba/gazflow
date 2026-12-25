@@ -503,7 +503,7 @@ des conduites et les trois lignes ci-dessus n'ont pas été rechronométrées.
 Avec la relaxation thermique, devenue la loi par défaut, la journée D14 de
 GasLib-135 passe de 8,1 s à 12,2 s sur le même poste, soit 1,5 fois
 ([coût mesuré](docs/science/model/02-pipe.md#stockage-à-relaxation-thermique)).
-Sur le réseau de 4 197 nœuds, aucun surcoût n’a été mesuré.
+Sur le réseau de 4 197 nœuds (équation d’état directe, sans table), une journée à pas de 300 s a pris 295 s avec la relaxation contre 304 s en stockage isotherme, sur un seul passage le 25 décembre 2026 : aucun surcoût mesuré.
 
 Sur le grand réseau, les quatre essais terminent en moins de cinq minutes.
 Les 325 observations concordent. Les 38 plafonds de pression d’origine
