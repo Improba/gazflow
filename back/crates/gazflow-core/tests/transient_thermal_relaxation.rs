@@ -13,6 +13,7 @@ use gazflow_core::{
     gas::{
         composition::{Component, Composition},
         eos::{Eos, Gerg2008, IdealGas},
+        table::{GasTable, GridAxis, TableSpec, TemperatureGrid},
     },
     network::{Network, SimulationConditions},
     options::{EosModel, FrictionLaw, Integrator, ModelOptions, PipeStorage, SolverOptions},
@@ -27,7 +28,21 @@ use serde_json::json;
 
 const TEMPERATURE: f64 = 288.15;
 
-fn stamp(storage: PipeStorage, method: Integrator, continuity: f64, eos: EosModel) -> ModelStamp {
+/// Evaluation recorded in the stamp: the bound table, or the EOS directly.
+fn evaluation(config: &TransientConfig<'_>) -> EosEvaluation {
+    config
+        .hydraulic
+        .table
+        .map_or(EosEvaluation::Direct, |(table, _)| table.evaluation())
+}
+
+fn stamp(
+    storage: PipeStorage,
+    method: Integrator,
+    continuity: f64,
+    eos: EosModel,
+    evaluation: EosEvaluation,
+) -> ModelStamp {
     ModelStamp::new(
         ModelOptions {
             eos,
@@ -41,7 +56,7 @@ fn stamp(storage: PipeStorage, method: Integrator, continuity: f64, eos: EosMode
         },
         Fingerprint::from_bytes(b"thermal relaxation fixture"),
         Fingerprint::from_bytes(b"thermal relaxation conditions"),
-        EosEvaluation::Direct,
+        evaluation,
     )
     .unwrap()
 }
@@ -119,6 +134,7 @@ impl Run<'_> {
                         Integrator::ImplicitEuler,
                         self.continuity,
                         self.eos,
+                        evaluation(self.config),
                     ),
                 )
             } else {
@@ -127,7 +143,13 @@ impl Run<'_> {
                     &at(t + dt),
                     &previous,
                     dt,
-                    stamp(self.storage, Integrator::TrBdf2, self.continuity, self.eos),
+                    stamp(
+                        self.storage,
+                        Integrator::TrBdf2,
+                        self.continuity,
+                        self.eos,
+                        evaluation(self.config),
+                    ),
                 )
             }
             .unwrap_or_else(|error| panic!("{:?} step {k}: {error}", self.storage));
@@ -154,6 +176,7 @@ fn steady_state(
             Integrator::ImplicitEuler,
             1e-9,
             eos,
+            evaluation(config),
         ),
     )
     .unwrap();
@@ -265,6 +288,17 @@ fn sound_speeds() -> (f64, f64) {
 }
 
 fn close(storage: PipeStorage, factor: f64, friction: bool, continuity: f64) -> Closure {
+    close_with(storage, factor, friction, continuity, None)
+}
+
+/// Same closure with, optionally, a bound isothermal table and the exact storage correction.
+fn close_with(
+    storage: PipeStorage,
+    factor: f64,
+    friction: bool,
+    continuity: f64,
+    tabulated: Option<(&GasTable, bool)>,
+) -> Closure {
     let methane = Composition::pure(Component::Methane);
     let network = line(LENGTH, DIAMETER);
     let mut hydraulic = SteadyConfig::new(
@@ -276,8 +310,12 @@ fn close(storage: PipeStorage, factor: f64, friction: bool, continuity: f64) -> 
         hydraulic.friction = Some(PipeFriction::Frictionless);
     }
     hydraulic.max_cell_length_m = Some(LENGTH / CELLS);
+    if let Some((table, _)) = tabulated {
+        hydraulic.table = Some((table, &[1.0]));
+    }
     let mut config = TransientConfig::new(hydraulic);
     config.exchange_time_factor = factor;
+    config.exact_relaxed_storage = tabulated.is_some_and(|(_, exact)| exact);
     let flowing = conditions(Some(PRESSURE), None, FLOW);
     let closed = conditions(Some(PRESSURE), None, 0.0);
     let start = steady_state(&network, &config, &flowing, EosModel::Gerg2008);
@@ -900,5 +938,126 @@ fn one_minute_closure_sensitivity_to_the_exchange_time() {
         for i in 0..4 {
             assert!(ordered(value(i), value(i + 1)), "{time} s: {rows:?}");
         }
+    }
+}
+
+// ---------------------------------------------------------------------------------------
+// B7. Expansion of the storage correction against its exact form, with a bound table.
+
+fn methane_table() -> GasTable {
+    GasTable::build(
+        &Gerg2008,
+        &TableSpec {
+            pressure: GridAxis::new(1e5, 25e6, 241).unwrap(),
+            temperature: TemperatureGrid::Isothermal(
+                Temperature::from_kelvin(TEMPERATURE).unwrap(),
+            ),
+            sources: vec![Composition::pure(Component::Methane)],
+            simplex_degree: 0,
+        },
+    )
+    .unwrap()
+}
+
+/// Largest relative gap of pressures and densities, and absolute gap of θ, between runs.
+fn gap(a: &[TransientState], b: &[TransientState]) -> (f64, f64, f64) {
+    assert_eq!(a.len(), b.len());
+    let (mut pressure, mut density, mut theta) = (0.0_f64, 0.0_f64, 0.0_f64);
+    for (x, y) in a.iter().zip(b) {
+        for (p, q) in x.pipes["line"].iter().zip(&y.pipes["line"]) {
+            pressure = pressure.max((p.pressure_pa_abs / q.pressure_pa_abs - 1.0).abs());
+            density = density.max((p.density_kg_m3 / q.density_kg_m3 - 1.0).abs());
+        }
+        for (s, t) in x.pipe_cell_temperature_offset_k["line"]
+            .iter()
+            .flatten()
+            .zip(y.pipe_cell_temperature_offset_k["line"].iter().flatten())
+        {
+            theta = theta.max((s - t).abs());
+        }
+    }
+    (pressure, density, theta)
+}
+
+#[test]
+fn expanded_storage_correction_stays_with_the_exact_form() {
+    let table = methane_table();
+    let continuity = SolverOptions::default().continuity_tolerance;
+    // Sudden closure with friction: a 0,6 % jump per step at the front.
+    let [expanded, exact] = [false, true].map(|exact| {
+        close_with(
+            PipeStorage::ThermalRelaxation,
+            1.0,
+            true,
+            continuity,
+            Some((&table, exact)),
+        )
+    });
+    let (pressure, density, theta) = gap(&expanded.states, &exact.states);
+    eprintln!(
+        "fermeture, table liée : saut {:.1} Pa (forme exacte {:.1} Pa) ; écarts relatifs max \
+         p {pressure:.2e}, ρ {density:.2e}, |Δθ| {theta:.2e} K",
+        expanded.jump, exact.jump
+    );
+    assert!(pressure < 2e-8 && density < 2e-8 && theta < 5e-6);
+
+    // Filling of a closed 200 m DN500 volume at 10 kg/s for 20 s from 50 bar: the pressure
+    // rises by 0,2 % per step of 0,25 s (inside the expansion domain) and by 0,8 % per step
+    // of 1 s (Newton leaves it and the exact form takes over), then 5 min at rest.
+    let methane = Composition::pure(Component::Methane);
+    let network = line(200.0, 0.5);
+    let mut hydraulic = SteadyConfig::new(
+        &Gerg2008,
+        &methane,
+        Temperature::from_kelvin(TEMPERATURE).unwrap(),
+    );
+    hydraulic.max_cell_length_m = Some(50.0);
+    hydraulic.table = Some((&table, &[1.0]));
+    let base = TransientConfig::new(hydraulic);
+    let start = steady_state(
+        &network,
+        &base,
+        &conditions(Some(50e5), None, 0.0),
+        EosModel::Gerg2008,
+    );
+    let filling = 20.0;
+    let at = |t: f64| conditions(None, Some(if t <= filling { 10.0 } else { 0.0 }), 0.0);
+    for dt in [0.25, 1.0] {
+        let [expanded, exact] = [false, true].map(|exact| {
+            let mut config = TransientConfig::new(base.hydraulic.clone());
+            config.exact_relaxed_storage = exact;
+            let run = Run {
+                network: &network,
+                config: &config,
+                storage: PipeStorage::ThermalRelaxation,
+                eos: EosModel::Gerg2008,
+                continuity,
+            };
+            let mut states = Vec::new();
+            let full = run.steps(
+                &start,
+                0.0,
+                dt,
+                (filling / dt) as usize,
+                at,
+                true,
+                |_, r, _| states.push(r.state.clone()),
+            );
+            run.steps(&full, filling, 10.0, 30, at, true, |_, r, _| {
+                states.push(r.state.clone())
+            });
+            states
+        });
+        let (pressure, density, theta) = gap(&expanded, &exact);
+        let full = &exact[(filling / dt) as usize - 1];
+        let rise = full.pipes["line"][0].pressure_pa_abs / 50e5 - 1.0;
+        let warm = full.pipe_cell_temperature_offset_k["line"][0][0];
+        eprintln!(
+            "remplissage, pas de {dt} s : hausse {:.1} %, θ {warm:.2} K ; écarts relatifs max \
+             p {pressure:.2e}, ρ {density:.2e}, |Δθ| {theta:.2e} K",
+            100.0 * rise
+        );
+        assert!(rise > 0.05 && warm > 5.0);
+        assert!(pressure < 2e-8 && density < 2e-8 && theta < 5e-6);
     }
 }

@@ -423,6 +423,10 @@ fn measure_transient(case: &FullNetwork, mut config: SteadyConfig<'_>) -> Result
         SolverOptions::default(),
     )?;
     let mut config = TransientConfig::new(config);
+    // GAZFLOW_D14_RELAXATION=exact evaluates the thermal relaxation storage correction in its
+    // exact form instead of its per-stage expansion, for comparison.
+    config.exact_relaxed_storage =
+        std::env::var("GAZFLOW_D14_RELAXATION").as_deref() == Ok("exact");
     let setup_start = Instant::now();
     let initial_solution = steady::solve(
         &case.network,

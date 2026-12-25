@@ -428,13 +428,17 @@ impl System<'_> {
 
     /// Replaces the frozen law of every relaxing port by its thermal response over a stage
     /// whose instant lies `elapsed_s` after the accepted state of `old`. The exchange time,
-    /// `κ_s` and its pressure slope are evaluated once per port and stage at that state.
+    /// `κ_s` and its pressure slope are evaluated once per pipe point and stage at that
+    /// state, with the expansion of the storage correction unless `exact` is set. For a
+    /// uniform gas, the outlet of a cell and the inlet of the next one share the point, its
+    /// pressure, offset, flow and pipe: the inlet then takes the outlet's law.
     pub fn relax_storage(
         &self,
         old: &[CellHistory],
         forcing: &mut [PipeForcing],
         elapsed_s: f64,
         time_factor: f64,
+        exact: bool,
     ) -> Result<(), String> {
         if !old
             .iter()
@@ -443,15 +447,39 @@ impl System<'_> {
             return Ok(());
         }
         let layout = self.transient.as_ref().expect("transient system");
-        let laws = self.map_cells(|index| {
+        let history = |index: usize| {
             let box_cell = layout.cells[index].as_ref()?;
-            let cell = &self.cells[index];
-            let Law::Pipe(pipe) = &cell.law else {
-                unreachable!("pipe box");
-            };
             let h = old[box_cell.old_index];
             let CellStorage::Relaxation(offsets) = h.storage else {
                 return None;
+            };
+            Some((box_cell.old_index, h, offsets))
+        };
+        // The inlet of `index` is the outlet of `index − 1`, with the same law.
+        let shared_inlet = |index: usize, h: &CellHistory, offsets: [f64; 2]| {
+            let cell = &self.cells[index];
+            if cell.local_index == 0 || index == 0 {
+                return false;
+            }
+            let before = &self.cells[index - 1];
+            let Some((_, last, last_offsets)) = history(index - 1) else {
+                return false;
+            };
+            before.element == cell.element
+                && before.local_index + 1 == cell.local_index
+                && std::ptr::eq(
+                    self.gas_at(before.element, before.local_index),
+                    self.gas_at(cell.element, cell.local_index),
+                )
+                && last.pressure_pa_abs[1].to_bits() == h.pressure_pa_abs[0].to_bits()
+                && last_offsets[1].to_bits() == offsets[0].to_bits()
+                && last.state.mass_flow_kg_s[1].to_bits() == h.state.mass_flow_kg_s[0].to_bits()
+        };
+        let laws = self.map_cells(|index| {
+            let (old_index, h, offsets) = history(index)?;
+            let cell = &self.cells[index];
+            let Law::Pipe(pipe) = &cell.law else {
+                unreachable!("pipe box");
             };
             let gas = self.gas_at(cell.element, cell.local_index);
             let response = |side: usize| {
@@ -463,17 +491,35 @@ impl System<'_> {
                     elapsed_s,
                     time_factor,
                 )
-                .map(|(response, _)| StorageLaw::Relaxation(response))
+                .and_then(|(response, _)| {
+                    if exact {
+                        Ok(response)
+                    } else {
+                        gas.expand_correction(response)
+                    }
+                })
+                .map(StorageLaw::Relaxation)
                 .map_err(|error| {
                     let id = &self.network.elements[cell.element].link().id;
                     format!("{id}[{}]: {error}", cell.local_index + 1)
                 })
             };
-            Some(response(0).and_then(|inlet| Ok((box_cell.old_index, [inlet, response(1)?]))))
+            let inlet = if shared_inlet(index, &h, offsets) {
+                None
+            } else {
+                Some(response(0))
+            };
+            Some((old_index, inlet, response(1)))
         });
-        for law in laws.into_iter().flatten() {
-            let (index, laws) = law?;
-            forcing[index] = forcing[index].with_storage(laws);
+        let mut outlet = None;
+        for (index, inlet, law) in laws.into_iter().flatten() {
+            let inlet = match inlet {
+                Some(inlet) => inlet?,
+                None => outlet.expect("shared inlet follows its outlet"),
+            };
+            let law = law?;
+            outlet = Some(law);
+            forcing[index] = forcing[index].with_storage([inlet, law]);
         }
         Ok(())
     }

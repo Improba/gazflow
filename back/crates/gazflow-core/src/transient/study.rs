@@ -65,6 +65,11 @@ pub struct TransientConfig<'a> {
     /// les essais de sensibilité aux corrélations d'échange. 1 par défaut ; `∞` donne
     /// l'isentrope, 0 l'isotherme.
     pub exchange_time_factor: f64,
+    /// Évalue la correction de stockage à relaxation thermique sous sa forme exacte (deux
+    /// états de l'EOS par port et par évaluation de Newton avec une table liée) au lieu de son
+    /// développement par étage. Réglage interne de comparaison, absent de l'API d'étude.
+    #[doc(hidden)]
+    pub exact_relaxed_storage: bool,
     /// Optional in-memory experiment restricted to the C12 hydraulic fixture.
     #[cfg(feature = "c12-prefix")]
     pub prefix: Option<&'a std::sync::Mutex<super::prefix::C12Prefix>>,
@@ -79,6 +84,7 @@ impl<'a> TransientConfig<'a> {
             retain_outputs_only: false,
             measure_exit_masses: false,
             exchange_time_factor: 1.0,
+            exact_relaxed_storage: false,
             #[cfg(feature = "c12-prefix")]
             prefix: None,
         }
@@ -1024,6 +1030,7 @@ impl TransientStepper<'_, '_> {
                 &mut forcing,
                 scheme.elapsed_seconds(seconds),
                 self.config.exchange_time_factor,
+                self.config.exact_relaxed_storage,
             )
             .map_err(report_error)?;
         #[cfg(feature = "d14-timings")]

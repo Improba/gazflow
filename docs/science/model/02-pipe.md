@@ -237,6 +237,44 @@ gaz parfait `ρ = p/χ` est réservé au stockage isotherme. Le contrôle de
 Courant inverse et la maille par défaut emploient la célérité la plus
 rapide possible, `c_s(p, T_réf)` lue dans l'EOS ou la table ; le contrôle
 subsonique `|u| < c` garde la plus lente, `c_T`.
+
+**Correction développée par étage.** Avec une table liée, la forme exacte
+demande deux états de l'EOS par port à chaque évaluation de Newton. Or, sur
+un étage et pour un port, la correction
+`C(p) = ρ(p, T_réf + θ(p)) − ρ(p, T_réf)` ne dépend que de `p`. Elle est
+remplacée, une fois par point de conduite et par étage, par son
+développement d'ordre deux autour de `p⁰` :
+
+```text
+C(p) ≈ C(p⁰) + C′(p⁰) (p − p⁰) + ½ C″ (p − p⁰)²
+C″ = [C′(p⁰ + h) − C′(p⁰)] / h        h = p⁰ ε^(1/3)
+```
+
+La valeur et la pente en `p⁰` sont celles de la forme exacte ; la courbure
+est la différence avant des pentes exactes. Newton lit la valeur, la pente
+et la courbure du même polynôme. La construction coûte trois ou quatre états
+de l'EOS (deux en `p⁰`, un seul si `θ(p⁰) = 0`, deux en `p⁰ + h`). Si `θ(p)`
+est identiquement nul, elle n'en coûte aucun et la correction est nulle.
+En `p = p⁰`, la masse volumique est au bit près celle de la forme exacte ;
+un régime permanent reste donc permanent. Au-delà de
+`|p − p⁰| > 3·10⁻³ p⁰` ([`EXPANSION_RADIUS`](../../../back/crates/gazflow-core/src/elements/pipe/relaxation.rs)),
+la forme exacte reprend. Le reste d'ordre trois vaut environ
+`0,3 (Δp/p⁰)³` de la masse volumique au méthane GERG, de 20 à 100 bar, pour
+`θ⁰` de 0 à 30 K et `τ` infini ou égal à la durée de l'étage. Il vaut
+3,2·10⁻¹⁰ à 0,1 %, 8,5·10⁻⁹ à 0,3 %, 3,2·10⁻⁷ à 1 % et 4,1·10⁻⁵ à 5 %.
+Le rayon place cet écart sous la tolérance relative de Newton (10⁻⁸). À
+`θ⁰ = 0` et `τ = ∞`, c'est 2,7 fois le reste d'ordre trois que commet déjà
+`θ(p)` quadratique le long de l'isentrope (1,2·10⁻¹⁰ à 0,1 %, 3,2·10⁻⁹ à
+0,3 %). Sans table, la forme exacte ne demande qu'un état par
+évaluation, autant que la masse volumique isotherme elle-même : le
+développement n'apporterait rien et n'est pas employé. La forme exacte reste
+accessible pour comparaison par `TransientConfig::exact_relaxed_storage`,
+réglage interne absent de l'API d'étude.
+
+La réponse de l'étage (`κ`, `κ′`, `τ`) et le développement sont calculés une
+seule fois par point partagé : pour un gaz homogène, la sortie d'une maille
+et l'entrée de la suivante ont la même pression, le même écart, le même
+débit et la même conduite.
 [Relaxation](../../../back/crates/gazflow-core/src/elements/pipe/relaxation.rs)
 · [Assemblage](../../../back/crates/gazflow-core/src/assembly/system/transient.rs)
 
@@ -341,24 +379,53 @@ multiplie `τ` pour les essais de sensibilité (1 par défaut).
   représente ici moins de ±2 kPa sur une oscillation de ±45 kPa, alors que
   le choix isotherme déplace la phase de l'oscillation de plusieurs
   dizaines de kPa.
+- Développement contre forme exacte, table GERG isotherme liée (241 points
+  de 1 à 250 bar). Sur la fermeture brusque avec frottement ci-dessus, les
+  deux formes donnent le même saut (44 364,7 Pa). Les écarts relatifs
+  maximaux valent 5,9·10⁻⁹ sur les pressions et 4,3·10⁻⁹ sur les masses
+  volumiques, et `|Δθ|` reste sous 4,4·10⁻⁷ K. Sur le remplissage du
+  volume fermé (10 kg/s pendant 20 s depuis 50 bar, hausse de 18 %,
+  `θ = 10,8 K`, puis 5 min au repos), les pas de 0,25 s (0,2 % par pas, dans
+  le domaine du développement) donnent 7,6·10⁻⁹, 5,5·10⁻⁹ et 1,4·10⁻⁶ K. Les
+  pas de 1 s (0,9 % par pas, où la forme exacte reprend) donnent 6,6·10⁻¹⁰,
+  6,5·10⁻¹¹ et 4,3·10⁻⁸ K.
 
-**Coût.** Sur la journée D14 de GasLib-135 (3 533 mailles, table GERG
-isotherme, TR-BDF2 adaptatif, 288 pas, deux fils), le calcul passe de 8,8 s
-en stockage isotherme à 135 s avec la relaxation (deux passages chacun).
-Les évaluations directes de GERG passent de 1 728 à 158 millions : avec
-une table liée, chaque évaluation de Newton demande deux états de l'EOS par
-port (`ρ(p, T_réf + θ)` et `ρ(p, T_réf)`), soit 94 s d'assemblage contre
-4,7 s ; la réponse de l'étage (18,5 s) et l'état accepté (17,7 s) en
-demandent deux de plus par port et par étage. Les assemblages de Newton
-passent de 6 673 à 10 020 et les résolutions linéaires de 3 456 à 6 607,
-avec les mêmes 1 728 étages et deux factorisations numériques : la pente de
-stockage dépend désormais de `Δt/τ`, ce qui éloigne probablement la
-tangente réemployée (hypothèse non vérifiée).
-Le défaut cumulé de bilan de la journée passe de 1,2·10⁻⁵ à −1,8·10⁻⁴ kg.
-Ce coût vient de la forme exacte retenue pour la cohérence avec la table ;
-une table en température (`TemperatureGrid::Thermal`) ou un développement
-de la correction en `θ` figé par étage le ramènerait près de l'isotherme.
+**Coût.** Sur la journée D14 de GasLib-135 (3 533 mailles, 3 674 points,
+table GERG isotherme, TR-BDF2 adaptatif, 288 pas et 1 728 étages, deux
+fils, un passage par variante sur le même poste) :
+
+| Stockage | Durée (s) | États GERG | Assemblages de Newton | Réponse (s) | État accepté (s) | Assemblage (s) |
+|---|---|---|---|---|---|---|
+| Isotherme | 8,1 | 1 728 | 6 673 | 0,8 | 0,3 | 4,3 |
+| Relaxation, forme exacte, avant | 120,8 | 158,4 M | 10 020 | 17,1 | 15,6 | 83,8 |
+| Relaxation, forme exacte | 106,8 | 146,7 M | 10 020 | 9,0 | 14,8 | 79,0 |
+| Relaxation développée | 36,1 | 38,1 M | 10 021 | 25,0 | 0,5 | 7,0 |
+
+La ligne « avant » précède le partage des points. La réponse de l'étage
+était calculée deux fois par point intérieur, ce qui faisait deux états
+GERG par port. Elle l'est maintenant une fois par point, avec une
+trajectoire identique au bit près. Le développement supprime les états GERG
+de Newton et de l'état accepté. Le calcul reste 4,4 fois plus long que
+l'isotherme. Le reste tient aux six états GERG par point et par étage
+(3 674 × 1 728 × 6 = 38,1 M, 25 s à deux fils). Deux viennent de la réponse
+(`κ`, `τ`, puis `κ′`), soit environ 9 s, et quatre du développement (valeur
+et pente en `p⁰`, courbure en `p⁰ + h`), soit environ 16 s. La seule réponse
+coûte déjà autant que tout le calcul isotherme. Une table en température
+(`TemperatureGrid::Thermal`) supprimerait ces états, ou un report
+d'un étage à l'autre de ceux qui partagent leur état d'historique (le trapèze
+du pas complet et celui du premier demi-pas) en retirerait environ 11 %.
+Newton fait 50 % d'assemblages de plus qu'en isotherme. La tangente
+factorisée une fois et réemployée tout le jour porte la pente de stockage
+`(∂ρ/∂p)_T + (∂ρ/∂T)_p G κ` d'un étage. Or `G = (1 − e^(−Δt/τ)) τ/Δt` dépend de
+la durée écoulée (`0,586 Δt` au trapèze, `0,414 Δt` à l'étage BDF) et de
+`τ`. Avec `τ × 0`, les assemblages retombent à 6 673 et la trajectoire
+isotherme est reproduite au bit près ; avec `τ × ∞` (`G = 1`), on en compte
+6 741. Une factorisation gardée par type d'étage les ramène à 8 215
+(−1,2 s). Elle n'est pas retenue : elle change aussi le chemin de
+convergence, donc les défauts de bilan d'autres essais. Le défaut cumulé
+de bilan de la journée reste à −1,8·10⁻⁴ kg (1,2·10⁻⁵ kg en isotherme).
 [Banc D14](../validation/benchmarks/d14-full-networks/README.md)
+(`GAZFLOW_D14_PIPE_STORAGE`, `GAZFLOW_D14_RELAXATION=exact`)
 
 **Limites.**
 
@@ -375,7 +442,9 @@ de la correction en `θ` figé par étage le ramènerait près de l'isotherme.
   170 D) doit rester petite devant les mailles ; une maille très fine
   derrière un front rapide n'est plus dans ce cas.
 - `τ`, `κ` et `κ′` figés sur chaque étage : ordre deux en `Δp` le long de
-  l'isentrope, ordre un en `Δt` pour la dépendance de `τ` à `θ`.
+  l'isentrope, ordre un en `Δt` pour la dépendance de `τ` à `θ`. Avec une
+  table liée, la correction de stockage est elle aussi développée à l'ordre
+  deux, dans `|Δp| ≤ 0,3 %` de `p⁰`.
 - Avec la thermique couplée (`model_options.thermal`), le stockage reste
   isotherme pour l'instant : le transport des lots ajoute déjà le travail de
   pression, avec un pas de retard. L'estampille indique alors `isothermal`.
