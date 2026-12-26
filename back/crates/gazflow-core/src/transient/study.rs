@@ -71,6 +71,9 @@ pub struct TransientConfig<'a> {
     /// développement par étage. Réglage interne de comparaison, absent de l'API d'étude.
     #[doc(hidden)]
     pub exact_relaxed_storage: bool,
+    /// D14 experiment selected explicitly by the caller, including after a restart.
+    #[cfg(any(test, feature = "d14-timings"))]
+    pub newton_experiment: super::NewtonExperiment,
     /// Optional in-memory experiment restricted to the C12 hydraulic fixture.
     #[cfg(feature = "c12-prefix")]
     pub prefix: Option<&'a std::sync::Mutex<super::prefix::C12Prefix>>,
@@ -86,9 +89,18 @@ impl<'a> TransientConfig<'a> {
             measure_exit_masses: false,
             exchange_time_factor: 1.0,
             exact_relaxed_storage: false,
+            #[cfg(any(test, feature = "d14-timings"))]
+            newton_experiment: super::NewtonExperiment::Reference,
             #[cfg(feature = "c12-prefix")]
             prefix: None,
         }
+    }
+
+    fn linear_cache(&self) -> TransientLinearCache {
+        let cache = TransientLinearCache::default();
+        #[cfg(any(test, feature = "d14-timings"))]
+        let cache = cache.with_experiment(self.newton_experiment);
+        cache
     }
 }
 
@@ -387,7 +399,7 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
         Self {
             network,
             config,
-            cache: TransientLinearCache::default(),
+            cache: config.linear_cache(),
             layout: LayoutCache::default(),
             cfl_refusal: None,
             estimate_euler_error: false,
@@ -402,7 +414,7 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
 
     /// Discards the numerical and symbolic factors before an explicit topology restart.
     pub fn reset_factors(&mut self) {
-        self.cache = TransientLinearCache::default();
+        self.cache = self.config.linear_cache();
     }
 
     /// Takes one implicit Euler step without changing the recorded old densities.

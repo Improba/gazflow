@@ -2,26 +2,7 @@
 
 use super::{LinearizationContext, Newton, TANGENT_SLOTS};
 use crate::options::{Integrator, PipeStorage};
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-#[cfg_attr(not(feature = "d14-timings"), derive(Default))]
-enum Policy {
-    #[cfg_attr(not(feature = "d14-timings"), default)]
-    Reference,
-    Predict,
-    Refresh,
-}
-
-#[cfg(feature = "d14-timings")]
-impl Default for Policy {
-    fn default() -> Self {
-        match std::env::var("GAZFLOW_D14_NEWTON").as_deref() {
-            Ok("candidate") => Self::Predict,
-            Ok("refresh") => Self::Refresh,
-            _ => Self::Reference,
-        }
-    }
-}
+use crate::transient::NewtonExperiment as Policy;
 
 #[derive(Clone, Copy, Default)]
 struct History {
@@ -35,7 +16,7 @@ const EXTRA_UPDATES: u32 = 8;
 
 #[derive(Clone, Default)]
 pub(super) struct Experiment {
-    policy: Policy,
+    pub(super) policy: Policy,
     history: [History; TANGENT_SLOTS],
 }
 

@@ -37,8 +37,11 @@ et la comparaison au dernier bit sur la table GERG.
 ## Deux expériences indépendantes
 
 Le [solveur](../../../back/crates/gazflow-core/src/steady/newton.rs)
-conserve la référence corrigée. Seule la compilation instrumentée
-`d14-timings` lit `GAZFLOW_D14_NEWTON`. Les [variantes](../../../back/crates/gazflow-core/src/steady/newton/experiment.rs)
+conserve la référence corrigée. Seul le [banc D14](../../../back/crates/gazflow-io/benches/d14_full_networks.rs)
+compilé avec `d14-timings` lit `GAZFLOW_D14_NEWTON`. Il choisit explicitement
+`TransientConfig::newton_experiment` pour chaque étude. La reconstruction
+du cache conserve ce choix et efface l'historique. Une valeur inconnue est
+refusée par le banc. Les [variantes](../../../back/crates/gazflow-core/src/steady/newton/experiment.rs)
 visent TR-BDF2 avec relaxation, table fixe homogène, uniquement des
 mailles de conduite et des facteurs compatibles. Les stations du
 banc sont en dérivation forcée. Le transport thermique ou de qualité,
@@ -210,6 +213,13 @@ Un passage de contrôle de chaque combinaison sur `9293b12c` retrouve
 les quatre mêmes empreintes d’échantillons, avec le binaire
 `9a93c896970d9c9756985017920b0d2c239a32b3d0f795e9e31deac383775714`.
 Ces quatre contrôles ne sont pas ajoutés aux vingt paires.
+Après déplacement du paramétrage dans le banc, le binaire
+`6333188f4a27c38f7e8419cb4b5a287b6dea784538226f35b94161e99be9e418`
+retrouve à son tour les quatre empreintes et les comptes de travail.
+En doublement, le nombre d'assemblages passe de 6 843 à 5 123 pour
+3 456 résolutions linéaires. En embarqué, il passe de 2 300 à 1 726
+pour 1 160 résolutions. Les choix sont désormais indépendants entre
+études d'un même processus.
 
 | Estimateur | Newton | Médiane (s) | 95e centile (s) | Temps CPU médian (s) | Pic résident maximal (Kio) |
 |---|---|---:|---:|---:|---:|

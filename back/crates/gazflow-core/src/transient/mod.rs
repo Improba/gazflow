@@ -17,6 +17,19 @@ mod step_control;
 mod study;
 mod thermal;
 
+/// Study-local Newton policy for the instrumented D14 benchmark.
+#[cfg(any(test, feature = "d14-timings"))]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum NewtonExperiment {
+    /// Keep the production linearization and line search.
+    #[default]
+    Reference,
+    /// Predict the last update of a smooth TR-BDF2 stage.
+    Predict,
+    /// Refresh the tangent when extra corrections accumulate.
+    Refresh,
+}
+
 pub use events::{
     ConditionalEvent, CrossingDirection, EventAction, EventMonitoring, EventMonitoringStatus,
     EventQuantity, EventRecord, UnresolvedEventInterval, UnresolvedEventReason,

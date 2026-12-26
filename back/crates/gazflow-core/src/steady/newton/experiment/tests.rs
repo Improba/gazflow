@@ -25,6 +25,18 @@ use crate::{
 use serde_json::json;
 
 #[test]
+fn experiment_is_local_to_one_cache_and_starts_without_history() {
+    let mut first = TransientLinearCache::default().with_experiment(Policy::Predict);
+    first.experiment.record(0, 3, false);
+    let second = TransientLinearCache::default().with_experiment(Policy::Refresh);
+    assert_eq!(first.experiment.policy, Policy::Predict);
+    assert_eq!(first.experiment.history[0].last_updates, 3);
+    assert_eq!(second.experiment.policy, Policy::Refresh);
+    assert_eq!(second.experiment.history[0].last_updates, 0);
+    assert_eq!(TransientLinearCache::default().experiment.policy, Policy::Reference);
+}
+
+#[test]
 fn terminal_trial_matches_fresh_jacobian_and_refresh_respects_the_stage() {
     let (network, mut conditions): (Network, SimulationConditions) =
         serde_json::from_value(json!([{

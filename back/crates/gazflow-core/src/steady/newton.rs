@@ -172,6 +172,12 @@ pub(crate) struct SolvedStep {
 }
 
 impl TransientLinearCache {
+    #[cfg(any(test, feature = "d14-timings"))]
+    pub(crate) fn with_experiment(mut self, policy: crate::transient::NewtonExperiment) -> Self {
+        self.experiment.policy = policy;
+        self
+    }
+
     pub(crate) fn previous(&self, system: &System<'_>) -> Option<&Evaluation> {
         self.buffers.previous(system)
     }

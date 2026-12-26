@@ -423,6 +423,16 @@ fn measure_transient(case: &FullNetwork, mut config: SteadyConfig<'_>) -> Result
         SolverOptions::default(),
     )?;
     let mut config = TransientConfig::new(config);
+    #[cfg(feature = "d14-timings")]
+    {
+        use gazflow_core::transient::NewtonExperiment;
+        config.newton_experiment = match std::env::var("GAZFLOW_D14_NEWTON").as_deref() {
+            Ok("candidate") => NewtonExperiment::Predict,
+            Ok("refresh") => NewtonExperiment::Refresh,
+            Ok("base" | "reference") | Err(std::env::VarError::NotPresent) => NewtonExperiment::Reference,
+            _ => anyhow::bail!("unknown GAZFLOW_D14_NEWTON policy"),
+        };
+    }
     // GAZFLOW_D14_RELAXATION=exact evaluates the thermal relaxation storage correction in its
     // exact form instead of its per-stage expansion, for comparison.
     config.exact_relaxed_storage =
