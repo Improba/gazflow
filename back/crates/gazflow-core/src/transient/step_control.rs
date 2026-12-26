@@ -206,14 +206,8 @@ fn integrate_observed(
         .map_err(|error| ill_posed(&stamp, error, vec![]))?;
     let boundary =
         TransientStepper::new(network, config).transport_boundary(&initial_conditions, &stamp)?;
-    let (initial_equilibrium, initial_stations, initial_flow_jump) = initial_equilibrium(
-        network,
-        &initial_conditions,
-        config,
-        initial,
-        &boundary.recipes,
-        &stamp,
-    )?;
+    let (initial_equilibrium, initial_stations, initial_jump) =
+        initial_equilibrium(network, schedule, config, initial, &boundary, &stamp)?;
     let options = stamp.solver_options();
     let controls = options.step_control;
     let algebraic_momentum = network
@@ -382,7 +376,7 @@ fn integrate_observed(
             |sample| ExitOrigin::accepted(&sample.values),
         );
         let previous = origin.state;
-        let jump = study.schedule.jumps_at(time) || (time == 0.0 && initial_flow_jump);
+        let jump = study.schedule.jumps_at(time) || (time == 0.0 && initial_jump);
         if jump {
             smoothing = Some(previous.clone());
             smoothing_steps = 0;

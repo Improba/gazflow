@@ -386,10 +386,10 @@ impl RefinementStudy<'_> {
             .map_err(solver_stop)?;
         let (proof, ..) = initial_equilibrium(
             self.network,
-            conditions,
+            self.schedule,
             &config,
             &initial,
-            &boundary.recipes,
+            &boundary,
             &stamp,
         )
         .map_err(solver_stop)?;

@@ -73,6 +73,16 @@ compare les deux types d’étages, compte les essais scalaires, vérifie
 la jacobienne, le changement de pas de 30 à 60 s et l’indépendance
 des deux compteurs.
 
+Lors d’une reprise, Euler implicite et le trapèze utilisent le même
+emplacement pour les facteurs numériques. Un pas d’Euler de 30 s
+et le premier étage d’un pas TR-BDF2 de 100 s ont des poids implicites
+proches (30 et 29,29 s), mais la relaxation s’applique sur des durées
+différentes (30 et 58,58 s). Si les autres conditions le permettent,
+Newton peut réutiliser les facteurs. Le test vérifie que le pas d’Euler
+efface l’historique expérimental de cet emplacement et ne fournit
+ni prédiction ni excédent d’itérations au trapèze. Le premier trapèze
+résolu après cette reprise initialise son propre historique.
+
 ## Limite des deux estimateurs sur une conduite courte
 
 Le [test de 48 s](../../../back/crates/gazflow-core/tests/transient_newton57.rs)
@@ -191,6 +201,11 @@ n'est pas déclenchée ici. Les deux empreintes d'échantillons concordent
 avec les mesures détaillées précédentes. Les 84 exécutions, dont quatre
 chauffes, conservent l'empreinte propre à leur estimateur et le même nombre
 de résolutions linéaires.
+
+Ces vingt paires par estimateur ont été mesurées avant la correction
+qui exclut les itérations d’Euler de l’historique expérimental. La journée
+mesurée ne comporte aucune reprise Euler. Les temps ci-dessous restent
+ceux de `24633380` et ne renseignent pas sur le coût d’une reprise.
 
 | Estimateur | Newton | Médiane (s) | 95e centile (s) | Temps CPU médian (s) | Pic résident maximal (Kio) |
 |---|---|---:|---:|---:|---:|

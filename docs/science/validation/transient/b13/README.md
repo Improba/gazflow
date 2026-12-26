@@ -128,7 +128,7 @@ python3 -B "$E/switches.py" /results/active.jsonl
   pression, le débit et la puissance aux paliers de 7 200 et 14 400 s. C5, sur
   le régulateur, vérifie les deux bascules et la reprise Euler après les
   changements de pente. Le plafond de quatre rejets est celui de chaque
-  témoin adaptatif à 500 m.
+  témoin adaptatif, à 250 m pour C4 et à 500 m pour C5.
 - Le test de redémarrage reprend les fermetures à 60 et 120 cellules. Il
   conserve son réglage volontairement permissif de tolérance relative 10
   pour isoler le redémarrage, l’amplitude du saut, le dépassement du front,

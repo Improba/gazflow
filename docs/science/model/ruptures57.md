@@ -41,6 +41,11 @@ sur 120 s imposerait 120 kg et changerait l’expérience.
   y conserve la base avant toute surcharge de profil. Une injection omise
   à un nœud libre vaut zéro. Une étude dont le premier profil diffère de la
   base peut donc avoir une autre empreinte des conditions aux limites.
+- Pour la composition et la température injectées, le permanent utilise les
+  valeurs de base. Une surcharge à 0 s qui modifie une de ces valeurs
+  déclenche la reprise Euler. Le contrôle hydraulique de départ convertit
+  les injections en volume normal avec la composition à droite. Une table
+  de surcharges vide à une date ultérieure rétablit les valeurs de base.
 - Sans déclaration distincte, le [contrôle de départ](../../../back/crates/gazflow-core/src/transient/study/initial.rs)
   vérifie aussi le bilan nodal aux frontières de débit en contact avec les
   conduites, après contraction des liaisons sans perte. Il considère séparément
@@ -63,6 +68,20 @@ sauts de frontières de somme nulle et la fin d’une rampe suivie d’un palier
 de signe opposé. Une reprise avec le seul état hydraulique et un nouveau
 calendrier vérifie les échanges massiques. Elle ne restaure pas l’historique
 du contrôleur ni les actions conditionnelles encore en attente.
+
+Le [témoin de changement de composition](../../../back/crates/gazflow-core/tests/transient_discontinuities.rs)
+impose une injection de 2 m³/s aux conditions normales par la sortie `b`.
+Le permanent est au méthane pur. La fraction molaire de H₂ passe à 5 % à 0 s
+puis revient à zéro à 8 s. Malgré le volume imposé constant, la masse attendue
+à chaque pas vaut `2 p_N M(x) Δt / (R T_N)` en kg, avec la masse molaire du
+mélange entrant et la constante universelle des gaz parfaits. Le test compare
+cette intégrale à la quadrature hydraulique du port et à la masse injectée
+dans les parcelles à 10⁻⁷ kg près. Il contrôle aussi la quantité injectée
+de H₂ et le résidu de chaque constituant à 10⁻⁷ mol près. Le [rejeu](adaptation57.md)
+reconstruit le permanent sur deux puis quatre mailles, avec des plafonds de
+pas de 8 puis 4 s. Le témoin calcule directement cette intégrale sans appeler
+la fonction de conversion du solveur. Il vérifie la chronologie de la
+conversion et la conservation de matière dans le modèle des gaz parfaits.
 
 ## Retard et isolement
 

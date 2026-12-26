@@ -16,7 +16,10 @@ use crate::{
         self, SteadyConfig,
         newton::{TransientLinearCache, solve_step},
     },
-    transient::{TransientConfig, initial_state, integrator::StageScheme},
+    transient::{
+        TransientConfig, initial_state,
+        integrator::{IMPLICIT_WEIGHT, StageScheme},
+    },
     units::{MassFlow, Temperature},
 };
 use serde_json::json;
@@ -88,19 +91,19 @@ fn terminal_trial_matches_fresh_jacobian_and_refresh_respects_the_stage() {
     .unwrap();
     let (seed, old) = system.transient_seed(&initial).unwrap();
     let mut cache = TransientLinearCache::default();
-    let mut run = |policy, slot, seconds| {
+    let mut run = |policy, scheme: StageScheme<'_>, seconds| {
         cache.experiment.policy = policy;
+        let mut options = options;
+        if matches!(scheme, StageScheme::Euler) {
+            options.integrator = Integrator::ImplicitEuler;
+        }
+        let slot = usize::from(matches!(scheme, StageScheme::Bdf { .. }));
         let context = LinearizationContext {
             seconds,
             model,
             pressure_ref: system.pressure_ref,
             flow_ref: system.flow_ref,
             slot,
-        };
-        let scheme = if slot == 0 {
-            StageScheme::Trapezoidal
-        } else {
-            StageScheme::Bdf { initial: &initial }
         };
         let mut forcing = system
             .transient_forcing(&old, seconds, scheme, cache.previous(&system))
@@ -129,11 +132,14 @@ fn terminal_trial_matches_fresh_jacobian_and_refresh_respects_the_stage() {
         let scalar = super::super::tests::SCALAR_TRIALS.with(|count| count.replace(0));
         (solved, jacobian, scalar)
     };
-    for slot in 0..2 {
-        let (cold, _, _) = run(Policy::Reference, slot, 30.);
+    for scheme in [
+        StageScheme::Trapezoidal,
+        StageScheme::Bdf { initial: &initial },
+    ] {
+        let (cold, _, _) = run(Policy::Reference, scheme, 30.);
         assert_eq!(cold.factorizations, 1);
-        let (reference, jacobian, probes) = run(Policy::Reference, slot, 30.);
-        let (candidate, actual, remaining) = run(Policy::Predict, slot, 30.);
+        let (reference, jacobian, probes) = run(Policy::Reference, scheme, 30.);
+        let (candidate, actual, remaining) = run(Policy::Predict, scheme, 30.);
         assert_eq!(candidate.factorizations, 0);
         assert_eq!(candidate.state, reference.state);
         assert_eq!(candidate.report.iterations, reference.report.iterations);
@@ -144,9 +150,22 @@ fn terminal_trial_matches_fresh_jacobian_and_refresh_respects_the_stage() {
         assert_eq!(actual, jacobian);
         assert_eq!(remaining + 1, probes);
         // A step ratio of two invalidates the factors and the prediction.
-        let (changed, _, _) = run(Policy::Predict, slot, 60.);
+        let (changed, _, _) = run(Policy::Predict, scheme, 60.);
         assert!(changed.factorizations > 0);
     }
+
+    // The first trapezoid after Euler could reuse the 30 s factors for a
+    // 100 s TR-BDF2 step. Neither policy should learn from the Euler solve.
+    let (restart, _, _) = run(Policy::Predict, StageScheme::Euler, 30.);
+    assert!(restart.report.iterations > 0);
+    let euler = cache.context[0].unwrap();
+    let trapezoid = LinearizationContext {
+        seconds: IMPLICIT_WEIGHT * 100.,
+        ..euler
+    };
+    assert!(euler.compatible_with(trapezoid));
+    assert_eq!(cache.experiment.history[0].last_updates, 0);
+    assert_eq!(cache.experiment.history[0].excess, 0);
 
     cache.experiment.policy = Policy::Refresh;
     cache.experiment.record(1, EXTRA_UPDATES + 2, false);

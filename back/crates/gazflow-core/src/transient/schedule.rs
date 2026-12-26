@@ -5,7 +5,10 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-use super::events::{ConditionalEvent, EventAction};
+use super::{
+    events::{ConditionalEvent, EventAction},
+    quality::TransportBoundary,
+};
 use crate::{
     gas::composition::Composition,
     network::{
@@ -313,6 +316,30 @@ impl BoundarySchedule {
             .partition_point(|knot| knot.time_s < time_s || (!left_limit && knot.time_s == time_s));
         next.checked_sub(1)
             .map(|index| &self.injection_composition_knots[index].injection_composition)
+    }
+
+    /// Transport at 0+. Keep the original boundary for later resets to the base
+    /// input. Only an effective change needs a copy and an Euler restart.
+    pub(super) fn initial_transport_change(
+        &self,
+        base: &TransportBoundary,
+    ) -> Option<TransportBoundary> {
+        let mut right = None;
+        let recipes = self.injection_composition_side(0.0, false);
+        for (id, mix) in recipes.into_iter().flatten() {
+            if base.recipes.get(id) != Some(mix) {
+                let changed = right.get_or_insert_with(|| base.clone());
+                changed.recipes.insert(id.clone(), *mix);
+            }
+        }
+        let temperatures = self.injection_temperature_side(0.0, false);
+        for (id, t) in temperatures.into_iter().flatten() {
+            if base.temperatures.get(id) != Some(t) {
+                let changed = right.get_or_insert_with(|| base.clone());
+                changed.temperatures.insert(id.clone(), *t);
+            }
+        }
+        right
     }
 
     /// The right-continuous schedule, including extrapolation of the final held value.
@@ -693,6 +720,38 @@ mod tests {
             let implicit = BoundarySchedule::new(vec![first]).unwrap();
             assert_eq!(implicit.interval_end(0.0).unwrap(), right);
             assert!(!implicit.jumps_at(0.0));
+        }
+    }
+
+    #[test]
+    fn initial_transport_distinguishes_a_temperature_jump_from_a_repeated_input() {
+        let plan = BoundarySchedule::new(vec![BoundaryKnot {
+            time_s: 0.0,
+            conditions: SimulationConditions::default(),
+            transition: Transition::Hold,
+        }])
+        .unwrap();
+        let initial = Temperature::from_kelvin(300.0).unwrap();
+        let hotter = Temperature::from_kelvin(310.0).unwrap();
+        let base = TransportBoundary {
+            temperatures: [("a".into(), initial)].into(),
+            ..Default::default()
+        };
+        for (time_s, value, jump) in [
+            (0.0, initial, false),
+            (0.0, hotter, true),
+            (1.0, hotter, false),
+        ] {
+            let scheduled = plan
+                .clone()
+                .with_injection_temperature(vec![InjectionTemperatureKnot {
+                    time_s,
+                    injection_temperature_k: [("a".into(), value)].into(),
+                }])
+                .unwrap();
+            let right = scheduled.initial_transport_change(&base);
+            assert_eq!(right.map(|r| r.temperatures["a"]), jump.then_some(hotter));
+            assert_eq!(base.temperatures["a"], initial);
         }
     }
 

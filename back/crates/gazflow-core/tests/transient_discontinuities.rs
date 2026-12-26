@@ -12,10 +12,12 @@ use gazflow_core::{
     result::{EosEvaluation, Fingerprint, ModelStamp},
     steady::{self, SteadyConfig},
     transient::{
-        BoundaryKnot, BoundarySchedule, EventMonitoringStatus, TransientConfig, TransientSeries,
-        TransientState, Transition, UnresolvedEventReason, initial_state, simulate, step_tr_bdf2,
+        BoundaryKnot, BoundarySchedule, EventMonitoringStatus, InjectionCompositionKnot,
+        TransientConfig, TransientSeries, TransientState, Transition, UnresolvedEventReason,
+        adaptation::{RefinementPolicy, RefinementStudy, Stop},
+        initial_state, simulate, step_tr_bdf2,
     },
-    units::Temperature,
+    units::{ReferenceConditions, Temperature},
 };
 use serde_json::json;
 
@@ -187,6 +189,90 @@ fn initial_step_uses_the_right_rate_in_stock_and_transport_without_a_ramp() {
                 }
             }
         });
+    }
+}
+
+#[test]
+fn initial_recipe_jump_changes_mass_at_fixed_normal_volume_on_every_replay() {
+    let network = pipe();
+    let methane = Composition::pure(Component::Methane);
+    let mix = Composition::methane_hydrogen(0.05).unwrap();
+    let reference = ReferenceConditions::default();
+    let eos = IdealGas::new(2200.0).unwrap();
+    let volume = 2.0;
+    // Independent ideal-gas integral with the GERG molar masses in kg/mol.
+    let moles_s = volume * reference.pressure_pa.pascals()
+        / (8.314_462_618_153_24 * reference.temperature_k.kelvin());
+    let rate = |h2: f64| moles_s * ((1.0 - h2) * 0.016_042_46 + h2 * 0.002_015_88);
+    let mut quality = QualityInput::new(CombustionTemperature::C25, MeteringTemperature::C15);
+    quality.injection_composition.insert("b".into(), methane);
+    let mut hydraulic = SteadyConfig::new(&eos, &methane, Temperature::from_kelvin(300.0).unwrap());
+    hydraulic.max_cell_length_m = Some(500.0);
+    hydraulic.friction = Some(PipeFriction::Constant(0.02));
+    hydraulic.quality = Some(&quality);
+    let mut config = TransientConfig::new(hydraulic);
+    config.measure_exit_masses = true;
+    let schedule = BoundarySchedule::new(vec![BoundaryKnot {
+        time_s: 0.0,
+        transition: Transition::Hold,
+        conditions: serde_json::from_value(json!({
+            "pressure_pa_abs":{"a":3e6},
+            "normal_volume_flow":{"b":{"value":volume,"reference":reference}}
+        }))
+        .unwrap(),
+    }])
+    .unwrap()
+    .with_injection_composition(vec![
+        InjectionCompositionKnot {
+            time_s: 0.0,
+            injection_composition: [("b".into(), mix)].into(),
+        },
+        InjectionCompositionKnot {
+            time_s: 8.0,
+            injection_composition: Default::default(),
+        },
+    ])
+    .unwrap();
+    let model = stamp(false, true, 8.0);
+    let campaign = RefinementStudy {
+        network: &network,
+        schedule: &schedule,
+        config: &config,
+        model: *model.model_options(),
+        solver: *model.solver_options(),
+        duration_s: 16.0,
+    }
+    .run(RefinementPolicy {
+        pressure_pa: 1e6,
+        flow_kg_s: 1e3,
+        mole_fraction: 0.01,
+        max_cells: 4,
+        max_runs: 2,
+        max_steps_per_run: 10,
+    });
+    assert!(matches!(campaign.stop, Stop::RunBudget), "{:?}", campaign.stop);
+    assert_eq!(campaign.runs.len(), 2);
+    for run in campaign.runs {
+        assert!(!run.series.initial_equilibrium.is_equilibrium);
+        assert_eq!(run.series.restart_euler_steps, 2);
+        assert!((run.initial.pipes["p"][0].mass_flow_kg_s + rate(0.0)).abs() < 1e-10);
+        let mut start = 0.0;
+        for sample in run.series.samples {
+            if start == 0.0 || start == 8.0 {
+                assert_eq!(sample.integrator, Integrator::ImplicitEuler);
+            }
+            let h2 = if start < 8.0 { 0.05 } else { 0.0 };
+            let elapsed = sample.time_s - start;
+            let expected = rate(h2) * elapsed;
+            check(-sample.values.exit_mass_kg.as_ref().unwrap()["b"], expected);
+            let parcel = &sample.values.quality.as_ref().unwrap().balance;
+            check(parcel.injected_mass_kg, expected);
+            let injected = parcel.injected_moles[Component::Hydrogen as usize];
+            assert!((injected - moles_s * h2 * elapsed).abs() < 1e-7);
+            check(parcel.mass_residual_kg(), 0.0);
+            assert!(parcel.component_residual_moles().iter().all(|r| r.abs() < 1e-7));
+            start = sample.time_s;
+        }
     }
 }
 

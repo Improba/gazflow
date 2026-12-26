@@ -250,7 +250,7 @@ pub(crate) fn solve_step(
         cache.context[slot] = None;
     }
     #[cfg(any(test, feature = "d14-timings"))]
-    cache.experiment.prepare(&mut solver, context);
+    let track_stage = cache.experiment.prepare(&mut solver, context);
     let mut result = solver.stage(None, options.max_iterations);
     if matches!(&result, Err(failure) if failure.reason.starts_with(ZERO_COLUMN)) {
         // A closed regulator as the only supply of a zone without storage that carries a
@@ -279,9 +279,11 @@ pub(crate) fn solve_step(
     }
     cache.fixed_bypasses = fixed_bypasses.unwrap_or_default();
     #[cfg(any(test, feature = "d14-timings"))]
-    cache
-        .experiment
-        .record(slot, report.iterations, solver.factorizations > 0);
+    if track_stage {
+        cache
+            .experiment
+            .record(slot, report.iterations, solver.factorizations > 0);
+    }
     cache.numeric[slot] = solver.numeric.take();
     let balances = system.transient_cell_balance(&solver.eval);
     cache.buffers.store(system, [solver.eval, solver.trial_eval]);

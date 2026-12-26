@@ -51,16 +51,22 @@ impl<'a> ExitOrigin<'a> {
 
 pub(in crate::transient) fn initial_equilibrium(
     network: &Network,
-    conditions: &SimulationConditions,
+    schedule: &crate::transient::BoundarySchedule,
     config: &TransientConfig<'_>,
     state: &TransientState,
-    recipes: &BTreeMap<String, Composition>,
+    base: &TransportBoundary,
     stamp: &ModelStamp,
 ) -> Result<(InitialEquilibrium, Option<InitialStations>, bool), SolveError> {
     let report_error = |reason| ill_posed(stamp, reason, vec![]);
     validate_config(config, stamp, false)?;
+    // At fixed normal volume the new recipe can change the prescribed mass
+    // flow. Use the same gas at 0+ as the first stage, on every replay.
+    let change = schedule.initial_transport_change(base);
+    let right = change.as_ref().unwrap_or(base);
+    let conditions = &schedule.knots()[0].conditions;
     let nodes = state.quality.as_ref().map(|quality| quality.transport.nodes());
-    let conditions = resolve_normal_volumes(config, conditions, nodes, recipes).map_err(report_error)?;
+    let conditions = resolve_normal_volumes(config, conditions, nodes, &right.recipes)
+        .map_err(report_error)?;
     let conditions = conditions.as_ref();
     let quality = quality::field(network, &config.hydraulic, state, None).map_err(report_error)?;
     let topology = structure::build_transient(network, conditions, false)
@@ -158,7 +164,7 @@ pub(in crate::transient) fn initial_equilibrium(
             })
         })
     };
-    Ok((equilibrium, stations, flow_jump))
+    Ok((equilibrium, stations, flow_jump || change.is_some()))
 }
 
 /// Builds the conservative pipe history from a checked stationary result on the common mesh.

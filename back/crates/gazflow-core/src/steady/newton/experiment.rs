@@ -40,17 +40,24 @@ pub(super) struct Experiment {
 }
 
 impl Experiment {
-    pub(super) fn prepare(&mut self, solver: &mut Newton<'_, '_>, context: LinearizationContext) {
+    /// Return whether this solve may supply the next stage's history, even on a
+    /// cold start. In particular, Euler shares the trapezoid's factor slot only.
+    pub(super) fn prepare(
+        &mut self,
+        solver: &mut Newton<'_, '_>,
+        context: LinearizationContext,
+    ) -> bool {
         let history = std::mem::take(&mut self.history[context.slot]);
-        if self.policy == Policy::Reference
-            || solver.numeric.is_none()
-            || !solver.system.tabulated_boxes()
-            || solver.options.integrator != Integrator::TrBdf2
+        if solver.options.integrator != Integrator::TrBdf2
             || context.model.pipe_storage != PipeStorage::ThermalRelaxation
             || context.model.quality
             || context.model.thermal
+            || !solver.system.tabulated_boxes()
         {
-            return;
+            return false;
+        }
+        if self.policy == Policy::Reference || solver.numeric.is_none() {
+            return true;
         }
         if self.policy == Policy::Predict {
             solver.predict_update = history.last_updates;
@@ -62,6 +69,7 @@ impl Experiment {
         } else {
             self.history[context.slot] = history;
         }
+        true
     }
 
     pub(super) fn record(&mut self, slot: usize, updates: u32, refactored: bool) {
