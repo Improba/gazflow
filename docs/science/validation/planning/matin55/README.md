@@ -99,6 +99,12 @@ classement n'est déclaré que si `E < M` ; sinon le tarif est « indécidable
 valorise déjà `S` : `E` ne sert que de garde, et aucun coût n'est corrigé.
 Aucun programme ne sert de référence.
 
+Le contrôle compare les mêmes tarifs et la même loi de stockage en prévision
+et en réalisation. Si un programme choisi est écarté à la réalisation, son
+regret est indisponible (`null`) et le choix reste non confirmé. Si la
+clôture empêche de départager les programmes admis, leur écart de coût reste
+visible. Même un écart nul ne confirme alors aucun choix.
+
 Réalisations au pas de 90 s, écarts au stock nominal de 34 407 707,096 kg :
 
 | | Garder | Retour | Décaler |
@@ -139,6 +145,14 @@ chiffres à 1,6·10⁻⁷ près, il est accepté sans changement : `S0 = S`,
 exigée, et obtenue. Le même banc avec `PIPE_STORAGE=isothermal` écrit
 `ρ(p, T_réf)` égale à la masse volumique stockée au bit près, et redonne le
 même choix.
+
+Depuis le 26 décembre, le contrôle de reprise reconstruit le calendrier du
+[programme d’origine](../regimes54/README.md) et vérifie les deux journaux
+jusqu’à leur fin déclarée. Il compare ligne par ligne les 437 pas attendus
+après 6 h. Un extrait qui ne contiendrait que le dernier pas pouvait
+auparavant passer la comparaison. Les [tests du contrôleur](test_matin.py)
+couvrent ce cas sur journaux construits. Les chiffres ci-dessus restent ceux
+des campagnes du 23 et du 25 décembre.
 
 ## Reproduire
 

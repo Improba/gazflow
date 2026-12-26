@@ -78,7 +78,10 @@ python3 -B controler.py /w/e /w/m/continu.jsonl /w/amont/estimate/h24.json /w/am
 ```
 
 Le dernier argument, facultatif, désigne les résultats de matin55 lus pour
-le regret ; par défaut, ceux publiés dans le dépôt. Les
+le regret. Le contrôleur utilise par défaut ceux publiés dans le dépôt.
+Pour une prévision isotherme, fournir les réalisations isothermes du même
+banc. Le [contrôle de matin55](../matin55/README.md) refuse de mêler les
+lois de stockage ou d’associer des tarifs différents. Les
 [résultats](resultats.json) contiennent les six prévisions ; ceux du calcul
 isotherme sont [conservés](resultats-isotherme-2026-12-23.json).
 

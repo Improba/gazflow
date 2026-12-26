@@ -4,8 +4,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from controler import (BASE, HOURS, LEVELS, P_REF, PEAK, PRICE, REFERENCE_PRICE, START, admissible,
-                       clock, closure, command, judge, margin, pick, rank, resolution_pa, resumed,
+from controler import (BASE, CUT, HOURS, LEVELS, P_REF, PEAK, PRICE, REFERENCE_PRICE, START, admissible,
+                       clock, closure, command, judge, margin, pick, prior, rank, resolution_pa, resumed,
                        storage_law, without_later_keys)
 
 HERE = Path(__file__).resolve().parent
@@ -102,14 +102,59 @@ class Morning(unittest.TestCase):
             self.assertAlmostEqual(row["regret_eur"]["nominal"], 5.)
             self.assertFalse(row["confirmed"]["nominal"])
 
-    def test_resume_comparison_is_exact(self):
+    def test_realized_closure_can_prevent_confirmation_even_at_zero_regret(self):
+        before = dict(rankings=rank(dict(garder=run(100.), decaler=run(90.))))
+        after = dict(rankings=rank(dict(garder=run(100.), decaler=run(90., closing=1e6 + 10.))))
+        for row in judge(before, after):
+            self.assertEqual(row["decided"], dict(forecast=True, actual=False))
+            self.assertEqual(row["regret_eur"], dict(nominal=0., minimax=0.))
+            self.assertEqual(row["confirmed"], dict(nominal=False, minimax=False))
+
+    def test_same_size_but_different_tariffs_cannot_be_compared(self):
+        before = dict(rankings=rank(dict(garder=run(100.), decaler=run(90.))))
+        after = dict(rankings=before["rankings"][::-1])
+        with self.assertRaisesRegex(ValueError, "tarifs"):
+            judge(before, after)
+
+    def test_choice_rejected_on_realization_has_no_regret(self):
+        before = dict(rankings=rank(dict(garder=run(100.), decaler=run(90.), retour=run(110.))))
+        realized = dict(garder=run(100.), decaler=run(90., failures=["bilan"]), retour=run(110.))
+        after = dict(rankings=rank(admissible(realized)))
+        for row in judge(before, after):
+            self.assertEqual(row["choice"], dict(nominal="decaler", minimax="decaler"))
+            self.assertEqual(row["regret_eur"], dict(nominal=None, minimax=None))
+            self.assertEqual(row["confirmed"], dict(nominal=False, minimax=False))
+
+    def test_incompatible_storage_laws_cannot_be_compared(self):
+        with self.assertRaisesRegex(ValueError, "stockage"):
+            judge(RESULT["forecast"], ISOTHERMAL["actual"])
+
+    def test_resume_comparison_requires_the_whole_original_grid(self):
+        def journal(path, trial, offset, times, value=2):
+            rows = [dict(event="initial", trial=trial, offset_s=offset)]
+            rows.extend(dict(event="sample", time_s=t, x=value) for t in times)
+            rows.append(dict(event="complete", steps=len(times)))
+            path.write_text("".join(json.dumps(row, separators=(",", ":")) + "\n" for row in rows))
+
+        _, times = prior.calendar(100)
+        suffix = [t for t in times if t > START]
+        self.assertEqual(len(suffix), 437)
         with tempfile.TemporaryDirectory() as folder:
             a, b = Path(folder, "a"), Path(folder, "b")
-            a.write_text('{"event":"sample","x":1}\n{"event":"sample","x":2}\n')
-            b.write_text('{"event":"initial"}\n{"event":"sample","x":2}\n')
-            self.assertTrue(resumed(a, b)["identical"])
-            b.write_text('{"event":"sample","x":2.0}\n')
+            journal(a, "actual_quarter", CUT, times)
+            journal(b, "original", START, suffix)
+            self.assertEqual(resumed(a, b), dict(steps=437, identical=True))
+            journal(b, "original", START, suffix, value=2.0)
             self.assertFalse(resumed(a, b)["identical"])
+            for incomplete in (suffix[-1:], suffix[:-1], [suffix[1], *suffix[1:]]):
+                journal(b, "original", START, incomplete)
+                with self.assertRaises(ValueError):
+                    resumed(a, b)
+            journal(b, "original", START, suffix)
+            with b.open("a") as stream:
+                stream.write("{}\n")
+            with self.assertRaisesRegex(ValueError, "fin de reprise"):
+                resumed(a, b)
 
     def test_published_result(self):
         self.assertEqual(RESULT["resume"], dict(steps=437, identical=True))

@@ -1,5 +1,7 @@
 # Plan noyau v2 — lots de travail
 
+**Revue du 26 décembre.** Les tests de [rejeu et de comparaison des journées](../contracts/study-v1/README.md#lecture-des-versions-antérieures) couvrent le couplage historique et l’instant zéro. Le [contrôle de la décision à 6 h](../science/validation/planning/matin55/README.md) exige la reprise complète et distingue un choix confirmé d’un classement indécidable ou d’un programme devenu inadmissible. Les preuves restent limitées aux cas testés.
+
 **Thermique du 22 décembre.** C03 corrige le [biais des contacts successifs](../science/validation/transient/paroi53/README.md).
 E06 ajoute l’[échange fini en cuve](../science/validation/transient/e06/cuve/echange53/README.md).
 Sur [vingt branches](../science/validation/transient/e06/branches53/README.md),

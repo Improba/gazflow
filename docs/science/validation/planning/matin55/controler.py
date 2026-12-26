@@ -345,27 +345,56 @@ def compare(folder, demand, bench):
 
 
 def judge(choice, actual):
+    law = choice.get("pipe_storage", "isothermal")
+    require(law in LAWS and law == actual.get("pipe_storage", "isothermal"),
+            "lois de stockage différentes ou inconnues")
     answers = []
     for before, after in zip(choice["rankings"], actual["rankings"], strict=True):
+        require(before["premium_eur_kg"] == after["premium_eur_kg"], "tarifs de comparaison différents")
         extra = after["extra_cost_eur"]
         picks = {rule: before[rule] for rule in ("nominal", "minimax")}
-        regrets = {rule: None if k is None else extra[k] for rule, k in picks.items()}
+        # A plan admitted in the forecast can fail when replayed with realized demand.
+        regrets = {rule: extra.get(k) for rule, k in picks.items()}
+        decided = dict(forecast=before.get("decided", True), actual=after.get("decided", True))
         answers.append(dict(premium_eur_kg=before["premium_eur_kg"], choice=picks, regret_eur=regrets,
-                            decided=dict(forecast=before.get("decided", True),
-                                         actual=after.get("decided", True)),
+                            decided=decided,
                             midnight_plan_regret_eur=extra.get("garder"),
-                            confirmed={rule: r is not None and r <= after["floor_eur"]
+                            confirmed={rule: all(decided.values()) and r is not None and r <= after["floor_eur"]
                                        for rule, r in regrets.items()}))
     return answers
 
 
 def resumed(continuous, resumed_path):
-    """La suite reprise à 6 h redonne les mêmes octets que le calcul continu."""
-    def samples(path):
-        with path.open("rb") as stream:
-            return [line for line in stream if b'"event":"sample"' in line]
-    old, new = samples(continuous), samples(resumed_path)
-    return dict(steps=len(new), identical=bool(new) and old[-len(new):] == new)
+    """Comparer chaque pas depuis 6 h, sur le calendrier du programme d'origine."""
+    def read(stream, event):
+        raw = stream.readline()
+        require(raw, f"{event} absent de {stream.name}")
+        row = json.loads(raw)
+        require(row["event"] == event, f"{event} attendu dans {stream.name}")
+        return raw, row
+
+    def sample(stream, time):
+        raw, row = read(stream, "sample")
+        require(row["time_s"] == time, f"pas attendu à {time} s dans {stream.name}")
+        return raw
+
+    # Le programme d'origine suit la grille de regimes54, avant le report de pointe.
+    _, ends = prior.calendar(GRIDS["annoncee"][0])
+    count, identical = 0, True
+    with continuous.open("rb") as old, resumed_path.open("rb") as new:
+        for stream, trial, offset in ((old, "actual_quarter", CUT), (new, "original", START)):
+            _, header = read(stream, "initial")
+            require(header["trial"] == trial and header["offset_s"] == offset, "départ de reprise")
+        for t in ends:
+            expected = sample(old, t)
+            if t > START:
+                count += 1
+                if sample(new, t) != expected:
+                    identical = False
+        for stream, steps in ((old, len(ends)), (new, count)):
+            _, end = read(stream, "complete")
+            require(end["steps"] == steps and not stream.read(1), "fin de reprise")
+    return dict(steps=count, identical=identical)
 
 
 if __name__ == "__main__":
