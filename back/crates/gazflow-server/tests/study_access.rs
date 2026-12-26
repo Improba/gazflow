@@ -359,6 +359,15 @@ async fn study_match_requires_edition_and_checks_all_effective_settings_without_
     }
     let matched = json(&app, "POST", &path, Some(EDITOR), body.clone(), StatusCode::OK).await;
     assert_eq!(matched, json!({"network_sha256":document["network_sha256"],"matches":[1]}));
+    // calendar.json drops the optional initial instant in the HTTP request.
+    let mut origin = body.clone();
+    let mut zero = candidate.clone();
+    zero["output_times_s"] = json!([-0.0]);
+    let mut another = candidate.clone();
+    another["output_times_s"] = json!([0, 0.0005]);
+    origin["candidates"] = json!([zero, another, candidate.clone()]);
+    let result = json(&app, "POST", &path, Some(EDITOR), origin, StatusCode::OK).await;
+    assert_eq!(result["matches"], json!([0, 2]));
     let mut ambiguous = body.clone();
     ambiguous["candidates"] = json!([candidate.clone(), candidate.clone()]);
     let result = json(&app, "POST", &path, Some(EDITOR), ambiguous, StatusCode::OK).await;

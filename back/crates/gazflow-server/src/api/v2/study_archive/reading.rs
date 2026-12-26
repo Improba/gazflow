@@ -36,6 +36,13 @@ pub(super) fn read_archive_limited(bytes: &[u8], limit: usize) -> Result<ReplayS
     // Written before the thermal relaxation became the default, a request without a storage
     // law was computed with the isothermal storage, as its model stamp says.
     explicit_pipe_storage(&mut scenario.request, PipeStorage::Isothermal)?;
+    // Older scenarios omitted the lagged coupling. Resolve it before matching or replay,
+    // leaving explicit values (including malformed ones) to the normal decoder.
+    if let Some(Value::Object(solver)) = scenario.request.get_mut("solver_options") {
+        solver
+            .entry("composition_coupling")
+            .or_insert_with(|| json!(gazflow_core::options::CompositionCoupling::Lagged));
+    }
     let engine: Engine = parse_piece(PIECES[2], &pieces[PIECES[2]])?;
     validate_engine(&engine)?;
     let calendar: Calendar = parse_piece(PIECES[3], &pieces[PIECES[3]])?;

@@ -423,6 +423,8 @@ async fn an_archive_without_a_storage_law_replays_with_the_isothermal_storage() 
     let mut scenario = scenario_of(&isothermal_archive);
     let options = scenario["request"]["model_options"].as_object_mut().unwrap();
     assert_eq!(options.remove("pipe_storage"), Some(json!("isothermal")));
+    let solver = scenario["request"]["solver_options"].as_object_mut().unwrap();
+    assert_eq!(solver.remove("composition_coupling"), Some(json!("predicted")));
     let bytes = serde_json::to_vec(&scenario).unwrap();
     let mut manifest: Value = serde_json::from_slice(&pieces["manifest.json"]).unwrap();
     manifest["sha256"]["scenario.json"] =
@@ -442,6 +444,17 @@ async fn an_archive_without_a_storage_law_replays_with_the_isothermal_storage() 
     assert_eq!(status, StatusCode::OK, "{}", String::from_utf8_lossy(&body));
     let replayed: Value = serde_json::from_slice(&body).unwrap();
     assert_eq!(replayed["model_stamp"]["model_options"]["pipe_storage"], "isothermal");
+    assert_eq!(
+        replayed["model_stamp"]["solver_options"]["composition_coupling"],
+        "lagged"
+    );
+    let path = format!("/api/v2/runs/{}/study", replayed["run_id"].as_str().unwrap());
+    let (status, _, archive) = send(&replay_app, "GET", &path, "application/zip", Body::empty()).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        scenario_of(&archive)["request"]["solver_options"]["composition_coupling"],
+        "lagged"
+    );
     assert_eq!(replayed["summary"], isothermal_run["summary"]);
     assert_eq!(replayed["accepted_steps"], isothermal_run["accepted_steps"]);
 }

@@ -321,8 +321,7 @@ pub(super) async fn match_study(
         }
         let network = document.network;
         archived.insert("output_mode".into(), json!(study.publication.output_mode));
-        archived.insert("output_times_s".into(), json!(study.calendar.output_times_s));
-        let archived = Value::Object(archived);
+        let times = study.calendar.output_times_s;
         let mut matches = Vec::new();
         for (index, candidate) in candidates.into_iter().enumerate() {
             let valid_horizon = candidate["duration_s"]
@@ -361,7 +360,7 @@ pub(super) async fn match_study(
             };
             // The archived request names its storage law: so must the candidate.
             explicit_pipe_storage(&mut effective, PipeStorage::default())?;
-            if Value::Object(effective) == archived {
+            if take_output_times(&mut effective)? == times && effective == archived {
                 matches.push(index);
             }
         }
@@ -439,9 +438,7 @@ fn build_archive(
         return Err(Problem::internal("objet de requête transitoire attendu"));
     };
     let output_mode = take_field(&mut request, "output_mode")?;
-    let mut output_times_s: Vec<f64> = take_field(&mut request, "output_times_s")?;
-    // V2 also accepts an explicit zero, which is already the initial condition.
-    output_times_s.retain(|time| *time != 0.0);
+    let output_times_s = take_output_times(&mut request)?;
     let calendar = Calendar {
         output_times_s,
         accepted_times_s,
@@ -535,6 +532,13 @@ fn build_archive(
         return Err(size_limit());
     }
     Ok(archive)
+}
+
+/// The study calendar contains step ends only. HTTP also accepts the initial instant.
+fn take_output_times(request: &mut Map<String, Value>) -> Result<Vec<f64>> {
+    let mut times: Vec<f64> = take_field(request, "output_times_s")?;
+    times.retain(|time| *time != 0.0);
+    Ok(times)
 }
 
 fn take_field<T: DeserializeOwned>(request: &mut Map<String, Value>, field: &str) -> Result<T> {

@@ -30,6 +30,17 @@ Le schéma autonome généré avec `--schema` valide un objet regroupant les six
 
 Développer les préréglages avant archivage. Les identifiants locaux de réseau et le mode de transport HTTP sont exclus. Lors d’une conversion depuis v2, retirer le zéro éventuel de la liste des fins imposées. Ne pas déduire le calendrier accepté des seuls pas publiés. Le statut de calcul et celui de publication doivent provenir de l’exécution elle-même.
 
+### Lecture des versions antérieures
+
+Le serveur vérifie d’abord les empreintes des fichiers reçus. Il interprète ensuite les options absentes dans la requête archivée selon les conventions de l’époque.
+
+| Champ absent | Dossier historique | Nouvelle requête HTTP |
+|---|---|---|
+| `model_options.pipe_storage` | `isothermal` | `thermal_relaxation` |
+| `solver_options.composition_coupling` | `lagged` | `predicted` |
+
+Les valeurs explicites sont conservées. Le dossier produit après rejeu indique les deux options. Pour comparer une journée au dossier, `POST /api/v2/runs/{run_id}/study/match` écarte le zéro initial facultatif des instants demandés après validation. Chaque instant positif reste significatif.
+
 ## Identités
 
 Pour chaque pièce, prendre le SHA-256 des octets UTF-8 exacts, exprimé en hexadécimal minuscule. Une nouvelle sérialisation peut modifier l’empreinte même si les nombres restent égaux. Le manifeste contrôle l’intégrité relative des pièces, sans attester leur auteur.

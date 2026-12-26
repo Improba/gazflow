@@ -123,7 +123,26 @@ fn archived_model_options<'de, D: serde::Deserializer<'de>>(
 }
 
 fn validated_options<'de, D: serde::Deserializer<'de>>(d: D) -> Result<SolverOptions, D::Error> {
-    let options = SolverOptions::deserialize(d)?;
+    // Only persisted stamps predate the prediction. Keep the ordinary defaults
+    // and validation of every other option, including rejection of unknown keys.
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct ArchivedSolver {
+        #[serde(default = "legacy_coupling")]
+        composition_coupling: crate::options::CompositionCoupling,
+        #[serde(flatten)]
+        remaining: SolverOptions,
+    }
+
+    fn legacy_coupling() -> crate::options::CompositionCoupling {
+        crate::options::CompositionCoupling::Lagged
+    }
+
+    let archived = ArchivedSolver::deserialize(d)?;
+    let options = SolverOptions {
+        composition_coupling: archived.composition_coupling,
+        ..archived.remaining
+    };
     options.validate().map_err(serde::de::Error::custom)?;
     Ok(options)
 }
@@ -316,6 +335,37 @@ mod stamp_tests {
             EosEvaluation::Direct,
         )
         .unwrap()
+    }
+
+    #[test]
+    fn legacy_coupling_is_lagged_only_in_archived_stamps() {
+        use crate::options::CompositionCoupling::{Lagged, Predicted};
+
+        let mut value = serde_json::to_value(stamp(PipeStorage::Isothermal)).unwrap();
+        let read = |value: &serde_json::Value| serde_json::from_value::<ModelStamp>(value.clone());
+        let current = read(&value).unwrap();
+        assert_eq!(current.solver_options().composition_coupling, Predicted);
+        let options = &mut value["solver_options"];
+        options.as_object_mut().unwrap().remove("composition_coupling");
+        let input: SolverOptions = serde_json::from_value(options.clone()).unwrap();
+        assert_eq!(input.composition_coupling, Predicted);
+        let legacy = read(&value).unwrap();
+        assert_eq!(legacy.solver_options().composition_coupling, Lagged);
+        let saved = serde_json::to_value(legacy).unwrap();
+        assert_eq!(saved["solver_options"]["composition_coupling"], "lagged");
+        value["solver_options"]["composition_coupling"] = serde_json::Value::Null;
+        assert!(read(&value).is_err());
+        value["solver_options"]["composition_coupling"] = serde_json::json!("lagged");
+        let explicit = read(&value).unwrap();
+        assert_eq!(explicit.solver_options().composition_coupling, Lagged);
+        value["solver_options"]["unknown"] = serde_json::json!(1);
+        assert!(read(&value).is_err());
+        value["solver_options"]
+            .as_object_mut()
+            .unwrap()
+            .remove("unknown");
+        value["solver_options"]["max_iterations"] = serde_json::json!(0);
+        assert!(read(&value).is_err());
     }
 
     #[test]

@@ -67,7 +67,10 @@ le mode d’évaluation de l’EOS et deux empreintes SHA-256 distinctes du rés
 et des conditions aux limites. À la sérialisation, l’absence du champ
 `step_control.error_estimator` signifie `step_doubling`. Le champ
 `composition_coupling` est toujours écrit. Son absence désigne un calcul
-antérieur à la prédiction, donc `lagged`.
+antérieur à la prédiction, donc `lagged`. La lecture d’une estampille et le
+[rejeu d’un dossier historique](../../contracts/study-v1/README.md#lecture-des-versions-antérieures)
+appliquent cette convention. Une nouvelle requête qui omet ce champ utilise
+`predicted`.
 
 Voici la représentation JSON de `SolverOptions::default()`.
 
