@@ -155,6 +155,38 @@ mod tests {
     }
 
     #[test]
+    fn opposite_customer_deficits_fail_the_ledger_even_when_the_total_is_exact() {
+        let period = Period {
+            seconds: 60.,
+            delivery_kg_s: [("x".into(), 1.), ("y".into(), 1.)].into(),
+            offers: vec![], choices: vec![], locked_choice: None,
+            unavailable_elements: Default::default(),
+            electricity_eur_per_mwh: 0., operating_cost_eur: 0.,
+        };
+        // Feed the old TR-BDF2 first-stage error directly to the service guard.
+        // This negative witness is independent of the hydraulic restart policy.
+        let delta = 0.01 * 10. / (2. * 2_f64.sqrt());
+        for sign in [1., -1.] {
+            let mut evidence = HydraulicEvidence::default();
+            let mut ledger = Ledger::default();
+            let mut failure = None;
+            for i in 0..6 {
+                let offset = if i == 0 { sign * delta } else { 0. };
+                let masses = [("x".into(), 10. - offset), ("y".into(), 10. + offset)].into();
+                ledger.observe(&period, Some(&masses));
+            }
+            ledger.close(0.0..60., &period, 1e-6, &mut evidence, &mut failure);
+            assert!(failure.unwrap().contains("livraison à x"));
+            assert_eq!(evidence.deliveries.len(), 2);
+            let x = evidence.deliveries[0].measured_kg.unwrap();
+            let y = evidence.deliveries[1].measured_kg.unwrap();
+            assert!((x + y - 120.).abs() < 1e-12);
+            assert!((x - (60. - sign * delta)).abs() < 1e-12);
+            assert!((y - (60. + sign * delta)).abs() < 1e-12);
+        }
+    }
+
+    #[test]
     fn cancellation_across_customers_and_periods_cannot_finance_a_gain() {
         let mut a = witness(100.);
         let mut b = witness(50.);

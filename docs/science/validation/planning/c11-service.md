@@ -1,6 +1,8 @@
 # C11 · Service massique par client et par créneau
 
-**Note du 25 décembre 2026.** Les calculs transitoires de cette fiche ont été faits en stockage isotherme des conduites, la loi par défaut de l'époque. La loi par défaut est désormais la [relaxation thermique](../../model/02-pipe.md#stockage-à-relaxation-thermique). La fiche n'a pas été recalculée et l'écart n'a pas été mesuré ; `pipe_storage: isothermal` rétablit la loi de stockage du calcul publié.
+**Revue du 26 décembre 2026.** Le cas à deux erreurs initiales opposées
+est vérifié en stockage isotherme et en [relaxation thermique](../../model/02-pipe.md#stockage-à-relaxation-thermique).
+Les autres cas de cette fiche utilisent la relaxation.
 
 Le [rejeu des plans](c11.md) impose des nominations de débit massique
 constantes sur chaque créneau. Le contrôle aux extrémités des pas et le
@@ -9,7 +11,7 @@ un client. Le [contrôle de service](../../../../back/crates/gazflow-study/src/p
 mesure maintenant les masses par sortie nommée selon les flux de chaque
 étage retenu par le solveur.
 
-## Contre-exemple analytique
+## Deux erreurs initiales opposées
 
 Le [test](../../../../back/crates/gazflow-study/tests/planning_service.rs)
 utilise deux conduites de 1 km et de 0,5 m de diamètre, une source à
@@ -20,12 +22,24 @@ négatif. Les profils fournis à l’instant zéro donnent 0,99 kg/s à x
 et 1,01 kg/s à y. Les débits aux instants de fin de pas peuvent respecter
 exactement les deux nominations.
 
-Au premier pas TR-BDF2 de 10 s, le flux initial pèse 1/(2√2). Le client
-x reçoit donc au premier créneau 60 − 0,01 × 10/(2√2) kg et le client y
-reçoit 60 + 0,01 × 10/(2√2) kg. Les écarts de 35,355 g se compensent
-dans le bilan global. **Le coût comparé doit rester indisponible.** Les
-deux recherches doivent rejeter ce service malgré la convergence
-hydraulique. Le seuil massique de 10⁻⁶ kg de C11 s’applique séparément
+L’ancien calcul utilisait le flux initial avec un poids de 1/(2√2) au
+premier pas TR-BDF2 de 10 s. Il donnait donc au premier créneau
+60 − 0,01 × 10/(2√2) kg pour x et 60 + 0,01 × 10/(2√2) kg pour y.
+Les écarts de 35,355 g se compensaient dans le bilan global.
+
+Le [contrôle de départ](../../model/ruptures57.md) détecte maintenant
+les écarts de chaque frontière avant intégration. La reprise en Euler
+applique les deux débits commandés dès le départ. On exige **60 kg pour
+chaque client et chaque minute**, 120 kg par client sur la durée totale
+et 0 € d'écart entre les deux plans identiques. Les deux lois donnent
+ce résultat dans les tolérances.
+
+Le [test négatif du registre de livraison](../../../../back/crates/gazflow-study/src/planning/service.rs)
+injecte séparément les anciens écarts de 35,355 g sur le premier des
+six pas, dans les deux sens. La somme de 120 kg au premier créneau
+reste exacte. Le registre signale dans les deux cas l'échec de livraison
+individuelle, ce qui empêche la comparaison économique.
+Le seuil massique de 10⁻⁶ kg de C11 s’applique séparément
 à chaque client et à chaque créneau. Le seuil de débit en fin de pas
 reste 10⁻⁸ kg/s et le rapprochement du calendrier et du stock garde son
 plafond de 1 kg.
