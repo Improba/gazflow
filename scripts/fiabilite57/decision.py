@@ -43,6 +43,48 @@ def run(engine, request):
     return json.loads(p.stdout, object_pairs_hook=unique)
 
 
+def event_trace(req, result, previous):
+    """Keep actual firing brackets and delays, including actions beyond the horizon."""
+    declared = {e["id"]: e for e in req.get("conditional_events", [])}
+    horizon = req["duration_s"]
+    trace = []
+    for event in result.get("events", []):
+        key = event["event_id"]
+        rule = declared[key]
+        start = number(event["bracket_start_s"])
+        end = number(event["trigger_time_s"])
+        action = number(event["action_time_s"])
+        require(previous.get(end) == start and event["tolerance_met"] is True
+                and end - start <= number(rule["time_tolerance_s"])
+                and (not trace or trace[-1]["trigger_time_s"] <= end),
+                "franchissement incohérent")
+        require(action == end + number(rule.get("delay_s", 0))
+                and (action > horizon or action in previous), "date d'action incohérente")
+        trace.append(dict(event_id=key, bracket_start_s=start, trigger_time_s=end,
+                          action_time_s=action))
+    return trace
+
+
+def consistent_history(grids, horizon):
+    """Compare the regimes of all grids of one physical scenario."""
+    require(all(g["station_equations"] == grids[0]["station_equations"] for g in grids),
+            "régimes de station différents entre grilles")
+    traces = [g["events"] for g in grids]
+    require(all(len(t) == len(traces[0]) for t in traces), "nombre de déclenchements différent")
+    for group in zip(*traces, strict=True):
+        require(len({e["event_id"] for e in group}) == 1
+                and max(e["bracket_start_s"] for e in group) < min(e["trigger_time_s"] for e in group),
+                "déclenchements incompatibles entre grilles")
+    # Compare the order of the actions (including coincidences) independently of trigger order.
+    def order(trace):
+        dates = sorted({e["action_time_s"] for e in trace if e["action_time_s"] < horizon})
+        ranks = {t: i for i, t in enumerate(dates)}
+        return [ranks[t] if t < horizon else ("end" if t == horizon else "later")
+                for t in (e["action_time_s"] for e in trace)]
+    require(all(order(t) == order(traces[0]) for t in traces),
+            "ordre ou horizon des actions différent")
+
+
 def extreme(response, study, node, side):
     """Use every accepted endpoint. Never silently interpolate missing samples."""
     req = study["request"]
@@ -78,6 +120,7 @@ def extreme(response, study, node, side):
             and number(result["last_accepted_time_s"]) == horizon, "horizon incomplet")
     last = 0
     values = []
+    previous = {}
     previous_modes = None
     for sample in steps:
         time = number(sample["time_s"])
@@ -85,9 +128,11 @@ def extreme(response, study, node, side):
                 "date manquante ou non croissante")
         # The offline envelope reports station regimes at endpoints only.
         # A reversal between two observations cannot be timed from this evidence.
-        modes = {key: value["active_equation"] == "below_suction"
+        previous[time] = last
+        modes = {key: value["active_equation"]
                  for key, value in sample["compressor_stations"].items()}
-        require((previous_modes is None and not any(modes.values())) or modes == previous_modes,
+        require(not {"below_suction", "bypass_closed"}.intersection(modes.values())
+                and (previous_modes is None or modes == previous_modes),
                 f"bascule de station entre {last} et {time} s")
         previous_modes = modes
         pressure = number(sample["pressure_pa_abs"][node])
@@ -95,8 +140,11 @@ def extreme(response, study, node, side):
         values.append((pressure, time))
         last = time
     require(last == horizon, "date finale absente")
+    require(all(t == 0 or t in previous for t in req.get("output_times_s", [])),
+            "date de restitution absente")
     p, t = (min if side == "min" else max)(values, key=lambda v: v[0])
     return dict(pressure_pa_abs=p, time_s=t, steps=len(steps),
+                events=event_trace(req, result, previous), station_equations=previous_modes,
                 version=stamp["version"], boundaries_sha256=stamp["boundaries_sha256"])
 
 
@@ -146,6 +194,9 @@ def campaign(spec, study, solve):
             and study["kind"] == "transient", "calcul transitoire requis")
     req = study["request"]
     require(number(req["duration_s"]) > 0 and req["delivery"] == "batch", "durée ou livraison")
+    requested = req.get("output_times_s", [])
+    require(isinstance(requested, list) and all(0 <= number(t) <= req["duration_s"] for t in requested)
+            and len(requested) == len(set(requested)), "dates de restitution invalides")
     require(isinstance(spec["node"], str) and spec["node"] and spec["side"] in ("min", "max"),
             "nœud ou sens incorrect")
     limit, sensor = number(spec["limit_pa_abs"]), number(spec["sensor_pa"])
@@ -166,13 +217,15 @@ def campaign(spec, study, solve):
     # Compare each axis at the finest level of the other. Reuse the one common run.
     grids = [(s, lengths[-1]) for s in times] + [(times[-1], m) for m in lengths[:-1]]
     versions = set()
+    boundaries = {}
     for i, (temp, law) in enumerate(product(temps, laws)):
         case = dict(id=i, temperature_k=temp, pipe_storage=law, grids=[])
         report["cases"].append(case)
         for dt, dx in grids:
             source = deepcopy(study)
             r = source["request"]
-            r.update(output_mode="all_steps", output_times_s=[])
+            # Requested dates also define mandatory knots of the hydraulic schedule.
+            r["output_mode"] = "all_steps"
             r["closure"].update(temperature_k=temp, max_cell_length_m=dx)
             r.setdefault("model_options", {})["pipe_storage"] = law
             r.setdefault("solver_options", {}).setdefault("step_control", {}).update(
@@ -182,6 +235,12 @@ def campaign(spec, study, solve):
             case["grids"].append(point)
             try:
                 point.update(extreme(solve(source), source, spec["node"], spec["side"]))
+                # The boundary stamp includes temperature and mesh, not storage or time step.
+                stamp = point["boundaries_sha256"]
+                require(isinstance(stamp, str) and len(stamp) == 64
+                        and all(c in "0123456789abcdef" for c in stamp)
+                        and boundaries.setdefault((temp, dx), stamp) == stamp,
+                        "conditions aux limites différentes à température et maille fixées")
                 versions.add(point["version"])
             except (ValueError, KeyError, TypeError, OSError, OverflowError) as exc:
                 point["failure"] = str(exc)
@@ -190,6 +249,7 @@ def campaign(spec, study, solve):
             continue
         p = [g["pressure_pa_abs"] for g in case["grids"]]
         try:
+            consistent_history(case["grids"], req["duration_s"])
             require(case["grids"][0]["steps"] < case["grids"][1]["steps"]
                     < case["grids"][2]["steps"], "temps, aucun raffinement effectif")
             case.update(pressure_pa_abs=p[2], time_s=case["grids"][2]["time_s"],

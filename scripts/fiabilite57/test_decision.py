@@ -17,7 +17,7 @@ class DecisionTest(unittest.TestCase):
                          max_cell_length_m=[700],
                          temperature_k=[288.15, 283.15], pipe_storage=["isothermal"])
         self.study = json.loads((plan.parent / self.spec["study"]).read_bytes())
-        self.study["request"]["duration_s"] = 60
+        self.study["request"].update(duration_s=60, output_times_s=[60])
         self.values = {10: 4251000, 5: 4235000, 2.5: 4231000}
         self.modify = lambda result: None
 
@@ -88,6 +88,96 @@ class DecisionTest(unittest.TestCase):
         self.assertEqual(r["decision"], "violated")
         self.assertEqual(r["cases"][0]["time_s"], 7.5)
 
+    def test_keep_hydraulic_knots_and_require_all_positive_dates(self):
+        req = self.study["request"]
+        req.update(output_times_s=[0, 17, 60])
+        self.assertEqual(self.evaluate()["decision"], "insufficient")
+
+        def solve(source):
+            self.assertEqual(source["request"]["output_times_s"], [0, 17, 60])
+            response = self.solve(source)
+            result = response["result"]
+            steps = result["accepted_steps"]
+            steps.append(dict(time_s=17, compressor_stations={}, pressure_pa_abs={"exit01": 4000000}))
+            steps.sort(key=lambda s: s["time_s"])
+            result["accepted_step_count"] += 1
+            return response
+
+        report = campaign(self.spec, self.study, solve)
+        self.assertEqual(report["decision"], "violated")
+        self.assertEqual(report["cases"][0]["time_s"], 17)
+        for invalid in ([61], [10, 10], [-1], [True]):
+            req.update(output_times_s=invalid)
+            with self.assertRaisesRegex(ValueError, "dates de restitution|nombre fini requis"):
+                self.evaluate()
+
+    def test_different_boundaries_and_station_modes(self):
+        self.spec.update(temperature_k=[288.15])
+        self.assertEqual(self.evaluate()["decision"], "satisfied")
+
+        def switch(result):
+            for step in result["accepted_steps"]:
+                law = "bypass_closed" if step["time_s"] == 10 else "bypass_pressure"
+                step["compressor_stations"] = {"A": dict(active_equation=law)}
+
+        def regime(result):
+            eq = "setpoint" if len(result["accepted_steps"]) == 12 else "maximum_power"
+            for step in result["accepted_steps"]:
+                step["compressor_stations"] = {"A": dict(active_equation=eq)}
+
+        for change in (switch, regime, lambda r: r["model_stamp"].update(
+                boundaries_sha256=str(len(r["accepted_steps"])).zfill(64))):
+            self.modify = change
+            self.assertEqual(self.evaluate()["decision"], "insufficient")
+
+    def test_event_history_and_delayed_action(self):
+        self.spec.update(temperature_k=[288.15])
+        self.study["request"]["conditional_events"] = [
+            dict(id="A", time_tolerance_s=10, delay_s=40)]
+
+        def fired(result):
+            result.update(conditional_monitoring=dict(status="sampled", unresolved_intervals=[]))
+            dt = result["accepted_steps"][0]["time_s"]
+            result["events"] = [dict(event_id="A", bracket_start_s=20-dt, trigger_time_s=20,
+                                     action_time_s=60, tolerance_met=True)]
+            return result["events"]
+
+        self.modify = fired
+        self.assertEqual(self.evaluate()["decision"], "satisfied")
+        for change in (lambda events: events.clear(),
+                       lambda events: events[0].update(tolerance_met=False),
+                       lambda events: events[0].update(bracket_start_s=25, trigger_time_s=30,
+                                                      action_time_s=70),
+                       lambda events: events[0].update(bracket_start_s=10, trigger_time_s=15,
+                                                      action_time_s=55)):
+            def altered(result):
+                events = fired(result)
+                if len(result["accepted_steps"]) == 12:
+                    change(events)
+            self.modify = altered
+            self.assertEqual(self.evaluate()["decision"], "insufficient")
+
+    def test_boundary_hash_depends_on_temperature_and_mesh_but_not_storage(self):
+        self.spec.update(max_cell_length_m=[2800, 1400, 700],
+                         pipe_storage=["isothermal", "thermal_relaxation"])
+
+        def solve(source):
+            response = self.solve(source)
+            stamp = response["result"]["model_stamp"]
+            stamp["boundaries_sha256"] = hashlib.sha256(encode(source["request"]["closure"])).hexdigest()
+            return response
+
+        good = campaign(self.spec, self.study, solve)
+        self.assertEqual(good["failures"], [])
+
+        def changed(source):
+            response = solve(source)
+            if source["request"]["model_options"]["pipe_storage"] == "thermal_relaxation":
+                response["result"]["model_stamp"]["boundaries_sha256"] = "a" * 64
+            return response
+
+        self.assertEqual(campaign(self.spec, self.study, changed)["decision"], "insufficient")
+
     def test_rejects_bad_schema_unit_and_missing_coverage(self):
         for mutate in [
                 lambda r: r["units"].update(pressure="bar"),
@@ -138,6 +228,17 @@ class DecisionTest(unittest.TestCase):
             self.assertEqual(r["study_sha256"], hashlib.sha256(encode(study)).hexdigest())
             self.assertEqual(r["network_sha256"], study["network_sha256"])
             self.assertTrue(all(len(c["grids"]) == 5 for c in r["cases"]))
+            # Recover the exact requests, including mandatory hydraulic output knots.
+            hashes = []
+            def capture(source):
+                hashes.append(hashlib.sha256(encode(source)).hexdigest())
+                raise ValueError("aucun moteur requis pour contrôler les empreintes")
+            campaign(r["spec"], study, capture)
+            self.assertEqual(hashes, [g["input_sha256"] for c in r["cases"] for g in c["grids"]])
+            for case in r["cases"]:
+                for point in case["grids"]:
+                    self.assertEqual(point["events"], [])
+                    self.assertEqual(sorted(point["station_equations"].values()), ["bypass_pressure"] * 2)
         self.assertEqual(joint["decision"], "insufficient")
         self.assertEqual([x["case"] for x in joint["failures"]], [1, 3, 5])
         self.assertEqual(subset["decision"], "satisfied")

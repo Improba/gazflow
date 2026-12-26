@@ -38,50 +38,75 @@
         {
           "max_seconds": 30,
           "max_cell_length_m": 550,
-          "input_sha256": "6aa7bb78cf2343706fd26ce80591b5e1911b85fddb3f68503b5d3049a5644e8a",
+          "input_sha256": "175ab839ddf9ef358545909e46b2492e3a915c9c7fab708a4963d6e7b70b61ef",
           "pressure_pa_abs": 4013586.3535438394,
           "time_s": 780.0,
           "steps": 30,
+          "events": [],
+          "station_equations": {
+            "CS01_entry03_N01": "bypass_pressure",
+            "CS02_N04_N05": "bypass_pressure"
+          },
           "version": "1.0.0-rc",
           "boundaries_sha256": "1537bcbd3d41b3a9ff312900ef4676495abfb675a99dde7c24b72bf80513c156"
         },
         {
           "max_seconds": 15,
           "max_cell_length_m": 550,
-          "input_sha256": "b99d3bf2a62fd985c88d177d2da7811e73e3b137ff922fa35c870a06f8f79c9c",
+          "input_sha256": "0740b123e9e0b984404556e17dd165da6d7fad23cc8ff4e040314e11c71890e6",
           "pressure_pa_abs": 4013456.0738079688,
           "time_s": 795.0,
           "steps": 60,
+          "events": [],
+          "station_equations": {
+            "CS01_entry03_N01": "bypass_pressure",
+            "CS02_N04_N05": "bypass_pressure"
+          },
           "version": "1.0.0-rc",
           "boundaries_sha256": "1537bcbd3d41b3a9ff312900ef4676495abfb675a99dde7c24b72bf80513c156"
         },
         {
           "max_seconds": 7.5,
           "max_cell_length_m": 550,
-          "input_sha256": "7da730b1aa2ba3441f7b6f61c57ccdcb1327c46ac5451438da4c50d2a969776e",
+          "input_sha256": "baa265c0ff3e797ecd3ae1bc9b9ca630dd4b07c319439ee639fd5845041faad9",
           "pressure_pa_abs": 4013372.312882401,
           "time_s": 817.5,
           "steps": 120,
+          "events": [],
+          "station_equations": {
+            "CS01_entry03_N01": "bypass_pressure",
+            "CS02_N04_N05": "bypass_pressure"
+          },
           "version": "1.0.0-rc",
           "boundaries_sha256": "1537bcbd3d41b3a9ff312900ef4676495abfb675a99dde7c24b72bf80513c156"
         },
         {
           "max_seconds": 7.5,
           "max_cell_length_m": 2200,
-          "input_sha256": "6a15091fc99363568822654213c3dc4c4758a90524294e9be56ac235d9bea872",
+          "input_sha256": "9c3267489cd0042a86cc0c868eaa957dba8b78fa3af67be976875106d0de4056",
           "pressure_pa_abs": 4013370.386675426,
           "time_s": 817.5,
           "steps": 120,
+          "events": [],
+          "station_equations": {
+            "CS01_entry03_N01": "bypass_pressure",
+            "CS02_N04_N05": "bypass_pressure"
+          },
           "version": "1.0.0-rc",
           "boundaries_sha256": "869ccbfe1d8e1d52cfa13ba98d8b31a2c335f8e291b9e58d3ccd7bef20797a80"
         },
         {
           "max_seconds": 7.5,
           "max_cell_length_m": 1100,
-          "input_sha256": "2478d78da9affa0820c8556cd2222a91900533b5bcf33ca0064a826b27d67f4a",
+          "input_sha256": "5faad09b3fcaca2e8eae0ea23afb24528b0d6b9fa95a7035ff1a13fb82bda5d4",
           "pressure_pa_abs": 4013371.925453707,
           "time_s": 817.5,
           "steps": 120,
+          "events": [],
+          "station_equations": {
+            "CS01_entry03_N01": "bypass_pressure",
+            "CS02_N04_N05": "bypass_pressure"
+          },
           "version": "1.0.0-rc",
           "boundaries_sha256": "c52a225353688db6459afcfb5c277ff4fc12011baf95ccde1cf9437ab958afcb"
         }
@@ -102,50 +127,75 @@
         {
           "max_seconds": 30,
           "max_cell_length_m": 550,
-          "input_sha256": "05e5a725ce3557056fb3dbc36d61e4fafadc6ea2a364a3d31c25747b9a94b859",
+          "input_sha256": "7d79abbd44122cda4a34ac5543262a0f0399fe961561336c2709e14eb7854460",
           "pressure_pa_abs": 4013627.156534239,
           "time_s": 780.0,
           "steps": 30,
+          "events": [],
+          "station_equations": {
+            "CS01_entry03_N01": "bypass_pressure",
+            "CS02_N04_N05": "bypass_pressure"
+          },
           "version": "1.0.0-rc",
           "boundaries_sha256": "b05cbf78f21ce24a30b23c176c8e57323f2c74daf7179b2b8afa4cc670445666"
         },
         {
           "max_seconds": 15,
           "max_cell_length_m": 550,
-          "input_sha256": "db4c148b430ee65fe9b02a16495984cb0e463a676673d5ffb8f8acfd67a45377",
+          "input_sha256": "fff146971148c61e440f3eb4c36ceb92bdbcebc658181dfbcb77a252de1f2197",
           "pressure_pa_abs": 4013501.1897771386,
           "time_s": 795.0,
           "steps": 60,
+          "events": [],
+          "station_equations": {
+            "CS01_entry03_N01": "bypass_pressure",
+            "CS02_N04_N05": "bypass_pressure"
+          },
           "version": "1.0.0-rc",
           "boundaries_sha256": "b05cbf78f21ce24a30b23c176c8e57323f2c74daf7179b2b8afa4cc670445666"
         },
         {
           "max_seconds": 7.5,
           "max_cell_length_m": 550,
-          "input_sha256": "1b313c21ed6be35a026fa0055538cd9f42d3eac949c852b46fbf821051cf2ba8",
+          "input_sha256": "e88a55595b14ee448ffeea13ef8cb1d04b10c88282e70eb49ec0ed64d95123fc",
           "pressure_pa_abs": 4013422.2051417558,
           "time_s": 817.5,
           "steps": 120,
+          "events": [],
+          "station_equations": {
+            "CS01_entry03_N01": "bypass_pressure",
+            "CS02_N04_N05": "bypass_pressure"
+          },
           "version": "1.0.0-rc",
           "boundaries_sha256": "b05cbf78f21ce24a30b23c176c8e57323f2c74daf7179b2b8afa4cc670445666"
         },
         {
           "max_seconds": 7.5,
           "max_cell_length_m": 2200,
-          "input_sha256": "57a2455b30746f419633c04ec21c068cf378ca90561c20bc1beab26bcb551290",
+          "input_sha256": "6e5e84b578f21cb5f9df94d4ab8d00dbc4217f76519713a9eb05284861695150",
           "pressure_pa_abs": 4013420.20164102,
           "time_s": 817.5,
           "steps": 120,
+          "events": [],
+          "station_equations": {
+            "CS01_entry03_N01": "bypass_pressure",
+            "CS02_N04_N05": "bypass_pressure"
+          },
           "version": "1.0.0-rc",
           "boundaries_sha256": "cfc962e6e871f417b8175d7216e26467f16e5b0d98c89283ffb8e955cecfba65"
         },
         {
           "max_seconds": 7.5,
           "max_cell_length_m": 1100,
-          "input_sha256": "833a5525d647e663d572dc39ee6a1a6d516d07a798f1f44d8e31a04f1b9c3f6d",
+          "input_sha256": "42ffc2fb97fd54bec70cc964cc8b2d8f80fdf97ad70d324f9fb83fee2a61f29e",
           "pressure_pa_abs": 4013421.8056873,
           "time_s": 817.5,
           "steps": 120,
+          "events": [],
+          "station_equations": {
+            "CS01_entry03_N01": "bypass_pressure",
+            "CS02_N04_N05": "bypass_pressure"
+          },
           "version": "1.0.0-rc",
           "boundaries_sha256": "121a3b84392223732eefe64c2b8aa2de09f983f677d414288236c93b7c84adc4"
         }
@@ -166,50 +216,75 @@
         {
           "max_seconds": 30,
           "max_cell_length_m": 550,
-          "input_sha256": "1c351e687e542096da5cc61d1f2fde7d5160bfebfd8c95acc97e0124341f8a87",
+          "input_sha256": "0a46df29ba48748fd89ccc1b2c1bb79417ba03cc986b911c785340d5bd914485",
           "pressure_pa_abs": 4013546.484150122,
           "time_s": 780.0,
           "steps": 30,
+          "events": [],
+          "station_equations": {
+            "CS01_entry03_N01": "bypass_pressure",
+            "CS02_N04_N05": "bypass_pressure"
+          },
           "version": "1.0.0-rc",
           "boundaries_sha256": "a29bf459286f014ede9f5b28af9745f0337785544995cfb049460704d942028b"
         },
         {
           "max_seconds": 15,
           "max_cell_length_m": 550,
-          "input_sha256": "53dca40359418317b899a396856b26650b74dc8bf7afa31891f7c5b11b471899",
+          "input_sha256": "62ee5759fd2ce2a46b3d26c98ec6f27e2196d59631abab26445d56a231932cc0",
           "pressure_pa_abs": 4013412.1072230563,
           "time_s": 795.0,
           "steps": 60,
+          "events": [],
+          "station_equations": {
+            "CS01_entry03_N01": "bypass_pressure",
+            "CS02_N04_N05": "bypass_pressure"
+          },
           "version": "1.0.0-rc",
           "boundaries_sha256": "a29bf459286f014ede9f5b28af9745f0337785544995cfb049460704d942028b"
         },
         {
           "max_seconds": 7.5,
           "max_cell_length_m": 550,
-          "input_sha256": "9f904e159810f72a6189344301ccd2b5d6557fbe7b3e9e79a6cca312d686801b",
+          "input_sha256": "ce14df8837579be691e1da3f8b33e8aba6b884aefa05c1bd9b4b647b1e5a9b70",
           "pressure_pa_abs": 4013321.7709049033,
           "time_s": 810.0,
           "steps": 120,
+          "events": [],
+          "station_equations": {
+            "CS01_entry03_N01": "bypass_pressure",
+            "CS02_N04_N05": "bypass_pressure"
+          },
           "version": "1.0.0-rc",
           "boundaries_sha256": "a29bf459286f014ede9f5b28af9745f0337785544995cfb049460704d942028b"
         },
         {
           "max_seconds": 7.5,
           "max_cell_length_m": 2200,
-          "input_sha256": "be2dad9b822726fb5d7d56a6152f2f70523a4a0f97f79192baf22f356fcfb9ac",
+          "input_sha256": "c7512426a8ecd3c59daf1242d784714f2a85d95580437b36944a636e09954e01",
           "pressure_pa_abs": 4013319.8490935536,
           "time_s": 810.0,
           "steps": 120,
+          "events": [],
+          "station_equations": {
+            "CS01_entry03_N01": "bypass_pressure",
+            "CS02_N04_N05": "bypass_pressure"
+          },
           "version": "1.0.0-rc",
           "boundaries_sha256": "b71346d81486a935f8d6e6463806862662b74a6459f96c6078615737fb0b1374"
         },
         {
           "max_seconds": 7.5,
           "max_cell_length_m": 1100,
-          "input_sha256": "d9a93179074bb22dce84c855e14f9c1bddb992e0bf4b4c404f7d720fb7abaa2c",
+          "input_sha256": "dbd696c2652486917996be9bcb47ef6e7e55459f6033df77366f552cbdba5b6e",
           "pressure_pa_abs": 4013321.387661242,
           "time_s": 810.0,
           "steps": 120,
+          "events": [],
+          "station_equations": {
+            "CS01_entry03_N01": "bypass_pressure",
+            "CS02_N04_N05": "bypass_pressure"
+          },
           "version": "1.0.0-rc",
           "boundaries_sha256": "655f3febb5862f8931565893ceaaaeaee3b61e8c0b9a81edad405edb6ba20e47"
         }
