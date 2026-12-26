@@ -5,6 +5,9 @@ suit les correctifs de saut de commande et de réemploi des densités, les journ
 GasLib-4197, les expériences Newton, le sol multicouche, le raffinement local et
 l'audit des marges. La [matrice](../science/validation/README.md#calcul-et-validation-du-26-décembre-2026)
 distingue les preuves obtenues et les limites encore ouvertes.
+La [campagne sur deux révisions](../science/validation/transient/c05/relaxation57/README.md)
+est terminée. Les 32 journées couvrent 24 h. La qualification de la restitution,
+du temps de calcul et des écarts sur les nœuds figés reste ouverte.
 
 **Revue du 26 décembre.** Les tests de [rejeu et de comparaison des journées](../contracts/study-v1/README.md#lecture-des-versions-antérieures) couvrent le couplage historique et l’instant zéro. Le [contrôle de la décision à 6 h](../science/validation/planning/matin55/README.md) exige la reprise complète et distingue un choix confirmé d’un classement indécidable ou d’un programme devenu inadmissible. Les preuves restent limitées aux cas testés.
 

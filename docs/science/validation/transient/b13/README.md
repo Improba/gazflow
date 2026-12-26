@@ -269,6 +269,30 @@ combinaisons. La conformité des contrôles de pression, débit et puissance
 ne suffit pas à tenir le budget de rejets. L'essai ordinaire du stockage
 par défaut garde son critère propre de huit rejets.
 
+La [trace des tentatives](../c05/relaxation57/README.md#diagnostic-séparé-du-premier-pas-et-des-rejets-c4)
+du moteur `9293b12c` sépare les rejets pour changement d'équation et
+les rejets sur erreur locale. Les comptes portent sur la trajectoire C4
+complète, sans fusionner les essais qui visent une même bascule.
+
+| Stockage | Estimation | Changements d'équation détectés sur les essais | Erreur locale > 1 | Total |
+|---|---|---:|---:|---:|
+| Isotherme | Doublement | 2 | 2 | 4 |
+| Isotherme | Embarquée | 4 | 2 | 6 |
+| Relaxation | Doublement | 7 | 1 | 8 |
+| Relaxation | Embarquée | 2 | 2 | 4 |
+
+En relaxation avec doublement, le retour vers la consigne est annoncé
+à partir de 8 348,057 s par une tentative de 300 s. Les reprises Euler
+de 150, 75, 37,5 puis 18,75 s restent du côté initial. Après chacune,
+TR-BDF2 retrouve un changement sur sa tentative suivante. La reprise
+de 9,375 s franchit enfin le seuil. Cela produit cinq rejets pour cette
+seule transition. En isotherme embarqué, la première bascule produit trois
+rejets de ce type. Dans les deux cas, les rejets sur erreur ont été
+prononcés par le doublement, également utilisé au réamorçage de l'embarqué.
+Ces chiffres ne justifient pas de supprimer les essais intermédiaires.
+Conserver une borne de franchissement exigerait de la revalider après
+chaque évolution de l'état, avec contrôle du retard et du coût en étages.
+
 ## Résultat des bascules au 17 décembre 2026
 
 Sur une exécution séquentielle en profil release, le régulateur C5 prend

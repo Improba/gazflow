@@ -50,7 +50,7 @@ Les critères de réception des usages restent inchangés.
 | Domaine | Nature de la preuve | Ce que l'on peut conclure |
 |---|---|---|
 | [S1, discontinuités](../model/ruptures57.md) | Intégrale exacte du débit imposé, bilans et essais de commutation | Masse injectée vérifiée à la première marche et localisation numérique des bascules sur les cas construits. |
-| [S2, journées pilotées](transient/c05/relaxation57/README.md) | Relecture des entrées GasLib et comparaison de trajectoires du même moteur | Les creux horaires cités plus haut diffèrent des minima de fin de pas. Sur la 1590, deux états initiaux différents empêchent d'attribuer tout l'écart de stock à la loi. |
+| [S2, journées pilotées](transient/c05/relaxation57/README.md) | Deux révisions, deux nominations GasLib, deux lois et quatre grilles, départs identiques vérifiés | Les 32 journées respectent les limites observées et le bilan de masse. Sur le moteur corrigé, seule la 2476 isotherme passe les deux critères de décroissance. Les cibles de durée et de restitution échouent. |
 | [S3, Newton et TR-BDF2](../model/newton57.md) | Témoin local de densité, raffinement et coût sur D14 | Le contexte de la loi de stockage conditionne le réemploi des valeurs calculées. Les mesures sur poste partagé restent exploratoires. |
 | [S4, diffusion radiale](transient/radial57/README.md) | Référence continue indépendante et [laboratoire de Leeds](transient/radial57/leeds.md) | Le bilan des couches et les écarts aux températures mesurées sur le banc à eau répondent à deux questions différentes. |
 | [S5, adaptation](../model/adaptation57.md) | Front analytique et comparaison entre grilles aux dates communes | Un maillage plus fin peut dégrader le débit si le pas temporel reste inchangé. |

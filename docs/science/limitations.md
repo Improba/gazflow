@@ -15,6 +15,11 @@ auparavant interrompue. Sur C4, deux combinaisons manquent encore le
 [budget de quatre rejets](validation/transient/b13/README.md#contrôle-des-bascules-le-26-décembre-2026).
 Dans un secteur isolé, l'incertitude sur l'instant de fermeture peut persister
 dans les pressions jusqu'à la fin de la journée.
+Sur [GasLib-4197](validation/transient/c05/relaxation57/README.md), les
+seize journées du moteur corrigé respectent le bilan à 10⁻⁷ kg. À commandes
+inchangées, aucune ne restitue le stock à moins de 1 kg. Le maximum sur
+tous les nœuds ne décroît strictement que sur une des quatre séries.
+Les pressions horaires ne bornent pas les pointes entre observations.
 
 Le [sol multicouche](model/radial57.md) et le [raffinement local](model/adaptation57.md)
 sont accessibles dans la bibliothèque Rust. Le premier reste séparé du transitoire

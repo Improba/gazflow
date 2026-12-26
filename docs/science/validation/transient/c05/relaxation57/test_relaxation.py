@@ -6,9 +6,10 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from comparer import differences, extract
 from rejouer import run
 
-from controler import HERE, HOURS, LAWS, MANIFEST, compare, configuration, fingerprint
+from controler import CODES, GRIDS, HERE, HOURS, LAWS, MANIFEST, compare, configuration, digest, fingerprint
 from controler import common_trajectory, inspect_steps, plateaus, trend
 
 
@@ -106,6 +107,35 @@ class Runner(unittest.TestCase):
             self.assertFalse((out / "j2476-300-thermal_relaxation.json").exists())
 
 
+class Comparison(unittest.TestCase):
+    def test_incomplete_or_different_starts(self):
+        before = dict(requested_codes=["1590"], inputs_sha256="same", grids_s=[300],
+                      cases={"1590": dict(initial_sha256="a", days={
+                          "j1590-300-isothermal.json": dict(status="incomplete")})})
+        for alter, message in (
+                (lambda r: r.update(grids_s=[150]), "campagnes"),
+                (lambda r: r.update(inputs_sha256="other"), "manifestes"),
+                (lambda r: r["cases"]["1590"].update(initial_sha256="b"), "état initial"),
+                (lambda r: None, "incomplète")):
+            after = deepcopy(before)
+            alter(after)
+            with self.assertRaisesRegex(ValueError, message):
+                differences(before, after, HERE, HERE)
+
+    def test_trace_changed_after_check(self):
+        with tempfile.TemporaryDirectory() as work:
+            folder, key = Path(work), "day.json"
+            path = folder / key
+            path.write_text(json.dumps(dict(day=trace())))
+            case = dict(days={key: dict(status="complete", sha256=digest(path))})
+            (_, hours), first = extract(folder, case, key)
+            self.assertEqual(list(hours), HOURS)
+            self.assertEqual(first, 300)
+            path.write_text("{}")
+            with self.assertRaisesRegex(ValueError, "trace modifiée"):
+                extract(folder, case, key)
+
+
 class Evidence(unittest.TestCase):
     def test_isolated_node_is_retained_and_can_change_the_decision(self):
         stock = dict(stock_change_kg=0)
@@ -161,7 +191,8 @@ class Evidence(unittest.TestCase):
         self.assertTrue(row["gates"]["limits_and_mass"])
         self.assertEqual(row["last_s"], 86400)
         self.assertEqual((row["observed_steps"], row["max_parcels_per_pipe"]), (324, 174))
-        self.assertIsNone(case["refinement"][LAWS[0]]["trend"])
+        self.assertEqual(case["refinement"][LAWS[0]]["trend"],
+                         dict(all_nodes_max_decreases=False, moving_rms_decreases=True))
         thermal = case["days"]["j2476-300-thermal_relaxation.json"]
         self.assertTrue(thermal["same_common_trajectory_as_archive25"])
         self.assertEqual(thermal["initial_mass_kg"], row["initial_mass_kg"])
@@ -171,6 +202,79 @@ class Evidence(unittest.TestCase):
         self.assertAlmostEqual(pair["final_stock_difference_kg"], -1158.752675, places=5)
         self.assertEqual(pair["all_nodes"]["compared"], 4197*24)
         self.assertAlmostEqual(pair["all_nodes"]["max_pa"], 615.058427, places=5)
+
+    def complete_campaign(self, file):
+        data = json.loads((HERE / file).read_text())
+        self.assertEqual(data["inputs_sha256"], digest(HERE / "entrees.json"))
+        self.assertEqual(data["grids_s"], list(GRIDS))
+        self.assertEqual(set(data["cases"]), set(CODES))
+        self.assertFalse(data["gates_pass"])
+        for code, case in data["cases"].items():
+            self.assertEqual(len(case["days"]), 8)
+            for grid in GRIDS:
+                self.assertEqual(case["relaxation_minus_isothermal"][str(grid)]["all_nodes"]["compared"],
+                                 4197 * 24)
+                for law in LAWS:
+                    row = case["days"][f"j{code}-{grid}-{law}.json"]
+                    self.assertEqual((row["status"], row["last_s"]), ("complete", 86400))
+                    self.assertEqual(row["stationary_checks"], 23284)
+                    self.assertEqual(row["hourly_nodes_checked"], 4197 * 24)
+                    self.assertEqual(row["flow_samples_checked"], 5 * row["observed_steps"])
+                    self.assertLessEqual(row["recomputed_max_balance_kg"], 1e-7)
+                    self.assertLessEqual(row["max_parcels_per_pipe"], 1024)
+                    self.assertTrue(row["gates"]["limits_and_mass"])
+                    if grid == 300:
+                        self.assertFalse(row["gates"]["inventory_within_1kg"])
+            for refinement in case["refinement"].values():
+                pairs = refinement["pairs"]
+                ordered = [pairs[f"{a}-{b}"] for a, b in zip(GRIDS, GRIDS[1:])]
+                self.assertEqual(refinement["trend"], trend(ordered))
+        return data
+
+    def test_reference_includes_last_grid_and_isolated_counterexample(self):
+        data = self.complete_campaign("resultats.json")
+        for code, case in data["cases"].items():
+            for law in LAWS:
+                for grid in GRIDS[:2]:
+                    row = case["days"][f"j{code}-{grid}-{law}.json"]
+                    self.assertTrue(row["same_common_trajectory_as_archive25"])
+                self.assertEqual(case["refinement"][law]["trend"], dict(
+                    all_nodes_max_decreases=(code == "2476" and law == LAWS[1]),
+                    moving_rms_decreases=True))
+        pair = data["cases"]["1590"]["refinement"][LAWS[0]]["pairs"]["75-37.5"]
+        self.assertGreater(pair["all_nodes"]["max_pa"], 42)
+        self.assertLess(pair["moving_nodes"]["max_pa"], 4)
+
+    def test_corrected_trajectories_are_paired_at_the_same_start_and_grid(self):
+        baseline = self.complete_campaign("resultats.json")
+        current = self.complete_campaign("corrige.json")
+        report = json.loads((HERE / "comparaison.json").read_text())
+        self.assertEqual(report["inputs_sha256"], current["inputs_sha256"])
+        pairs = report["after_minus_before"]
+        self.assertEqual(len(pairs), 16)
+        for code in CODES:
+            a, b = baseline["cases"][code], current["cases"][code]
+            self.assertEqual(a["initial_sha256"], b["initial_sha256"])
+            for law in LAWS:
+                self.assertEqual(b["refinement"][law]["trend"], dict(
+                    all_nodes_max_decreases=(code == "2476" and law == LAWS[0]),
+                    moving_rms_decreases=True))
+            for key, row in b["days"].items():
+                delta = pairs[key]
+                old = a["days"][key]
+                self.assertEqual(delta["before_sha256"], old["sha256"])
+                self.assertEqual(delta["after_sha256"], row["sha256"])
+                self.assertEqual(delta["all_nodes"]["compared"], 4197 * 24)
+                self.assertLessEqual(delta["moving_nodes"]["max_pa"], delta["all_nodes"]["max_pa"])
+                self.assertEqual(delta["final_stock_difference_kg"],
+                                 row["stock_change_kg"] - old["stock_change_kg"])
+                if "-300-" in key:
+                    self.assertLess(delta["first_step_before_s"], 300)
+                    self.assertEqual(delta["first_step_after_s"], 300)
+        worst = max(pairs.values(), key=lambda p: p["all_nodes"]["max_pa"])
+        self.assertAlmostEqual(worst["all_nodes"]["max_pa"], 386.41585, places=5)
+        self.assertEqual(worst["all_nodes"]["node"], "innode_3133")
+        self.assertLess(worst["moving_nodes"]["max_pa"], 6)
 
     def test_initial_difference(self):
         case = json.loads((HERE / "amorce1590.json").read_text())

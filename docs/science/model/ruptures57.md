@@ -55,6 +55,12 @@ sur 120 s imposerait 120 kg et changerait l’expérience.
   internes d’une conduite ne suffisent pas à déclarer un saut. Pour un groupe
   relié uniquement à des organes dont l’historique peut être incomplet, déclarer
   la limite gauche explicitement.
+- Un permanent calculé à tolérance moins stricte peut aussi déclencher ce
+  redémarrage, même à consigne continue. Sur les quatre [départs
+  GasLib-4197 à 300 s](../validation/transient/c05/relaxation57/README.md#diagnostic-séparé-du-premier-pas-et-des-rejets-c4),
+  la continuité relative initiale est proche de 3,94 × 10⁻¹³ pour une
+  exigence transitoire de 10⁻¹⁴. La reprise en Euler est numérique. Elle
+  ne permet pas de déduire une manœuvre physique à zéro.
 - Une discontinuité réinitialise les factorisations et la dérivée de l’estimateur.
   Le [contrôleur](../../../back/crates/gazflow-core/src/transient/step_control.rs)
   repart en Euler implicite. Seul le débit du nouvel étage intervient dans la

@@ -1,0 +1,35 @@
+--- step_control.rs
++++ temoin.rs
+@@ -564,6 +564,16 @@
+                     continue;
+                 }
+             }
++            if std::env::var_os("TRACE_C4").is_some() {
++                eprint!("C4 t={time:.8} h={seconds:.8} {method:?} restart={restart} filtered={filtered_restart} post={post_switch} ");
++                match &trial {
++                    Ok(Trial::Accepted(v, err, _)) => eprintln!("accepted change={} err={err:?}", v.active_mode_changed),
++                    Ok(Trial::ModeChange) => eprintln!("mode change"),
++                    Ok(Trial::StationSwitch(_)) => eprintln!("station switch"),
++                    Ok(Trial::Rejected { error, embedded }) => eprintln!("error={error} embedded={embedded}"),
++                    Err(_) => eprintln!("solve failed"),
++                }
++            }
+             match trial {
+                 Ok(Trial::Accepted(values, error, stages)) => {
+                     let crossed: Vec<_> = conditional.iter().enumerate()
+@@ -713,6 +723,15 @@
+                         detailed: detail || !on_demand,
+                         values,
+                     };
++                    if accepted_steps == 0 && std::env::var_os("FIRST_STEP_ONLY").is_some() {
++                        eprintln!(
++                            "INITIAL schedule={} initial={} residual={:.17e} tolerance={:.17e} method={:?} first_s={}",
++                            schedule.jumps_at(0.0), initial_jump,
++                            initial_equilibrium.report.relative_mass_imbalance,
++                            options.continuity_tolerance, sample.integrator, sample.time_s
++                        );
++                        std::process::exit(0);
++                    }
+                     if !observe(&sample, diagnostics) {
+                         return Ok(None);
+                     }

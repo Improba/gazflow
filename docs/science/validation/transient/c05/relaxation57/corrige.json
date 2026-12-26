@@ -1,0 +1,2321 @@
+{
+  "source": "replay",
+  "grids_s": [
+    300,
+    150,
+    75,
+    37.5
+  ],
+  "requested_codes": [
+    "2476",
+    "1590"
+  ],
+  "inputs_sha256": "761c48bf194f604df5c3867664c3f640cf1d7b79fa571155c2e29b9de90a585d",
+  "cases": {
+    "2476": {
+      "initial_sha256": "a916134c7d6a0fc4abe520f943a688d08f1fdf1f602d86a6737da9527f7c6a36",
+      "days": {
+        "j2476-300-isothermal.json": {
+          "hourly_nodes_checked": 100728,
+          "flow_samples_checked": 1610,
+          "samples_outside_flow": 0,
+          "hourly_outside": 0,
+          "smallest_step_s": 18.75,
+          "largest_unobserved_interval_s": 300.0,
+          "elapsed_s": 444.306871168,
+          "observed_steps": 322,
+          "rejected": 14,
+          "reductions": 1,
+          "stages": 658,
+          "last_s": 86400.0,
+          "initial_mass_kg": 33442486.803027924,
+          "stock_change_kg": -2.2887012809515,
+          "cumulative_boundary_kg": -2.288701278450958,
+          "maximum_step_balance_kg": 5.405240699474234e-10,
+          "recomputed_max_balance_kg": 7.083144737407565e-09,
+          "recomputed_final_balance_kg": -2.5005419956869446e-09,
+          "steps_outside_pressure": 0,
+          "worst_node_margin_pa": [
+            -1.862645149230957e-09,
+            "max",
+            "innode_1256",
+            3750.0
+          ],
+          "recomputed_over_1e_7": 0,
+          "peak_rss_kib": 374712,
+          "flow_violations": 0,
+          "min_stock_change_kg_at_s": [
+            -164894.20694323257,
+            38100.0
+          ],
+          "max_stock_change_kg_at_s": [
+            20398.39044270292,
+            67448.14814814815
+          ],
+          "pressure_sampling": "steps",
+          "min_pa": 141766.59977941946,
+          "max_pa": 10101325.000000002,
+          "max_parcels_per_pipe": 172,
+          "peak_total_parcels": 7048,
+          "reductions_at_s": [
+            {
+              "failed_seconds": 300.0,
+              "retried_seconds": 150.0,
+              "time_s": 300.0
+            }
+          ],
+          "plateau_3133_observed_s": [
+            [
+              14400.0,
+              39600.0
+            ],
+            [
+              72000.0,
+              86400.0
+            ]
+          ],
+          "pressure_3133_pa": [
+            5528002.183264621,
+            5521014.162680538,
+            5517702.561070076,
+            5517467.34050535,
+            5517467.34050535,
+            5517467.34050535,
+            5517467.34050535,
+            5517467.34050535,
+            5517467.34050535,
+            5517467.34050535,
+            5517467.34050535,
+            5512567.844827519,
+            5507873.332594881,
+            5503727.409162555,
+            5500108.391853213,
+            5496650.960226334,
+            5492732.826674441,
+            5487789.629142386,
+            5484748.433429009,
+            5484548.226647347,
+            5484548.226647347,
+            5484548.226647347,
+            5484548.226647347,
+            5484548.226647347
+          ],
+          "hourly_stock_change_kg": [
+            -25609.12776259333,
+            -72056.23106751218,
+            -115973.75682111084,
+            -145093.8132309802,
+            -159093.5359277986,
+            -160519.1250080131,
+            -156017.84620631114,
+            -154919.81227837503,
+            -159669.3374132067,
+            -164100.27795928344,
+            -164449.78938120604,
+            -158396.12186190486,
+            -142353.7051893659,
+            -113364.62733696029,
+            -74011.0665782392,
+            -32493.949863944203,
+            876.2195706926286,
+            17051.2963735424,
+            20039.588066734374,
+            20085.289121985435,
+            15555.50257062167,
+            7344.750767141581,
+            -9552.32508938387,
+            -2.2887012809515
+          ],
+          "gates": {
+            "limits_and_mass": true,
+            "inventory_within_1kg": false,
+            "under_300_s": false
+          },
+          "initial_difference_from_composition56_kg": 0.0,
+          "minus_composition56": {
+            "stock_change_kg": 0.21578586846590042,
+            "observed_steps": -2
+          },
+          "common_trajectory_sha256": "02b3e1719ffa66654fd0e0b7c1400c27aa27c20c744382f120c4491b9d12a954",
+          "same_start_as_archive25": true,
+          "same_common_trajectory_as_archive25": false,
+          "status": "complete",
+          "sha256": "a810fd31343313e87a9c0212117f90e0821752dce9bb29707876596a0452a84f",
+          "stationary_checks": 23284,
+          "cdf_departures_groups": 79
+        },
+        "j2476-300-thermal_relaxation.json": {
+          "hourly_nodes_checked": 100728,
+          "flow_samples_checked": 1565,
+          "samples_outside_flow": 0,
+          "hourly_outside": 0,
+          "smallest_step_s": 9.375,
+          "largest_unobserved_interval_s": 300.0,
+          "elapsed_s": 434.958035524,
+          "observed_steps": 313,
+          "rejected": 11,
+          "reductions": 0,
+          "stages": 636,
+          "last_s": 86400.0,
+          "initial_mass_kg": 33442486.803027924,
+          "stock_change_kg": -1161.2936339825392,
+          "cumulative_boundary_kg": -1161.293633980129,
+          "maximum_step_balance_kg": 6.122746754044783e-10,
+          "recomputed_max_balance_kg": 7.683411240577698e-09,
+          "recomputed_final_balance_kg": -2.41016095969826e-09,
+          "steps_outside_pressure": 0,
+          "worst_node_margin_pa": [
+            -2.2351741790771484e-08,
+            "max",
+            "innode_1256",
+            6581.25
+          ],
+          "recomputed_over_1e_7": 0,
+          "peak_rss_kib": 394788,
+          "flow_violations": 0,
+          "min_stock_change_kg_at_s": [
+            -164078.56592677906,
+            38037.03703703704
+          ],
+          "max_stock_change_kg_at_s": [
+            19398.259310118854,
+            67500.0
+          ],
+          "pressure_sampling": "steps",
+          "min_pa": 141766.5997794196,
+          "max_pa": 10101325.000000022,
+          "max_parcels_per_pipe": 182,
+          "peak_total_parcels": 6897,
+          "reductions_at_s": [],
+          "plateau_3133_observed_s": [
+            [
+              14400.0,
+              39600.0
+            ],
+            [
+              72000.0,
+              86400.0
+            ]
+          ],
+          "pressure_3133_pa": [
+            5527815.292378134,
+            5520928.999779114,
+            5517692.761366255,
+            5517484.955696306,
+            5517484.955696306,
+            5517484.955696306,
+            5517484.955696306,
+            5517484.955696306,
+            5517484.955696306,
+            5517484.955696306,
+            5517484.955696306,
+            5512619.110394267,
+            5507959.699628802,
+            5503844.527062267,
+            5500232.843516245,
+            5496744.904894991,
+            5492765.873916207,
+            5487759.097208499,
+            5484714.043366815,
+            5484528.959214875,
+            5484528.959214875,
+            5484528.959214875,
+            5484528.959214875,
+            5484528.959214875
+          ],
+          "hourly_stock_change_kg": [
+            -25108.04108259827,
+            -71241.00438966975,
+            -115143.44169935212,
+            -144408.07382998243,
+            -158591.3268076554,
+            -160179.60466767102,
+            -155714.8515728712,
+            -154470.03019011766,
+            -158991.81198509783,
+            -163317.58714001998,
+            -163631.33008266985,
+            -157658.48955230415,
+            -141816.37000686675,
+            -113160.79908741266,
+            -74237.30835212767,
+            -33158.91931017116,
+            -73.70561543479562,
+            16091.54660423845,
+            19060.659466620535,
+            18979.992956545204,
+            14504.610275559127,
+            6394.734843924642,
+            -10208.546577181667,
+            -1161.2936339825392
+          ],
+          "gates": {
+            "limits_and_mass": true,
+            "inventory_within_1kg": false,
+            "under_300_s": false
+          },
+          "common_trajectory_sha256": "bbd4123ca23418a67d74709648c0278eeb097748a3821a318d3e486b80a41f23",
+          "same_start_as_archive25": true,
+          "same_common_trajectory_as_archive25": false,
+          "status": "complete",
+          "sha256": "30a49d9427b7ef9eed2789ab7d4970ff57bb7113d8e6850cdb9178fff0cb728a",
+          "stationary_checks": 23284,
+          "cdf_departures_groups": 79
+        },
+        "j2476-150-isothermal.json": {
+          "hourly_nodes_checked": 100728,
+          "flow_samples_checked": 3045,
+          "samples_outside_flow": 0,
+          "hourly_outside": 0,
+          "smallest_step_s": 9.375,
+          "largest_unobserved_interval_s": 150.0,
+          "elapsed_s": 581.642552829,
+          "observed_steps": 609,
+          "rejected": 16,
+          "reductions": 1,
+          "stages": 1233,
+          "last_s": 86400.0,
+          "initial_mass_kg": 33442486.803027924,
+          "stock_change_kg": 2.167522445321083,
+          "cumulative_boundary_kg": 2.167522455999915,
+          "maximum_step_balance_kg": 5.034053174313158e-10,
+          "recomputed_max_balance_kg": 1.2865712051279843e-08,
+          "recomputed_final_balance_kg": -1.0678832040866837e-08,
+          "steps_outside_pressure": 0,
+          "worst_node_margin_pa": [
+            -3.725290298461914e-09,
+            "max",
+            "innode_1256",
+            7200.0
+          ],
+          "recomputed_over_1e_7": 0,
+          "peak_rss_kib": 377748,
+          "flow_violations": 0,
+          "min_stock_change_kg_at_s": [
+            -164884.43312318623,
+            38100.0
+          ],
+          "max_stock_change_kg_at_s": [
+            20401.128711063415,
+            67622.22222222222
+          ],
+          "pressure_sampling": "steps",
+          "min_pa": 141766.59977941946,
+          "max_pa": 10101325.000000004,
+          "max_parcels_per_pipe": 218,
+          "peak_total_parcels": 7665,
+          "reductions_at_s": [
+            {
+              "failed_seconds": 150.0,
+              "retried_seconds": 75.0,
+              "time_s": 0.0
+            }
+          ],
+          "plateau_3133_observed_s": [
+            [
+              14400.0,
+              39600.0
+            ],
+            [
+              72000.0,
+              86400.0
+            ]
+          ],
+          "pressure_3133_pa": [
+            5528015.618209285,
+            5521021.784530938,
+            5517709.074388853,
+            5517476.847952301,
+            5517476.847952301,
+            5517476.847952301,
+            5517476.847952301,
+            5517476.847952301,
+            5517476.847952301,
+            5517476.847952301,
+            5517476.847952301,
+            5512568.637056,
+            5507873.863111257,
+            5503726.9473016765,
+            5500107.995827597,
+            5496650.738063428,
+            5492732.5634940555,
+            5487789.299980729,
+            5484748.736070696,
+            5484561.764361339,
+            5484561.764361339,
+            5484561.764361339,
+            5484561.764361339,
+            5484561.764361339
+          ],
+          "hourly_stock_change_kg": [
+            -25495.350623071194,
+            -71963.91385045648,
+            -115900.06316168234,
+            -145034.05990095437,
+            -159044.85503873602,
+            -160479.7047801055,
+            -155989.5828667283,
+            -154897.45574403927,
+            -159650.77487633377,
+            -164085.18300750107,
+            -164441.3565359339,
+            -158389.5903983079,
+            -142348.42018662766,
+            -113370.36032814905,
+            -74015.67203703523,
+            -32497.57562173903,
+            873.2637782022357,
+            17048.19100830704,
+            20037.415801931173,
+            20083.96712628752,
+            15554.026607643813,
+            7343.800279207528,
+            -9554.125190496445,
+            2.167522445321083
+          ],
+          "gates": {
+            "limits_and_mass": true,
+            "inventory_within_1kg": false,
+            "under_300_s": false
+          },
+          "initial_difference_from_composition56_kg": 0.0,
+          "minus_composition56": {
+            "stock_change_kg": 0.0,
+            "observed_steps": 0
+          },
+          "common_trajectory_sha256": "c9c53106bbe9891142d4a63a32bc3805b670d6cedf5c95c165f227809264ce52",
+          "same_start_as_archive25": true,
+          "same_common_trajectory_as_archive25": false,
+          "status": "complete",
+          "sha256": "734ad59b8de7266aaaae6ec2a8d6b13657484f6190005a0463c042a8df272cf5",
+          "stationary_checks": 23284,
+          "cdf_departures_groups": 79
+        },
+        "j2476-150-thermal_relaxation.json": {
+          "hourly_nodes_checked": 100728,
+          "flow_samples_checked": 3055,
+          "samples_outside_flow": 0,
+          "hourly_outside": 0,
+          "smallest_step_s": 9.375,
+          "largest_unobserved_interval_s": 150.0,
+          "elapsed_s": 558.461216246,
+          "observed_steps": 611,
+          "rejected": 16,
+          "reductions": 0,
+          "stages": 1237,
+          "last_s": 86400.0,
+          "initial_mass_kg": 33442486.803027924,
+          "stock_change_kg": -1154.351491715759,
+          "cumulative_boundary_kg": -1154.3514916981408,
+          "maximum_step_balance_kg": 5.982911943647196e-10,
+          "recomputed_max_balance_kg": 2.066735760308802e-08,
+          "recomputed_final_balance_kg": -1.761827661539428e-08,
+          "steps_outside_pressure": 0,
+          "worst_node_margin_pa": [
+            -9.313225746154785e-09,
+            "max",
+            "innode_1256",
+            7050.0
+          ],
+          "recomputed_over_1e_7": 0,
+          "peak_rss_kib": 394028,
+          "flow_violations": 0,
+          "min_stock_change_kg_at_s": [
+            -164071.73663322628,
+            38100.0
+          ],
+          "max_stock_change_kg_at_s": [
+            19400.142337158322,
+            67624.07407407407
+          ],
+          "pressure_sampling": "steps",
+          "min_pa": 141766.5997794196,
+          "max_pa": 10101325.00000001,
+          "max_parcels_per_pipe": 213,
+          "peak_total_parcels": 7048,
+          "reductions_at_s": [],
+          "plateau_3133_observed_s": [
+            [
+              14400.0,
+              39600.0
+            ],
+            [
+              72000.0,
+              86400.0
+            ]
+          ],
+          "pressure_3133_pa": [
+            5527827.616805877,
+            5520935.6995633785,
+            5517698.126934806,
+            5517508.4886635635,
+            5517508.4886635635,
+            5517508.4886635635,
+            5517508.4886635635,
+            5517508.4886635635,
+            5517508.4886635635,
+            5517508.4886635635,
+            5517508.4886635635,
+            5512619.47431181,
+            5507959.886880877,
+            5503844.631913793,
+            5500233.080367192,
+            5496745.240774237,
+            5492765.905723927,
+            5487759.042980578,
+            5484714.214393594,
+            5484532.696759375,
+            5484532.696759375,
+            5484532.696759375,
+            5484532.696759375,
+            5484532.696759375
+          ],
+          "hourly_stock_change_kg": [
+            -25006.525222949684,
+            -71160.41647772491,
+            -115079.04524422437,
+            -144355.49771766737,
+            -158548.47275472432,
+            -160144.51242769882,
+            -155690.76566638052,
+            -154451.68091800436,
+            -158977.05907852948,
+            -163305.05918060243,
+            -163624.67724419013,
+            -157653.40300681442,
+            -141812.2310287431,
+            -113160.20553997159,
+            -74236.71892108768,
+            -33158.07727989182,
+            -73.02351047843695,
+            16091.425404015929,
+            19060.767033405602,
+            18981.199710197747,
+            14504.579536385834,
+            6395.3956547528505,
+            -10209.219090878963,
+            -1154.351491715759
+          ],
+          "gates": {
+            "limits_and_mass": true,
+            "inventory_within_1kg": false,
+            "under_300_s": false
+          },
+          "common_trajectory_sha256": "3d2bb04e4741af9a2b00d2413c20cdf9ced1a94028122b871ffa7d9360b0244f",
+          "same_start_as_archive25": true,
+          "same_common_trajectory_as_archive25": false,
+          "status": "complete",
+          "sha256": "c09298ecd91d4468764cc9768d4a04b7d8bf25efcbfe7cdda1f9529ef4f83c0b",
+          "stationary_checks": 23284,
+          "cdf_departures_groups": 79
+        },
+        "j2476-75-isothermal.json": {
+          "hourly_nodes_checked": 100728,
+          "flow_samples_checked": 5880,
+          "samples_outside_flow": 0,
+          "hourly_outside": 0,
+          "smallest_step_s": 9.375,
+          "largest_unobserved_interval_s": 75.0,
+          "elapsed_s": 1172.853118055,
+          "observed_steps": 1176,
+          "rejected": 12,
+          "reductions": 0,
+          "stages": 2363,
+          "last_s": 86400.0,
+          "initial_mass_kg": 33442486.803027924,
+          "stock_change_kg": 3.3730481788516045,
+          "cumulative_boundary_kg": 3.3730481618462136,
+          "maximum_step_balance_kg": 6.263007890083827e-10,
+          "recomputed_max_balance_kg": 1.849639374995604e-08,
+          "recomputed_final_balance_kg": 1.7005390873237047e-08,
+          "steps_outside_pressure": 0,
+          "worst_node_margin_pa": [
+            -1.862645149230957e-09,
+            "max",
+            "innode_1256",
+            450.0
+          ],
+          "recomputed_over_1e_7": 0,
+          "peak_rss_kib": 385748,
+          "flow_violations": 0,
+          "min_stock_change_kg_at_s": [
+            -164884.43728049472,
+            38165.901091266445
+          ],
+          "max_stock_change_kg_at_s": [
+            20401.872484393418,
+            67575.0
+          ],
+          "pressure_sampling": "steps",
+          "min_pa": 141766.59977941946,
+          "max_pa": 10101325.000000002,
+          "max_parcels_per_pipe": 331,
+          "peak_total_parcels": 8898,
+          "reductions_at_s": [],
+          "plateau_3133_observed_s": [
+            [
+              14400.0,
+              39600.0
+            ],
+            [
+              72000.0,
+              86400.0
+            ]
+          ],
+          "pressure_3133_pa": [
+            5528016.22158548,
+            5521022.257356133,
+            5517709.577279016,
+            5517473.548171421,
+            5517473.548171421,
+            5517473.548171421,
+            5517473.548171421,
+            5517473.548171421,
+            5517473.548171421,
+            5517473.548171421,
+            5517473.548171421,
+            5512568.7207471095,
+            5507874.0045410255,
+            5503726.599429345,
+            5500107.9523754325,
+            5496650.707888061,
+            5492732.40838984,
+            5487789.195581722,
+            5484748.606372128,
+            5484538.198413591,
+            5484538.198413591,
+            5484538.198413591,
+            5484538.198413591,
+            5484538.198413591
+          ],
+          "hourly_stock_change_kg": [
+            -25489.17703609541,
+            -71956.95255718753,
+            -115894.15868991241,
+            -145029.06329400837,
+            -159040.7678337507,
+            -160476.29398119077,
+            -155987.93095313758,
+            -154896.3918327354,
+            -159649.9467324987,
+            -164084.39041529968,
+            -164441.52888044342,
+            -158389.6888149269,
+            -142348.42307561636,
+            -113373.399124071,
+            -74018.03134824708,
+            -32499.560308538377,
+            871.3493612445891,
+            17046.81833729893,
+            20036.267248209566,
+            20083.488250155002,
+            15553.532373584807,
+            7343.276603274047,
+            -9554.384378246963,
+            3.3730481788516045
+          ],
+          "gates": {
+            "limits_and_mass": true,
+            "inventory_within_1kg": false,
+            "under_300_s": false
+          },
+          "initial_difference_from_composition56_kg": 0.0,
+          "minus_composition56": {
+            "stock_change_kg": 0.0432768240571022,
+            "observed_steps": -1
+          },
+          "common_trajectory_sha256": "49cdfcc9ee9e89fd5306d53def28b63106fa005c3096f5537598d0fcd5b9cd6d",
+          "status": "complete",
+          "sha256": "2d2dc62d329804f7521d12bbd990bae3089d021cddce5b611389ce9c01cc8f22",
+          "stationary_checks": 23284,
+          "cdf_departures_groups": 79
+        },
+        "j2476-75-thermal_relaxation.json": {
+          "hourly_nodes_checked": 100728,
+          "flow_samples_checked": 5860,
+          "samples_outside_flow": 0,
+          "hourly_outside": 0,
+          "smallest_step_s": 9.375,
+          "largest_unobserved_interval_s": 75.0,
+          "elapsed_s": 852.366677899,
+          "observed_steps": 1172,
+          "rejected": 12,
+          "reductions": 1,
+          "stages": 2355,
+          "last_s": 86400.0,
+          "initial_mass_kg": 33442486.803027924,
+          "stock_change_kg": -1152.4417199082673,
+          "cumulative_boundary_kg": -1152.4417199106615,
+          "maximum_step_balance_kg": 7.339053809118923e-10,
+          "recomputed_max_balance_kg": 7.0140231400728226e-09,
+          "recomputed_final_balance_kg": 2.3942448024172336e-09,
+          "steps_outside_pressure": 0,
+          "worst_node_margin_pa": [
+            0.0,
+            "max",
+            "innode_1256",
+            37.5
+          ],
+          "recomputed_over_1e_7": 0,
+          "peak_rss_kib": 399964,
+          "flow_violations": 0,
+          "min_stock_change_kg_at_s": [
+            -164068.9640762359,
+            38081.25
+          ],
+          "max_stock_change_kg_at_s": [
+            19401.164351549,
+            67575.0
+          ],
+          "pressure_sampling": "steps",
+          "min_pa": 141766.5997794196,
+          "max_pa": 10101325.0,
+          "max_parcels_per_pipe": 248,
+          "peak_total_parcels": 7883,
+          "reductions_at_s": [
+            {
+              "failed_seconds": 75.0,
+              "retried_seconds": 37.5,
+              "time_s": 0.0
+            }
+          ],
+          "plateau_3133_observed_s": [
+            [
+              14400.0,
+              39600.0
+            ],
+            [
+              72000.0,
+              86400.0
+            ]
+          ],
+          "pressure_3133_pa": [
+            5527831.40015173,
+            5520937.6902610045,
+            5517699.848512483,
+            5517493.144801296,
+            5517493.144801296,
+            5517493.144801296,
+            5517493.144801296,
+            5517493.144801296,
+            5517493.144801296,
+            5517493.144801296,
+            5517493.144801296,
+            5512619.660120029,
+            5507960.062797079,
+            5503844.419818363,
+            5500232.803364756,
+            5496745.08843666,
+            5492765.845303081,
+            5487758.889324246,
+            5484714.228077786,
+            5484598.832322548,
+            5484598.832322548,
+            5484598.832322548,
+            5484598.832322548,
+            5484598.832322548
+          ],
+          "hourly_stock_change_kg": [
+            -24976.141416016966,
+            -71135.88836309314,
+            -115059.37964137644,
+            -144339.44443600625,
+            -158535.44270596653,
+            -160133.8070087768,
+            -155683.33934549242,
+            -154446.13754592463,
+            -158972.7581449449,
+            -163301.2359726876,
+            -163622.32955649495,
+            -157651.614846237,
+            -141810.91378650442,
+            -113162.18145974353,
+            -74238.22362009808,
+            -33159.07192074135,
+            -73.65824361518025,
+            16090.814291585237,
+            19060.418702814728,
+            18981.237388607115,
+            14504.376972410828,
+            6395.303144015372,
+            -10209.45649112761,
+            -1152.4417199082673
+          ],
+          "gates": {
+            "limits_and_mass": true,
+            "inventory_within_1kg": false,
+            "under_300_s": false
+          },
+          "common_trajectory_sha256": "6739b7660e506c05f86c372952f3c2dcda1578c21998da69f58511fc99581859",
+          "status": "complete",
+          "sha256": "c19446c42a3833b46918a586b7d0037db6010a9625f381a8fcafa8bc78b2cfe0",
+          "stationary_checks": 23284,
+          "cdf_departures_groups": 79
+        },
+        "j2476-37.5-isothermal.json": {
+          "hourly_nodes_checked": 100728,
+          "flow_samples_checked": 11615,
+          "samples_outside_flow": 0,
+          "hourly_outside": 0,
+          "smallest_step_s": 5.376864731646492,
+          "largest_unobserved_interval_s": 37.5,
+          "elapsed_s": 1430.160821803,
+          "observed_steps": 2323,
+          "rejected": 11,
+          "reductions": 0,
+          "stages": 4656,
+          "last_s": 86400.0,
+          "initial_mass_kg": 33442486.803027924,
+          "stock_change_kg": 3.7194533944129944,
+          "cumulative_boundary_kg": 3.71945338185526,
+          "maximum_step_balance_kg": 5.853735274286009e-10,
+          "recomputed_max_balance_kg": 1.8593709683045745e-08,
+          "recomputed_final_balance_kg": 1.2557734407891985e-08,
+          "steps_outside_pressure": 0,
+          "worst_node_margin_pa": [
+            -1.862645149230957e-09,
+            "max",
+            "innode_1256",
+            112.5
+          ],
+          "recomputed_over_1e_7": 0,
+          "peak_rss_kib": 451432,
+          "flow_violations": 0,
+          "min_stock_change_kg_at_s": [
+            -164884.20443204045,
+            38120.42091945061
+          ],
+          "max_stock_change_kg_at_s": [
+            20401.88646592945,
+            67575.0
+          ],
+          "pressure_sampling": "steps",
+          "min_pa": 141766.59977941943,
+          "max_pa": 10101325.000000002,
+          "max_parcels_per_pipe": 825,
+          "peak_total_parcels": 11739,
+          "reductions_at_s": [],
+          "plateau_3133_observed_s": [
+            [
+              14400.0,
+              39600.0
+            ],
+            [
+              72000.0,
+              86400.0
+            ]
+          ],
+          "pressure_3133_pa": [
+            5528016.99070516,
+            5521022.68183754,
+            5517709.869061496,
+            5517474.791821396,
+            5517474.791821396,
+            5517474.791821396,
+            5517474.791821396,
+            5517474.791821396,
+            5517474.791821396,
+            5517474.791821396,
+            5517474.791821396,
+            5512568.631290756,
+            5507873.940922143,
+            5503726.577738182,
+            5500107.577788803,
+            5496650.740623037,
+            5492732.663096012,
+            5487789.379754156,
+            5484748.636099699,
+            5484541.106372618,
+            5484541.106372618,
+            5484541.106372618,
+            5484541.106372618,
+            5484541.106372618
+          ],
+          "hourly_stock_change_kg": [
+            -25482.650973316282,
+            -71951.61274096742,
+            -115889.87862949073,
+            -145025.5883877389,
+            -159037.94699457288,
+            -160473.99973808974,
+            -155986.33228158206,
+            -154895.17777415365,
+            -159648.9386780709,
+            -164083.51909976825,
+            -164441.13381110504,
+            -158389.45717730746,
+            -142348.28735189512,
+            -113373.68761099875,
+            -74018.23925252631,
+            -32499.60536114499,
+            871.4625826664269,
+            17046.834452915937,
+            20036.28552937135,
+            20083.45479213819,
+            15553.427367787808,
+            7343.461855780333,
+            -9554.55201492086,
+            3.7194533944129944
+          ],
+          "gates": {
+            "limits_and_mass": true,
+            "inventory_within_1kg": false,
+            "under_300_s": false
+          },
+          "initial_difference_from_composition56_kg": 0.0,
+          "minus_composition56": {
+            "stock_change_kg": 0.0012008771300315857,
+            "observed_steps": -1
+          },
+          "common_trajectory_sha256": "5e33bab429d8b9de578ec30c2505656c6adf37a40e785a57536b4201b517c606",
+          "status": "complete",
+          "sha256": "862409103fd3ebb73c985505cc9c6b36aa73bf0bd75ae3f040d5fdcec4e5b4b7",
+          "stationary_checks": 23284,
+          "cdf_departures_groups": 79
+        },
+        "j2476-37.5-thermal_relaxation.json": {
+          "hourly_nodes_checked": 100728,
+          "flow_samples_checked": 11630,
+          "samples_outside_flow": 0,
+          "hourly_outside": 0,
+          "smallest_step_s": 9.375,
+          "largest_unobserved_interval_s": 37.5,
+          "elapsed_s": 1077.994284361,
+          "observed_steps": 2326,
+          "rejected": 10,
+          "reductions": 0,
+          "stages": 4661,
+          "last_s": 86400.0,
+          "initial_mass_kg": 33442486.803027924,
+          "stock_change_kg": -1151.7140634208918,
+          "cumulative_boundary_kg": -1151.714063430797,
+          "maximum_step_balance_kg": 7.794085377099691e-10,
+          "recomputed_max_balance_kg": 1.2601958587765694e-08,
+          "recomputed_final_balance_kg": 9.905306797008961e-09,
+          "steps_outside_pressure": 0,
+          "worst_node_margin_pa": [
+            -2.0489096641540527e-08,
+            "max",
+            "innode_1256",
+            5418.75
+          ],
+          "recomputed_over_1e_7": 0,
+          "peak_rss_kib": 437124,
+          "flow_violations": 0,
+          "min_stock_change_kg_at_s": [
+            -164069.1797958985,
+            38118.75
+          ],
+          "max_stock_change_kg_at_s": [
+            19401.231952540576,
+            67567.12962962964
+          ],
+          "pressure_sampling": "steps",
+          "min_pa": 141766.5997794196,
+          "max_pa": 10101325.00000002,
+          "max_parcels_per_pipe": 659,
+          "peak_total_parcels": 10629,
+          "reductions_at_s": [],
+          "plateau_3133_observed_s": [
+            [
+              14400.0,
+              39600.0
+            ],
+            [
+              72000.0,
+              86400.0
+            ]
+          ],
+          "pressure_3133_pa": [
+            5527831.681985322,
+            5520937.790818643,
+            5517700.047373404,
+            5517493.496597025,
+            5517493.496597025,
+            5517493.496597025,
+            5517493.496597025,
+            5517493.496597025,
+            5517493.496597025,
+            5517493.496597025,
+            5517493.496597025,
+            5512619.659237501,
+            5507960.0957255205,
+            5503844.439377124,
+            5500232.817506812,
+            5496745.097022047,
+            5492766.085782486,
+            5487759.362255245,
+            5484714.096852456,
+            5484529.452611157,
+            5484529.452611157,
+            5484529.452611157,
+            5484529.452611157,
+            5484529.452611157
+          ],
+          "hourly_stock_change_kg": [
+            -24974.773791715503,
+            -71134.26774633303,
+            -115057.93834425882,
+            -144338.20402379334,
+            -158534.40919090062,
+            -160133.02205758914,
+            -155682.95572352782,
+            -154445.95683325455,
+            -158972.60316617787,
+            -163301.05298090354,
+            -163622.48357582837,
+            -157651.81575196236,
+            -141811.14035632834,
+            -113162.54122548923,
+            -74238.42911611125,
+            -33159.13435040042,
+            -73.62691757455468,
+            16090.825382769108,
+            19060.53169674799,
+            18981.443061266094,
+            14504.564793765545,
+            6395.512225858867,
+            -10209.485072825104,
+            -1151.7140634208918
+          ],
+          "gates": {
+            "limits_and_mass": true,
+            "inventory_within_1kg": false,
+            "under_300_s": false
+          },
+          "common_trajectory_sha256": "422981c074cad9d5d70f0c3d051f17d1aecf8aa94ac9884096c3071ef53f9f81",
+          "status": "complete",
+          "sha256": "10350fb423ec4ffa51d93f1d60038094cd5fc2d6325067baae511d336bd62855",
+          "stationary_checks": 23284,
+          "cdf_departures_groups": 79
+        }
+      },
+      "relaxation_minus_isothermal": {
+        "300": {
+          "all_nodes": {
+            "rms_pa": 111.81856786078178,
+            "max_pa": 614.6234067576006,
+            "node": "innode_1758",
+            "at_s": 50400.0,
+            "compared": 100728
+          },
+          "moving_nodes": {
+            "rms_pa": 113.76018151393049,
+            "max_pa": 614.6234067576006,
+            "node": "innode_1758",
+            "at_s": 50400.0,
+            "compared": 97318
+          },
+          "final_stock_difference_kg": -1159.0049327015877
+        },
+        "150": {
+          "all_nodes": {
+            "rms_pa": 111.92939422142778,
+            "max_pa": 599.9968980969861,
+            "node": "innode_1758",
+            "at_s": 50400.0,
+            "compared": 100728
+          },
+          "moving_nodes": {
+            "rms_pa": 113.87222038630503,
+            "max_pa": 599.9968980969861,
+            "node": "innode_1758",
+            "at_s": 50400.0,
+            "compared": 97318
+          },
+          "final_stock_difference_kg": -1156.5190141610801
+        },
+        "75": {
+          "all_nodes": {
+            "rms_pa": 111.76025084095755,
+            "max_pa": 590.25606551487,
+            "node": "innode_3185",
+            "at_s": 50400.0,
+            "compared": 100728
+          },
+          "moving_nodes": {
+            "rms_pa": 113.69930203046133,
+            "max_pa": 590.25606551487,
+            "node": "innode_3185",
+            "at_s": 50400.0,
+            "compared": 97318
+          },
+          "final_stock_difference_kg": -1155.8147680871189
+        },
+        "37.5": {
+          "all_nodes": {
+            "rms_pa": 111.77823418122858,
+            "max_pa": 590.104047935456,
+            "node": "innode_3185",
+            "at_s": 50400.0,
+            "compared": 100728
+          },
+          "moving_nodes": {
+            "rms_pa": 113.71922074413321,
+            "max_pa": 590.104047935456,
+            "node": "innode_3185",
+            "at_s": 50400.0,
+            "compared": 97318
+          },
+          "final_stock_difference_kg": -1155.4335168153048
+        }
+      },
+      "refinement": {
+        "isothermal": {
+          "pairs": {
+            "300-150": {
+              "all_nodes": {
+                "rms_pa": 3.6445167107814234,
+                "max_pa": 27.16625373531133,
+                "node": "innode_1758",
+                "at_s": 3600.0,
+                "compared": 100728
+              },
+              "moving_nodes": {
+                "rms_pa": 3.703266046424348,
+                "max_pa": 27.16625373531133,
+                "node": "innode_1758",
+                "at_s": 3600.0,
+                "compared": 97318
+              },
+              "final_stock_difference_kg": 4.456223726272583
+            },
+            "150-75": {
+              "all_nodes": {
+                "rms_pa": 0.4032189506489962,
+                "max_pa": 23.565947747789323,
+                "node": "innode_3133",
+                "at_s": 72000.0,
+                "compared": 100728
+              },
+              "moving_nodes": {
+                "rms_pa": 0.3307879951797248,
+                "max_pa": 11.558865540660918,
+                "node": "innode_1758",
+                "at_s": 50400.0,
+                "compared": 97318
+              },
+              "final_stock_difference_kg": 1.2055257335305214
+            },
+            "75-37.5": {
+              "all_nodes": {
+                "rms_pa": 0.2243504547287996,
+                "max_pa": 3.1013178285211325,
+                "node": "innode_3167",
+                "at_s": 7200.0,
+                "compared": 100728
+              },
+              "moving_nodes": {
+                "rms_pa": 0.22577288861149147,
+                "max_pa": 3.1013178285211325,
+                "node": "innode_3167",
+                "at_s": 7200.0,
+                "compared": 97318
+              },
+              "final_stock_difference_kg": 0.3464052155613899
+            }
+          },
+          "trend": {
+            "all_nodes_max_decreases": true,
+            "moving_rms_decreases": true
+          }
+        },
+        "thermal_relaxation": {
+          "pairs": {
+            "300-150": {
+              "all_nodes": {
+                "rms_pa": 3.258018464642366,
+                "max_pa": 26.121810229495168,
+                "node": "innode_1758",
+                "at_s": 3600.0,
+                "compared": 100728
+              },
+              "moving_nodes": {
+                "rms_pa": 3.300569708351362,
+                "max_pa": 26.121810229495168,
+                "node": "innode_1758",
+                "at_s": 3600.0,
+                "compared": 97321
+              },
+              "final_stock_difference_kg": 6.942142266780138
+            },
+            "150-75": {
+              "all_nodes": {
+                "rms_pa": 1.213782175745138,
+                "max_pa": 66.13556317333132,
+                "node": "innode_3133",
+                "at_s": 72000.0,
+                "compared": 100728
+              },
+              "moving_nodes": {
+                "rms_pa": 1.018186355054523,
+                "max_pa": 7.88522535469383,
+                "node": "innode_1758",
+                "at_s": 3600.0,
+                "compared": 97321
+              },
+              "final_stock_difference_kg": 1.9097718074917793
+            },
+            "75-37.5": {
+              "all_nodes": {
+                "rms_pa": 0.7027082755864683,
+                "max_pa": 69.37971139140427,
+                "node": "innode_3133",
+                "at_s": 72000.0,
+                "compared": 100728
+              },
+              "moving_nodes": {
+                "rms_pa": 0.1282975188324182,
+                "max_pa": 4.216195713728666,
+                "node": "innode_1758",
+                "at_s": 72000.0,
+                "compared": 97321
+              },
+              "final_stock_difference_kg": 0.7276564873754978
+            }
+          },
+          "trend": {
+            "all_nodes_max_decreases": false,
+            "moving_rms_decreases": true
+          }
+        }
+      }
+    },
+    "1590": {
+      "initial_sha256": "77c3e08d2514d92cf7d3afbe67ad371532d53edf07b4a1cc63c8f8ecfaa4b5b2",
+      "days": {
+        "j1590-300-isothermal.json": {
+          "hourly_nodes_checked": 100728,
+          "flow_samples_checked": 1610,
+          "samples_outside_flow": 0,
+          "hourly_outside": 0,
+          "smallest_step_s": 5.373877770049148,
+          "largest_unobserved_interval_s": 300.0000000000073,
+          "elapsed_s": 440.359041756,
+          "observed_steps": 322,
+          "rejected": 20,
+          "reductions": 0,
+          "stages": 663,
+          "last_s": 86400.0,
+          "initial_mass_kg": 33378787.70462058,
+          "stock_change_kg": -4.757406361401081,
+          "cumulative_boundary_kg": -4.757406358321532,
+          "maximum_step_balance_kg": 5.193783181312028e-10,
+          "recomputed_max_balance_kg": 5.908077582716942e-09,
+          "recomputed_final_balance_kg": -3.079549060203135e-09,
+          "steps_outside_pressure": 0,
+          "worst_node_margin_pa": [
+            0.0,
+            "max",
+            "innode_1256",
+            300.0
+          ],
+          "recomputed_over_1e_7": 0,
+          "peak_rss_kib": 374588,
+          "flow_violations": 0,
+          "min_stock_change_kg_at_s": [
+            -165505.84114826098,
+            38100.0
+          ],
+          "max_stock_change_kg_at_s": [
+            15644.226968023926,
+            67437.03703703705
+          ],
+          "pressure_sampling": "steps",
+          "min_pa": 141766.59913441248,
+          "max_pa": 10101325.0,
+          "max_parcels_per_pipe": 172,
+          "peak_total_parcels": 7006,
+          "reductions_at_s": [],
+          "plateau_3133_observed_s": [
+            [
+              14400.0,
+              39600.0
+            ],
+            [
+              72000.0,
+              86400.0
+            ]
+          ],
+          "pressure_3133_pa": [
+            5517064.787714901,
+            5510105.063255618,
+            5506945.553543378,
+            5506756.930520696,
+            5506756.930520696,
+            5506756.930520696,
+            5506756.930520696,
+            5506756.930520696,
+            5506756.930520696,
+            5506756.930520696,
+            5506756.930520696,
+            5501813.547360852,
+            5496936.399077659,
+            5492577.201433111,
+            5488722.425243414,
+            5484983.986853709,
+            5480733.201672137,
+            5475435.577369837,
+            5472201.28461608,
+            5471964.174691906,
+            5471964.174691906,
+            5471964.174691906,
+            5471964.174691906,
+            5471964.174691906
+          ],
+          "hourly_stock_change_kg": [
+            -25995.76599310711,
+            -72856.85267558694,
+            -116918.44617744163,
+            -145943.4142987728,
+            -159773.38480674475,
+            -161012.64729725942,
+            -156395.82110210508,
+            -155314.4693656452,
+            -160160.82536982745,
+            -164666.8864835389,
+            -165098.20957561955,
+            -159136.09531662613,
+            -143187.50114790723,
+            -114322.47578313947,
+            -75236.74303713068,
+            -34305.98860157281,
+            -1870.5584685131907,
+            13071.276852887124,
+            15052.358345985413,
+            15229.336613688618,
+            11168.022021431476,
+            3590.8021769039333,
+            -12647.138370551169,
+            -4.757406361401081
+          ],
+          "gates": {
+            "limits_and_mass": true,
+            "inventory_within_1kg": false,
+            "under_300_s": false
+          },
+          "initial_difference_from_composition56_kg": -769.4409746229649,
+          "common_trajectory_sha256": "765bab39fa06472dd061703630dd7e59eabe0c87ab287b4c14a6f7679c69c876",
+          "same_start_as_archive25": true,
+          "same_common_trajectory_as_archive25": false,
+          "status": "complete",
+          "sha256": "1b960c59a500d045e2cb53b8251abb2e13aee4cce7c9c64a816d3c9d23d6cf0c",
+          "stationary_checks": 23284,
+          "cdf_departures_groups": 79
+        },
+        "j1590-300-thermal_relaxation.json": {
+          "hourly_nodes_checked": 100728,
+          "flow_samples_checked": 1590,
+          "samples_outside_flow": 0,
+          "hourly_outside": 0,
+          "smallest_step_s": 9.375,
+          "largest_unobserved_interval_s": 300.0,
+          "elapsed_s": 447.404873938,
+          "observed_steps": 318,
+          "rejected": 15,
+          "reductions": 0,
+          "stages": 650,
+          "last_s": 86400.0,
+          "initial_mass_kg": 33378787.70462058,
+          "stock_change_kg": -1322.3120197169483,
+          "cumulative_boundary_kg": -1322.3120197177436,
+          "maximum_step_balance_kg": 6.057234713807702e-10,
+          "recomputed_max_balance_kg": 3.7216523196548223e-09,
+          "recomputed_final_balance_kg": 7.953531167004257e-10,
+          "steps_outside_pressure": 0,
+          "worst_node_margin_pa": [
+            -7.450580596923828e-09,
+            "max",
+            "innode_1256",
+            6600.0
+          ],
+          "recomputed_over_1e_7": 0,
+          "peak_rss_kib": 393108,
+          "flow_violations": 0,
+          "min_stock_change_kg_at_s": [
+            -164700.75476955995,
+            38100.0
+          ],
+          "max_stock_change_kg_at_s": [
+            14760.954975161701,
+            67416.66666666667
+          ],
+          "pressure_sampling": "steps",
+          "min_pa": 141766.59913441265,
+          "max_pa": 10101325.000000007,
+          "max_parcels_per_pipe": 181,
+          "peak_total_parcels": 6906,
+          "reductions_at_s": [],
+          "plateau_3133_observed_s": [
+            [
+              14400.0,
+              39600.0
+            ],
+            [
+              72000.0,
+              86400.0
+            ]
+          ],
+          "pressure_3133_pa": [
+            5516884.778048863,
+            5510026.586901115,
+            5506940.714914537,
+            5506780.552733141,
+            5506780.552733141,
+            5506780.552733141,
+            5506780.552733141,
+            5506780.552733141,
+            5506780.552733141,
+            5506780.552733141,
+            5506780.552733141,
+            5501860.283736766,
+            5497014.627507301,
+            5492683.2097106585,
+            5488833.653245804,
+            5485064.911580689,
+            5480760.012159207,
+            5475405.110403065,
+            5472170.774619206,
+            5472060.663337749,
+            5472060.663337749,
+            5472060.663337749,
+            5472060.663337749,
+            5472060.663337749
+          ],
+          "hourly_stock_change_kg": [
+            -25474.033584255725,
+            -72030.13862742111,
+            -116091.04188153893,
+            -145279.8584332727,
+            -159307.3792352453,
+            -160712.8239967376,
+            -156131.43712994084,
+            -154897.89080808312,
+            -159505.434874326,
+            -163897.2226651907,
+            -164287.3588426113,
+            -158401.97907985374,
+            -142644.3096178919,
+            -114088.3904183358,
+            -75409.01917051896,
+            -34883.97137627378,
+            -2705.7670212052763,
+            12240.070321388543,
+            14193.329414099455,
+            14140.442213933915,
+            10020.08283654973,
+            2551.346912574023,
+            -13391.51377312094,
+            -1322.3120197169483
+          ],
+          "gates": {
+            "limits_and_mass": true,
+            "inventory_within_1kg": false,
+            "under_300_s": false
+          },
+          "common_trajectory_sha256": "b33af4bf97559e866e4ee320f3f4ada8ce71f95124e2c0a2e357a5fecc1b9a48",
+          "same_start_as_archive25": true,
+          "same_common_trajectory_as_archive25": false,
+          "status": "complete",
+          "sha256": "635ac73570f02ef49feaee94be6d07f5750acb33212ca4043621d44b4a85f772",
+          "stationary_checks": 23284,
+          "cdf_departures_groups": 79
+        },
+        "j1590-150-isothermal.json": {
+          "hourly_nodes_checked": 100728,
+          "flow_samples_checked": 3000,
+          "samples_outside_flow": 0,
+          "hourly_outside": 0,
+          "smallest_step_s": 18.75,
+          "largest_unobserved_interval_s": 150.0,
+          "elapsed_s": 568.510252158,
+          "observed_steps": 600,
+          "rejected": 12,
+          "reductions": 0,
+          "stages": 1211,
+          "last_s": 86400.0,
+          "initial_mass_kg": 33378787.70462058,
+          "stock_change_kg": -25.209218859672546,
+          "cumulative_boundary_kg": -25.20921885653371,
+          "maximum_step_balance_kg": 5.734364094678313e-10,
+          "recomputed_max_balance_kg": 6.2427716329693794e-09,
+          "recomputed_final_balance_kg": -3.1388367460749578e-09,
+          "steps_outside_pressure": 0,
+          "worst_node_margin_pa": [
+            0.0,
+            "max",
+            "innode_1256",
+            150.0
+          ],
+          "recomputed_over_1e_7": 0,
+          "peak_rss_kib": 378212,
+          "flow_violations": 0,
+          "min_stock_change_kg_at_s": [
+            -165496.5709999241,
+            38250.0
+          ],
+          "max_stock_change_kg_at_s": [
+            15660.080569457263,
+            67322.22222222222
+          ],
+          "pressure_sampling": "steps",
+          "min_pa": 141766.59913441248,
+          "max_pa": 10101325.0,
+          "max_parcels_per_pipe": 213,
+          "peak_total_parcels": 7803,
+          "reductions_at_s": [],
+          "plateau_3133_observed_s": [
+            [
+              14400.0,
+              39600.0
+            ],
+            [
+              72000.0,
+              86400.0
+            ]
+          ],
+          "pressure_3133_pa": [
+            5517075.648876416,
+            5510111.325672887,
+            5506950.388799113,
+            5506758.428321712,
+            5506758.428321712,
+            5506758.428321712,
+            5506758.428321712,
+            5506758.428321712,
+            5506758.428321712,
+            5506758.428321712,
+            5506758.428321712,
+            5501814.037434337,
+            5496936.881975019,
+            5492576.871207261,
+            5488722.217706866,
+            5484983.463071957,
+            5480733.628822169,
+            5475435.794170819,
+            5472201.712273836,
+            5471962.437410483,
+            5471962.437410483,
+            5471962.437410483,
+            5471962.437410483,
+            5471962.437410483
+          ],
+          "hourly_stock_change_kg": [
+            -25898.938738681376,
+            -72786.34884601086,
+            -116862.6279328838,
+            -145898.03111651912,
+            -159736.5303291455,
+            -160982.3135798052,
+            -156374.5704618469,
+            -155298.25598242506,
+            -160147.4800472334,
+            -164655.4609584622,
+            -165088.98374584317,
+            -159128.45709626377,
+            -143181.05449162796,
+            -114326.95395974442,
+            -75239.88666018844,
+            -34308.35645861551,
+            -1862.4763608202338,
+            13076.445660963655,
+            15059.311371605843,
+            15235.432692818344,
+            11177.955758091062,
+            3597.5101344399154,
+            -12641.467410072684,
+            -25.209218859672546
+          ],
+          "gates": {
+            "limits_and_mass": true,
+            "inventory_within_1kg": false,
+            "under_300_s": false
+          },
+          "initial_difference_from_composition56_kg": -769.4409746229649,
+          "common_trajectory_sha256": "8750bac778221e60d827e106eb3477d6632bd0da3c7f3bac8b99118ce658fff3",
+          "same_start_as_archive25": true,
+          "same_common_trajectory_as_archive25": false,
+          "status": "complete",
+          "sha256": "915116be6ad47a2b3a06779e4e5693ee8137b4dd762f7a0c68f0cc29a872a85d",
+          "stationary_checks": 23284,
+          "cdf_departures_groups": 79
+        },
+        "j1590-150-thermal_relaxation.json": {
+          "hourly_nodes_checked": 100728,
+          "flow_samples_checked": 3065,
+          "samples_outside_flow": 0,
+          "hourly_outside": 0,
+          "smallest_step_s": 4.6875,
+          "largest_unobserved_interval_s": 150.00000000000023,
+          "elapsed_s": 537.955679333,
+          "observed_steps": 613,
+          "rejected": 15,
+          "reductions": 0,
+          "stages": 1240,
+          "last_s": 86400.0,
+          "initial_mass_kg": 33378787.70462058,
+          "stock_change_kg": -1329.462492927909,
+          "cumulative_boundary_kg": -1329.4624929286779,
+          "maximum_step_balance_kg": 6.813536401750753e-10,
+          "recomputed_max_balance_kg": 9.460563887842e-09,
+          "recomputed_final_balance_kg": 7.689777703490108e-10,
+          "steps_outside_pressure": 0,
+          "worst_node_margin_pa": [
+            -1.862645149230957e-09,
+            "max",
+            "innode_1256",
+            1313.3384640102993
+          ],
+          "recomputed_over_1e_7": 0,
+          "peak_rss_kib": 394744,
+          "flow_violations": 0,
+          "min_stock_change_kg_at_s": [
+            -164691.8899996765,
+            38219.88447877436
+          ],
+          "max_stock_change_kg_at_s": [
+            14777.22313151136,
+            67350.0
+          ],
+          "pressure_sampling": "steps",
+          "min_pa": 141766.59913441265,
+          "max_pa": 10101325.000000002,
+          "max_parcels_per_pipe": 218,
+          "peak_total_parcels": 7210,
+          "reductions_at_s": [],
+          "plateau_3133_observed_s": [
+            [
+              14400.0,
+              39600.0
+            ],
+            [
+              72000.0,
+              86400.0
+            ]
+          ],
+          "pressure_3133_pa": [
+            5516894.90346928,
+            5510032.377054254,
+            5506945.14247053,
+            5506777.234069371,
+            5506777.234069371,
+            5506777.234069371,
+            5506777.234069371,
+            5506777.234069371,
+            5506777.234069371,
+            5506777.234069371,
+            5506777.234069371,
+            5501861.075573323,
+            5497015.299297975,
+            5492682.494684453,
+            5488833.225610214,
+            5485064.643159595,
+            5480760.416116304,
+            5475404.898279428,
+            5472171.941249398,
+            5471967.06574899,
+            5471967.06574899,
+            5471967.06574899,
+            5471967.06574899,
+            5471967.06574899
+          ],
+          "hourly_stock_change_kg": [
+            -25381.533300869167,
+            -71962.27683858946,
+            -116037.00143023208,
+            -145235.74805216864,
+            -159271.49560527503,
+            -160683.41133511066,
+            -156112.14406999573,
+            -154883.7717697285,
+            -159493.98850015923,
+            -163887.19876690954,
+            -164279.09621696547,
+            -158395.0515182428,
+            -142638.48924511299,
+            -114094.73927857354,
+            -75413.81162549555,
+            -34887.81197853014,
+            -2699.2610470429063,
+            12244.220223844051,
+            14204.461629524827,
+            14149.375590767711,
+            10030.94565051794,
+            2561.796683203429,
+            -13384.706750944257,
+            -1329.462492927909
+          ],
+          "gates": {
+            "limits_and_mass": true,
+            "inventory_within_1kg": false,
+            "under_300_s": false
+          },
+          "common_trajectory_sha256": "9f1b1fb0dee3dc796ddd538f646f870293bde839468cac28f72566570d3fa788",
+          "same_start_as_archive25": true,
+          "same_common_trajectory_as_archive25": false,
+          "status": "complete",
+          "sha256": "d3f0d2a3ab2f90d87af81b2163b49378a95229d4190181b8c1e51a91da813878",
+          "stationary_checks": 23284,
+          "cdf_departures_groups": 79
+        },
+        "j1590-75-isothermal.json": {
+          "hourly_nodes_checked": 100728,
+          "flow_samples_checked": 5880,
+          "samples_outside_flow": 0,
+          "hourly_outside": 0,
+          "smallest_step_s": 9.375,
+          "largest_unobserved_interval_s": 75.0,
+          "elapsed_s": 822.870927362,
+          "observed_steps": 1176,
+          "rejected": 12,
+          "reductions": 0,
+          "stages": 2363,
+          "last_s": 86400.0,
+          "initial_mass_kg": 33378787.70462058,
+          "stock_change_kg": -27.833446230739355,
+          "cumulative_boundary_kg": -27.833446239881482,
+          "maximum_step_balance_kg": 6.004921004887365e-10,
+          "recomputed_max_balance_kg": 9.66247171163559e-09,
+          "recomputed_final_balance_kg": 9.142127055383753e-09,
+          "steps_outside_pressure": 0,
+          "worst_node_margin_pa": [
+            -1.862645149230957e-09,
+            "max",
+            "innode_1256",
+            150.0
+          ],
+          "recomputed_over_1e_7": 0,
+          "peak_rss_kib": 387132,
+          "flow_violations": 0,
+          "min_stock_change_kg_at_s": [
+            -165494.74879164994,
+            38175.0
+          ],
+          "max_stock_change_kg_at_s": [
+            15662.71987297386,
+            67330.19316166443
+          ],
+          "pressure_sampling": "steps",
+          "min_pa": 141766.59913441248,
+          "max_pa": 10101325.000000002,
+          "max_parcels_per_pipe": 301,
+          "peak_total_parcels": 9014,
+          "reductions_at_s": [],
+          "plateau_3133_observed_s": [
+            [
+              14400.0,
+              39600.0
+            ],
+            [
+              72000.0,
+              86400.0
+            ]
+          ],
+          "pressure_3133_pa": [
+            5517078.412024141,
+            5510112.848872551,
+            5506951.560516767,
+            5506762.246269133,
+            5506762.246269133,
+            5506762.246269133,
+            5506762.246269133,
+            5506762.246269133,
+            5506762.246269133,
+            5506762.246269133,
+            5506762.246269133,
+            5501814.287876298,
+            5496937.052610221,
+            5492576.767626813,
+            5488722.124710565,
+            5484983.412637014,
+            5480733.600904611,
+            5475435.856335842,
+            5472202.002277131,
+            5471958.343648825,
+            5471958.343648825,
+            5471958.343648825,
+            5471958.343648825,
+            5471958.343648825
+          ],
+          "hourly_stock_change_kg": [
+            -25874.55457258597,
+            -72768.6163607128,
+            -116848.61882866547,
+            -145886.6708672531,
+            -159727.32420107722,
+            -160974.7964336276,
+            -156369.25589613244,
+            -155294.1873980239,
+            -160144.14897233993,
+            -164652.59811592475,
+            -165086.6023307927,
+            -159126.5713338405,
+            -143179.56635298207,
+            -114328.27877661958,
+            -75240.86052688584,
+            -34309.11053356901,
+            -1861.5477318875492,
+            13076.982552058995,
+            15061.84708257392,
+            15237.230511326343,
+            11180.947344150394,
+            3601.3592818155885,
+            -12640.063627492636,
+            -27.833446230739355
+          ],
+          "gates": {
+            "limits_and_mass": true,
+            "inventory_within_1kg": false,
+            "under_300_s": false
+          },
+          "initial_difference_from_composition56_kg": -769.4409746229649,
+          "common_trajectory_sha256": "8c23639fd011df95f8e110a1d49970b61f7d4f7c1a31a31f3d6c4c30dd673b9c",
+          "status": "complete",
+          "sha256": "9265dedca48f8d189f5a53f082f27fcf5c9550413e037eb69c0679426fbedc2d",
+          "stationary_checks": 23284,
+          "cdf_departures_groups": 79
+        },
+        "j1590-75-thermal_relaxation.json": {
+          "hourly_nodes_checked": 100728,
+          "flow_samples_checked": 5895,
+          "samples_outside_flow": 0,
+          "hourly_outside": 0,
+          "smallest_step_s": 9.375,
+          "largest_unobserved_interval_s": 75.0,
+          "elapsed_s": 855.487531357,
+          "observed_steps": 1179,
+          "rejected": 14,
+          "reductions": 0,
+          "stages": 2371,
+          "last_s": 86400.0,
+          "initial_mass_kg": 33378787.70462058,
+          "stock_change_kg": -1331.6031975448132,
+          "cumulative_boundary_kg": -1331.6031975503731,
+          "maximum_step_balance_kg": 7.694325176998973e-10,
+          "recomputed_max_balance_kg": 6.716845746268518e-09,
+          "recomputed_final_balance_kg": 5.5599684856133536e-09,
+          "steps_outside_pressure": 0,
+          "worst_node_margin_pa": [
+            -3.725290298461914e-09,
+            "max",
+            "innode_1256",
+            225.0
+          ],
+          "recomputed_over_1e_7": 0,
+          "peak_rss_kib": 401256,
+          "flow_violations": 0,
+          "min_stock_change_kg_at_s": [
+            -164690.1102896221,
+            38175.0
+          ],
+          "max_stock_change_kg_at_s": [
+            14780.616647563875,
+            67327.77777777778
+          ],
+          "pressure_sampling": "steps",
+          "min_pa": 141766.59913441265,
+          "max_pa": 10101325.000000004,
+          "max_parcels_per_pipe": 238,
+          "peak_total_parcels": 7750,
+          "reductions_at_s": [],
+          "plateau_3133_observed_s": [
+            [
+              14400.0,
+              39600.0
+            ],
+            [
+              72000.0,
+              86400.0
+            ]
+          ],
+          "pressure_3133_pa": [
+            5516897.900258616,
+            5510034.038291533,
+            5506946.51871283,
+            5506779.115498342,
+            5506779.115498342,
+            5506779.115498342,
+            5506779.115498342,
+            5506779.115498342,
+            5506779.115498342,
+            5506779.115498342,
+            5506779.115498342,
+            5501860.983761636,
+            5497015.271081307,
+            5492682.678054203,
+            5488833.077497789,
+            5485064.5652760165,
+            5480760.698330298,
+            5475405.281986592,
+            5472172.196452055,
+            5471986.681356591,
+            5471986.681356591,
+            5471986.681356591,
+            5471986.681356591,
+            5471986.681356591
+          ],
+          "hourly_stock_change_kg": [
+            -25355.536127548665,
+            -71943.26618749648,
+            -116021.84849449247,
+            -145223.39080505446,
+            -159261.45363518968,
+            -160675.24164367467,
+            -156106.509241011,
+            -154879.51540296897,
+            -159490.55026921257,
+            -163884.36502739787,
+            -164276.84319073334,
+            -158393.28780440614,
+            -142637.0846207142,
+            -114094.65881942585,
+            -75413.33170246333,
+            -34886.803343988955,
+            -2696.74906007573,
+            12245.855915788561,
+            14206.844403024763,
+            14151.627454258502,
+            10034.219483807683,
+            2564.1629801616073,
+            -13384.15311576426,
+            -1331.6031975448132
+          ],
+          "gates": {
+            "limits_and_mass": true,
+            "inventory_within_1kg": false,
+            "under_300_s": false
+          },
+          "common_trajectory_sha256": "ca1695c569f7b430b45afbb0af8c615ff4f4dd96674ed2353511262556f37670",
+          "status": "complete",
+          "sha256": "4502f0267a80719d02578a29e8ddfecba50c271b29a5530d4de9b031d3e1644d",
+          "stationary_checks": 23284,
+          "cdf_departures_groups": 79
+        },
+        "j1590-37.5-isothermal.json": {
+          "hourly_nodes_checked": 100728,
+          "flow_samples_checked": 11650,
+          "samples_outside_flow": 0,
+          "hourly_outside": 0,
+          "smallest_step_s": 5.373871712610708,
+          "largest_unobserved_interval_s": 37.5,
+          "elapsed_s": 1503.094681863,
+          "observed_steps": 2330,
+          "rejected": 15,
+          "reductions": 0,
+          "stages": 4674,
+          "last_s": 86400.0,
+          "initial_mass_kg": 33378787.70462058,
+          "stock_change_kg": -28.289234399795532,
+          "cumulative_boundary_kg": -28.289234407362628,
+          "maximum_step_balance_kg": 5.495053301274311e-10,
+          "recomputed_max_balance_kg": 9.434643288841471e-09,
+          "recomputed_final_balance_kg": 7.56709539473377e-09,
+          "steps_outside_pressure": 0,
+          "worst_node_margin_pa": [
+            -1.862645149230957e-09,
+            "max",
+            "innode_1256",
+            1147.8873370508447
+          ],
+          "recomputed_over_1e_7": 0,
+          "peak_rss_kib": 451964,
+          "flow_violations": 0,
+          "min_stock_change_kg_at_s": [
+            -165494.2011807151,
+            38175.0
+          ],
+          "max_stock_change_kg_at_s": [
+            15663.340730950236,
+            67297.8596579101
+          ],
+          "pressure_sampling": "steps",
+          "min_pa": 141766.59913441248,
+          "max_pa": 10101325.000000002,
+          "max_parcels_per_pipe": 572,
+          "peak_total_parcels": 10872,
+          "reductions_at_s": [],
+          "plateau_3133_observed_s": [
+            [
+              14400.0,
+              39600.0
+            ],
+            [
+              72000.0,
+              86400.0
+            ]
+          ],
+          "pressure_3133_pa": [
+            5517079.154702187,
+            5510113.270984009,
+            5506951.890236106,
+            5506778.651894421,
+            5506778.651894421,
+            5506778.651894421,
+            5506778.651894421,
+            5506778.651894421,
+            5506778.651894421,
+            5506778.651894421,
+            5506778.651894421,
+            5501814.352740904,
+            5496937.018505548,
+            5492576.727765989,
+            5488721.811170854,
+            5484983.49153651,
+            5480733.488250551,
+            5475435.742034374,
+            5472202.456500842,
+            5471959.165472673,
+            5471959.165472673,
+            5471959.165472673,
+            5471959.165472673,
+            5471959.165472673
+          ],
+          "hourly_stock_change_kg": [
+            -25868.541203781962,
+            -72764.2461306043,
+            -116845.15549833328,
+            -145883.8559018895,
+            -159725.0721214749,
+            -160972.9711327441,
+            -156368.03115449846,
+            -155293.1903831102,
+            -160143.33182929456,
+            -164651.98190213367,
+            -165086.09578631818,
+            -159126.22253295407,
+            -143179.36908749118,
+            -114328.78852604702,
+            -75241.24125542492,
+            -34309.395455200225,
+            -1861.1250471808016,
+            13077.203704707325,
+            15062.401493296027,
+            15237.828094951808,
+            11181.55040338263,
+            3601.688752952963,
+            -12639.793847851455,
+            -28.289234399795532
+          ],
+          "gates": {
+            "limits_and_mass": true,
+            "inventory_within_1kg": false,
+            "under_300_s": false
+          },
+          "initial_difference_from_composition56_kg": -769.4409746229649,
+          "common_trajectory_sha256": "2d6b92a2acd7904b80088b5d1d4536859abb15d5c85b467897ffc03cdf62b012",
+          "status": "complete",
+          "sha256": "189d26c488722e0235373438d4b852a7647c875d419217a15d5c7be53f4cc3a7",
+          "stationary_checks": 23284,
+          "cdf_departures_groups": 79
+        },
+        "j1590-37.5-thermal_relaxation.json": {
+          "hourly_nodes_checked": 100728,
+          "flow_samples_checked": 11625,
+          "samples_outside_flow": 0,
+          "hourly_outside": 0,
+          "smallest_step_s": 4.322977551866643,
+          "largest_unobserved_interval_s": 37.5,
+          "elapsed_s": 1242.11175966,
+          "observed_steps": 2325,
+          "rejected": 12,
+          "reductions": 0,
+          "stages": 4661,
+          "last_s": 86400.0,
+          "initial_mass_kg": 33378787.70462058,
+          "stock_change_kg": -1332.1614996753633,
+          "cumulative_boundary_kg": -1332.1614996825506,
+          "maximum_step_balance_kg": 7.9178619216691e-10,
+          "recomputed_max_balance_kg": 1.0029907571151853e-08,
+          "recomputed_final_balance_kg": 7.187281880760565e-09,
+          "steps_outside_pressure": 0,
+          "worst_node_margin_pa": [
+            -1.4901161193847656e-08,
+            "max",
+            "innode_1256",
+            3487.5
+          ],
+          "recomputed_over_1e_7": 0,
+          "peak_rss_kib": 417064,
+          "flow_violations": 0,
+          "min_stock_change_kg_at_s": [
+            -164689.62454542145,
+            38166.049563179855
+          ],
+          "max_stock_change_kg_at_s": [
+            14781.468421887606,
+            67312.5
+          ],
+          "pressure_sampling": "steps",
+          "min_pa": 141766.59913441265,
+          "max_pa": 10101325.000000015,
+          "max_parcels_per_pipe": 408,
+          "peak_total_parcels": 9948,
+          "reductions_at_s": [],
+          "plateau_3133_observed_s": [
+            [
+              14400.0,
+              39600.0
+            ],
+            [
+              72000.0,
+              86400.0
+            ]
+          ],
+          "pressure_3133_pa": [
+            5516898.604055727,
+            5510034.4008600265,
+            5506946.822710158,
+            5506783.75085938,
+            5506783.75085938,
+            5506783.75085938,
+            5506783.75085938,
+            5506783.75085938,
+            5506783.75085938,
+            5506783.75085938,
+            5506783.75085938,
+            5501861.373247756,
+            5497015.35124482,
+            5492682.622156078,
+            5488833.158271964,
+            5485064.480388321,
+            5480760.728747056,
+            5475405.434545806,
+            5472172.150896574,
+            5471962.614782404,
+            5471962.614782404,
+            5471962.614782404,
+            5471962.614782404,
+            5471962.614782404
+          ],
+          "hourly_stock_change_kg": [
+            -25349.677780296654,
+            -71938.93595192209,
+            -116018.34435743466,
+            -145220.50263251364,
+            -159259.12206672877,
+            -160673.36764039472,
+            -156105.2368157953,
+            -154878.63067915663,
+            -159489.882109873,
+            -163883.80341790244,
+            -164276.3724479787,
+            -158392.93542411178,
+            -142636.84801214188,
+            -114095.27012854815,
+            -75413.78559189662,
+            -34887.11876099184,
+            -2696.3381044380367,
+            12246.090754184872,
+            14207.608885712922,
+            14152.301224652678,
+            10035.253797430545,
+            2564.7244196906686,
+            -13383.676270894706,
+            -1332.1614996753633
+          ],
+          "gates": {
+            "limits_and_mass": true,
+            "inventory_within_1kg": false,
+            "under_300_s": false
+          },
+          "common_trajectory_sha256": "b33b67bbb5d3405c36f065f457674555cb12885ec15c50f3dc9b87393efa33c8",
+          "status": "complete",
+          "sha256": "e342f40faad97af9117f3aa29696137f69ff53553dff5774248691577fb6e4c7",
+          "stationary_checks": 23284,
+          "cdf_departures_groups": 79
+        }
+      },
+      "relaxation_minus_isothermal": {
+        "300": {
+          "all_nodes": {
+            "rms_pa": 109.75367786204991,
+            "max_pa": 588.538247462362,
+            "node": "innode_1758",
+            "at_s": 72000.0,
+            "compared": 100728
+          },
+          "moving_nodes": {
+            "rms_pa": 111.63532886971198,
+            "max_pa": 588.538247462362,
+            "node": "innode_1758",
+            "at_s": 72000.0,
+            "compared": 97352
+          },
+          "final_stock_difference_kg": -1317.5546133555472
+        },
+        "150": {
+          "all_nodes": {
+            "rms_pa": 109.67064796732481,
+            "max_pa": 587.6301324861124,
+            "node": "innode_1758",
+            "at_s": 72000.0,
+            "compared": 100728
+          },
+          "moving_nodes": {
+            "rms_pa": 111.55533251251735,
+            "max_pa": 587.6301324861124,
+            "node": "innode_1758",
+            "at_s": 72000.0,
+            "compared": 97352
+          },
+          "final_stock_difference_kg": -1304.2532740682364
+        },
+        "75": {
+          "all_nodes": {
+            "rms_pa": 109.66202857501273,
+            "max_pa": 587.4830485573038,
+            "node": "innode_1758",
+            "at_s": 72000.0,
+            "compared": 100728
+          },
+          "moving_nodes": {
+            "rms_pa": 111.54625846452434,
+            "max_pa": 587.4830485573038,
+            "node": "innode_1758",
+            "at_s": 72000.0,
+            "compared": 97352
+          },
+          "final_stock_difference_kg": -1303.7697513140738
+        },
+        "37.5": {
+          "all_nodes": {
+            "rms_pa": 109.64883140368029,
+            "max_pa": 587.447373050265,
+            "node": "innode_1758",
+            "at_s": 72000.0,
+            "compared": 100728
+          },
+          "moving_nodes": {
+            "rms_pa": 111.53338644862333,
+            "max_pa": 587.447373050265,
+            "node": "innode_1758",
+            "at_s": 72000.0,
+            "compared": 97352
+          },
+          "final_stock_difference_kg": -1303.8722652755678
+        }
+      },
+      "refinement": {
+        "isothermal": {
+          "pairs": {
+            "300-150": {
+              "all_nodes": {
+                "rms_pa": 3.0018549154797682,
+                "max_pa": 31.037750732153654,
+                "node": "innode_1758",
+                "at_s": 86400.0,
+                "compared": 100728
+              },
+              "moving_nodes": {
+                "rms_pa": 3.0533426890195168,
+                "max_pa": 31.037750732153654,
+                "node": "innode_1758",
+                "at_s": 86400.0,
+                "compared": 97352
+              },
+              "final_stock_difference_kg": -20.451812498271465
+            },
+            "150-75": {
+              "all_nodes": {
+                "rms_pa": 0.7726070830719636,
+                "max_pa": 10.921886282972991,
+                "node": "sink_702",
+                "at_s": 86400.0,
+                "compared": 100728
+              },
+              "moving_nodes": {
+                "rms_pa": 0.7832652206447747,
+                "max_pa": 10.921886282972991,
+                "node": "sink_702",
+                "at_s": 86400.0,
+                "compared": 97352
+              },
+              "final_stock_difference_kg": -2.6242273710668087
+            },
+            "75-37.5": {
+              "all_nodes": {
+                "rms_pa": 0.29034813614805205,
+                "max_pa": 16.405625288374722,
+                "node": "innode_3133",
+                "at_s": 14400.0,
+                "compared": 100728
+              },
+              "moving_nodes": {
+                "rms_pa": 0.20717392761603542,
+                "max_pa": 3.732308396138251,
+                "node": "innode_1405",
+                "at_s": 68400.0,
+                "compared": 97352
+              },
+              "final_stock_difference_kg": -0.45578816905617714
+            }
+          },
+          "trend": {
+            "all_nodes_max_decreases": false,
+            "moving_rms_decreases": true
+          }
+        },
+        "thermal_relaxation": {
+          "pairs": {
+            "300-150": {
+              "all_nodes": {
+                "rms_pa": 3.0309655656575685,
+                "max_pa": 93.59758875984699,
+                "node": "innode_3133",
+                "at_s": 72000.0,
+                "compared": 100728
+              },
+              "moving_nodes": {
+                "rms_pa": 2.933144424508166,
+                "max_pa": 43.78860737942159,
+                "node": "innode_2098",
+                "at_s": 86400.0,
+                "compared": 97355
+              },
+              "final_stock_difference_kg": -7.150473210960627
+            },
+            "150-75": {
+              "all_nodes": {
+                "rms_pa": 0.8637165326510581,
+                "max_pa": 21.83912079408765,
+                "node": "innode_1758",
+                "at_s": 68400.0,
+                "compared": 100728
+              },
+              "moving_nodes": {
+                "rms_pa": 0.8554228419930147,
+                "max_pa": 21.83912079408765,
+                "node": "innode_1758",
+                "at_s": 68400.0,
+                "compared": 97355
+              },
+              "final_stock_difference_kg": -2.1407046169042587
+            },
+            "75-37.5": {
+              "all_nodes": {
+                "rms_pa": 0.32618479653780785,
+                "max_pa": 24.066574187017977,
+                "node": "innode_3133",
+                "at_s": 72000.0,
+                "compared": 100728
+              },
+              "moving_nodes": {
+                "rms_pa": 0.21692831036245042,
+                "max_pa": 3.246914460323751,
+                "node": "innode_2099",
+                "at_s": 86400.0,
+                "compared": 97355
+              },
+              "final_stock_difference_kg": -0.5583021305501461
+            }
+          },
+          "trend": {
+            "all_nodes_max_decreases": false,
+            "moving_rms_decreases": true
+          }
+        }
+      }
+    }
+  },
+  "gates_pass": false
+}

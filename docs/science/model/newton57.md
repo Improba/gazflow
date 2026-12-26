@@ -206,6 +206,10 @@ Ces vingt paires par estimateur ont été mesurées avant la correction
 qui exclut les itérations d’Euler de l’historique expérimental. La journée
 mesurée ne comporte aucune reprise Euler. Les temps ci-dessous restent
 ceux de `24633380` et ne renseignent pas sur le coût d’une reprise.
+Un passage de contrôle de chaque combinaison sur `9293b12c` retrouve
+les quatre mêmes empreintes d’échantillons, avec le binaire
+`9a93c896970d9c9756985017920b0d2c239a32b3d0f795e9e31deac383775714`.
+Ces quatre contrôles ne sont pas ajoutés aux vingt paires.
 
 | Estimateur | Newton | Médiane (s) | 95e centile (s) | Temps CPU médian (s) | Pic résident maximal (Kio) |
 |---|---|---:|---:|---:|---:|

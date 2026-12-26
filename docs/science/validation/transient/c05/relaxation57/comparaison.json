@@ -1,0 +1,341 @@
+{
+  "inputs_sha256": "761c48bf194f604df5c3867664c3f640cf1d7b79fa571155c2e29b9de90a585d",
+  "after_minus_before": {
+    "j2476-300-isothermal.json": {
+      "before_sha256": "46e7a0c350cb2c9b44319c5819d3d6ba253cdd0f79f7a32b78b13a493d1391fd",
+      "after_sha256": "a810fd31343313e87a9c0212117f90e0821752dce9bb29707876596a0452a84f",
+      "first_step_before_s": 75.0,
+      "first_step_after_s": 300.0,
+      "all_nodes": {
+        "rms_pa": 2.9030644113669055,
+        "max_pa": 22.94523778371513,
+        "node": "innode_1758",
+        "at_s": 3600.0,
+        "compared": 100728
+      },
+      "moving_nodes": {
+        "rms_pa": 2.9530040886612983,
+        "max_pa": 22.94523778371513,
+        "node": "innode_1758",
+        "at_s": 3600.0,
+        "compared": 97318
+      },
+      "final_stock_difference_kg": 0.21578586846590042
+    },
+    "j2476-300-thermal_relaxation.json": {
+      "before_sha256": "dd87eb4413136cc3337bd07bd053a6ca2e615f1fe0719664cb0cf892155c4216",
+      "after_sha256": "30a49d9427b7ef9eed2789ab7d4970ff57bb7113d8e6850cdb9178fff0cb728a",
+      "first_step_before_s": 37.5,
+      "first_step_after_s": 300.0,
+      "all_nodes": {
+        "rms_pa": 3.169063298305502,
+        "max_pa": 81.73313539661467,
+        "node": "innode_3133",
+        "at_s": 14400.0,
+        "compared": 100728
+      },
+      "moving_nodes": {
+        "rms_pa": 3.0483096231430467,
+        "max_pa": 24.007251667790115,
+        "node": "innode_1758",
+        "at_s": 3600.0,
+        "compared": 97321
+      },
+      "final_stock_difference_kg": -0.03647220879793167
+    },
+    "j2476-150-isothermal.json": {
+      "before_sha256": "252e71916d53cca1ad751e23778f9b5af910d12d7a991e4fc1505e4d77114bb7",
+      "after_sha256": "734ad59b8de7266aaaae6ec2a8d6b13657484f6190005a0463c042a8df272cf5",
+      "first_step_before_s": 75.0,
+      "first_step_after_s": 75.0,
+      "all_nodes": {
+        "rms_pa": 0.0,
+        "max_pa": 0.0,
+        "node": null,
+        "at_s": null,
+        "compared": 100728
+      },
+      "moving_nodes": {
+        "rms_pa": 0.0,
+        "max_pa": 0.0,
+        "node": null,
+        "at_s": null,
+        "compared": 97318
+      },
+      "final_stock_difference_kg": 0.0
+    },
+    "j2476-150-thermal_relaxation.json": {
+      "before_sha256": "85d9da2e93e5ccafddf694d95719eeaad24543a9eef7450ff2df609e452c13da",
+      "after_sha256": "c09298ecd91d4468764cc9768d4a04b7d8bf25efcbfe7cdda1f9529ef4f83c0b",
+      "first_step_before_s": 37.5,
+      "first_step_after_s": 150.0,
+      "all_nodes": {
+        "rms_pa": 3.9225579883081654,
+        "max_pa": 386.4158500088379,
+        "node": "innode_3133",
+        "at_s": 72000.0,
+        "compared": 100728
+      },
+      "moving_nodes": {
+        "rms_pa": 0.731020420527613,
+        "max_pa": 5.735455513931811,
+        "node": "innode_1758",
+        "at_s": 3600.0,
+        "compared": 97321
+      },
+      "final_stock_difference_kg": 0.016850557178258896
+    },
+    "j2476-75-isothermal.json": {
+      "before_sha256": "ab38cc0ed389bf51f05df3c180d56b159d047007d56328effa086bfa41c0bf2f",
+      "after_sha256": "2d2dc62d329804f7521d12bbd990bae3089d021cddce5b611389ce9c01cc8f22",
+      "first_step_before_s": 37.5,
+      "first_step_after_s": 75.0,
+      "all_nodes": {
+        "rms_pa": 0.1542888743711986,
+        "max_pa": 10.130987384356558,
+        "node": "sink_276",
+        "at_s": 82800.0,
+        "compared": 100728
+      },
+      "moving_nodes": {
+        "rms_pa": 0.15648466472903838,
+        "max_pa": 10.130987384356558,
+        "node": "sink_276",
+        "at_s": 82800.0,
+        "compared": 97318
+      },
+      "final_stock_difference_kg": 0.0432768240571022
+    },
+    "j2476-75-thermal_relaxation.json": {
+      "before_sha256": "3ed955cc9a024682241b3f98ef938c5761c8aeb2cc3f37929b34a472ac8decbe",
+      "after_sha256": "c19446c42a3833b46918a586b7d0037db6010a9625f381a8fcafa8bc78b2cfe0",
+      "first_step_before_s": 37.5,
+      "first_step_after_s": 37.5,
+      "all_nodes": {
+        "rms_pa": 0.0,
+        "max_pa": 0.0,
+        "node": null,
+        "at_s": null,
+        "compared": 100728
+      },
+      "moving_nodes": {
+        "rms_pa": 0.0,
+        "max_pa": 0.0,
+        "node": null,
+        "at_s": null,
+        "compared": 97321
+      },
+      "final_stock_difference_kg": 0.0
+    },
+    "j2476-37.5-isothermal.json": {
+      "before_sha256": "673ba9e14bf5d1ddac95980fd1c376892e0f625ad9ee4a9a03bb1a6940ccd35b",
+      "after_sha256": "862409103fd3ebb73c985505cc9c6b36aa73bf0bd75ae3f040d5fdcec4e5b4b7",
+      "first_step_before_s": 18.75,
+      "first_step_after_s": 37.5,
+      "all_nodes": {
+        "rms_pa": 0.06493186532189586,
+        "max_pa": 5.331286838278174,
+        "node": "innode_3133",
+        "at_s": 72000.0,
+        "compared": 100728
+      },
+      "moving_nodes": {
+        "rms_pa": 0.03730097923600157,
+        "max_pa": 0.2872323915362358,
+        "node": "sink_1005",
+        "at_s": 3600.0,
+        "compared": 97318
+      },
+      "final_stock_difference_kg": 0.0012008771300315857
+    },
+    "j2476-37.5-thermal_relaxation.json": {
+      "before_sha256": "3a7f97483b5972fa6f56d1f370bb67c66348ffa8d6f74b2c71909bbc7610b522",
+      "after_sha256": "10350fb423ec4ffa51d93f1d60038094cd5fc2d6325067baae511d336bd62855",
+      "first_step_before_s": 18.75,
+      "first_step_after_s": 37.5,
+      "all_nodes": {
+        "rms_pa": 0.036163967394763685,
+        "max_pa": 0.28687004558742046,
+        "node": "innode_1758",
+        "at_s": 3600.0,
+        "compared": 100728
+      },
+      "moving_nodes": {
+        "rms_pa": 0.03673031950475099,
+        "max_pa": 0.28687004558742046,
+        "node": "innode_1758",
+        "at_s": 3600.0,
+        "compared": 97321
+      },
+      "final_stock_difference_kg": -0.0001049526035785675
+    },
+    "j1590-300-isothermal.json": {
+      "before_sha256": "a1ff4d98463109a5f30345b78f8f1c0b66eff40d92371e1619598fab39db1e14",
+      "after_sha256": "1b960c59a500d045e2cb53b8251abb2e13aee4cce7c9c64a816d3c9d23d6cf0c",
+      "first_step_before_s": 150.0,
+      "first_step_after_s": 300.0,
+      "all_nodes": {
+        "rms_pa": 2.328035517092216,
+        "max_pa": 93.32373367808759,
+        "node": "innode_3133",
+        "at_s": 72000.0,
+        "compared": 100728
+      },
+      "moving_nodes": {
+        "rms_pa": 2.1613987013007767,
+        "max_pa": 16.283690355718136,
+        "node": "innode_1758",
+        "at_s": 3600.0,
+        "compared": 97352
+      },
+      "final_stock_difference_kg": -0.10249613225460052
+    },
+    "j1590-300-thermal_relaxation.json": {
+      "before_sha256": "df64b0f719e330794d7090c280566bc7c77a33f49b19b27f735995b9282f5d75",
+      "after_sha256": "635ac73570f02ef49feaee94be6d07f5750acb33212ca4043621d44b4a85f772",
+      "first_step_before_s": 150.0,
+      "first_step_after_s": 300.0,
+      "all_nodes": {
+        "rms_pa": 2.3521915914690914,
+        "max_pa": 54.290992353111506,
+        "node": "innode_3133",
+        "at_s": 72000.0,
+        "compared": 100728
+      },
+      "moving_nodes": {
+        "rms_pa": 2.3281578500444096,
+        "max_pa": 18.392881589010358,
+        "node": "innode_1758",
+        "at_s": 3600.0,
+        "compared": 97355
+      },
+      "final_stock_difference_kg": 0.008815623819828033
+    },
+    "j1590-150-isothermal.json": {
+      "before_sha256": "75649a3a5406b3413e04633b7eb1c64f2274dcef6af9bb86a7cf643914c82dd3",
+      "after_sha256": "915116be6ad47a2b3a06779e4e5693ee8137b4dd762f7a0c68f0cc29a872a85d",
+      "first_step_before_s": 75.0,
+      "first_step_after_s": 150.0,
+      "all_nodes": {
+        "rms_pa": 0.7164667991679343,
+        "max_pa": 41.36790284514427,
+        "node": "innode_3133",
+        "at_s": 72000.0,
+        "compared": 100728
+      },
+      "moving_nodes": {
+        "rms_pa": 0.5952266076412868,
+        "max_pa": 4.626466837711632,
+        "node": "innode_1758",
+        "at_s": 3600.0,
+        "compared": 97352
+      },
+      "final_stock_difference_kg": 0.00817866250872612
+    },
+    "j1590-150-thermal_relaxation.json": {
+      "before_sha256": "94e3f0e9aad7d389f7923f185170c1cf88c683e20df99743d7d33ba283363f13",
+      "after_sha256": "d3f0d2a3ab2f90d87af81b2163b49378a95229d4190181b8c1e51a91da813878",
+      "first_step_before_s": 75.0,
+      "first_step_after_s": 150.0,
+      "all_nodes": {
+        "rms_pa": 0.6953535421063535,
+        "max_pa": 16.437804332002997,
+        "node": "innode_1758",
+        "at_s": 64800.0,
+        "compared": 100728
+      },
+      "moving_nodes": {
+        "rms_pa": 0.7017930981363756,
+        "max_pa": 16.437804332002997,
+        "node": "innode_1758",
+        "at_s": 64800.0,
+        "compared": 97355
+      },
+      "final_stock_difference_kg": 1.5128952749073505
+    },
+    "j1590-75-isothermal.json": {
+      "before_sha256": "a851add2fa321d8fe45d2e9a345f90d548572e15d2b71c5842c509e4e1e8ed9e",
+      "after_sha256": "9265dedca48f8d189f5a53f082f27fcf5c9550413e037eb69c0679426fbedc2d",
+      "first_step_before_s": 37.5,
+      "first_step_after_s": 75.0,
+      "all_nodes": {
+        "rms_pa": 0.4533294921180488,
+        "max_pa": 42.83538646996021,
+        "node": "innode_3133",
+        "at_s": 72000.0,
+        "compared": 100728
+      },
+      "moving_nodes": {
+        "rms_pa": 0.15467427071757717,
+        "max_pa": 1.1647663698531687,
+        "node": "innode_376",
+        "at_s": 75600.0,
+        "compared": 97352
+      },
+      "final_stock_difference_kg": -0.07616126909852028
+    },
+    "j1590-75-thermal_relaxation.json": {
+      "before_sha256": "85efb714c209441f8dbdfaf6ee564d0a316b1e1a83c8f2785eaea26d55006efe",
+      "after_sha256": "4502f0267a80719d02578a29e8ddfecba50c271b29a5530d4de9b031d3e1644d",
+      "first_step_before_s": 37.5,
+      "first_step_after_s": 75.0,
+      "all_nodes": {
+        "rms_pa": 0.466810096760242,
+        "max_pa": 32.88416891917586,
+        "node": "innode_3133",
+        "at_s": 14400.0,
+        "compared": 100728
+      },
+      "moving_nodes": {
+        "rms_pa": 0.14735777837656985,
+        "max_pa": 1.1556204333901405,
+        "node": "innode_1758",
+        "at_s": 3600.0,
+        "compared": 97355
+      },
+      "final_stock_difference_kg": -0.001668088138103485
+    },
+    "j1590-37.5-isothermal.json": {
+      "before_sha256": "eb38572a323a2e10b39832ea55c4268785f3e6729a99010e18410e922da70e7f",
+      "after_sha256": "189d26c488722e0235373438d4b852a7647c875d419217a15d5c7be53f4cc3a7",
+      "first_step_before_s": 18.75,
+      "first_step_after_s": 37.5,
+      "all_nodes": {
+        "rms_pa": 0.23743678601718335,
+        "max_pa": 18.610752432607114,
+        "node": "innode_3133",
+        "at_s": 14400.0,
+        "compared": 100728
+      },
+      "moving_nodes": {
+        "rms_pa": 0.03750022982583349,
+        "max_pa": 0.2889847857877612,
+        "node": "innode_1758",
+        "at_s": 3600.0,
+        "compared": 97352
+      },
+      "final_stock_difference_kg": 7.362663745880127e-05
+    },
+    "j1590-37.5-thermal_relaxation.json": {
+      "before_sha256": "ba76f666034618ae7cd231ff7ea1ad8b1db2df8e3c352bbedd6804f006a84b6f",
+      "after_sha256": "e342f40faad97af9117f3aa29696137f69ff53553dff5774248691577fb6e4c7",
+      "first_step_before_s": 18.75,
+      "first_step_after_s": 37.5,
+      "all_nodes": {
+        "rms_pa": 0.2637696666004239,
+        "max_pa": 21.187368797138333,
+        "node": "innode_1758",
+        "at_s": 68400.0,
+        "compared": 100728
+      },
+      "moving_nodes": {
+        "rms_pa": 0.209903066487881,
+        "max_pa": 21.187368797138333,
+        "node": "innode_1758",
+        "at_s": 68400.0,
+        "compared": 97355
+      },
+      "final_stock_difference_kg": -1.389955434948206
+    }
+  }
+}
