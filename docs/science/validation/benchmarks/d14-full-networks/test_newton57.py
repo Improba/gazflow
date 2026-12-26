@@ -22,6 +22,26 @@ class Reading(unittest.TestCase):
              audit.Q: {f"q{k}": -5. for k in range(170)}} for t in (150, 300, 450, 600)
         ]
 
+    def test_published_pairs(self):
+        path = Path(__file__).parent
+        result = json.loads((path / "paires57.json").read_bytes())
+        runs = json.loads((path / "newton57.json").read_bytes())["runs"]
+        self.assertEqual(result["pairs"], 20)
+        self.assertFalse(result["performance_qualified"])
+        for estimator in audit.ESTIMATORS:
+            group = result["comparisons"][estimator]
+            for arm in pairs.ARMS:
+                detail = runs[f"{arm}-{estimator}"]
+                self.assertEqual(group["identity"]["samples_sha256"], detail["samples_sha256"])
+                self.assertEqual(group["calls"][arm]["assembly"], detail["calls_ns"]["assembly"][0])
+                for data in group[arm].values():
+                    self.assertEqual(len(data["values"]), result["pairs"])
+                    self.assertEqual(pairs.metrics(data["values"]), data)
+            for field in ("duration_ms", "cpu_s"):
+                a, b = [group[arm][field]["values"] for arm in pairs.ARMS]
+                expected = pairs.metrics([100 * (y/x - 1) for x, y in zip(a, b, strict=True)])
+                self.assertEqual(expected, group[field + "_paired_change_percent"])
+
     def test_compare_every_point_at_common_times(self):
         coarse = audit.trajectory(self.dump[1::2], 300)
         finer = deepcopy(self.dump)

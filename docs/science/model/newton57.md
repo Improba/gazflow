@@ -181,6 +181,34 @@ ceux de la référence corrigée. Les durées augmentent pourtant de
 laquelle imputer ces écarts. Cette journée ne permet pas de juger
 le bénéfice d’un renouvellement effectif.
 
+### Vingt paires par estimateur
+
+Le [rapport des paires](../validation/benchmarks/d14-full-networks/paires57.json)
+provient du moteur `24633380` avec instrumentation, sur les mêmes deux cœurs
+réservés, pendant la campagne 4197 sur deux autres cœurs. Ce second binaire
+inclut la vérification d'un rejet embarqué après redémarrage. Cette voie
+n'est pas déclenchée ici. Les deux empreintes d'échantillons concordent
+avec les mesures détaillées précédentes. Les 84 exécutions, dont quatre
+chauffes, conservent l'empreinte propre à leur estimateur et le même nombre
+de résolutions linéaires.
+
+| Estimateur | Newton | Médiane (s) | 95e centile (s) | Temps CPU médian (s) | Pic résident maximal (Kio) |
+|---|---|---:|---:|---:|---:|
+| Doublement | Référence | 20,608 | 22,921 | 27,117 | 668 072 |
+| Doublement | Prédiction | 17,751 | 19,419 | 23,751 | 668 116 |
+| Embarqué | Référence | 7,252 | 7,858 | 9,054 | 667 184 |
+| Embarqué | Prédiction | 6,232 | 7,084 | 8,225 | 667 180 |
+
+La variation médiane **des rapports appariés** atteint −12,92 % en
+doublement et −13,47 % en embarqué. La prédiction est plus rapide
+dans 19 puis 18 paires sur 20. Le 95e centile des variations atteint
+−4,23 % et +10,67 % respectivement. Ces chiffres ne se calculent pas
+par le quotient des deux médianes de la table. Le temps CPU cumulé
+ne se lit pas comme une durée murale. Aucun de ces profils n'atteint
+une médiane de 5 s ou de 2 s. Les conclusions sont limitées à la charge
+et au réseau essayés. Une répétition sur machine dédiée reste nécessaire
+avant de promouvoir la prédiction.
+
 ### Sensibilité au pas
 
 Ces maxima absolus comparent les références corrigées aux 288 dates
