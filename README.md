@@ -180,6 +180,11 @@ débits et les commandes des stations. Pour une **Nomination**, choisir
 la demande à vérifier. Sur un catalogue local compatible, ouvrir
 **Calcul en ligne de commande** et télécharger `calcul.json`.
 
+Le [formulaire stationnaire](docs/quickstart.md#calculer-un-régime-stationnaire)
+accepte les options explicites de stockage et de couplage des transitoires.
+Pour retrouver les choix d’une ancienne étude, utiliser son
+[dossier de rejeu](docs/contracts/study-v1/README.md#lecture-des-versions-antérieures).
+
 Depuis `back/`, avec le binaire installé et les données du même réseau,
 lancer une étude sans démarrer le serveur.
 

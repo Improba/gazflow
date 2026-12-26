@@ -79,6 +79,11 @@ Camille compare les débits demandés et calculés point par point. En pointe su
 
 Pour une étude à commandes fixées, elle passe dans **Stationnaire**, choisit la pression, ajoute les débits et choisit les commandes de station. Sur le catalogue local, elle transmet les paramètres grâce à [Calcul en ligne de commande](../quickstart.md#calculer-en-ligne-de-commande). Une étude protégée reste dans le circuit d’archivage et de validation du serveur.
 
+Si elle reprend les [options explicites](../quickstart.md#calculer-un-régime-stationnaire)
+d’une journée, Camille vérifie le stockage et le couplage de composition dans
+l’estampille du transitoire. Deux états stationnaires identiques peuvent
+précéder des évolutions différentes.
+
 Avant de retenir une variante, Camille compare le nombre de nœuds bornés au nombre de nœuds du réseau, puis vérifie la couverture de l’horizon. Dans **Étude transitoire**, elle exécute [le fichier de calcul](../testing/calcul-transient.json) avec [le moteur local](../quickstart.md#calculer-en-ligne-de-commande) puis ouvre le résultat avec **Lire les résultats**. Elle relève le premier dépassement, la pire marge et l’heure du stock minimal. Si le détail manque, elle conserve le fichier initial et relance avec davantage de sorties autour du creux. Une dernière pression dans les limites ne suffit pas pour conclure sur la journée.
 
 Pour explorer plusieurs variantes à température et composition fixes, Camille peut activer **Table GERG isotherme**. Elle contrôle la provenance du résultat et compare les marges qui conditionnent son choix à une exécution directe. Elle conserve les deux configurations avec la même révision du réseau.

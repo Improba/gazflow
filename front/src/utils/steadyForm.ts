@@ -13,6 +13,16 @@ const referenceFields = ['temperature_k', 'pressure_pa'];
 type ExplicitModel = Pick<Extract<SteadyRequest, { closure: object }>, (typeof explicitFields)[number]>;
 type Model = { preset: string; model_options?: never } | ExplicitModel;
 
+// Check even optional fields against the generated API when the contract evolves.
+const modelFields = Object.keys({
+  eos: true, friction: true, convective_term: true, thermal: true, quality: true,
+  reference_conditions: true, pipe_storage: true,
+} satisfies Record<keyof ExplicitModel['model_options'], true>);
+const solverFields = Object.keys({
+  relative_tolerance: true, continuity_tolerance: true, ncp_switch_residual: true,
+  max_iterations: true, integrator: true, step_control: true, composition_coupling: true,
+} satisfies Record<keyof ExplicitModel['solver_options'], true>);
+
 function object(value: unknown, label: string): JsonObject {
   if (value !== null && typeof value === 'object' && !Array.isArray(value)) return value as JsonObject;
   throw new Error(`${label} doit contenir un objet JSON.`);
@@ -86,15 +96,11 @@ function readModel(text: string, preset: string): Model {
   if (!explicitFields.every(key => Object.hasOwn(options, key))) {
     throw new Error('Renseigner model_options, solver_options et closure pour un modèle explicite.');
   }
-  const model = knownObject(options.model_options, 'model_options', [
-    'eos', 'friction', 'convective_term', 'thermal', 'quality', 'reference_conditions',
-  ]);
+  const model = knownObject(options.model_options, 'model_options', modelFields);
   if (model.reference_conditions !== undefined) {
     knownObject(model.reference_conditions, 'model_options.reference_conditions', referenceFields);
   }
-  const solver = knownObject(options.solver_options, 'solver_options', [
-    'relative_tolerance', 'continuity_tolerance', 'ncp_switch_residual', 'max_iterations', 'integrator', 'step_control',
-  ]);
+  const solver = knownObject(options.solver_options, 'solver_options', solverFields);
   if (solver.step_control !== undefined) {
     knownObject(solver.step_control, 'solver_options.step_control', [
       'adaptive', 'min_seconds', 'max_seconds', 'max_step_ratio', 'relative_tolerance',

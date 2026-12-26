@@ -114,6 +114,13 @@ Le lien `/?run=<run_id>` ouvre une exécution v2 NoVa ou stationnaire. Si vous m
 3. Choisir **Toutes en dérivation**, puis **Calculer le régime**. Cette commande explicite convient à cet exemple. Pour les autres études, choisir chaque commande selon l’état réel de la station. Les réglages de compression en service passent par **Injections et commandes des organes**.
 4. Vérifier la convergence et les pressions. Un équilibre convergé ne garantit pas la satisfaction d’une nomination. [Exemple stationnaire](testing/calcul-steady.json)
 
+Dans **Options explicites (JSON)**, vous pouvez reprendre les trois objets
+`model_options`, `solver_options` et `closure` d’une étude. Le formulaire
+transmet aussi `pipe_storage` et `composition_coupling`. Ces deux options
+décrivent le transitoire et ne modifient pas l’équilibre stationnaire.
+Pour reproduire une journée ancienne, utiliser le
+[dossier de rejeu](contracts/study-v1/README.md#lecture-des-versions-antérieures).
+
 ### Calculer en ligne de commande
 
 Depuis la racine du dépôt avec Docker, le réseau de l’étape 1 et Docker Compose,

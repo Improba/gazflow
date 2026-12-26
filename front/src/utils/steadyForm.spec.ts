@@ -52,6 +52,11 @@ describe('formulaire stationnaire', () => {
     expect(() => request(JSON.stringify({ normal_volume_flow: normal }))).toThrow('qualité du gaz');
   });
 
+  it.each(['isothermal', 'isentropic', 'thermal_relaxation'])('conserve le stockage %s et le couplage explicites', pipe_storage => {
+    const options = { model_options: { pipe_storage }, solver_options: { composition_coupling: 'lagged' }, closure };
+    expect(request('{}', JSON.stringify(options))).toMatchObject(options);
+  });
+
   it.each(['null', '[]', '"texte"', '{'])('refuse une saisie hors objet JSON (%s)', invalid => {
     expect(() => request(invalid)).toThrow('objet JSON');
     expect(() => request('{}', invalid)).toThrow('objet JSON');
