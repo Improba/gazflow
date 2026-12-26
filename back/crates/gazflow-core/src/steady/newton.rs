@@ -15,6 +15,9 @@ use crate::transient::{CellBalance, ModeSnapshot, near_roundoff};
 use super::{WarmStart, init, ptc};
 use std::collections::BTreeMap;
 
+#[cfg(any(test, feature = "d14-timings"))]
+mod experiment;
+
 // A C12 branch holds a read-only reference to the factors at its accepted checkpoint.
 #[cfg(feature = "c12-prefix")]
 type Numerical = std::sync::Arc<FaerNumericLu>;
@@ -56,6 +59,8 @@ pub(super) struct Newton<'a, 'system> {
     numeric: Option<Numerical>,
     reuse_numeric: bool,
     used_cached_direction: bool,
+    #[cfg(any(test, feature = "d14-timings"))]
+    predict_update: u32,
     factorizations: u32,
     eval: Evaluation,
     trial_eval: Evaluation,
@@ -154,6 +159,8 @@ pub(crate) struct TransientLinearCache {
     context: [Option<LinearizationContext>; TANGENT_SLOTS],
     fixed_bypasses: Vec<FixedStationBypass>,
     buffers: EvaluationBuffers,
+    #[cfg(any(test, feature = "d14-timings"))]
+    experiment: experiment::Experiment,
 }
 
 pub(crate) struct SolvedStep {
@@ -242,6 +249,8 @@ pub(crate) fn solve_step(
         cache.numeric[slot] = None;
         cache.context[slot] = None;
     }
+    #[cfg(any(test, feature = "d14-timings"))]
+    cache.experiment.prepare(&mut solver, context);
     let mut result = solver.stage(None, options.max_iterations);
     if matches!(&result, Err(failure) if failure.reason.starts_with(ZERO_COLUMN)) {
         // A closed regulator as the only supply of a zone without storage that carries a
@@ -269,6 +278,10 @@ pub(crate) fn solve_step(
         cache.context[slot] = Some(context);
     }
     cache.fixed_bypasses = fixed_bypasses.unwrap_or_default();
+    #[cfg(any(test, feature = "d14-timings"))]
+    cache
+        .experiment
+        .record(slot, report.iterations, solver.factorizations > 0);
     cache.numeric[slot] = solver.numeric.take();
     let balances = system.transient_cell_balance(&solver.eval);
     cache.buffers.store(system, [solver.eval, solver.trial_eval]);
@@ -301,6 +314,8 @@ impl<'a, 'system> Newton<'a, 'system> {
             numeric: None,
             reuse_numeric: false,
             used_cached_direction: false,
+            #[cfg(any(test, feature = "d14-timings"))]
+            predict_update: 0,
             factorizations: 0,
             iteration: 0,
             floating: FloatingState::default(),
@@ -497,6 +512,11 @@ impl Newton<'_, '_> {
             let mut report = if !derivatives && step_computed {
                 // In the smooth case the line search already evaluated this state.
                 std::mem::swap(&mut self.eval, &mut self.trial_eval);
+                #[cfg(any(test, feature = "d14-timings"))]
+                if self.eval.has_spatial_terms(self.system) {
+                    // Set only by a successful differentiated trial on this layout.
+                    derivatives = true;
+                }
                 self.system.report(&self.eval, self.iteration, scaled_step)
             } else {
                 self.assemble_current(method, pseudo, derivatives, scaled_step)?
@@ -792,20 +812,7 @@ impl Newton<'_, '_> {
                 && self.trial_state[..count]
                     .iter()
                     .all(|&pressure| pressure > floor)
-                && self
-                    .system
-                    .assemble_with_modes(
-                        &self.trial_state,
-                        self.time,
-                        pseudo,
-                        false,
-                        ActiveAssembly {
-                            method,
-                            floating: &self.floating,
-                        },
-                        &mut self.trial_eval,
-                    )
-                    .is_ok()
+                && self.assemble_trial(pseudo, method, alpha)
                 && squared_norm(&self.trial_eval.residual)
                     <= baseline * (1.0 - 2.0 * ARMIJO * alpha)
             {
@@ -814,6 +821,51 @@ impl Newton<'_, '_> {
             alpha *= 0.5;
         }
         None
+    }
+
+    fn assemble_trial(
+        &mut self,
+        pseudo: Option<PseudoTime<'_>>,
+        method: NcpMethod,
+        alpha: f64,
+    ) -> bool {
+        let mut assemble = |derivatives| {
+            self.system
+                .assemble_with_modes(
+                    &self.trial_state,
+                    self.time,
+                    pseudo,
+                    derivatives,
+                    ActiveAssembly {
+                        method,
+                        floating: &self.floating,
+                    },
+                    &mut self.trial_eval,
+                )
+                .is_ok()
+        };
+        #[cfg(any(test, feature = "d14-timings"))]
+        if self.predict_update == self.iteration + 1
+            && self.used_cached_direction
+            && alpha == 1.0
+            && pseudo.is_none()
+            && method == NcpMethod::Min
+        {
+            #[cfg(feature = "d14-timings")]
+            let _cost = crate::timings::scope("newton_predicted_trial");
+            #[cfg(test)]
+            tests::JACOBIAN_ASSEMBLIES.with(|count| count.set(count.get() + 1));
+            if assemble(true) {
+                return true;
+            }
+            // A derivative may fail at an otherwise legal Armijo probe.
+            // Retry this very point through the reference residual path.
+        }
+        #[cfg(not(any(test, feature = "d14-timings")))]
+        let _ = alpha;
+        #[cfg(test)]
+        tests::SCALAR_TRIALS.with(|count| count.set(count.get() + 1));
+        assemble(false)
     }
 
     fn full_step_keeps_residuals(&mut self, direction: &[f64]) -> bool {

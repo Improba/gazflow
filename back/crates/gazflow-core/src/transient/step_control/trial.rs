@@ -4,7 +4,7 @@ use super::*;
 
 pub(super) enum Trial {
     Accepted(Box<TransientResult>, Option<f64>, Vec<(usize, f64)>),
-    Rejected(f64),
+    Rejected { error: f64, embedded: bool },
     ModeChange,
     /// The set of stations closed for a reversed pressure rise changed: redo the interval with it.
     StationSwitch(BTreeSet<String>),
@@ -109,7 +109,7 @@ impl ScheduledStepper<'_, '_> {
             return if error <= 1.0 {
                 Ok(Trial::Accepted(Box::new(full), Some(error), Vec::new()))
             } else {
-                Ok(Trial::Rejected(error))
+                Ok(Trial::Rejected { error, embedded: false })
             };
         }
         if use_embedded {
@@ -155,7 +155,7 @@ impl ScheduledStepper<'_, '_> {
         let error = error_estimate(&full, &second, self.controls, &self.algebraic_momentum)
             / (2_f64.powf(order(method, self.lagged_transport)) - 1.0);
         if error > 1.0 {
-            return Ok(Trial::Rejected(error));
+            return Ok(Trial::Rejected { error, embedded: false });
         }
         if embedded {
             self.fsal = self.stage_derivative_of(&second, &first.state, (end - time) / 2.0);
@@ -291,7 +291,7 @@ impl ScheduledStepper<'_, '_> {
         if error > 1.0 {
             // The state stays the same, so its derivative remains valid for the retry.
             self.fsal = Some(fsal);
-            return Ok(Trial::Rejected(error));
+            return Ok(Trial::Rejected { error, embedded: true });
         }
         self.fsal = Some(Fsal { z3, seconds });
         Ok(Trial::Accepted(Box::new(full), Some(error), stages))

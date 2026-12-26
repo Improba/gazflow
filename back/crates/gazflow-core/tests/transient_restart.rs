@@ -56,6 +56,7 @@ struct Measure {
     /// Final downstream jump over the exact one.
     jump: f64,
     accepted: usize,
+    rechecks: u32,
     after_closure: usize,
     euler_after_closure: usize,
 }
@@ -108,12 +109,17 @@ fn closure(control: StepControl, cells: usize, closure_s: f64, step_s: f64, hori
         ..Default::default()
     };
     // The imposed step tiles the interval only for some horizons: take the first that does.
+    let mut failures = std::collections::BTreeMap::new();
     let series: TransientSeries = (0..64)
         .find_map(|k| {
             let end = closure_s + horizon_s + f64::from(k) * 0.03125 * step_s;
-            simulate(&n, &schedule, &config, &initial, end, stamp(solver)).ok()
+            simulate(&n, &schedule, &config, &initial, end, stamp(solver))
+                .inspect_err(|err| *failures.entry(err.to_string()).or_insert(0_u32) += 1)
+                .ok()
         })
-        .expect("a horizon the step limits can tile");
+        .unwrap_or_else(|| {
+            panic!("all 64 horizons failed with {cells} cells, dt={step_s} s: {failures:?}")
+        });
     let area = FRAC_PI_4 * DIAMETER.powi(2);
     let exact_jump = sound * FLOW / area;
     let mut measure = Measure {
@@ -121,6 +127,7 @@ fn closure(control: StepControl, cells: usize, closure_s: f64, step_s: f64, hori
         variation: 0.0,
         jump: 0.0,
         accepted: series.samples.len(),
+        rechecks: series.embedded_rechecks,
         after_closure: 0,
         euler_after_closure: 0,
     };
@@ -203,14 +210,8 @@ fn the_euler_run_removes_the_closure_overshoot_without_more_steps() {
 }
 
 #[test]
-#[ignore = "B13 experimental estimator comparison"]
 fn b13_estimators_euler_restart() {
-    use gazflow_core::options::ErrorEstimator::{Embedded, StepDoubling};
-
-    for error_estimator in [StepDoubling, Embedded] {
-        eprintln!("Euler restart {error_estimator:?}");
-        check_discontinuity(error_estimator);
-    }
+    check_discontinuity(gazflow_core::options::ErrorEstimator::Embedded);
 }
 
 fn check_discontinuity(estimator: gazflow_core::options::ErrorEstimator) {
@@ -221,9 +222,14 @@ fn check_discontinuity(estimator: gazflow_core::options::ErrorEstimator) {
         control.error_estimator = estimator;
         let m = closure(control, cells, 9.98 * dt, dt, count * dt, false);
         eprintln!(
-            "{name}: peak {:.4} variation {:.4} jump {:.4} accepted {} euler {}",
-            m.peak_excess, m.variation, m.jump, m.accepted, m.euler_after_closure
+            "{name}: peak {:.4} variation {:.4} jump {:.4} accepted {} euler {} rechecks {}",
+            m.peak_excess, m.variation, m.jump, m.accepted, m.euler_after_closure, m.rechecks
         );
+        if estimator.is_default() {
+            assert_eq!(m.rechecks, 0);
+        } else if cells == 120 {
+            assert!(m.rechecks > 0, "the front must exercise the independent recheck");
+        }
         let (peak, variation) = if control.adaptive {
             (ADAPTIVE_PEAK, ADAPTIVE_VARIATION)
         } else {

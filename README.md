@@ -200,6 +200,10 @@ utiliser `gazflow-back tube tube.json`. Pour [reprendre une relève](docs/quicks
 utiliser `replay-shift` avec son journal SQLite.
 Les études protégées et les révisions en base passent par le serveur.
 
+Pour vérifier si une limite résiste aux changements de pas, de température
+et de loi de stockage, lancer [l'audit hors ligne des marges de pression](docs/science/validation/planning/fiabilite57/README.md).
+Le rapport conserve les scénarios refusés et précise les deux cas qui déterminent l'enveloppe.
+
 ### La pression est revenue à la normale. Y a-t-il eu un dépassement ?
 
 Dans **Étude transitoire**, lire **Pression et stock en fin de pas**.

@@ -915,7 +915,21 @@ tolérance relative s'appliquant à `|y_{n+1}|`. Au premier pas, après Euler, u
 un changement de mode ou un échec de Newton, `z₁` manque. Le contrôleur retombe sur le doublement de pas, dont le dernier demi-pas
 fournit le `z₃` du suivant. Le transport de parcelles à composition non
 uniforme ou thermique (couplage retardé, ordre un) garde le doublement de pas.
-Un rejet pour erreur locale de l’embarqué conserve le `z₃` de l’état de départ.
+Avant tout redémarrage Euler, un rejet de l'embarqué conserve le `z₃`
+de l'état de départ pour le nouvel essai. Après au moins un redémarrage
+Euler dans la simulation, un refus par la paire embarquée déclenche
+une vérification indépendante au même pas. La dérivée et les facteurs
+sont réinitialisés. Le doublement recalcule le pas entier et les deux
+demi-pas avec les mêmes tolérances. Seule la solution des deux demi-pas
+peut être acceptée. Si elle échoue aussi, le pas doit diminuer ou le
+calcul s'arrête au plancher. Un refus par doublement ne peut pas
+déclencher la même vérification en boucle.
+
+Le noyau compte chaque refus dans `rejected_steps` et les vérifications
+dans `embedded_rechecks`. Le critère de redémarrage porte sur l'historique
+de la simulation en cours. Son effet peut donc durer au-delà du premier
+front. Les [essais de fermeture](ruptures57.md) mesurent le dépassement,
+la variation et le nombre de pas, indépendamment de la norme locale.
 
 L'ordre pour `resize_factor` reste deux, soit l'exposant `−1/3`. L'estimation
 est un `O(h³)` (erreur locale de la solution d'ordre deux), comme l'écart

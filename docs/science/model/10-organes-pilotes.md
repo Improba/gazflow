@@ -114,13 +114,13 @@ Non-oscillation : la loi de sélection étant continue (section 3.3), l'état es
 
 ### 4.2 Reprise après un changement de mode
 
-Un changement compté suit le chemin existant `Trial::ModeChange` : essai rejeté, facteurs réinitialisés, pas divisé par `max_step_ratio`, pas d'Euler implicite. Il n'arme pas la suite de pas d'Euler de la [reprise après discontinuité](07-numerics.md#reprise-après-discontinuité) : une bascule de mode issue d'une loi continue ne crée pas de front raide. Seuls les sauts déclarés (calendrier, fin de rampe vers `Stopped`, fermeture hors Newton d'une station) passent par `jumps_at` ou l'équivalent et armeront cette suite.
+Un changement compté suit le chemin `Trial::ModeChange`. Le moteur rejette l’essai, réinitialise les facteurs et propose un pas divisé par `max_step_ratio`, puis applique Euler implicite dans les limites de pas admissibles. Ce changement seul n’arme pas la suite de pas d’Euler de la [reprise après discontinuité](07-numerics.md#reprise-après-discontinuité). Cette suite peut démarrer sur un saut du calendrier, une incompatibilité de débit [au départ ou à la reprise](ruptures57.md#convention-de-calendrier-et-de-reprise) ou une bascule de station hors Newton.
 
-La date de bascule n'est pas localisée : elle est connue à la taille du pas de reprise près. La localisation par réduction du pas sur le passage à zéro d'une marge relève de l'étape 4B (événements conditionnels).
+Une transition observée entre deux états acceptés reste datée à la résolution de cet intervalle. Le [témoin du régulateur](ruptures57.md#pression-conservée-au-seuil-de-fermeture-dun-régulateur) montre comment un écart de pression à l’isolement peut persister après fermeture. Les événements conditionnels déclarés ont une procédure de localisation distincte.
 
 ### 4.3 Fermeture hors Newton d'une station en transitoire
 
-Après un essai convergé, appliquer la règle de la section 3.4 aux stations candidates (mêmes critères que `station_modes.rs` : `InService` avec consigne `InletPressurePaAbs`, `InletMassFlowKgS` ou `SpeedPerS`). Si l'ensemble des stations arrêtées change, refaire le même intervalle avec ces stations en `Stopped`, au plus deux fois ; au-delà, erreur `IllPosed` nommant les stations. L'ensemble arrêté est porté par `TransientState` (nouveau champ sérialisé, défaut vide, pour les fichiers de reprise) et initialisé depuis le résultat stationnaire (`active_equation == BelowSuction`). Une fermeture est un saut de débit : elle arme la reprise après discontinuité.
+Les consignes d’aspiration, de débit d’entrée et de vitesse relèvent de la [règle d’inversion de pression](04-station-control.md#fermeture-sur-inversion-en-transitoire). Un essai convergé qui change l’ensemble des stations arrêtées engage la recherche d’un intervalle plus court sous la loi précédente. La bascule entraîne une reprise Euler. Le noyau conserve les deux dates acceptées et l’état de la fermeture logique dans `station_switch_intervals`. La largeur de cet intervalle dépend du calendrier, de la méthode et du plancher admissible. [Protocole et vérification](ruptures57.md#fermeture-de-station)
 
 ## 5. Station
 
@@ -148,7 +148,7 @@ Inchangé dans la loi : `0 ≤ q_r ⟂ min(marges basses) ≥ 0`, débit machine
 
 ### 5.4 Gaz combustible
 
-Inchangé. Le bilan transitoire doit compter le prélèvement : c'est une preuve manquante, pas une loi à écrire.
+Le [témoin C9](../../../back/crates/gazflow-core/tests/transient_station.rs) contrôle le prélèvement à l’aspiration, la différence de débit entre les deux ports et le bilan cumulé à chaque pas d’un maintien de 3 600 s. Les variations simultanées de la charge, du combustible et des modes demandent une vérification complémentaire.
 
 ## 6. Cas d'école et valeurs attendues
 
@@ -202,6 +202,8 @@ avec `H = χ (r^e − 1)/e`, `r = p_b/p_a`.
 
 ### C5. Transitoire : aller et retour sans oscillation (acceptation commune de l'étape)
 
+**Lecture des essais actuels.** Le [régulateur C5](../../../back/crates/gazflow-core/tests/transient_mode_hysteresis.rs) rejoue le montage C2, avec consigne aval de 45 bar et plafond de 50 kg/s. Le [montage C1 à limite amont](../validation/transient/b14/regularite.md) possède son propre domaine adaptatif. La [station C4](../../../back/crates/gazflow-core/tests/transient_station.rs) garde le plafond historique de quatre rejets en stockage isotherme. Le test séparé avec relaxation thermique en observe huit. Les valeurs de conception ci-dessous se lisent avec ces distinctions.
+
 C1 et C4 rejoués en transitoire, la pression imposée variable suivant : maintien jusqu'à 0, rampe linéaire jusqu'à la valeur du second régime à 3 600 s, maintien jusqu'à 7 200 s, rampe de retour jusqu'à 10 800 s, maintien jusqu'à 14 400 s. Le temps acoustique de la conduite est `L/√χ ≈ 26 s` et le temps de relaxation par frottement de l'ordre de 10² s : après 3 000 s de maintien, l'état est le stationnaire.
 
 - À 7 200 s et 14 400 s : valeurs des tableaux C1 et C4, débit à `10⁻⁴` en relatif, pressions à 50 Pa.
@@ -242,11 +244,11 @@ C4 à 40 bar avec une turbine à gaz (mesures de consommation de `steady_l5c.rs:
 
 ### C10. Fermeture hors Newton en transitoire
 
-Montage de `steady_station_closure.rs::run` (station `s : a → b`, conduites `bc` et `ac`), consigne d'aspiration. Rampe de la pression imposée en `c` qui fait passer le refoulement sous l'aspiration puis le relève : la station passe en `Stopped` avec `active_equation = BelowSuction`, puis rouvre ; au plus deux bascules au total ; aucun pas accepté avec `p_b < p_a − ε_N·p_a` et la station en service.
+Le [témoin transitoire](../../../back/crates/gazflow-core/tests/transient_station_closure.rs) impose 30 bar en `a` et une consigne de débit à l’aspiration de 40 kg/s pour la station `a → b`. Une conduite de 10 km relie `b` à `c`. La pression imposée en `c` descend de 35 à 20 bar en 3 600 s puis revient à 35 bar en 3 600 s. La station passe en `Stopped` avec `active_equation = BelowSuction`, puis rouvre. Deux bascules sont attendues et aucun pas accepté en service ne doit présenter une inversion au-delà de la tolérance de Newton. Le [contrôle de résolution](ruptures57.md#fermeture-de-station) garde le même plafond de 60 s pour deux minima de pas.
 
 ## 7. Ce que le modèle ne fait pas
 
 - Dynamique des contrôleurs : la bascule est instantanée ; pas de constante de temps PI, pas de dépassement de régulation.
 - Anti-pompage dynamique, inertie des machines, temps de démarrage : hors périmètre ; le recyclage est quasi stationnaire.
-- Localisation précise de l'instant de bascule de mode : à la taille du pas. Seuls les événements conditionnels déclarés (étape 4B) sont encadrés dans le pas ([07-numerics.md](07-numerics.md#événements-conditionnels-étape-4b)).
+- Les bascules de mode sont observées à la résolution des pas acceptés. Une inversion de pression peut entraîner un raccourcissement du pas. Les [événements conditionnels](07-numerics.md#événements-conditionnels-étape-4b) ont leur propre critère de tolérance temporelle.
 - Unicité garantie dans un maillage avec plusieurs organes pilotés : non démontrée (section 3.2).

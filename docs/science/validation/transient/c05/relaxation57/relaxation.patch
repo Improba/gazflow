@@ -1,0 +1,54 @@
+--- echelle40.rs
++++ relaxation57.rs
+@@ -201,6 +201,11 @@
+         ModelOptions {
+             quality: true,
+             eos: EosModel::PseudoCriticalPapay,
++            pipe_storage: match std::env::var("STOCKAGE").as_deref() {
++                Ok("isothermal") => gazflow_core::options::PipeStorage::Isothermal,
++                Ok("thermal_relaxation") => gazflow_core::options::PipeStorage::ThermalRelaxation,
++                other => panic!("STOCKAGE=isothermal|thermal_relaxation requis: {other:?}"),
++            },
+             ..Default::default()
+         },
+         SolverOptions::default(),
+@@ -410,7 +415,7 @@
+         .unwrap()
+         .transport
+         .enable_parcel_reduction(ParcelReduction {
+-            max_parcels_per_pipe: 256,
++            max_parcels_per_pipe: 1024,
+             mole_fraction_bin_width: 0.01,
+             protected_mole_fractions: Default::default(),
+         })
+@@ -423,9 +428,10 @@
+     config.retain_outputs_only = true;
+     let mut solver = SolverOptions {
+         integrator: Integrator::TrBdf2,
++        composition_coupling: gazflow_core::options::CompositionCoupling::Predicted,
+         step_control: StepControl {
+             adaptive: false,
+-            max_seconds: 300.0,
++            max_seconds: std::env::var("PAS_MAX").unwrap().parse().unwrap(),
+             ..Default::default()
+         },
+         ..Default::default()
+@@ -503,8 +509,17 @@
+                     pilotage42::original_limits(&mut step, network, state);
+                 }
+             }
++            let transport = &state.quality.as_ref().unwrap().transport;
++            let counts = transport.columns().values().map(|column| column.parcels().count());
++            step["max_parcels"] = json!(counts.clone().max().unwrap());
++            step["total_parcels"] = json!(counts.sum::<usize>());
++            step["min_pa"] = json!(state.pressure_pa_abs.values().copied().reduce(f64::min));
++            step["max_pa"] = json!(state.pressure_pa_abs.values().copied().reduce(f64::max));
++            if sample.time_s % 3600.0 == 0.0 {
++                step["p"] = json!(state.pressure_pa_abs);
++            }
+             if sample.detailed {
+-                eprintln!("JOUR {step}");
++                eprintln!("JOUR {}", sample.time_s);
+             }
+             steps.push(step);
+         },

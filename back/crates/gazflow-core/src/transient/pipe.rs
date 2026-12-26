@@ -484,12 +484,14 @@ fn spatial_momentum<R: Real, E: Eos + ?Sized>(
     Ok((spatial, inertia_factor, area))
 }
 
-/// Primal terms independent of step length, forcing, and solver scales.
-/// A caller may offer these only for the same pipe, model and fixed gas.
+/// Primal terms at one set of ports. A caller may offer these only for
+/// the same pipe, model and fixed gas. Density (and therefore convective
+/// flux) can change at fixed pressure when the storage law changes.
 #[derive(Clone, Copy)]
 pub(crate) struct PipeSpatial {
     ports: PipePorts<f64>,
     density: [f64; 2],
+    isothermal: bool,
     spatial: f64,
     inertia: f64,
     area: f64,
@@ -546,29 +548,34 @@ pub(crate) fn box_with_forcing<R: Real, E: Eos + ?Sized>(
     }
     let [p_in, p_out] = current.pressure_pa_abs;
     let [m_in, m_out] = current.mass_flow_kg_s;
-    let (density, spatial, inertia, area) = if R::DERIVATIVE_ORDER == 0
-        && let Some(old) = cached.filter(|old| old.matches(current))
-    {
-        (
-            old.density.map(R::from_f64),
-            R::from_f64(old.spatial),
-            R::from_f64(old.inertia),
-            old.area,
-        )
-    } else {
-        let [inlet, outlet] = &forcing.storage;
-        let density = [
-            storage_density(gas, p_in, inlet)?,
-            storage_density(gas, p_out, outlet)?,
-        ];
-        let (spatial, inertia, area) = spatial_momentum(cell, current, density, gas, model)?;
-        (density, spatial, inertia, area)
-    };
-    // The ideal isothermal shortcut ρ = p/χ holds only for the isothermal storage.
-    let ideal_chi = forcing
+    let cached = cached.filter(|old| R::DERIVATIVE_ORDER == 0 && old.matches(current));
+    let isothermal = forcing
         .storage
         .iter()
-        .all(|law| *law == StorageLaw::Isothermal)
+        .all(|law| *law == StorageLaw::Isothermal);
+    // At fixed port pressures and flows a new stage can relax towards the
+    // wall or use a different isentrope. Never reuse that old density.
+    let density = if let Some(old) = cached.filter(|old| old.isothermal && isothermal) {
+        old.density.map(R::from_f64)
+    } else {
+        let [inlet, outlet] = &forcing.storage;
+        [
+            storage_density(gas, p_in, inlet)?,
+            storage_density(gas, p_out, outlet)?,
+        ]
+    };
+    // Only the convective flux reads the storage densities. Momentum
+    // without convection still uses the fixed gas at the mean pressure.
+    let (spatial, inertia, area) = if let Some(old) = cached.filter(|old| {
+        !matches!(model, MomentumModel::Inertial { convective: true })
+            || old.density.map(f64::to_bits) == density.map(|rho| rho.value().to_bits())
+    }) {
+        (R::from_f64(old.spatial), R::from_f64(old.inertia), old.area)
+    } else {
+        spatial_momentum(cell, current, density, gas, model)?
+    };
+    // The ideal isothermal shortcut ρ = p/χ holds only for the isothermal storage.
+    let ideal_chi = isothermal
         .then(|| gas.ideal_isothermal_coefficient())
         .flatten();
     let density_change = forcing.density_change(current.pressure_pa_abs, density, ideal_chi);
@@ -625,6 +632,7 @@ pub(crate) fn box_with_forcing<R: Real, E: Eos + ?Sized>(
                 mass_flow_kg_s: current.mass_flow_kg_s.map(Real::value),
             },
             density: density.map(Real::value),
+            isothermal,
             spatial: spatial.value(),
             inertia: inertia.value(),
             area,
@@ -639,11 +647,68 @@ mod tests {
         elements::pipe::PipeFriction,
         gas::{
             composition::{Component, Composition},
-            eos::Gerg2008,
+            eos::{Gerg2008, IdealGas},
             table::{GasTable, GridAxis, TableSpec, TemperatureGrid},
         },
         units::Temperature,
     };
+
+    #[test]
+    fn unchanged_ports_do_not_freeze_a_new_storage_law() {
+        let t = Temperature::from_kelvin(300.).unwrap();
+        let mix = Composition::pure(Component::Methane);
+        let eos = IdealGas::with_specific_gas_constant(1750., 500.).unwrap();
+        let gas = IsothermalGas::new(&eos, &mix, t);
+        let cell = PipeCell {
+            length_m: 1000.,
+            diameter_m: 0.8,
+            roughness_m: 1e-5,
+            elevation_change_m: 0.,
+            efficiency: 1.,
+            friction: PipeFriction::Frictionless,
+        };
+        let ports = PipePorts {
+            pressure_pa_abs: [3e6; 2],
+            mass_flow_kg_s: [10.; 2],
+        };
+        let history = PipeHistory::from_ports(ports, &gas).unwrap();
+        let base = PipeForcing::euler(history, Some(ports.pressure_pa_abs), 60.);
+        let warm = |offset| {
+            base.with_storage([
+                StorageLaw::Relaxation(ThermalResponse::frozen(3e6, offset)),
+                StorageLaw::Relaxation(ThermalResponse::frozen(3e6, 0.)),
+            ])
+        };
+        // One half-volume at 305 K instead of 300 K. The hydraulic
+        // ports have identical bits and the net outward flow is zero.
+        let expected = 0.5 * cross_section(0.8) * 1000. * (3e6 / (500. * 305.) - 20.) / 60.;
+        for convective in [false, true] {
+            let model = MomentumModel::Inertial { convective };
+            let evaluate = |forcing, previous: Option<&PipeSpatial>| {
+                box_with_forcing(&cell, ports, forcing, &gas, model, previous)
+            };
+            let (cold, mut cache) = evaluate(base, None).unwrap();
+            let (heated, _) = evaluate(warm(5.), None).unwrap();
+            assert!((heated.continuity_kg_s - expected).abs() < 1e-12);
+            assert_eq!(
+                cold.momentum_pa_squared != heated.momentum_pa_squared,
+                convective
+            );
+            for forcing in [
+                warm(5.),
+                warm(1.),
+                base,
+                base.with_storage([StorageLaw::Isentropic { origin_pa: 2.9e6 }; 2]),
+                base,
+            ] {
+                let (fresh, _) = evaluate(forcing, None).unwrap();
+                let (reused, updated) = evaluate(forcing, Some(&cache)).unwrap();
+                assert_eq!(fresh, reused);
+                cache = updated;
+            }
+            assert!(evaluate(warm(1e6), Some(&cache)).is_err());
+        }
+    }
 
     #[test]
     fn inverse_cfl_evaluates_shared_pressure_once_and_checks_each_flow() {

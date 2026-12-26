@@ -326,7 +326,7 @@ impl Evaluation {
     // Layouts belong to one stepper with an immutable network and hydraulic
     // configuration. The same Arc binds the geometry and momentum model.
     // Local gas fields can change between stages even on the same layout.
-    fn has_spatial_terms(&self, system: &System<'_>) -> bool {
+    pub(crate) fn has_spatial_terms(&self, system: &System<'_>) -> bool {
         self.spatial_layout
             .as_ref()
             .zip(system.transient.as_ref())
@@ -375,6 +375,15 @@ impl EvaluationBuffers {
 }
 
 impl<'a> System<'a> {
+    /// Smooth implicit pipe boxes sharing one fixed tabulated gas.
+    #[cfg(any(test, feature = "d14-timings"))]
+    pub(crate) fn tabulated_boxes(&self) -> bool {
+        self.transient
+            .as_ref()
+            .is_some_and(|layout| layout.count > 0 && layout.count == self.cells.len())
+            && self.cell_gases.is_empty()
+            && self.gas.has_pressure_spline()
+    }
 
     pub fn dimension(&self) -> usize {
         self.labels.len()
@@ -735,6 +744,12 @@ impl<'a> System<'a> {
     ) -> Result<(), String> {
         #[cfg(feature = "d14-timings")]
         let _cost = crate::timings::scope("assembly");
+        #[cfg(feature = "d14-timings")]
+        let _kind = crate::timings::scope(if derivatives {
+            "assembly_jacobian"
+        } else {
+            "assembly_residual"
+        });
         let box_step = match (&self.transient, time) {
             (None, TimeTerm::Steady) => None,
             (Some(layout), TimeTerm::Implicit { forcing }) if forcing.len() == layout.count => {

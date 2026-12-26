@@ -45,6 +45,8 @@ pub struct SteadyConfig<'a> {
     pub quality: Option<&'a crate::quality::QualityInput>,
     /// Gaz décrit par grandeurs globales, requis en transitoire (voir `with_source_gas`).
     pub source_gas: Option<&'a crate::quality::SourceGas>,
+    /// Exact partitions used only during a complete adaptive replay.
+    pub(crate) pipe_cells: Option<&'a BTreeMap<String, usize>>,
     pub(crate) quality_field: Option<&'a crate::quality::QualityField<'a>>,
     pub thermal: Option<&'a crate::thermal::ThermalInput>,
     pub(crate) cell_temperature: Option<&'a BTreeMap<String, Vec<Temperature>>>,
@@ -71,6 +73,7 @@ impl<'a> SteadyConfig<'a> {
         Self {
             quality: None,
             source_gas: None,
+            pipe_cells: None,
             quality_field: None,
             thermal: None,
             cell_temperature: None,

@@ -1,0 +1,63 @@
+{
+  "network_files": {
+    "GasLib-4197.net": "fc7b6837dd0ea2189df97f1c6b580299811ebae5f46f529a578ae016b6c694b1",
+    "GasLib-4197.cs": "f52af22b29a790480f7ca8e291dd5de7f0f4bbed0094cf6e2e2c88d2b43ca338",
+    "GasLib-4197-v1-20211129.cdf": "58f1902e70cdc1919a79e9cb784b03b5c8598a6430540b6474e811b800397918"
+  },
+  "1590": {
+    "nomination": {
+      "path": "Nominations-4197-v1-20220119/nomination_hot_1590.scn",
+      "sha256": "e5a308ed13e916e600a47ef9e4a67a63a0b3df715e40f4db09ff024538698aee"
+    },
+    "commands": "491ec9249c550900541834329cb8f330ae9b805415fb9122144bafd781af801e",
+    "seed": "f64ca3c00eb726e593b32bb6526d569d850cc5be75f9a692874d1ac75f5252f8",
+    "composition56_seed": "703a31e22b53b47d0f6d904043941e114105889f36e59da9a668fa47fc6ffd4f",
+    "actions": "75a980ea3ad5d3baf199937274b0fec1b13e2660b8b7c8ca03fb8934ef657e1a",
+    "boundaries": "c7b39a0b3444c6511966ca4565cd256ad2e6b0104d15908f42a99ec768ddaa14",
+    "schedule": "cc365dd7181de471f150fe415c433cdeca2c3897a737f78cbb30e9c362b91fe7",
+    "conditions": "bd1257f5704cbea2a24f963d550fe870bceeeb088d2789534b459ca2dac1f1b1"
+  },
+  "2476": {
+    "nomination": {
+      "path": "Nominations-4197-v1-20220119/nomination_hot_2476.scn",
+      "sha256": "a984c7d628ca9997ad0e526022a902b57eb6f931b1c82f1a1fc831302a621041"
+    },
+    "commands": "a0919fc4e595e34acb0cad0d01cc2c49d5a3ed1c578dd0de01720f7f5f4bec00",
+    "seed": "5db09743c53719e3e5c7962c3f0531faf1283160d0d495a6aa72f5895adea178",
+    "composition56_seed": "5db09743c53719e3e5c7962c3f0531faf1283160d0d495a6aa72f5895adea178",
+    "actions": "493ac48938f9d157457092c93aa2f18451cc0331ba775317f92d34e8b953e64e",
+    "boundaries": "c66ec4bd819ca7f867b43371c6f3f6ba006fbdbb63db6b54c0b1d2d9ee7aed8c",
+    "schedule": "714bc3eaef080b60cb7decbba01728b05d899220008e3c235b480c65eba40e83",
+    "conditions": "149ad061a465cbf2080d6838d83e401fd735bd1d70ca3177337302e585fd87bf"
+  },
+  "solver": {
+    "composition_coupling": "predicted",
+    "continuity_tolerance": 1e-14,
+    "integrator": "tr_bdf2",
+    "max_iterations": 80,
+    "ncp_switch_residual": 0.0001,
+    "relative_tolerance": 2e-13,
+    "step_control": {
+      "absolute_density_kg_m3": 1e-06,
+      "absolute_flow_kg_s": 1e-06,
+      "absolute_temperature_k": 0.001,
+      "adaptive": false,
+      "max_seconds": 300.0,
+      "max_step_ratio": 2.0,
+      "min_seconds": 0.1,
+      "relative_tolerance": 0.0001
+    }
+  },
+  "model": {
+    "convective_term": false,
+    "eos": "pseudo_critical_papay",
+    "friction": "colebrook_white",
+    "pipe_storage": "isothermal",
+    "quality": true,
+    "reference_conditions": {
+      "pressure_pa": 101325.0,
+      "temperature_k": 273.15
+    },
+    "thermal": false
+  }
+}

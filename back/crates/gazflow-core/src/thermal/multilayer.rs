@@ -1,0 +1,319 @@
+//! Optional cylindrical conduction per metre of pipe, independent of the historical
+//! two-temperature network model. The caller owns the time grid and boundary history.
+
+use std::{f64::consts::TAU, fmt};
+
+use serde::{Deserialize, Deserializer, Serialize, de};
+use thiserror::Error;
+
+use crate::{result::Fingerprint, units::Temperature};
+
+/// Maximum number of solid cells, summed over all materials, including on restart.
+pub const MAX_CELLS: usize = 512;
+
+/// Homogeneous annulus. Its inner radius is the previous material's outer radius.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Annulus {
+    pub outer_radius_m: f64,
+    pub conductivity_w_m_k: f64,
+    pub volumetric_capacity_j_m3_k: f64,
+    pub cells: usize,
+}
+
+/// Material and mesh data. Each contact resistance is referred to its own interface area.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Input {
+    pub inner_radius_m: f64,
+    pub gas_film_w_m2_k: f64,
+    pub wall: Annulus,
+    pub wall_coating_contact_m2_k_w: f64,
+    pub coating: Annulus,
+    pub coating_soil_contact_m2_k_w: f64,
+    pub soil: Annulus,
+}
+
+/// The prescribed gas is a thermostat. A finite, well-mixed charge instead exchanges
+/// heat with the wall at constant heat capacity and without other energy sources.
+#[derive(Clone, Copy, Debug)]
+pub enum Gas {
+    Prescribed(Temperature),
+    Finite {
+        initial_k: Temperature,
+        capacity_j_m_k: f64,
+    },
+}
+
+/// Errors leave the supplied thermal history unchanged.
+#[derive(Clone, Copy, Debug, Error, PartialEq, Eq)]
+pub enum Error {
+    #[error("invalid radii, material properties, gas capacity or contact resistance")]
+    InvalidProperties,
+    #[error("each layer needs cells and their total must be at most {MAX_CELLS}")]
+    InvalidMesh,
+    #[error("solid temperatures do not match the multilayer model and mesh")]
+    IncompatibleState,
+    #[error("time step must be positive and finite")]
+    InvalidDuration,
+    #[error("multilayer thermal calculation outside numerical range")]
+    NumericalRange,
+}
+
+/// Per-metre geometry reusable at every step.
+#[derive(Clone, Debug)]
+pub struct Model {
+    fingerprint: Fingerprint,
+    capacity: Vec<f64>,
+    // From gas to first cell, between centres, and from last cell to far field.
+    resistance: Vec<f64>,
+    faces: [usize; 4],
+}
+
+/// Checkpoint in order of increasing radius. Boundary histories belong to the caller.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct State {
+    model_sha256: Fingerprint,
+    #[serde(deserialize_with = "bounded_profile")]
+    temperatures_k: Vec<Temperature>,
+}
+
+impl State {
+    /// Temperatures of the wall, coating and soil cells in radial order.
+    pub fn temperatures_k(&self) -> &[Temperature] {
+        &self.temperatures_k
+    }
+}
+
+// Enforce the budget while reading, before allocating an arbitrary input array.
+fn bounded_profile<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<Temperature>, D::Error> {
+    struct Profile;
+    impl<'de> de::Visitor<'de> for Profile {
+        type Value = Vec<Temperature>;
+
+        fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+            write!(formatter, "at most {MAX_CELLS} temperatures")
+        }
+
+        fn visit_seq<A: de::SeqAccess<'de>>(self, mut seq: A) -> Result<Self::Value, A::Error> {
+            let mut profile = Vec::new();
+            while let Some(t) = seq.next_element()? {
+                if profile.len() == MAX_CELLS {
+                    return Err(de::Error::invalid_length(MAX_CELLS + 1, &self));
+                }
+                profile.push(t);
+            }
+            Ok(profile)
+        }
+    }
+    d.deserialize_seq(Profile)
+}
+
+/// One implicit step. Transfers are positive towards increasing radii.
+/// For a finite gas charge its energy change is minus `gas_to_wall_j_m`.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Step {
+    pub state: State,
+    pub gas_k: Temperature,
+    pub gas_to_wall_j_m: f64,
+    pub wall_to_coating_j_m: f64,
+    pub coating_to_soil_j_m: f64,
+    pub soil_to_far_j_m: f64,
+    /// Storage changes over the step, ordered wall, coating, soil.
+    pub storage_change_j_m: [f64; 3],
+}
+
+fn positive(v: f64) -> bool {
+    v.is_finite() && v > 0.0
+}
+
+fn checked(v: f64) -> Result<f64, Error> {
+    if positive(v) && v.recip().is_finite() {
+        Ok(v)
+    } else {
+        Err(Error::NumericalRange)
+    }
+}
+
+fn temperature(v: f64) -> Result<Temperature, Error> {
+    Temperature::from_kelvin(v).map_err(|_| Error::NumericalRange)
+}
+
+impl Input {
+    /// Validate the geometry and split each layer uniformly in log radius.
+    pub fn build(&self) -> Result<Model, Error> {
+        let layers = [
+            (self.wall, self.wall_coating_contact_m2_k_w),
+            (self.coating, self.coating_soil_contact_m2_k_w),
+            (self.soil, 0.0),
+        ];
+        let mut inner = self.inner_radius_m;
+        if !positive(inner) || !positive(self.gas_film_w_m2_k) {
+            return Err(Error::InvalidProperties);
+        }
+        let mut n = 0;
+        for (layer, contact) in layers {
+            if layer.cells == 0 || layer.cells > MAX_CELLS - n {
+                return Err(Error::InvalidMesh);
+            }
+            if !(layer.outer_radius_m.is_finite()
+                && layer.outer_radius_m > inner
+                && positive(layer.conductivity_w_m_k)
+                && positive(layer.volumetric_capacity_j_m3_k)
+                && contact.is_finite()
+                && contact >= 0.0)
+            {
+                return Err(Error::InvalidProperties);
+            }
+            n += layer.cells;
+            inner = layer.outer_radius_m;
+        }
+
+        let mut capacity = Vec::with_capacity(n);
+        let mut resistance = Vec::with_capacity(n + 1);
+        let mut a = self.inner_radius_m;
+        let mut previous = checked(1.0 / (TAU * a * self.gas_film_w_m2_k))?;
+        for (layer, contact) in layers {
+            let inner = a;
+            let outer = layer.outer_radius_m;
+            let log_step = ((outer - inner) / inner).ln_1p() / layer.cells as f64;
+            for j in 1..=layer.cells {
+                let b = if j == layer.cells {
+                    outer
+                } else {
+                    inner * (log_step * j as f64).exp()
+                };
+                let half = checked(((b - a) / a).ln_1p() / (2.0 * TAU * layer.conductivity_w_m_k))?;
+                resistance.push(checked(previous + half)?);
+                capacity.push(checked(
+                    0.5 * TAU * (b - a) * (b + a) * layer.volumetric_capacity_j_m3_k,
+                )?);
+                previous = half;
+                a = b;
+            }
+            previous += contact / (TAU * outer);
+        }
+        resistance.push(checked(previous)?);
+        checked(resistance.iter().sum())?;
+        checked(capacity.iter().sum())?;
+        let data =
+            serde_json::to_vec(&("multilayer-v1", self)).map_err(|_| Error::NumericalRange)?;
+        Ok(Model {
+            fingerprint: Fingerprint::from_bytes(&data),
+            capacity,
+            resistance,
+            faces: [0, self.wall.cells, self.wall.cells + self.coating.cells, n],
+        })
+    }
+}
+
+impl Model {
+    /// Gas to far-field resistance per metre, including both contacts and the film.
+    pub fn resistance_m_k_w(&self) -> f64 {
+        self.resistance.iter().sum()
+    }
+
+    /// Per-cell heat capacities per metre, in the order of the stored temperatures.
+    pub fn capacities_j_m_k(&self) -> &[f64] {
+        &self.capacity
+    }
+
+    /// Initial profile from stationary conduction. Equal boundaries give uniform rest.
+    pub fn steady(&self, gas: Temperature, far: Temperature) -> Result<State, Error> {
+        let total = self.resistance_m_k_w();
+        let mut cumulative = 0.0;
+        let mut temperatures_k = Vec::with_capacity(self.capacity.len());
+        for r in &self.resistance[..self.capacity.len()] {
+            cumulative += r;
+            temperatures_k.push(temperature(
+                gas.kelvin() + (far.kelvin() - gas.kelvin()) * (cumulative / total),
+            )?);
+        }
+        Ok(State {
+            model_sha256: self.fingerprint.clone(),
+            temperatures_k,
+        })
+    }
+
+    /// Backward Euler with a prescribed temperature at the external soil radius.
+    /// The immutable origin may be reused after a rejected trial. Validate a restart
+    /// against all material, geometric and mesh data before doing any arithmetic.
+    pub fn step(
+        &self,
+        origin: &State,
+        gas: Gas,
+        far: Temperature,
+        seconds: f64,
+    ) -> Result<Step, Error> {
+        let old = origin.temperatures_k();
+        if origin.model_sha256 != self.fingerprint || old.len() != self.capacity.len() {
+            return Err(Error::IncompatibleState);
+        }
+        if !positive(seconds) {
+            return Err(Error::InvalidDuration);
+        }
+        let (gas, gas_r) = match gas {
+            Gas::Prescribed(t) => (t, 0.0),
+            Gas::Finite {
+                initial_k,
+                capacity_j_m_k,
+            } => {
+                if !positive(capacity_j_m_k) {
+                    return Err(Error::InvalidProperties);
+                }
+                (initial_k, checked(seconds / capacity_j_m_k)?)
+            }
+        };
+
+        // Eliminate from the far boundary. Each cell has a branch of conductance
+        // C/dt to its old temperature and one to the reduced exterior. Store the
+        // equivalent temperature as an increment to avoid subtracting large stocks.
+        let mut reduced = vec![(0.0, 0.0); old.len()];
+        let (mut outside, mut delta, mut r) = (far.kelvin(), 0.0, 0.0);
+        for i in (0..old.len()).rev() {
+            let g = checked(self.resistance[i + 1] + r)?.recip();
+            r = checked(g + checked(self.capacity[i] / seconds)?)?.recip();
+            delta = ((outside - old[i].kelvin()) + delta) * (g * r);
+            reduced[i] = (delta, r);
+            outside = old[i].kelvin();
+        }
+
+        // Back-substitute once, counting each interface transfer only once.
+        let mut next = origin.clone();
+        let mut stored = [0.0; 3];
+        let mut transfers = [0.0; 4];
+        let mut inside = gas.kelvin();
+        let mut change = 0.0;
+        let mut series = gas_r;
+        for layer in 0..3 {
+            for i in self.faces[layer]..self.faces[layer + 1] {
+                let (equilibrium, r) = reduced[i];
+                let t = old[i].kelvin();
+                let flux = ((inside - t) + change - equilibrium)
+                    / checked(series + self.resistance[i] + r)?;
+                if i == self.faces[layer] {
+                    transfers[layer] = seconds * flux;
+                }
+                change = equilibrium + r * flux;
+                stored[layer] += self.capacity[i] * change;
+                next.temperatures_k[i] = temperature(t + change)?;
+                inside = t;
+                series = 0.0;
+            }
+        }
+        transfers[3] = ((inside - far.kelvin()) + change) / self.resistance[old.len()] * seconds;
+        if !transfers.iter().chain(&stored).all(|v| v.is_finite()) {
+            return Err(Error::NumericalRange);
+        }
+        Ok(Step {
+            state: next,
+            gas_k: temperature(gas.kelvin() - gas_r * (transfers[0] / seconds))?,
+            gas_to_wall_j_m: transfers[0],
+            wall_to_coating_j_m: transfers[1],
+            coating_to_soil_j_m: transfers[2],
+            soil_to_far_j_m: transfers[3],
+            storage_change_j_m: stored,
+        })
+    }
+}

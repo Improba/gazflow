@@ -1,0 +1,25 @@
+{
+  "study": "study.json",
+  "node": "exit01",
+  "side": "min",
+  "limit_pa_abs": 4000000,
+  "sensor_pa": 1000,
+  "max_seconds": [
+    30,
+    15,
+    7.5
+  ],
+  "max_cell_length_m": [
+    2200,
+    1100,
+    550
+  ],
+  "temperature_k": [
+    288.15,
+    283.15,
+    293.15
+  ],
+  "pipe_storage": [
+    "thermal_relaxation"
+  ]
+}

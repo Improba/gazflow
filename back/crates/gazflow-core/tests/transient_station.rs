@@ -372,15 +372,25 @@ fn c4_keeps_the_b03_budget_of_four_rejections_with_the_isothermal_storage() {
 fn b13_estimators_c4_station() {
     use gazflow_core::options::ErrorEstimator::{Embedded, StepDoubling};
 
-    for error_estimator in [StepDoubling, Embedded] {
-        eprintln!("C4 station {error_estimator:?}");
-        let (rejected, reductions) = c4_follows_the_c5_profile(StepControl {
-            error_estimator,
-            ..adaptive()
-        });
-        eprintln!("C4 {rejected} rejections, {reductions} reductions");
-        assert!(rejected <= 4 && reductions == 0);
+    // Keep the historical four-rejection gate. Test every configuration before
+    // reporting misses so a change of storage default cannot mask the other arms.
+    let mut misses = Vec::new();
+    for storage in [PipeStorage::Isothermal, PipeStorage::ThermalRelaxation] {
+        STORAGE.set(storage);
+        for error_estimator in [StepDoubling, Embedded] {
+            eprintln!("C4 station {storage:?} {error_estimator:?}");
+            let (rejected, reductions) = c4_follows_the_c5_profile(StepControl {
+                error_estimator,
+                ..adaptive()
+            });
+            eprintln!("C4 {rejected} rejections, {reductions} reductions");
+            if rejected > 4 || reductions != 0 {
+                misses.push((storage, error_estimator, rejected, reductions));
+            }
+        }
     }
+    STORAGE.set(PipeStorage::default());
+    assert!(misses.is_empty(), "B13 gate exceeded: {misses:?}");
 }
 
 #[test]

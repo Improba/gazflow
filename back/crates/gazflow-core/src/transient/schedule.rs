@@ -107,6 +107,7 @@ impl BoundarySchedule {
     /// Builds a schedule that can ramp and jump at the same instant, for example when
     /// a pressure ramp crosses a mass-flow step. Each entry describes the interval's
     /// left-hand value before applying the corresponding knot's right-hand conditions.
+    /// Entry zero is the command before departure, including when resuming a saved state.
     pub fn with_left_limits(
         knots: Vec<BoundaryKnot>,
         left_limits: Vec<SimulationConditions>,
@@ -333,7 +334,11 @@ impl BoundarySchedule {
             .knots
             .partition_point(|knot| knot.time_s < time_s || (!left_limit && knot.time_s == time_s));
         if next == 0 {
-            return Ok(self.knots[0].conditions.clone());
+            return Ok(self
+                .left_limits
+                .first()
+                .unwrap_or(&self.knots[0].conditions)
+                .clone());
         }
         let from = &self.knots[next - 1];
         match self.knots.get(next) {
@@ -396,6 +401,12 @@ impl BoundarySchedule {
     }
 
     pub(crate) fn jumps_at(&self, time_s: f64) -> bool {
+        if time_s == 0.0 {
+            return self
+                .left_limits
+                .first()
+                .is_some_and(|left| *left != self.knots[0].conditions);
+        }
         let next = self.knots.partition_point(|knot| knot.time_s < time_s);
         let hydraulic_jump = next > 0
             && self.knots.get(next).is_some_and(|knot| {
@@ -659,6 +670,31 @@ fn optional<T>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_zero_time_knot_can_describe_both_sides_of_a_restart() {
+        let left = SimulationConditions::default();
+        let mut right = left.clone();
+        right
+            .mass_injection_kg_s
+            .insert("a".into(), MassFlow::from_kg_per_second(2.0).unwrap());
+        for transition in [Transition::Hold, Transition::Linear] {
+            let first = BoundaryKnot {
+                time_s: 0.0,
+                conditions: right.clone(),
+                transition,
+            };
+            let plan = BoundarySchedule::with_left_limits(vec![first.clone()], vec![left.clone()])
+                .unwrap();
+            assert_eq!(plan.interval_end(0.0).unwrap(), left);
+            assert_eq!(plan.sample(0.0).unwrap(), right);
+            assert_eq!(plan.interval_end(120.0).unwrap(), right);
+            assert!(plan.jumps_at(0.0));
+            let implicit = BoundarySchedule::new(vec![first]).unwrap();
+            assert_eq!(implicit.interval_end(0.0).unwrap(), right);
+            assert!(!implicit.jumps_at(0.0));
+        }
+    }
 
     #[test]
     fn equal_action_times_use_declaration_order_even_if_trigger_order_differs() {

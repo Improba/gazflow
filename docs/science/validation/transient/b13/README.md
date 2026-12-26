@@ -247,6 +247,28 @@ ont été reproduites à l’octet près depuis les sorties brutes d’origine.
 Les empreintes identifient ces passages précis. Les durées de calcul
 figurent dans les fichiers et peuvent changer au rejeu.
 
+## Contrôle des bascules le 26 décembre 2026
+
+Le [témoin de fermeture](../../../model/ruptures57.md) reproduit le refus
+de l'embarqué brut et contrôle la nouvelle vérification par doublement
+après un redémarrage. Les deux maillages adaptatifs passent les critères
+de forme et de coût en pas acceptés. Le résultat du 17 décembre ci-dessous
+reste celui du contrôleur antérieur.
+
+Pour C4, le [test facultatif](../../../../../back/crates/gazflow-core/tests/transient_station.rs)
+exécute les quatre combinaisons avant de statuer. Au même seuil historique
+de quatre rejets et sans réduction imposée, les nombres de rejets sont les suivants.
+
+| Stockage | Doublement | Embarqué |
+|---|---:|---:|
+| Isotherme | 4 | 6 |
+| Relaxation thermique | 8 | 4 |
+
+La sentinelle `b13_estimators_c4_station` reste en échec pour deux
+combinaisons. La conformité des contrôles de pression, débit et puissance
+ne suffit pas à tenir le budget de rejets. L'essai ordinaire du stockage
+par défaut garde son critère propre de huit rejets.
+
 ## Résultat des bascules au 17 décembre 2026
 
 Sur une exécution séquentielle en profil release, le régulateur C5 prend

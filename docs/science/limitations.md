@@ -4,6 +4,26 @@ Les résultats qualifient le réseau, les commandes et les conditions du calcul.
 
 [Dossier scientifique](README.md) · [Matrice de validation](validation/README.md) · [Registre des usages](../plans/plan-implementation-simone.md#registre-des-23-usages)
 
+## Ce que couvrent les essais du 26 décembre
+
+Le changement de consigne à zéro est traité au niveau du [calendrier de l'étude](model/ruptures57.md).
+La primitive TR-BDF2 seule utilise l'état fourni. Une étude dont le premier profil
+remplace la consigne de base peut donc changer d'empreinte après recalcul.
+L'option embarquée peut désormais [vérifier un pas rejeté après reprise](model/07-numerics.md#estimateur-embarqué-option-error_estimator-embedded)
+par deux demi-pas, ce qui change la trajectoire ou le coût d'une étude
+auparavant interrompue. Sur C4, deux combinaisons manquent encore le
+[budget de quatre rejets](validation/transient/b13/README.md#contrôle-des-bascules-le-26-décembre-2026).
+Dans un secteur isolé, l'incertitude sur l'instant de fermeture peut persister
+dans les pressions jusqu'à la fin de la journée.
+
+Le [sol multicouche](model/radial57.md) et le [raffinement local](model/adaptation57.md)
+sont accessibles dans la bibliothèque Rust. Le premier reste séparé du transitoire
+de réseau. Le second recalcule chaque départ permanent, sans transférer un
+historique de lots entre grilles. Aucune validation sur gazoduc instrumenté
+n'est apportée par le banc de Leeds. Les [marges de pression](validation/planning/fiabilite57/README.md)
+sont des sensibilités aux scénarios testés. Des extrema peuvent se produire entre
+deux pas. Le [chronométrage de Newton](model/newton57.md) ne qualifie aucun délai en exploitation.
+
 ## Que prouve un rejeu identique ?
 
 La concordance du régime stationnaire ne vérifie ni la loi de stockage

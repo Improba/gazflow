@@ -1,0 +1,33 @@
+{
+  "direction": "composition56 minus archive25",
+  "max_pressure_difference_pa": 1.3805925846099854e-05,
+  "max_flow_difference_kg_s": 5.684341886080802e-14,
+  "transient_opening_difference_kg": 769.4409746229649,
+  "stationary_volume_times_density_difference_kg": 769.4409746248765,
+  "largest": [
+    {
+      "pipe": "pipe_2146",
+      "estimated_difference_kg": 565.8445115184513,
+      "flows_kg_s": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "pipe": "pipe_2147",
+      "estimated_difference_kg": 203.70402414664204,
+      "flows_kg_s": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "pipe": "pipe_921",
+      "estimated_difference_kg": -0.10583639711725823,
+      "flows_kg_s": [
+        -1.3555959468158753e-28,
+        -5.347131786972358e-29
+      ]
+    }
+  ]
+}

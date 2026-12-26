@@ -139,6 +139,26 @@ impl PipeMesh {
         })
     }
 
+    /// Same partition in the stationary solve, departure history and implicit stages.
+    pub(crate) fn for_pipe(
+        length_m: f64,
+        elevation_change_m: f64,
+        config: &SteadyConfig<'_>,
+        id: &str,
+    ) -> Result<Self, ElementError> {
+        let mut mesh = Self::new(length_m, elevation_change_m, config.max_cell_length_m)?;
+        if let Some(counts) = config.pipe_cells {
+            let Some(&cells) = counts.get(id) else {
+                return Err(ElementError::InvalidParameter("missing pipe partition"));
+            };
+            if cells < mesh.cells || cells == usize::MAX {
+                return Err(ElementError::InvalidParameter("refined pipe cell count"));
+            }
+            mesh.cells = cells;
+        }
+        Ok(mesh)
+    }
+
     pub fn cell_count(self) -> usize {
         self.cells
     }

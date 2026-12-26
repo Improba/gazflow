@@ -11,6 +11,8 @@ use serde_json::json;
 thread_local! {
     pub(super) static JACOBIAN_ASSEMBLIES: std::cell::Cell<u32> =
         const { std::cell::Cell::new(0) };
+    pub(super) static SCALAR_TRIALS: std::cell::Cell<u32> =
+        const { std::cell::Cell::new(0) };
 }
 
 #[test]
@@ -128,6 +130,7 @@ fn pseudo_time_recovers_and_checks_the_undamped_equations() {
         numeric: None,
         reuse_numeric: false,
         used_cached_direction: false,
+        predict_update: 0,
         factorizations: 0,
         system: &system,
         options: &options,
@@ -200,6 +203,7 @@ fn pseudo_time_can_open_a_blocked_loaded_zone_without_restarting_cold() {
         numeric: None,
         reuse_numeric: false,
         used_cached_direction: false,
+        predict_update: 0,
         factorizations: 0,
         system: &system,
         options: &options,

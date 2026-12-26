@@ -46,6 +46,21 @@ pub struct StepReduction {
     pub retried_seconds: f64,
 }
 
+fn no_rechecks(count: &u32) -> bool {
+    *count == 0
+}
+
+/// Accepted interval on which the pressure-reversal override changed.
+/// The two endpoints bound the numerical decision, not an interpolated crossing.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct StationSwitchInterval {
+    pub station_id: String,
+    pub start_time_s: f64,
+    pub end_time_s: f64,
+    /// False also covers a new command that no longer needs the override.
+    pub logic_stopped: bool,
+}
+
 #[derive(Clone, Debug, Serialize)]
 pub struct TransientSeries {
     pub initial_equilibrium: InitialEquilibrium,
@@ -62,6 +77,12 @@ pub struct TransientSeries {
     /// declared jump or a mode change), counted over the whole series.
     #[serde(default)]
     pub restart_euler_steps: u32,
+    /// Rejected embedded trials recomputed at the same step by pairwise doubling.
+    #[serde(skip_serializing_if = "no_rechecks")]
+    pub embedded_rechecks: u32,
+    /// Changes of the station closure set, even when the publication grid omits those steps.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub station_switch_intervals: Vec<StationSwitchInterval>,
     /// Firings of the conditional events, in the order of their trigger instants.
     pub events: Vec<EventRecord>,
     /// Threshold evidence at numerical observations, present when monitoring is configured.
@@ -75,6 +96,11 @@ pub struct TransientSeries {
 pub struct TransientDiagnostics {
     pub step_reductions: Vec<StepReduction>,
     pub restart_euler_steps: u32,
+    /// Rejected embedded trials recomputed at the same step by pairwise doubling.
+    #[serde(skip_serializing_if = "no_rechecks")]
+    pub embedded_rechecks: u32,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub station_switch_intervals: Vec<StationSwitchInterval>,
     pub events: Vec<EventRecord>,
     pub conditional_monitoring: Option<EventMonitoring>,
 }
@@ -178,9 +204,9 @@ fn integrate_observed(
     let initial_conditions = schedule
         .sample(0.0)
         .map_err(|error| ill_posed(&stamp, error, vec![]))?;
-    let boundary = TransientStepper::new(network, config)
-        .transport_boundary(&initial_conditions, &stamp)?;
-    let (initial_equilibrium, initial_stations) = initial_equilibrium(
+    let boundary =
+        TransientStepper::new(network, config).transport_boundary(&initial_conditions, &stamp)?;
+    let (initial_equilibrium, initial_stations, initial_flow_jump) = initial_equilibrium(
         network,
         &initial_conditions,
         config,
@@ -356,7 +382,7 @@ fn integrate_observed(
             |sample| ExitOrigin::accepted(&sample.values),
         );
         let previous = origin.state;
-        let jump = study.schedule.jumps_at(time);
+        let jump = study.schedule.jumps_at(time) || (time == 0.0 && initial_flow_jump);
         if jump {
             smoothing = Some(previous.clone());
             smoothing_steps = 0;
@@ -423,6 +449,7 @@ fn integrate_observed(
         }
         let mut stopped = previous.logic_stopped_stations.clone();
         let mut station_redos = 0;
+        let mut switch_end = None;
         let mut mode_rejected = false;
         // After an error rejection the step may keep shrinking down to the study minimum.
         let mut error_rejected = bracket.is_some();
@@ -523,6 +550,14 @@ fn integrate_observed(
                 || output_times
                     .binary_search_by(|time| time.total_cmp(&end))
                     .is_ok();
+            if switch_end.is_some_and(|candidate| candidate != end) {
+                // A calendar, event or Newton retry changes the endpoint. The old
+                // decision was made there and cannot be carried back to this trial.
+                stopped.clone_from(&previous.logic_stopped_stations);
+                station_redos = 0;
+                switch_end = None;
+                study.reset_factors();
+            }
             let trial = study.trial(time, end, origin, method, restart, detail, &stopped);
             let refusal = study.take_cfl_refusal();
             if let (Err(_), Some(ratio), false) = (&trial, refusal, floor_redone) {
@@ -652,6 +687,20 @@ fn integrate_observed(
                     }
                     post_switch = mode_rejected && values.active_mode_changed;
                     let mut values = *values;
+                    if stopped != previous.logic_stopped_stations {
+                        for id in stopped.symmetric_difference(&previous.logic_stopped_stations) {
+                            diagnostics
+                                .station_switch_intervals
+                                .push(StationSwitchInterval {
+                                    station_id: id.clone(),
+                                    start_time_s: time,
+                                    end_time_s: end,
+                                    logic_stopped: stopped.contains(id),
+                                });
+                        }
+                        smoothing = Some(previous.clone());
+                        smoothing_steps = 0;
+                    }
                     if restart && let Some(reference) = &smoothing {
                         // Euler steps keep growing while the front stays steep, then TR-BDF2 resumes.
                         smoothing_steps += 1;
@@ -724,8 +773,23 @@ fn integrate_observed(
                     attempt_seconds = seconds / controls.max_step_ratio;
                 }
                 Ok(Trial::StationSwitch(next)) => {
-                    // A closure or reopening is a jump of the station flow: redo the same interval
-                    // with the new set and arm the Euler restart after a discontinuity.
+                    // First seek a shorter endpoint with the old law. A decision
+                    // at the end of a long step must not close the whole step
+                    // when we can still resolve the approach to the boundary.
+                    let mut refine = limits;
+                    refine.min_seconds = physical_minimum;
+                    if !jump
+                        && station_redos == 0
+                        && !floor_redone
+                        && let Some(smaller) = retry(seconds / 2.0, refine)
+                    {
+                        error_rejected = true;
+                        study.reset_factors();
+                        attempt_seconds = smaller;
+                        continue;
+                    }
+                    // Only the remaining interval is recomputed under the new
+                    // law. A second change there must still pass the redo guard.
                     station_redos += 1;
                     if station_redos > MAX_STATION_REDOS {
                         let objects: Vec<_> =
@@ -738,17 +802,28 @@ fn integrate_observed(
                             objects,
                         ));
                     }
+                    switch_end = Some(end);
                     stopped = next;
                     restart = true;
                     filtered_restart = false;
-                    smoothing = Some(previous.clone());
-                    smoothing_steps = 0;
+                    error_rejected = true;
                     study.reset_factors();
                     attempt_seconds = seconds;
                 }
-                Ok(Trial::Rejected(error)) => {
+                Ok(Trial::Rejected { error, embedded }) => {
                     rejected_steps += 1;
                     error_rejected = true;
+                    // After a restart a sharp travelling front can make the raw
+                    // embedded estimator overreact to a stiff component. Check this
+                    // rejected interval by step doubling before shortening it. Reset
+                    // the derivative so the retry must solve both half steps. Their
+                    // own rejection follows normal error control, never this branch.
+                    if embedded && diagnostics.restart_euler_steps > 0 {
+                        diagnostics.embedded_rechecks += 1;
+                        study.reset_factors();
+                        attempt_seconds = seconds;
+                        continue;
+                    }
                     if estimate_euler_recovery && post_switch && !restart && !filtered_restart
                         && let Some(floor) = floor
                     {
@@ -821,6 +896,8 @@ fn integrate_observed(
         step_reductions: std::mem::take(&mut diagnostics.step_reductions),
         implicit_stages: study.stages,
         restart_euler_steps: diagnostics.restart_euler_steps,
+        embedded_rechecks: diagnostics.embedded_rechecks,
+        station_switch_intervals: std::mem::take(&mut diagnostics.station_switch_intervals),
         events: std::mem::take(&mut diagnostics.events),
         conditional_monitoring: diagnostics.conditional_monitoring.take(),
         model_stamp: stamp,

@@ -1,0 +1,32 @@
+{
+  "node": "d",
+  "side": "min",
+  "limit_pa_abs": 2999000.0,
+  "stop": "run_budget",
+  "grids": [
+    {
+      "cells": {
+        "line": 4,
+        "side": 1
+      },
+      "steps": 12,
+      "time_s": 8.0,
+      "margin_pa": -537.211596748326
+    },
+    {
+      "cells": {
+        "line": 8,
+        "side": 1
+      },
+      "steps": 24,
+      "time_s": 8.0,
+      "margin_pa": -540.9291997533292,
+      "common_times": 12,
+      "observed_change_pa": 227.3483626465313
+    }
+  ],
+  "coverage_issues": [
+    "run_budget",
+    "moins de trois grilles"
+  ]
+}

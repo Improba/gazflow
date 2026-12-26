@@ -554,7 +554,9 @@ accepté. `isentropic` reste refusé avec `thermal`.
   durée reste de 12,2 à 12,3 s contre 7,9 à 8,1 s en isotherme sur le même
   poste.
 
-**Coût.** Sur la journée D14 de GasLib-135 (3 533 mailles, 3 674 points,
+**Coût historique.** Cette série précède la [correction du réemploi des
+densités et le nouveau relevé D14](newton57.md). Elle porte sur la journée
+D14 de GasLib-135 (3 533 mailles, 3 674 points,
 table GERG isotherme, TR-BDF2 adaptatif, 288 pas et 1 728 étages, deux
 fils, un passage par variante sur le même poste) :
 
@@ -574,7 +576,8 @@ tabulé dure 1,51 fois l'isotherme. Le reste vient surtout de Newton. Le
 calcul porte 23 % d'assemblages de plus qu'en isotherme. Chaque assemblage
 interpole aussi la ligne thermique à chaque port, et la réponse de chaque
 point (frottement de Colebrook, viscosité) est recalculée à chaque étage.
-Newton réemploie une tangente factorisée une seule fois. Elle porte la
+Chaque série de pas entiers ou de demi-pas garde ses propres facteurs.
+La tangente porte la
 pente de stockage `(∂ρ/∂p)_T + (∂ρ/∂T)_p G κ`, où
 `G = (1 − e^(−Δt/τ)) τ/Δt` dépend de la durée écoulée : `0,586 Δt` au
 trapèze, `0,414 Δt` à l'étage BDF. Avec une seule factorisation pour toute
@@ -582,8 +585,8 @@ la journée, il fallait 10 020 assemblages. Avec `τ × 0`, on revient à 6 673
 assemblages et à la trajectoire isotherme au bit près ; avec `τ × ∞`
 (`G = 1`), à 6 741. Une factorisation par type d'étage ramène le compte à
 8 216. Elle ramène aussi le défaut cumulé de bilan de la journée de
-−1,8·10⁻⁴ kg à 1,6·10⁻⁷ kg (1,2·10⁻⁵ kg en isotherme). Le reste de l'écart
-vient des variations de `τ` au cours de la journée.
+−1,8·10⁻⁴ kg à 1,6·10⁻⁷ kg (1,2·10⁻⁵ kg en isotherme). Ce relevé seul
+ne permet pas d’isoler l’effet des variations de `τ` au cours de la journée.
 [Banc D14](../validation/benchmarks/d14-full-networks/README.md)
 (`GAZFLOW_D14_PIPE_STORAGE`, `GAZFLOW_D14_RELAXATION=exact`)
 
@@ -782,9 +785,12 @@ tableaux neufs. Les relevés successifs figurent dans les [campagnes D14](../val
 
 Pour un gaz homogène à table isotherme fixe, une évaluation avec dérivées
 conserve les densités, le terme spatial, la section et le facteur d’inertie.
-Le résidu scalaire peut les relire sur le même maillage si les deux pressions
-et les deux débits en unités SI sont identiques bit pour bit. Le terme
-historique du trapèze exige aussi l’identité des deux densités stockées.
+Le résidu scalaire exige le même maillage et l’identité bit à bit des deux
+pressions et des deux débits en unités SI. Il ne relit les densités que si
+les deux évaluations utilisent le stockage isotherme aux deux ports.
+Avec relaxation ou isentrope, il recalcule les densités avec les lois de
+l’étage courant. Le réemploi du terme spatial avec convection et celui du
+terme historique du trapèze exigent aussi l’identité des deux densités.
 Les termes temporels, les normalisations et les dérivées sont recalculés.
 Un champ local de gaz, un nouveau maillage ou une reprise C12 impose un
 calcul neuf. La [mesure du réemploi](../validation/benchmarks/d14-full-networks/reemploi.md)

@@ -1,5 +1,6 @@
 //! Implicit transient discretization with optional quality and thermal parcel transport.
 
+pub mod adaptation;
 pub mod balance;
 pub mod characteristic_pipe;
 pub mod integrator;
@@ -27,8 +28,9 @@ pub use schedule::{
     ScheduleError, Transition,
 };
 pub use step_control::{
-    InterruptedTransient, StepReduction, TimedSample, TransientDiagnostics, TransientSeries,
-    simulate, simulate_observed, simulate_observed_with_diagnostics, simulate_while,
+    InterruptedTransient, StationSwitchInterval, StepReduction, TimedSample, TransientDiagnostics,
+    TransientSeries, simulate, simulate_observed, simulate_observed_with_diagnostics,
+    simulate_while,
 };
 pub use study::{
     CellBalance, InitialEquilibrium, InverseCourantFloor, ModeSnapshot, PipePointState,

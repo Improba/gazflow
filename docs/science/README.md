@@ -1,5 +1,7 @@
 # Modèle scientifique de GazFlow v2
 
+[Calcul et validation du 26 décembre](validation/README.md#calcul-et-validation-du-26-décembre-2026) · [Plan des six chantiers](../plans/calcul-validation-26.md)
+
 [Accueil](../../README.md) · [Première étude](../quickstart.md) · [Matrice de validation](validation/README.md) · [Limites du modèle](limitations.md)
 
 ## Résultats du 23 décembre 2026

@@ -1,0 +1,403 @@
+{
+  "schema_version": "gazflow-pressure-audit/v1",
+  "spec": {
+    "study": "study.json",
+    "node": "exit01",
+    "side": "min",
+    "limit_pa_abs": 4000000,
+    "sensor_pa": 1000,
+    "max_seconds": [
+      30,
+      15,
+      7.5
+    ],
+    "max_cell_length_m": [
+      2200,
+      1100,
+      550
+    ],
+    "temperature_k": [
+      288.15,
+      283.15,
+      293.15
+    ],
+    "pipe_storage": [
+      "thermal_relaxation",
+      "isothermal"
+    ]
+  },
+  "study_sha256": "cb3a940e13694558d20c2c7a5c520f08cba4b6e399a3a98d28b358f150a1c0da",
+  "network_sha256": "623edf83c276a9aa04fa30afc0c5e5d9ff8516fa5665d49e41a039f1d940ddb7",
+  "space_checked": true,
+  "decision": "insufficient",
+  "cases": [
+    {
+      "id": 0,
+      "temperature_k": 288.15,
+      "pipe_storage": "thermal_relaxation",
+      "grids": [
+        {
+          "max_seconds": 30,
+          "max_cell_length_m": 550,
+          "input_sha256": "6aa7bb78cf2343706fd26ce80591b5e1911b85fddb3f68503b5d3049a5644e8a",
+          "pressure_pa_abs": 4013586.3535438394,
+          "time_s": 780.0,
+          "steps": 30,
+          "version": "1.0.0-rc",
+          "boundaries_sha256": "1537bcbd3d41b3a9ff312900ef4676495abfb675a99dde7c24b72bf80513c156"
+        },
+        {
+          "max_seconds": 15,
+          "max_cell_length_m": 550,
+          "input_sha256": "b99d3bf2a62fd985c88d177d2da7811e73e3b137ff922fa35c870a06f8f79c9c",
+          "pressure_pa_abs": 4013456.0738079688,
+          "time_s": 795.0,
+          "steps": 60,
+          "version": "1.0.0-rc",
+          "boundaries_sha256": "1537bcbd3d41b3a9ff312900ef4676495abfb675a99dde7c24b72bf80513c156"
+        },
+        {
+          "max_seconds": 7.5,
+          "max_cell_length_m": 550,
+          "input_sha256": "7da730b1aa2ba3441f7b6f61c57ccdcb1327c46ac5451438da4c50d2a969776e",
+          "pressure_pa_abs": 4013372.312882401,
+          "time_s": 817.5,
+          "steps": 120,
+          "version": "1.0.0-rc",
+          "boundaries_sha256": "1537bcbd3d41b3a9ff312900ef4676495abfb675a99dde7c24b72bf80513c156"
+        },
+        {
+          "max_seconds": 7.5,
+          "max_cell_length_m": 2200,
+          "input_sha256": "6a15091fc99363568822654213c3dc4c4758a90524294e9be56ac235d9bea872",
+          "pressure_pa_abs": 4013370.386675426,
+          "time_s": 817.5,
+          "steps": 120,
+          "version": "1.0.0-rc",
+          "boundaries_sha256": "869ccbfe1d8e1d52cfa13ba98d8b31a2c335f8e291b9e58d3ccd7bef20797a80"
+        },
+        {
+          "max_seconds": 7.5,
+          "max_cell_length_m": 1100,
+          "input_sha256": "2478d78da9affa0820c8556cd2222a91900533b5bcf33ca0064a826b27d67f4a",
+          "pressure_pa_abs": 4013371.925453707,
+          "time_s": 817.5,
+          "steps": 120,
+          "version": "1.0.0-rc",
+          "boundaries_sha256": "c52a225353688db6459afcfb5c277ff4fc12011baf95ccde1cf9437ab958afcb"
+        }
+      ],
+      "pressure_pa_abs": 4013372.312882401,
+      "time_s": 817.5,
+      "time_difference_pa": 83.76092556770891,
+      "space_difference_pa": 0.38742869393900037
+    },
+    {
+      "id": 1,
+      "temperature_k": 288.15,
+      "pipe_storage": "isothermal",
+      "grids": [
+        {
+          "max_seconds": 30,
+          "max_cell_length_m": 550,
+          "input_sha256": "cccebbdc60797f93ebe9a97c4cac8cc29a6c98da3349f4465a9718abc0b01800",
+          "pressure_pa_abs": 4013924.3532792414,
+          "time_s": 810.0,
+          "steps": 30,
+          "version": "1.0.0-rc",
+          "boundaries_sha256": "1537bcbd3d41b3a9ff312900ef4676495abfb675a99dde7c24b72bf80513c156"
+        },
+        {
+          "max_seconds": 15,
+          "max_cell_length_m": 550,
+          "input_sha256": "18b6b756e4fba464b4bd4b3f8da6ab2b5065a3e79f7a84feefd6aceecdee7a3f",
+          "pressure_pa_abs": 4013831.219154399,
+          "time_s": 825.0,
+          "steps": 60,
+          "version": "1.0.0-rc",
+          "boundaries_sha256": "1537bcbd3d41b3a9ff312900ef4676495abfb675a99dde7c24b72bf80513c156"
+        },
+        {
+          "max_seconds": 7.5,
+          "max_cell_length_m": 550,
+          "input_sha256": "4df18c6a18fbba68ccfa1ac65ecf76ccd3cc36a29d0b4c0944ad4eb108eb52eb",
+          "pressure_pa_abs": 4013852.610747326,
+          "time_s": 840.0,
+          "steps": 120,
+          "version": "1.0.0-rc",
+          "boundaries_sha256": "1537bcbd3d41b3a9ff312900ef4676495abfb675a99dde7c24b72bf80513c156"
+        },
+        {
+          "max_seconds": 7.5,
+          "max_cell_length_m": 2200,
+          "input_sha256": "5f7926ff8bb1669371afbdac43032923ea347304893bf0b0cd63c891cf227b05",
+          "pressure_pa_abs": 4013851.4802049464,
+          "time_s": 847.5,
+          "steps": 120,
+          "version": "1.0.0-rc",
+          "boundaries_sha256": "869ccbfe1d8e1d52cfa13ba98d8b31a2c335f8e291b9e58d3ccd7bef20797a80"
+        },
+        {
+          "max_seconds": 7.5,
+          "max_cell_length_m": 1100,
+          "input_sha256": "f42eeaf460b68c50fdc46ed158a22f4db03290bd6ff420f588f63318773743c2",
+          "pressure_pa_abs": 4013852.4044406745,
+          "time_s": 840.0,
+          "steps": 120,
+          "version": "1.0.0-rc",
+          "boundaries_sha256": "c52a225353688db6459afcfb5c277ff4fc12011baf95ccde1cf9437ab958afcb"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "temperature_k": 283.15,
+      "pipe_storage": "thermal_relaxation",
+      "grids": [
+        {
+          "max_seconds": 30,
+          "max_cell_length_m": 550,
+          "input_sha256": "05e5a725ce3557056fb3dbc36d61e4fafadc6ea2a364a3d31c25747b9a94b859",
+          "pressure_pa_abs": 4013627.156534239,
+          "time_s": 780.0,
+          "steps": 30,
+          "version": "1.0.0-rc",
+          "boundaries_sha256": "b05cbf78f21ce24a30b23c176c8e57323f2c74daf7179b2b8afa4cc670445666"
+        },
+        {
+          "max_seconds": 15,
+          "max_cell_length_m": 550,
+          "input_sha256": "db4c148b430ee65fe9b02a16495984cb0e463a676673d5ffb8f8acfd67a45377",
+          "pressure_pa_abs": 4013501.1897771386,
+          "time_s": 795.0,
+          "steps": 60,
+          "version": "1.0.0-rc",
+          "boundaries_sha256": "b05cbf78f21ce24a30b23c176c8e57323f2c74daf7179b2b8afa4cc670445666"
+        },
+        {
+          "max_seconds": 7.5,
+          "max_cell_length_m": 550,
+          "input_sha256": "1b313c21ed6be35a026fa0055538cd9f42d3eac949c852b46fbf821051cf2ba8",
+          "pressure_pa_abs": 4013422.2051417558,
+          "time_s": 817.5,
+          "steps": 120,
+          "version": "1.0.0-rc",
+          "boundaries_sha256": "b05cbf78f21ce24a30b23c176c8e57323f2c74daf7179b2b8afa4cc670445666"
+        },
+        {
+          "max_seconds": 7.5,
+          "max_cell_length_m": 2200,
+          "input_sha256": "57a2455b30746f419633c04ec21c068cf378ca90561c20bc1beab26bcb551290",
+          "pressure_pa_abs": 4013420.20164102,
+          "time_s": 817.5,
+          "steps": 120,
+          "version": "1.0.0-rc",
+          "boundaries_sha256": "cfc962e6e871f417b8175d7216e26467f16e5b0d98c89283ffb8e955cecfba65"
+        },
+        {
+          "max_seconds": 7.5,
+          "max_cell_length_m": 1100,
+          "input_sha256": "833a5525d647e663d572dc39ee6a1a6d516d07a798f1f44d8e31a04f1b9c3f6d",
+          "pressure_pa_abs": 4013421.8056873,
+          "time_s": 817.5,
+          "steps": 120,
+          "version": "1.0.0-rc",
+          "boundaries_sha256": "121a3b84392223732eefe64c2b8aa2de09f983f677d414288236c93b7c84adc4"
+        }
+      ],
+      "pressure_pa_abs": 4013422.2051417558,
+      "time_s": 817.5,
+      "time_difference_pa": 78.9846353828907,
+      "space_difference_pa": 0.3994544558227062
+    },
+    {
+      "id": 3,
+      "temperature_k": 283.15,
+      "pipe_storage": "isothermal",
+      "grids": [
+        {
+          "max_seconds": 30,
+          "max_cell_length_m": 550,
+          "input_sha256": "4622a5d9289e780bae36b4927f5270578f4ec212c4754dd8df375febeb233061",
+          "pressure_pa_abs": 4013965.4947485644,
+          "time_s": 810.0,
+          "steps": 30,
+          "version": "1.0.0-rc",
+          "boundaries_sha256": "b05cbf78f21ce24a30b23c176c8e57323f2c74daf7179b2b8afa4cc670445666"
+        },
+        {
+          "max_seconds": 15,
+          "max_cell_length_m": 550,
+          "input_sha256": "a45ddacee97a6a81bc6ddaeec056a8c31be71231ca98267c13c9ca8bd582ed2e",
+          "pressure_pa_abs": 4013870.6922524073,
+          "time_s": 825.0,
+          "steps": 60,
+          "version": "1.0.0-rc",
+          "boundaries_sha256": "b05cbf78f21ce24a30b23c176c8e57323f2c74daf7179b2b8afa4cc670445666"
+        },
+        {
+          "max_seconds": 7.5,
+          "max_cell_length_m": 550,
+          "input_sha256": "f95c7b5b4802fa324185e185b264043e56e3608314357c34313f0478be302e72",
+          "pressure_pa_abs": 4013895.0755700516,
+          "time_s": 840.0,
+          "steps": 120,
+          "version": "1.0.0-rc",
+          "boundaries_sha256": "b05cbf78f21ce24a30b23c176c8e57323f2c74daf7179b2b8afa4cc670445666"
+        },
+        {
+          "max_seconds": 7.5,
+          "max_cell_length_m": 2200,
+          "input_sha256": "b10c5ca780a7cf4e4d4d844a55b85c8f1a2d34716c7889d88e13ddb0fcdba2fc",
+          "pressure_pa_abs": 4013894.2531421185,
+          "time_s": 840.0,
+          "steps": 120,
+          "version": "1.0.0-rc",
+          "boundaries_sha256": "cfc962e6e871f417b8175d7216e26467f16e5b0d98c89283ffb8e955cecfba65"
+        },
+        {
+          "max_seconds": 7.5,
+          "max_cell_length_m": 1100,
+          "input_sha256": "bcb72a8a35ac73a8ecb19e53d962db4d8e5af9fc19c967221d133b27c90ad7e2",
+          "pressure_pa_abs": 4013894.914298983,
+          "time_s": 840.0,
+          "steps": 120,
+          "version": "1.0.0-rc",
+          "boundaries_sha256": "121a3b84392223732eefe64c2b8aa2de09f983f677d414288236c93b7c84adc4"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "temperature_k": 293.15,
+      "pipe_storage": "thermal_relaxation",
+      "grids": [
+        {
+          "max_seconds": 30,
+          "max_cell_length_m": 550,
+          "input_sha256": "1c351e687e542096da5cc61d1f2fde7d5160bfebfd8c95acc97e0124341f8a87",
+          "pressure_pa_abs": 4013546.484150122,
+          "time_s": 780.0,
+          "steps": 30,
+          "version": "1.0.0-rc",
+          "boundaries_sha256": "a29bf459286f014ede9f5b28af9745f0337785544995cfb049460704d942028b"
+        },
+        {
+          "max_seconds": 15,
+          "max_cell_length_m": 550,
+          "input_sha256": "53dca40359418317b899a396856b26650b74dc8bf7afa31891f7c5b11b471899",
+          "pressure_pa_abs": 4013412.1072230563,
+          "time_s": 795.0,
+          "steps": 60,
+          "version": "1.0.0-rc",
+          "boundaries_sha256": "a29bf459286f014ede9f5b28af9745f0337785544995cfb049460704d942028b"
+        },
+        {
+          "max_seconds": 7.5,
+          "max_cell_length_m": 550,
+          "input_sha256": "9f904e159810f72a6189344301ccd2b5d6557fbe7b3e9e79a6cca312d686801b",
+          "pressure_pa_abs": 4013321.7709049033,
+          "time_s": 810.0,
+          "steps": 120,
+          "version": "1.0.0-rc",
+          "boundaries_sha256": "a29bf459286f014ede9f5b28af9745f0337785544995cfb049460704d942028b"
+        },
+        {
+          "max_seconds": 7.5,
+          "max_cell_length_m": 2200,
+          "input_sha256": "be2dad9b822726fb5d7d56a6152f2f70523a4a0f97f79192baf22f356fcfb9ac",
+          "pressure_pa_abs": 4013319.8490935536,
+          "time_s": 810.0,
+          "steps": 120,
+          "version": "1.0.0-rc",
+          "boundaries_sha256": "b71346d81486a935f8d6e6463806862662b74a6459f96c6078615737fb0b1374"
+        },
+        {
+          "max_seconds": 7.5,
+          "max_cell_length_m": 1100,
+          "input_sha256": "d9a93179074bb22dce84c855e14f9c1bddb992e0bf4b4c404f7d720fb7abaa2c",
+          "pressure_pa_abs": 4013321.387661242,
+          "time_s": 810.0,
+          "steps": 120,
+          "version": "1.0.0-rc",
+          "boundaries_sha256": "655f3febb5862f8931565893ceaaaeaee3b61e8c0b9a81edad405edb6ba20e47"
+        }
+      ],
+      "pressure_pa_abs": 4013321.7709049033,
+      "time_s": 810.0,
+      "time_difference_pa": 90.33631815295666,
+      "space_difference_pa": 0.3832436613738537
+    },
+    {
+      "id": 5,
+      "temperature_k": 293.15,
+      "pipe_storage": "isothermal",
+      "grids": [
+        {
+          "max_seconds": 30,
+          "max_cell_length_m": 550,
+          "input_sha256": "d2c437b96384d3825f5bf03bf41d8b7e1cd4ebd5b1000c465f7269facfa0c4f7",
+          "pressure_pa_abs": 4013883.892970677,
+          "time_s": 810.0,
+          "steps": 30,
+          "version": "1.0.0-rc",
+          "boundaries_sha256": "a29bf459286f014ede9f5b28af9745f0337785544995cfb049460704d942028b"
+        },
+        {
+          "max_seconds": 15,
+          "max_cell_length_m": 550,
+          "input_sha256": "09b4926cc8d91478ec3db92a75a00cfad5210d226763d52ae6c524dee86ede16",
+          "pressure_pa_abs": 4013791.5249029207,
+          "time_s": 825.0,
+          "steps": 60,
+          "version": "1.0.0-rc",
+          "boundaries_sha256": "a29bf459286f014ede9f5b28af9745f0337785544995cfb049460704d942028b"
+        },
+        {
+          "max_seconds": 7.5,
+          "max_cell_length_m": 550,
+          "input_sha256": "64bc8c5c661fdbbe6c580c186bf0c48cae44b363b6439cab2b159a92a987abcd",
+          "pressure_pa_abs": 4013808.414007853,
+          "time_s": 847.5,
+          "steps": 120,
+          "version": "1.0.0-rc",
+          "boundaries_sha256": "a29bf459286f014ede9f5b28af9745f0337785544995cfb049460704d942028b"
+        },
+        {
+          "max_seconds": 7.5,
+          "max_cell_length_m": 2200,
+          "input_sha256": "188e749818c472fab131bfe0d71f365957cc3fff97fb4bfc94e83d6812231381",
+          "pressure_pa_abs": 4013806.9364403347,
+          "time_s": 847.5,
+          "steps": 120,
+          "version": "1.0.0-rc",
+          "boundaries_sha256": "b71346d81486a935f8d6e6463806862662b74a6459f96c6078615737fb0b1374"
+        },
+        {
+          "max_seconds": 7.5,
+          "max_cell_length_m": 1100,
+          "input_sha256": "256e819f088a227c2df810d54b9dc663ca8d5ab2436845141a955a0d969624bb",
+          "pressure_pa_abs": 4013808.121629526,
+          "time_s": 847.5,
+          "steps": 120,
+          "version": "1.0.0-rc",
+          "boundaries_sha256": "655f3febb5862f8931565893ceaaaeaee3b61e8c0b9a81edad405edb6ba20e47"
+        }
+      ]
+    }
+  ],
+  "failures": [
+    {
+      "case": 1,
+      "reason": "temps, écarts non décroissants ou oscillants"
+    },
+    {
+      "case": 3,
+      "reason": "temps, écarts non décroissants ou oscillants"
+    },
+    {
+      "case": 5,
+      "reason": "temps, écarts non décroissants ou oscillants"
+    }
+  ]
+}

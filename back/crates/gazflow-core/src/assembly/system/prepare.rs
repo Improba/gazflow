@@ -305,6 +305,7 @@ impl<'a> System<'a> {
             convective: options.convective_term,
             quasi_steady_below_m: transient_setup.and_then(|setup| setup.quasi_steady_below_m),
             max_cell_length_m: config.max_cell_length_m,
+            pipe_cells: config.pipe_cells,
             quality: transient_quality.is_some(),
         };
         if let Some(reused) = layout.as_deref().and_then(|cache| {
@@ -383,10 +384,11 @@ impl<'a> System<'a> {
                         .get(link.id.as_str())
                         .copied()
                         .unwrap_or_default();
-                    let mesh = PipeMesh::new(
+                    let mesh = PipeMesh::for_pipe(
                         length_m.metres(),
                         network.nodes[b].elevation_m - network.nodes[a].elevation_m,
-                        config.max_cell_length_m,
+                        config,
+                        &link.id,
                     )
                     .map_err(|error| PreparationError::new(error, vec![link.id.clone()]))?;
                     let count = mesh.cell_count();

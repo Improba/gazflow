@@ -3,6 +3,15 @@
 use super::*;
 
 impl<'a> System<'a> {
+    /// Nodal part of the continuity check, excluding all internal pipe equations.
+    /// A time-dependent profile need not solve the stationary pipe balances.
+    pub(crate) fn node_imbalance(&self, evaluation: &Evaluation, group: usize) -> f64 {
+        self.points[group].column.map_or(0.0, |row| {
+            evaluation.physical_mass_residual[row].abs()
+                / evaluation.throughflow[row].max(MASS_NORM_FLOOR)
+        })
+    }
+
     pub fn report(
         &self,
         evaluation: &Evaluation,

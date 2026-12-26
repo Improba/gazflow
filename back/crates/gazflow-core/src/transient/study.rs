@@ -43,6 +43,7 @@ pub(super) use self::initial::{ExitOrigin, initial_equilibrium};
 use self::coupling::Span;
 
 /// Hydraulic closures shared with the stationary study and the optional short-pipe reduction.
+#[derive(Clone)]
 pub struct TransientConfig<'a> {
     pub hydraulic: SteadyConfig<'a>,
     /// A one-cell pipe at or below this physical length retains storage with algebraic momentum.

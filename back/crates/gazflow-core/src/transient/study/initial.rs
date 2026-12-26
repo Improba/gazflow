@@ -56,7 +56,7 @@ pub(in crate::transient) fn initial_equilibrium(
     state: &TransientState,
     recipes: &BTreeMap<String, Composition>,
     stamp: &ModelStamp,
-) -> Result<(InitialEquilibrium, Option<InitialStations>), SolveError> {
+) -> Result<(InitialEquilibrium, Option<InitialStations>, bool), SolveError> {
     let report_error = |reason| ill_posed(stamp, reason, vec![]);
     validate_config(config, stamp, false)?;
     let nodes = state.quality.as_ref().map(|quality| quality.transport.nodes());
@@ -137,7 +137,28 @@ pub(in crate::transient) fn initial_equilibrium(
     } else {
         None
     };
-    Ok((equilibrium, stations))
+    // At a prescribed rate next to a stored pipe, the old pipe fluxes must
+    // satisfy the new nodal equation before they may enter a trapezoid.
+    // Check each such group independently: opposite changes can sum to zero.
+    // A device-only group can instead lack a saved bypass or station flow.
+    let flow_jump = equilibrium.report.relative_mass_imbalance > options.continuity_tolerance && {
+        let nodes = network.node_index();
+        network.elements.iter().any(|element| {
+            let Element::Pipe { link, .. } = element else {
+                return false;
+            };
+            [&link.from, &link.to].into_iter().any(|id| {
+                let group = topology.node_group[nodes[id.as_str()]];
+                system.node_imbalance(&evaluation, group) > options.continuity_tolerance
+                    && topology.groups[group].iter().any(|&i| {
+                        let node = &network.nodes[i];
+                        node.kind != NodeKind::Interior
+                            || conditions.mass_injection_kg_s.contains_key(&node.id)
+                    })
+            })
+        })
+    };
+    Ok((equilibrium, stations, flow_jump))
 }
 
 /// Builds the conservative pipe history from a checked stationary result on the common mesh.
@@ -205,10 +226,11 @@ pub fn initial_state(
             continue;
         };
         let report_error = |error| ill_posed(stamp, error, vec![link.id.clone()]);
-        let mesh = PipeMesh::new(
+        let mesh = PipeMesh::for_pipe(
             length_m.metres(),
             elevations[&link.to] - elevations[&link.from],
-            config.hydraulic.max_cell_length_m,
+            &config.hydraulic,
+            &link.id,
         )
         .map_err(|error| ill_posed(stamp, error, vec![link.id.clone()]))?;
         let missing = || report_error("missing stationary pipe state");

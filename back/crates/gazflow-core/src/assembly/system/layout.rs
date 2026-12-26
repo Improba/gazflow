@@ -34,6 +34,7 @@ pub(super) struct Inputs<'s> {
     pub convective: bool,
     pub quasi_steady_below_m: Option<f64>,
     pub max_cell_length_m: Option<f64>,
+    pub pipe_cells: Option<&'s BTreeMap<String, usize>>,
     pub quality: bool,
 }
 
@@ -47,6 +48,7 @@ pub(super) struct Key {
     convective: bool,
     quasi_steady_below_m: Option<u64>,
     max_cell_length_m: Option<u64>,
+    pipe_cells: Option<BTreeMap<String, usize>>,
     quality: bool,
 }
 
@@ -80,6 +82,7 @@ impl Key {
             convective: inputs.convective,
             quasi_steady_below_m: bits(inputs.quasi_steady_below_m),
             max_cell_length_m: bits(inputs.max_cell_length_m),
+            pipe_cells: inputs.pipe_cells.cloned(),
             quality: inputs.quality,
         }
     }
@@ -108,6 +111,7 @@ impl Key {
             && self.convective == inputs.convective
             && self.quasi_steady_below_m == bits(inputs.quasi_steady_below_m)
             && self.max_cell_length_m == bits(inputs.max_cell_length_m)
+            && self.pipe_cells.as_ref() == inputs.pipe_cells
             && self.quality == inputs.quality
     }
 }

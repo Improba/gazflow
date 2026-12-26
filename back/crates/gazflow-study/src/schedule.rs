@@ -254,7 +254,20 @@ impl Profiles {
         let mut knots = Vec::with_capacity(times.len());
         let mut left_limits = Vec::with_capacity(times.len());
         for time_s in times {
-            let left = self.conditions(&commands, time_s, true)?;
+            // Before the first profile value the initial command still applies.
+            // An omitted mass boundary already means zero at a free node.
+            let left = if time_s == 0.0 {
+                let mut initial = commands.clone();
+                for id in self.mass_injection_kg_s.keys() {
+                    initial
+                        .mass_injection_kg_s
+                        .entry(id.clone())
+                        .or_insert_with(|| MassFlow::from_kg_per_second(0.0).expect("zero rate"));
+                }
+                initial
+            } else {
+                self.conditions(&commands, time_s, true)?
+            };
             let mut station_change = false;
             while events.peek().is_some_and(|event| event.time_s == time_s) {
                 let event = events.next().expect("peeked event");
@@ -541,6 +554,29 @@ mod tests {
             .schedule_times(&network(), &initial(), &actions, &[-0.0, 100.0, 400.0], 600.0)
             .unwrap();
         assert_eq!(times, [0.0, 100.0, 200.0, 300.0, 400.0]);
+    }
+
+    #[test]
+    fn initial_profile_preserves_the_preceding_command_on_the_left() {
+        let profiles: Profiles = serde_json::from_value(json!({
+            "mass_injection_kg_s":{"b":{"interpolation":"step","points":[
+                {"time_s":0.0,"value":-2.0},{"time_s":120.0,"value":1.0}]}}
+        }))
+        .unwrap();
+        let plan = profiles
+            .schedule(&network(), &initial(), &[], &[], 240.0)
+            .unwrap();
+        let left = serde_json::to_value(&plan).unwrap()["left_limits"].clone();
+        assert_eq!(left[0]["mass_injection_kg_s"]["b"], 0.0);
+        assert_eq!(left[1]["mass_injection_kg_s"]["b"], -2.0);
+        assert_eq!(
+            plan.sample(0.0).unwrap().mass_injection_kg_s["b"].kg_per_second(),
+            -2.0
+        );
+        assert_eq!(
+            plan.sample(120.0).unwrap().mass_injection_kg_s["b"].kg_per_second(),
+            1.0
+        );
     }
 
     #[test]
