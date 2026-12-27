@@ -1,5 +1,7 @@
 # Modèle scientifique de GazFlow v2
 
+[Calcul et pilotage](../plans/calcul-pilotage-59.md) · [Raffinement temporel](model/fenetre59.md) · [Sensibilité des mélanges](model/sensibilite59.md) · [Newton Auto](model/newton59.md) · [Sol multicouche](model/radial59.md) · [Mise en service](model/demarrage59.md) · [Restitution du stock](model/pilotage59.md)
+
 [Calcul et validation du 26 décembre](validation/README.md#calcul-et-validation-du-26-décembre-2026) · [Plan des six chantiers](../plans/calcul-validation-26.md)
 
 [Accueil](../../README.md) · [Première étude](../quickstart.md) · [Matrice de validation](validation/README.md) · [Limites du modèle](limitations.md)

@@ -1,5 +1,9 @@
 # Plan noyau v2 — lots de travail
 
+**Calcul et pilotage.** Le [plan des six lots](calcul-pilotage-59.md)
+relie les études de pas, le démarrage thermique, Newton Auto, le réglage
+du stock, la conduction d'ordre deux et la répartition multisource.
+
 **Calcul et validation du 27 décembre.** La [suite des travaux](calcul-validation-27.md)
 sépare les essais de convergence à programme fixe de la restitution du stock
 à programme ajusté. Elle couvre aussi le mélange aux nœuds, le contrôle des

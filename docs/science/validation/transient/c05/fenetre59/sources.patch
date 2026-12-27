@@ -1,0 +1,52 @@
+--- fenetre59.rs
++++ sources59.rs
+@@ -409,14 +409,20 @@
+         Err(error) => return json!({"initializer_refusal": error.to_string()}),
+     };
+     let initial_mass = initial.linepack_kg(network).unwrap();
++    let (width, limit) = match std::env::var("CLASSES").as_deref() {
++        Ok("fines") => (0.0001, 8192),
++        Ok("intermediaire") => (0.001, 8192),
++        Ok("temoin") => (0.01, 1024),
++        _ => panic!("CLASSES=fines, intermediaire or temoin required"),
++    };
+     initial
+         .quality
+         .as_mut()
+         .unwrap()
+         .transport
+         .enable_parcel_reduction(ParcelReduction {
+-            max_parcels_per_pipe: 1024,
+-            mole_fraction_bin_width: 0.01,
++            max_parcels_per_pipe: limit,
++            mole_fraction_bin_width: width,
+             protected_mole_fractions: Default::default(),
+         })
+         .unwrap();
+@@ -571,6 +577,17 @@
+             });
+             if sample.time_s % 3600.0 == 0.0 {
+                 step["p"] = json!(state.pressure_pa_abs);
++                for id in ["pipe_2245", "pipe_2244", "pipe_2243", "pipe_2235", "pipe_2241", "pipe_2240", "pipe_2239"] {
++                    let col = &transport.columns()[id];
++                    let pipe = &state.pipes[id];
++                    step["branch"][id] = json!({
++                        "parcels": col.parcels().count(), "mass_kg": col.mass_kg(),
++                        "q_from": pipe[0].mass_flow_kg_s,
++                        "q_to": pipe.last().unwrap().mass_flow_kg_s,
++                        "x_from": col.parcels().next().unwrap().composition.fractions(),
++                        "x_to": col.parcels().next_back().unwrap().composition.fractions(),
++                    });
++                }
+             }
+             if sample.detailed {
+                 eprintln!("JOUR {}", sample.time_s);
+@@ -581,6 +598,8 @@
+     let mut result = json!({"elapsed_s": started.elapsed().as_secs_f64(), "steps": steps, "initial_mass_kg": initial_mass});
+     if strict {
+         result["solver"] = json!(solver);
++        result["parcel_reduction"] = json!({"width":width,"limit":limit});
++        result["sensitivity"] = json!("source");
+         result["windows"] = json!(config.step_windows);
+         result["origin_sha256"] = json!(initial_hash);
+         result["restart_s"] = json!(if origin.is_some() {61200} else {0});

@@ -18,15 +18,34 @@ de la 1590 en relaxation passe seulement de 21,841 à 20,731 Pa sur les
 deux dernières comparaisons. L'ordre de convergence et les pressions
 entre observations restent à établir.
 
+Sur la [nouvelle série 1590](validation/transient/c05/fenetre59/README.md),
+changer la largeur des classes de composition modifie davantage certaines
+pressions que diviser le pas par deux. À largeur 0,001, le maximum entre
+75 et 37,5 s est de 3,561 Pa, mais le seul passage de 0,001 à 0,0001 à
+75 s donne 10,656 Pa. La validation doit donc couvrir ces deux réglages.
+Les coûts et capacités des parcelles restent propres aux cas étudiés.
+Les résultats antérieurs au [correctif des masses molaires](model/sensibilite59.md)
+gardent la version du moteur utilisée pour les calculer.
+
 Sur [C4](validation/transient/b13/README.md#reprise-des-bascules-le-27-décembre-2026),
 respecter le budget de quatre rejets ne garantit pas la date de bascule.
 L'intervalle de constat atteint 150 s et le retard observé 60,84 s. Des
 comparaisons limitées aux seules dates adaptatives peuvent masquer un pic.
 
+Le [réglage multisource](model/pilotage59.md) est une recherche locale.
+Sa réussite dépend des capacités déclarées et de la prévision. Le mode
+`stock` exige aussi un rejeu sur des pas plus fins. Les contrôles portent
+sur les pas acceptés et n'excluent pas un dépassement entre deux pas.
+La qualification sur GasLib-4197 reste limitée aux programmes du banc.
+
 Le [sol multicouche](model/radial58.md) est couplé au transport dans le
 noyau Rust. Les mesures de Leeds portent sur un banc à eau. Les bilans du
 réseau et la comparaison en conduite fermée ne remplacent pas des données
-thermiques de gazoduc. La [prédiction de Newton](model/newton58.md) reste
+thermiques de gazoduc. L'[ordre deux](model/radial59.md) est mesuré
+à forçage fixé. Les [départs en écoulement](model/demarrage59.md)
+passent après remaillage avec un coût élevé sur le démarrage brutal.
+Les échecs à 100 et 10 m restent reproductibles.
+La [sélection automatique de Newton](model/newton59.md) reste
 un choix explicite de la bibliothèque, limité à certaines études hydrauliques
 avec gaz fixe. Elle ne s'applique pas au banc 4197 avec transport du gaz.
 

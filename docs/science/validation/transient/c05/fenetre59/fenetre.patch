@@ -1,0 +1,75 @@
+--- convergence58.rs
++++ fenetre59.rs
+@@ -424,6 +424,26 @@
+         Some(a) => pilotage42::controlled_schedule(conditions, a),
+         None => day_profile::day_schedule(conditions),
+     };
++    use gazflow_core::transient::{BoundaryKnot, BoundarySchedule, Transition, pressure_refinement};
++    let origin = std::env::var("REPRISE").ok();
++    let (schedule, times, duration) = if let Some(source) = &origin {
++        initial = serde_json::from_slice(&fs::read(source).unwrap()).unwrap();
++        let knots = (0..=3).map(|h| BoundaryKnot {
++            time_s: h as f64 * 3600.,
++            conditions: schedule.sample((17 + h) as f64 * 3600.).unwrap(),
++            transition: if h == 0 { Transition::Hold } else { Transition::Linear },
++        }).collect();
++        (BoundarySchedule::new(knots).unwrap(), vec![3600.,7200.,10800.],10800.)
++    } else {
++        (schedule,times,86400.)
++    };
++    let initial_hash = fingerprint(&initial);
++    let initial_mass = if origin.is_some() { initial.linepack_kg(network).unwrap() } else { initial_mass };
++    if let Ok(path) = std::env::var("INDICATEURS") {
++        let observations = serde_json::from_slice::<Vec<(f64, f64)>>(&fs::read(path).unwrap()).unwrap();
++        let local = std::env::var("PAS_LOCAL").unwrap().parse().unwrap();
++        config.step_windows = pressure_refinement(&observations, 5., local).unwrap();
++    }
+     config.output_times_s = Some(times);
+     config.retain_outputs_only = true;
+     let mut solver = SolverOptions {
+@@ -455,7 +475,7 @@
+         &schedule,
+         &config,
+         &initial,
+-        86400.0,
++        duration,
+         stamp,
+         |sample| {
+             let state = &sample.values.state;
+@@ -510,6 +530,26 @@
+                 }
+             }
+             let transport = &state.quality.as_ref().unwrap().transport;
++            if sample.time_s == 61200. && let Ok(path) = std::env::var("SAUVEGARDE") {
++                fs::write(path, serde_json::to_vec(state).unwrap()).unwrap();
++            }
++            if origin.is_some() || (61200.0..=72000.).contains(&sample.time_s) {
++                let id = "pipe_2239";
++                let col = &transport.columns()[id];
++                let points = &state.pipes[id];
++                let upstream = &points[0];
++                let downstream = points.last().unwrap();
++                step["probe"] = json!({
++                    "p_in": upstream.pressure_pa_abs, "p_out": downstream.pressure_pa_abs,
++                    "q_in": upstream.mass_flow_kg_s, "q_out": downstream.mass_flow_kg_s,
++                    "rho_in": upstream.density_kg_m3, "rho_out": downstream.density_kg_m3,
++                    "offset_k": state.pipe_cell_temperature_offset_k.get(id),
++                    "linepack_kg": col.mass_kg(),
++                    "x_out": col.parcels().next_back().unwrap().composition.fractions(),
++                    "x_in": col.parcels().next().unwrap().composition.fractions(),
++                    "parcels": col.parcels().count(),
++                });
++            }
+             let counts = transport.columns().values().map(|column| column.parcels().count());
+             step["max_parcels"] = json!(counts.clone().max().unwrap());
+             step["total_parcels"] = json!(counts.sum::<usize>());
+@@ -541,6 +581,9 @@
+     let mut result = json!({"elapsed_s": started.elapsed().as_secs_f64(), "steps": steps, "initial_mass_kg": initial_mass});
+     if strict {
+         result["solver"] = json!(solver);
++        result["windows"] = json!(config.step_windows);
++        result["origin_sha256"] = json!(initial_hash);
++        result["restart_s"] = json!(if origin.is_some() {61200} else {0});
+     }
+     if actions.is_some() {
+         result["peak_rss_kib"] = json!(pilotage42::peak_rss_kib());

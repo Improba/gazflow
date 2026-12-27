@@ -78,7 +78,7 @@ def monitor_flows(links, density):
     return result
 
 
-def inspect_steps(day, grid, bounds, flows, instrumented):
+def inspect_steps(day, grid, bounds, flows, instrumented, *, parcel_capacity=1024):
     """Recalculer les bornes nodales aux heures rondes et cinq bornes de débit à chaque pas."""
     steps = day["steps"]
     check(steps and finite(day["initial_mass_kg"]) and day["initial_mass_kg"] > 0, "états vides")
@@ -103,7 +103,7 @@ def inspect_steps(day, grid, bounds, flows, instrumented):
         check(("max_parcels" in step) == instrumented, "série d'archives ou rejeu")
         if instrumented:
             check(all(type(step[k]) is int for k in ("max_parcels", "total_parcels"))
-                  and 1 <= step["max_parcels"] <= 1024
+                  and 1 <= step["max_parcels"] <= parcel_capacity
                   and 3536 + step["max_parcels"] <= step["total_parcels"] <= 3537 * step["max_parcels"]
                   and finite(step["min_pa"]) and finite(step["max_pa"])
                   and 0 < step["min_pa"] <= step["max_pa"], "parcelles ou extrema")
@@ -139,10 +139,11 @@ def plateaus(hours, node):
     return spans
 
 
-def analyze(doc, code, law, grid, bounds, flows, actions, instrumented):
+def analyze(doc, code, law, grid, bounds, flows, actions, instrumented, *, parcel_capacity=1024):
     day = doc["day"]
     configuration(doc, code, law, grid)
-    hours, row = inspect_steps(day, grid, bounds, flows, instrumented)
+    hours, row = inspect_steps(day, grid, bounds, flows, instrumented,
+                               parcel_capacity=parcel_capacity)
     # Contrôles de secteurs54, dont la différence exacte stock - stock initial - intégrale nette.
     report = prior.summarize_day(day, actions)
     steps = day["steps"]

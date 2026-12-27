@@ -1,0 +1,21 @@
+--- fenetre59.rs
++++ classes59.rs
+@@ -415,8 +415,8 @@
+         .unwrap()
+         .transport
+         .enable_parcel_reduction(ParcelReduction {
+-            max_parcels_per_pipe: 1024,
+-            mole_fraction_bin_width: 0.01,
++            max_parcels_per_pipe: 8192,
++            mole_fraction_bin_width: 0.0001,
+             protected_mole_fractions: Default::default(),
+         })
+         .unwrap();
+@@ -584,6 +584,7 @@
+         result["windows"] = json!(config.step_windows);
+         result["origin_sha256"] = json!(initial_hash);
+         result["restart_s"] = json!(if origin.is_some() {61200} else {0});
++        result["parcel_reduction"] = json!({"width": 0.0001, "limit": 8192});
+     }
+     if actions.is_some() {
+         result["peak_rss_kib"] = json!(pilotage42::peak_rss_kib());

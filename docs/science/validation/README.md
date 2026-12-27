@@ -1,5 +1,16 @@
 # Matrice de validation du noyau v2
 
+## Calcul et pilotage du 27 décembre 2026
+
+| Épreuve | Preuve et portée | Limite |
+|---|---|---|
+| [Pressions 1590 en relaxation](transient/c05/fenetre59/README.md) | 3,561 Pa entre 75 et 37,5 s sur 100 728 pressions avec classes de largeur 0,001. Quatre reprises et trois largeurs comparées. | Jusqu'à 10,866 Pa en divisant encore la largeur par dix. Les pics entre sorties restent à étudier. |
+| [Départ thermique](../model/demarrage59.md) | Réponse acoustique initiale et bilans jusqu'à 20 s. 47 pas depuis le permanent couplé et 1 321 pas depuis l'état isotherme. | Deux états initiaux différents. Le départ brutal exige ici 477 cellules. |
+| [Newton Auto](../model/newton59.md) | Identité des trajectoires à estimateur fixé. Gain médian de 12,74 à 16,58 % par paire sur GasLib-135. | Poste partagé, stations en dérivation. Le calcul avec transport est exclu. |
+| [Commande de stock](planning/stock59/README.md) | Intégrale analytique et double rejeu. Le contrôle à 5 s rejette l'écart de 1,731 kg du contre-exemple Euler. | Le cas à deux sources ne qualifie pas les réglages GasLib-4197. |
+| [Conduction radiale](../model/radial59.md) | Référence indépendante à forçage fixé, ordres observés 2,005 à 2,024. Bilans et reprise avec compression et inversion. | Le repli sur les modes raides est d'ordre un. L'ordre global du réseau reste ouvert. |
+| [Répartition et révision](../model/pilotage59.md) | Partage analytique, saturation, stations avec limite de puissance et combustible, préfixe figé | Recherche locale avec contraintes aux instants calculés. Aucune garantie d'optimalité globale. |
+
 [Dossier scientifique](../README.md) · [Limites du modèle](../limitations.md) · [Comparaison graphique avec SIMONE](../README.md#comparaisons-avec-simone)
 
 Voir le [protocole des séries publiques et des cas prédéterminés](series/README.md) pour comparer les pressions, les débits, les stocks et les décisions sur une grille figée.

@@ -1,0 +1,15 @@
+{
+  "flags": "-C target-cpu=native",
+  "profile": "release",
+  "rayon_threads": 2,
+  "native_threads": 1,
+  "sha256": {
+    "moteur59": "d5659588ddf8ea16e5f90485e6b30415ae955918ee55c1ed900bfd1ba932aa72",
+    "classes59": "49b8e3dada85921305eb690f8de296cb4f1caa68c2cbac9a31fa8f35b4f7bd9c",
+    "sources59": "748ed3e732eec75b4dc062782b1a084486b28b48763f8d9d1b5e519489d9d653",
+    "milieu59": "07caec4e0bf27de25e1752444b1a510d4b55f2f8f56fd1376ad722a0532ef998",
+    "pilote.patch": "8704e024045025b8709237df277acf2ceb23c3b7e3a844354450b1d7c4eb2a63",
+    "ind_jour.json": "9c32ea1a03935893ae1d6c352629cc09425ec911bbaf3d2ad44e6a679d7b1cf4",
+    "ind_memoire.json": "d149413f45f1f07ea5b00b1bc3e31d62da1e8a970d3f80a83c93eddb79fd36ff"
+  }
+}
