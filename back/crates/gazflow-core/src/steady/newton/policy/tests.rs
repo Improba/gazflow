@@ -100,6 +100,10 @@ fn terminal_trial_matches_fresh_jacobian_and_refresh_respects_the_stage() {
     hydraulic.max_cell_length_m = Some(500.);
     hydraulic.table = Some((&table, &[1.]));
     let config = TransientConfig::new(hydraulic);
+    assert_eq!(Policy::default(), Policy::Auto);
+    assert_eq!(config.newton_policy, Policy::Auto);
+    let mut baseline = config.clone();
+    baseline.newton_policy = Policy::Reference;
     let model = ModelOptions::default();
     let options = SolverOptions {
         integrator: Integrator::TrBdf2,
@@ -142,8 +146,10 @@ fn terminal_trial_matches_fresh_jacobian_and_refresh_respects_the_stage() {
             },
         );
         let mut prediction = config.clone();
-        prediction.newton_policy = policy;
-        let mut reference = TransientStepper::new(&network, &config);
+        if policy == Policy::Predict {
+            prediction.newton_policy = policy;
+        }
+        let mut reference = TransientStepper::new(&network, &baseline);
         let mut candidate = TransientStepper::new(&network, &prediction);
         let probes = |stepper: &mut TransientStepper<'_, '_>| {
             let count = &super::super::tests::SCALAR_TRIALS;
@@ -175,6 +181,50 @@ fn terminal_trial_matches_fresh_jacobian_and_refresh_respects_the_stage() {
             }
             candidate.reset_factors();
             reference.reset_factors();
+        }
+        if policy == Policy::Auto && pipe_storage == PipeStorage::ThermalRelaxation {
+            // Equal results alone would not demonstrate that the scheduler
+            // was disabled. Compare the work on a warmed cache as well.
+            let check_fallback = |candidate: &TransientConfig<'_>| {
+                let mut control = candidate.clone();
+                control.newton_policy = Policy::Reference;
+                let mut a = TransientStepper::new(&network, candidate);
+                let mut b = TransientStepper::new(&network, &control);
+                for _ in 0..6 {
+                    assert_eq!(probes(&mut a), probes(&mut b));
+                }
+            };
+            let mut exact = config.clone();
+            exact.exact_relaxed_storage = true;
+            check_fallback(&exact);
+            for factor in [0., f64::INFINITY] {
+                let mut limit = config.clone();
+                limit.exchange_time_factor = factor;
+                check_fallback(&limit);
+            }
+            let mut override_law = config.clone();
+            override_law.hydraulic.friction = Some(crate::elements::pipe::PipeFriction::Dynamic(
+                FrictionLaw::ColebrookWhite,
+            ));
+            check_fallback(&override_law);
+            let mut viscosity = config.clone();
+            viscosity.hydraulic.constant_viscosity_pa_s = Some(1.1e-5);
+            check_fallback(&viscosity);
+            let adjustments = Default::default();
+            let mut calibrated = config.clone();
+            calibrated.hydraulic.pipe_adjustments = Some(&adjustments);
+            check_fallback(&calibrated);
+            #[cfg(feature = "c12-prefix")]
+            {
+                use crate::transient::prefix::C12Prefix;
+                let session = std::sync::Mutex::new(C12Prefix::new(
+                    true,
+                    Fingerprint::from_bytes(b"cache guard"),
+                ));
+                let mut prefixed = config.clone();
+                prefixed.prefix = Some(&session);
+                check_fallback(&prefixed);
+            }
         }
     }
     let topology = structure::build_transient(&network, &conditions, false).unwrap();
@@ -343,6 +393,14 @@ fn terminal_trial_matches_fresh_jacobian_and_refresh_respects_the_stage() {
         let context = cache.context[slot].unwrap();
         for excluded in [
             ModelOptions {
+                eos: EosModel::IdealGas,
+                ..model
+            },
+            ModelOptions {
+                friction: FrictionLaw::Hofer,
+                ..model
+            },
+            ModelOptions {
                 quality: true,
                 ..model
             },
@@ -368,11 +426,11 @@ fn terminal_trial_matches_fresh_jacobian_and_refresh_respects_the_stage() {
                     continue;
                 }
                 let mut schedule = Schedule::new(policy);
-                schedule.history[slot] = History {
+                schedule.history.fill(History {
                     last_updates: 3,
                     credit: 2,
                     ..Default::default()
-                };
+                });
                 assert!(!schedule.prepare(
                     &mut solver,
                     LinearizationContext {
@@ -382,9 +440,100 @@ fn terminal_trial_matches_fresh_jacobian_and_refresh_respects_the_stage() {
                 ));
                 assert_eq!(solver.trial.target, 0);
                 assert_eq!(schedule.history[slot].last_updates, 0);
+                if policy == Policy::Auto {
+                    assert!(schedule.history.iter().all(|h| h.credit == 0 && h.last_updates == 0));
+                }
             }
         }
         renewal.prepare(&mut solver, context);
         assert_eq!(solver.numeric.is_none(), expected_refresh);
+    }
+}
+
+#[test]
+fn retained_regulator_and_euler_clear_both_auto_ranks() {
+    // Prepare the same tabulated pipes with and without a regulator.
+    // No Newton solve is needed to test the dispatch on the assembled laws.
+    let mixture = Composition::pure(Component::Methane);
+    let t = Temperature::from_kelvin(288.15).unwrap();
+    let table = GasTable::build(
+        &Gerg2008,
+        &TableSpec {
+            pressure: GridAxis::new(1e5, 25e6, 121).unwrap(),
+            temperature: TemperatureGrid::Isothermal(t),
+            sources: vec![mixture],
+            simplex_degree: 0,
+        },
+    )
+    .unwrap();
+    let mut hydraulic = SteadyConfig::new(&Gerg2008, &mixture, t);
+    hydraulic.table = Some((&table, &[1.]));
+    let config = TransientConfig::new(hydraulic);
+    let pipe = |id, from, to| {
+        json!({"kind":"pipe", "id":id, "from":from, "to":to, "length_m":2000.0,
+               "diameter_m":0.75, "roughness_m":0.0001})
+    };
+    for active in [false, true] {
+        let first = if active {
+            json!({"kind":"regulator", "id":"r", "from":"a", "to":"b"})
+        } else {
+            pipe("r", "a", "b")
+        };
+        let network: Network = serde_json::from_value(json!({
+            "nodes": [
+                {"id":"a", "kind":"entry", "elevation_m":0.0},
+                {"id":"b", "kind":"interior", "elevation_m":0.0},
+                {"id":"c", "kind":"exit", "elevation_m":0.0}
+            ],
+            "edges":[first, pipe("p", "b", "c")]
+        }))
+        .unwrap();
+        let mut controls = json!({
+            "pressure_pa_abs":{"a":6e6}, "mass_injection_kg_s":{"c":-10.0}
+        });
+        if active {
+            controls["regulation"] = json!({
+                "r":{"command":"in_service", "pressure_setpoint_pa_abs":4.5e6,
+                     "flow_setpoint_kg_s":50.0}
+            });
+        }
+        let conditions = serde_json::from_value(controls).unwrap();
+        let topology = structure::build_transient(&network, &conditions, true).unwrap();
+        let initial = serde_json::from_value(json!({
+            "pressure_pa_abs":{"a":6e6}, "element_inlet_flow_kg_s":{}, "pipes":{}
+        }))
+        .unwrap();
+        let model = ModelOptions::default();
+        let system = System::prepare_transient(
+            &network, &topology, &config, &model, &conditions, &initial, None, None,
+        )
+        .unwrap();
+        assert_eq!(system.has_active(), active);
+        let context = LinearizationContext {
+            seconds: 30.,
+            model,
+            pressure_ref: system.pressure_ref,
+            flow_ref: system.flow_ref,
+            slot: 0,
+        };
+        for integrator in [Integrator::TrBdf2, Integrator::ImplicitEuler] {
+            let options = SolverOptions {
+                integrator,
+                ..Default::default()
+            };
+            let mut solver = Newton::new(&system, &options, None, TimeTerm::Steady, vec![], None);
+            let mut schedule = Schedule::new(config.newton_policy);
+            schedule.history.fill(History {
+                last_updates: 2,
+                credit: 2,
+                ..Default::default()
+            });
+            let learn = !active && integrator == Integrator::TrBdf2;
+            assert_eq!(schedule.prepare(&mut solver, context), learn);
+            assert_eq!(solver.trial.target, 0);
+            if !learn {
+                assert!(schedule.history.iter().all(|h| h.credit == 0 && h.last_updates == 0));
+            }
+        }
     }
 }

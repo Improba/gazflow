@@ -10,7 +10,10 @@ use plan::*;
 use thermal::ThermalRun;
 pub use thermal::{PipeThermalCell, PipeThermalForcing, ThermalPhase, ThermalTransportBalance};
 
-use std::{collections::BTreeMap, iter};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    iter,
+};
 
 use serde::{Deserialize, Serialize};
 
@@ -181,6 +184,36 @@ impl ParcelReduction {
     }
 }
 
+/// Divide the composition class width on selected physical pipes. Capacity,
+/// delivery thresholds and the rule protecting origin fractions are unchanged.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ParcelRefinement {
+    pub pipes: BTreeSet<String>,
+    pub subdivisions: u32,
+}
+
+impl ParcelRefinement {
+    fn validate(
+        &self,
+        base: &ParcelReduction,
+        columns: &BTreeMap<String, BatchColumn>,
+    ) -> Result<(), String> {
+        if self.subdivisions < 2
+            || base.mole_fraction_bin_width / f64::from(self.subdivisions) < f64::EPSILON
+            || self.pipes.is_empty()
+        {
+            return Err("invalid parcel refinement or empty selection".into());
+        }
+        for id in &self.pipes {
+            if !columns.contains_key(id) {
+                return Err(format!("{id}: unknown storage pipe in parcel refinement"));
+            }
+        }
+        Ok(())
+    }
+}
+
 /// Material state, independent of the hydraulic mesh. The serialized topology
 /// lets a resumed state detect changed pipe orientations and fuel connections.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -203,6 +236,8 @@ pub struct TransportState {
     delivery_audit: Option<Box<AuditState>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     parcel_reduction: Option<ParcelReduction>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    parcel_refinement: Option<ParcelRefinement>,
 }
 
 fn protect_audited_limits(policy: &mut ParcelReduction, input: &DeliveryAuditInput) {
@@ -290,6 +325,7 @@ impl TransportState {
             radial_pipe_sha256: None,
             delivery_audit: None,
             parcel_reduction: None,
+            parcel_refinement: None,
         };
         result.validate_nodes(network)?;
         result.validate_storage()?;
@@ -392,6 +428,11 @@ impl TransportState {
         if let Some(policy) = &self.parcel_reduction {
             policy.validate()?;
             self.check_parcel_capacity(policy)?;
+            if let Some(local) = &self.parcel_refinement {
+                local.validate(policy, &self.columns)?;
+            }
+        } else if self.parcel_refinement.is_some() {
+            return Err("parcel refinement without a reduction policy".into());
         }
         Ok(())
     }
@@ -495,20 +536,44 @@ impl TransportState {
 
     /// Enables bounded parcel transport. An existing checkpoint keeps its selected policy.
     /// No state is discarded when a requested policy cannot hold the current inventory.
-    pub fn enable_parcel_reduction(&mut self, mut policy: ParcelReduction) -> Result<(), String> {
+    pub fn enable_parcel_reduction(&mut self, policy: ParcelReduction) -> Result<(), String> {
+        self.configure_reduction(policy, None)
+    }
+
+    /// Install global and local classes together, before the first reduced step.
+    pub fn enable_refined_parcel_reduction(
+        &mut self,
+        policy: ParcelReduction,
+        local: ParcelRefinement,
+    ) -> Result<(), String> {
+        local.validate(&policy, &self.columns)?;
+        self.configure_reduction(policy, Some(local))
+    }
+
+    /// Local resolution saved with the transport checkpoint.
+    pub fn parcel_refinement(&self) -> Option<&ParcelRefinement> {
+        self.parcel_refinement.as_ref()
+    }
+
+    fn configure_reduction(
+        &mut self,
+        mut policy: ParcelReduction,
+        local: Option<ParcelRefinement>,
+    ) -> Result<(), String> {
         policy.validate()?;
+        if let Some(audit) = &self.delivery_audit {
+            protect_audited_limits(&mut policy, &audit.input);
+        }
         if self
             .parcel_reduction
             .as_ref()
-            .is_some_and(|active| active != &policy)
+            .is_some_and(|active| active != &policy || self.parcel_refinement != local)
         {
             return Err("parcel reduction policy differs from the saved transport history".into());
         }
         self.check_parcel_capacity(&policy)?;
-        if let Some(audit) = &self.delivery_audit {
-            protect_audited_limits(&mut policy, &audit.input);
-        }
         self.parcel_reduction = Some(policy);
+        self.parcel_refinement = local;
         Ok(())
     }
 
@@ -726,6 +791,17 @@ impl TransportState {
         }
         self.validate_radial(model, |id| phase?.pipes.get(id).map(|p| p.cells.len()))?;
         let plan = FluxPlan::new(self, flows, injections, *constituents)?;
+        // Resolve identifiers once per hydraulic interval, outside the front loop.
+        let local = self.parcel_refinement.as_ref().map(|settings| {
+            let mut policy = self.parcel_reduction.clone().expect("validated reduction");
+            policy.mole_fraction_bin_width /= f64::from(settings.subdivisions);
+            let selected: Vec<_> = plan
+                .pipes
+                .iter()
+                .map(|pipe| settings.pipes.contains(pipe.id))
+                .collect();
+            (policy, selected)
+        });
         // One hydraulic interval, including its final sample. A subsequent
         // advance borrows a new plan, even when the network is unchanged.
         let mut mixer = mixing::FixedMixing::new(
@@ -814,7 +890,7 @@ impl TransportState {
             plan.exchange(concentration, interval, &mut balance);
             plan.measure_hydraulic_defect(concentration, interval, &mut defect);
             mix_required = thermal.is_some() || audit.is_some();
-            for (pipe, column) in plan.pipes.iter().zip(columns.values_mut()) {
+            for (index, (pipe, column)) in plan.pipes.iter().zip(columns.values_mut()).enumerate() {
                 let previous =
                     (forward.is_none() && !mix_required).then(|| pipe.outlet_bits(column));
                 let mut column_changed = column
@@ -839,7 +915,10 @@ impl TransportState {
                             end,
                             parcel,
                             MERGE_MOLE_FRACTION_TOLERANCE,
-                            self.parcel_reduction.as_ref(),
+                            match &local {
+                                Some((policy, selected)) if selected[index] => Some(policy),
+                                _ => self.parcel_reduction.as_ref(),
+                            },
                             merge.as_ref(),
                             constituents,
                         )

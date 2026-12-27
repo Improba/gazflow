@@ -24,13 +24,14 @@ pub use windows::{StepWindow, pressure_refinement};
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum NewtonPolicy {
     /// Evaluate scalar trials and confirm convergence with a fresh Jacobian.
-    #[default]
     Reference,
     /// Try the Jacobian on the predicted last full update of a smooth TR-BDF2
     /// stage. Unsupported configurations automatically use the reference path.
     Predict,
     /// Learn whether full trials save assembly work on smooth tabulated
     /// TR-BDF2 stages. Revert to scalar trials on loss of contraction.
+    /// Unsupported configurations follow Reference without learning a rank.
+    #[default]
     Auto,
     /// D14 experiment only. Refresh the tangent when extra corrections accumulate.
     #[cfg(any(test, feature = "d14-timings"))]

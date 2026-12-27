@@ -511,6 +511,10 @@ nouvelles pannes, commandes et mesures.
 
 ## Temps de calcul sur une journée
 
+[Newton Auto](docs/science/model/newton60.md) s’applique désormais par défaut
+aux étages TR-BDF2 admissibles sur conduites à gaz fixe avec table GERG.
+Les temps historiques ci-dessous précèdent ce changement.
+
 | Réseau et scénario | Temps médian | Périmètre du chronométrage |
 |---|---:|---|
 | [GasLib-135, pointe de 10 % et recharge](docs/science/validation/transient/b13/pointes/campagne/stock/grilles.md) | 6,48 s | Commande avec table GERG isotherme, 29 stations en dérivation et pas resserrés après les changements de pente |

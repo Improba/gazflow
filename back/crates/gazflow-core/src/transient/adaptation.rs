@@ -7,7 +7,8 @@ use serde::Serialize;
 
 use super::{
     BoundarySchedule, TransientConfig, TransientSeries, TransientState, TransientStepper,
-    initial_state, integrator::IMPLICIT_WEIGHT, mesh::{PipeMesh, cell_length_for_step}, simulate_while,
+    TimedSample, TransientDiagnostics, initial_state, integrator::IMPLICIT_WEIGHT,
+    mesh::{PipeMesh, cell_length_for_step}, step_control::integrate_observed,
     study::initial_equilibrium,
 };
 use crate::{
@@ -90,12 +91,30 @@ pub enum ThermalDeparture {
     Isothermal,
 }
 
-/// One complete independent history. Never splice states across runs.
+/// Step proposal after acceptance. Neither variant changes the acceptance test.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ThermalGrowth {
+    /// Ordinary controller for lagged transport.
+    Standard,
+    /// Use a cube root instead of a square root on accepted thermal TR-BDF2 steps.
+    Damped,
+}
+
+struct Observation<'a> {
+    growth: ThermalGrowth,
+    visit: &'a mut dyn FnMut(&TransientState, &TimedSample),
+}
+
+/// One complete independent solve. Never splice states across runs.
 #[derive(Debug, Serialize)]
 pub struct Replay {
     /// Set when the mesh is sized for the smallest adaptive thermal step.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub thermal_departure: Option<ThermalDeparture>,
+    /// Proposal policy for a calendar-only replay, absent on full histories.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub thermal_growth: Option<ThermalGrowth>,
     pub cells: BTreeMap<String, usize>,
     pub initial: TransientState,
     pub series: TransientSeries,
@@ -267,7 +286,7 @@ impl RefinementStudy<'_> {
         }
         let mut solver = self.solver;
         loop {
-            let replay = self.replay(&cells, solver, &dates, policy.max_steps_per_run, None)?;
+            let replay = self.replay(&cells, solver, &dates, policy.max_steps_per_run, None, None)?;
             let mut marked: Vec<_> = replay
                 .indicators
                 .iter()
@@ -393,12 +412,40 @@ impl RefinementStudy<'_> {
         max_cells: usize,
         max_steps: usize,
     ) -> Result<Replay, Stop> {
+        self.thermal_replay(departure, max_cells, max_steps, None)
+    }
+
+    /// Like [Self::thermal_start], retaining only calendar stops and the final state.
+    /// The observer receives the initial state and each accepted sample, even
+    /// between stops. On failure it may have seen a prefix only. Indicators and
+    /// the step budget cover all accepted samples regardless of retention.
+    pub fn thermal_start_observed(
+        &self,
+        departure: ThermalDeparture,
+        max_cells: usize,
+        max_steps: usize,
+        growth: ThermalGrowth,
+        mut visit: impl FnMut(&TransientState, &TimedSample),
+    ) -> Result<Replay, Stop> {
+        self.thermal_replay(
+            departure, max_cells, max_steps,
+            Some(Observation { growth, visit: &mut visit }),
+        )
+    }
+
+    fn thermal_replay(
+        &self,
+        departure: ThermalDeparture,
+        max_cells: usize,
+        max_steps: usize,
+        observation: Option<Observation<'_>>,
+    ) -> Result<Replay, Stop> {
         if max_steps == 0 || !self.duration_s.is_finite() || self.duration_s <= 0.0 {
             return Err(invalid("positive step budget and finite positive duration required"));
         }
         let dates = self.checked_dates()?;
         let cells = self.thermal_start_grid(max_cells)?;
-        self.replay(&cells, self.solver, &dates, max_steps, Some(departure))
+        self.replay(&cells, self.solver, &dates, max_steps, Some(departure), observation)
     }
 
     fn replay(
@@ -408,10 +455,15 @@ impl RefinementStudy<'_> {
         dates: &[f64],
         budget: usize,
         departure: Option<ThermalDeparture>,
+        mut observation: Option<Observation<'_>>,
     ) -> Result<Replay, Stop> {
         let mut config = self.config.clone();
         config.hydraulic.pipe_cells = Some(cells);
-        config.retain_outputs_only = false;
+        config.retain_outputs_only = observation.is_some();
+        if config.retain_outputs_only {
+            config.output_times_s = Some(dates[1..].to_vec());
+        }
+        let growth = observation.as_ref().map_or(ThermalGrowth::Standard, |o| o.growth);
         let target_s = solver.step_control.max_seconds;
         // A below-minimum target is never passed to the solver.
         let mut validated = solver;
@@ -447,7 +499,9 @@ impl RefinementStudy<'_> {
             config.exchange_time_factor.to_bits(),
             config.exact_relaxed_storage,
         );
-        let input = if departure.is_some() || !config.step_windows.is_empty() || config.initial_step_s.is_some() {
+        let input = if growth != ThermalGrowth::Standard {
+            serde_json::to_vec(&(boundaries, departure, &config.step_windows, config.initial_step_s, growth))
+        } else if departure.is_some() || !config.step_windows.is_empty() || config.initial_step_s.is_some() {
             serde_json::to_vec(&(boundaries, departure, &config.step_windows, config.initial_step_s))
         } else {
             serde_json::to_vec(&boundaries)
@@ -520,35 +574,48 @@ impl RefinementStudy<'_> {
         }
         let mut count = 0;
         let mut time_s = 0.0;
-        let series = simulate_while(
+        let mut peak_floor_s = initial_floor_s;
+        let mut indicators = BTreeMap::new();
+        for id in initial.pipes.keys() {
+            let mut indicator = Indicator::default();
+            indicator.observe(id, &initial, &initial);
+            indicators.insert(id.clone(), indicator);
+        }
+        let mut stops = dates[1..].iter().peekable();
+        let series = integrate_observed(
             self.network,
             self.schedule,
             &config,
             &initial,
             self.duration_s,
             stamp,
-            |sample, _| {
+            growth,
+            |previous, sample, _| {
+                if let Some(floor) = &sample.values.inverse_cfl {
+                    peak_floor_s = peak_floor_s.max(floor.seconds / fraction);
+                }
+                for (id, indicator) in &mut indicators {
+                    indicator.observe(id, &sample.values.state, previous);
+                }
+                let _ = stops.next_if(|&&t| t == sample.time_s);
+                if let Some(o) = &mut observation {
+                    (o.visit)(&initial, sample);
+                }
                 count += 1;
                 time_s = sample.time_s;
                 count < budget || time_s == self.duration_s
             },
+            &mut TransientDiagnostics::default(),
         )
-        .map_err(|failure| solver_stop(failure.error))?
+        .map_err(solver_stop)?
         .ok_or(Stop::StepBudget { time_s })?;
-        let mut samples = series.samples.iter();
-        for &date in &dates[1..] {
-            if !samples.any(|s| s.time_s == date) {
-                return Err(invalid(format!("missing calendar stop at {date} s")));
-            }
+        if let Some(date) = stops.next() {
+            return Err(invalid(format!("missing calendar stop at {date} s")));
         }
-        let peak_floor_s = series
-            .samples
-            .iter()
-            .filter_map(|s| s.values.inverse_cfl.as_ref())
-            .fold(initial_floor_s, |bound, f| bound.max(f.seconds / fraction));
-        let indicators = self.indicators(&initial, &series)?;
+        self.mark_manoeuvres(&initial, &series, &mut indicators)?;
         Ok(Replay {
             thermal_departure: departure,
+            thermal_growth: observation.map(|o| o.growth),
             cells: cells.clone(),
             initial,
             series,
@@ -558,11 +625,12 @@ impl RefinementStudy<'_> {
         })
     }
 
-    fn indicators(
+    fn mark_manoeuvres(
         &self,
         initial: &TransientState,
         series: &TransientSeries,
-    ) -> Result<BTreeMap<String, Indicator>, Stop> {
+        indicators: &mut BTreeMap<String, Indicator>,
+    ) -> Result<(), Stop> {
         let mut nodes = BTreeSet::new();
         let mut previous = self.schedule.interval_end(0.0).map_err(invalid)?;
         for knot in self.schedule.knots() {
@@ -624,29 +692,16 @@ impl RefinementStudy<'_> {
                 nodes.extend([&link.from, &link.to]);
             }
         }
-        let mut indicators = BTreeMap::new();
         for element in &self.network.elements {
             let Element::Pipe { link, length_m, .. } = element else {
                 continue;
             };
             let id = &link.id;
-            let mut i = Indicator {
-                manoeuvre: nodes.contains(&link.from) || nodes.contains(&link.to),
-                algebraic_momentum: initial.pipes[id].len() == 2
-                    && self
-                        .config
-                        .quasi_steady_below_m
-                        .is_some_and(|length| length_m.metres() <= length),
-                ..Default::default()
-            };
-            i.observe(id, initial, initial);
-            let mut prior = initial;
-            for sample in &series.samples {
-                i.observe(id, &sample.values.state, prior);
-                prior = &sample.values.state;
-            }
-            indicators.insert(id.clone(), i);
+            let indicator = indicators.get_mut(id).ok_or_else(|| invalid("missing pipe state"))?;
+            indicator.manoeuvre = nodes.contains(&link.from) || nodes.contains(&link.to);
+            indicator.algebraic_momentum = initial.pipes[id].len() == 2
+                && self.config.quasi_steady_below_m.is_some_and(|length| length_m.metres() <= length);
         }
-        Ok(indicators)
+        Ok(())
     }
 }

@@ -220,6 +220,14 @@ impl Input {
     }
 }
 
+// Shared by the axial cells of one pipe, for one implicit solve only.
+// Temperatures and parcel contacts belong to each right hand side.
+struct RadialFactor {
+    exterior_weight: f64,
+    resistance: f64,
+    inward_resistance: f64,
+}
+
 impl Model {
     pub(crate) fn gas_wall_transfer_w_m2_k(&self, diameter_m: f64) -> f64 {
         1.0 / (std::f64::consts::PI * diameter_m * self.resistance[0])
@@ -269,7 +277,10 @@ impl Model {
         far: Temperature,
         seconds: f64,
     ) -> Result<Step, Error> {
-        let reduced = self.reduce(origin, far, seconds)?;
+        self.check_state(origin)?;
+        let factors = self.factor(seconds)?;
+        let mut reduced = Vec::with_capacity(factors.len());
+        Self::reduce(&factors, origin, far, &mut reduced);
         let (gas, gas_r) = match gas {
             Gas::Prescribed(t) => (t, 0.0),
             Gas::Finite {
@@ -283,11 +294,11 @@ impl Model {
             }
         };
 
-        let (delta, r) = reduced[0];
+        let (delta, r) = (reduced[0], factors[0].resistance);
         let flux = ((gas.kelvin() - origin.temperatures_k[0].kelvin()) - delta)
             / checked(gas_r + self.resistance[0] + r)?;
         let mut state = origin.clone();
-        let (transfers, stored) = self.recover(&mut state, &reduced, far, seconds, flux)?;
+        let (transfers, stored) = self.recover(&mut state, &factors, &reduced, far, seconds, flux)?;
         Ok(Step {
             state,
             gas_k: temperature(gas.kelvin() - gas_r * (transfers[0] / seconds))?,
@@ -299,37 +310,46 @@ impl Model {
         })
     }
 
-    fn reduce(
-        &self,
-        origin: &State,
-        far: Temperature,
-        seconds: f64,
-    ) -> Result<Vec<(f64, f64)>, Error> {
-        self.check_state(origin)?;
+    fn factor(&self, seconds: f64) -> Result<Vec<RadialFactor>, Error> {
         if !positive(seconds) {
             return Err(Error::InvalidDuration);
         }
-        let old = origin.temperatures_k();
-        // Eliminate from the far boundary. Each cell has a branch of conductance
-        // C/dt to its old temperature and one to the reduced exterior. Store the
-        // equivalent temperature as an increment to avoid subtracting large stocks.
-        let mut reduced = vec![(0.0, 0.0); old.len()];
-        let (mut outside, mut delta, mut r) = (far.kelvin(), 0.0, 0.0);
-        for i in (0..old.len()).rev() {
+        let mut factors = Vec::with_capacity(self.capacity.len());
+        let mut r = 0.0;
+        for i in (0..self.capacity.len()).rev() {
             let g = checked(self.resistance[i + 1] + r)?.recip();
             r = checked(g + checked(self.capacity[i] / seconds)?)?.recip();
-            delta = ((outside - old[i].kelvin()) + delta) * (g * r);
-            reduced[i] = (delta, r);
+            factors.push(RadialFactor {
+                exterior_weight: g * r,
+                resistance: r,
+                // On the first cell the gas flux is prescribed by the contact solve.
+                inward_resistance: if i == 0 { 0.0 } else { checked(self.resistance[i] + r)? },
+            });
+        }
+        factors.reverse();
+        Ok(factors)
+    }
+
+    fn reduce(factors: &[RadialFactor], origin: &State, far: Temperature, buffer: &mut Vec<f64>) {
+        // Eliminate from the far boundary. Store an increment relative to the
+        // old temperature to avoid subtracting large stocks in the recovery.
+        let old = origin.temperatures_k();
+        let start = buffer.len();
+        buffer.resize(start + old.len(), 0.0);
+        let (mut outside, mut delta) = (far.kelvin(), 0.0);
+        for i in (0..old.len()).rev() {
+            delta = ((outside - old[i].kelvin()) + delta) * factors[i].exterior_weight;
+            buffer[start + i] = delta;
             outside = old[i].kelvin();
         }
-        Ok(reduced)
     }
 
     // Apply the net gas flux once, even when several parcels share this wall.
     fn recover(
         &self,
         state: &mut State,
-        reduced: &[(f64, f64)],
+        factors: &[RadialFactor],
+        reduced: &[f64],
         far: Temperature,
         seconds: f64,
         gas_flux_w_m: f64,
@@ -340,17 +360,17 @@ impl Model {
         let mut change = 0.0;
         for layer in 0..3 {
             let range = self.faces[layer]..self.faces[layer + 1];
-            for (i, &(equilibrium, r)) in range.zip(&reduced[self.faces[layer]..]) {
+            for (i, &equilibrium) in range.zip(&reduced[self.faces[layer]..]) {
                 let t = state.temperatures_k[i].kelvin();
                 let flux = if i == 0 {
                     gas_flux_w_m
                 } else {
-                    ((inside - t) + change - equilibrium) / checked(self.resistance[i] + r)?
+                    ((inside - t) + change - equilibrium) / factors[i].inward_resistance
                 };
                 if i == self.faces[layer] {
                     transfers[layer] = seconds * flux;
                 }
-                change = equilibrium + r * flux;
+                change = equilibrium + factors[i].resistance * flux;
                 stored[layer] += self.capacity[i] * change;
                 state.temperatures_k[i] = temperature(t + change)?;
                 inside = t;

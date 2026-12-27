@@ -174,3 +174,6 @@ mêmes équations. Ce banc ne mesure ni les pressions sur un réseau instrument�
 ni la disponibilité des sources, ni la précision spatiale. Les
 [réglages de GasLib-4197](../../transient/c05/stock58/README.md)
 restent une campagne distincte.
+Le [contrôle à deux grilles de la 1590](../../transient/c05/pilotage60/README.md)
+emploie la même correction que ce pilote avec un adaptateur de simulations
+externes pour le départ et les instruments du banc.

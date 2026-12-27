@@ -13,25 +13,27 @@ from newton57 import DAY, ESTIMATORS, FIELDS, digest, number, require
 from paires57 import ENV, metrics
 
 ARMS = ("reference", "auto")
+DEFAULT_ARMS = ("reference", "default")
 LAWS = ("thermal_relaxation", "isothermal")
 SETTINGS = {k: v for k, v in ENV.items() if k != "GAZFLOW_D14_PIPE_STORAGE"}
 SETTINGS["GAZFLOW_D14_PROOF"] = "1"
 
 
-def schedule(pairs):
+def schedule(pairs, arms=ARMS):
     require(pairs > 0, "Au moins une paire mesurée")
     for law in LAWS:
         for estimator in ESTIMATORS:
             for pair in range(pairs + 1):
-                for arm in ARMS if pair % 2 == 0 else reversed(ARMS):
+                for arm in arms if pair % 2 == 0 else reversed(arms):
                     yield law, estimator, pair, arm
 
 
 def measure(binary, key):
     law, estimator, _, arm = key
     env = {k: v for k, v in os.environ.items() if not k.startswith("GAZFLOW_D14_")}
-    env.update(SETTINGS, GAZFLOW_D14_PIPE_STORAGE=law, GAZFLOW_D14_ESTIMATOR=estimator,
-               GAZFLOW_D14_NEWTON=arm)
+    env.update(SETTINGS, GAZFLOW_D14_PIPE_STORAGE=law, GAZFLOW_D14_ESTIMATOR=estimator)
+    if arm != "default":
+        env["GAZFLOW_D14_NEWTON"] = arm
     binary_hash = sha256(binary.read_bytes()).hexdigest()
     with tempfile.TemporaryFile() as output:
         start = time.monotonic()
@@ -45,7 +47,7 @@ def measure(binary, key):
                 elapsed_s=elapsed, cpu_s=usage.ru_utime + usage.ru_stime, peak_rss_kib=usage.ru_maxrss)
 
 
-def inspect_run(row, key):
+def inspect_run(row, key, *, check_default=False):
     law, estimator, _, arm = key
     require(tuple(row["key"]) == key, f"{key} ordre des paires incohérent")
     inputs = row["record"].copy()
@@ -69,8 +71,13 @@ def inspect_run(row, key):
             and detail["accepted_mode_changes"] == 0 and detail["simulated_seconds"] == DAY
             and detail["cells"] == 3533 and detail["physical_pipes"] == 141,
             f"{key} cas ou durée modifiés")
-    proof = detail["proof"]
-    require("timing" not in detail and detail.pop("requested_newton_policy") == arm
+    proof = detail["proof"].copy()
+    detail["proof"] = proof
+    # Older explicit-policy logs predate the default marker.
+    inherited = proof.pop("newton_default", None if check_default else False)
+    expected = "auto" if arm == "default" else arm
+    require(inherited is (arm == "default") and "timing" not in detail
+            and detail.pop("requested_newton_policy") == expected
             and proof["pipe_storage"] == law and proof["estimator"] == estimator
             and proof["adaptive"] is True and proof["max_seconds"] == 300,
             f"{key} politique, instrumentation ou paramètres incorrects")
@@ -87,11 +94,16 @@ def inspect_run(row, key):
     return (inputs, row["binary_sha256"]), detail, cost
 
 
-def analyze(rows, pairs):
+def analyze(rows, pairs, arms=ARMS):
     contract, groups, samples = None, {}, {}
-    for key, row in zip(schedule(pairs), rows, strict=True):
+    policies = {}
+    for key, row in zip(schedule(pairs, arms), rows, strict=True):
         law, estimator, pair, arm = key
-        inputs, identity, cost = inspect_run(row, key)
+        inputs, identity, cost = inspect_run(row, key, check_default=arms == DEFAULT_ARMS)
+        if arms == DEFAULT_ARMS:
+            detail = row["record"]["detail"]
+            policies[arm] = dict(newton_default=detail["proof"]["newton_default"],
+                                 requested_newton_policy=detail["requested_newton_policy"])
         if contract is None:
             contract = inputs
         require(contract == inputs, f"{key} changement de binaire ou de données")
@@ -104,17 +116,20 @@ def analyze(rows, pairs):
         group[arm] = {k: metrics([r[k] for r in values]) for k in values[0]}
     for group in groups.values():
         for field in ("duration_ms", "cpu_s"):
-            a, b = [group[arm][field]["values"] for arm in ARMS]
+            a, b = [group[arm][field]["values"] for arm in arms]
             group[field + "_paired_change_percent"] = metrics(
                 [100 * (y / x - 1) for x, y in zip(a, b, strict=True)])
     inputs, binary = contract
-    return dict(performance_qualified=False, binary_sha256=binary, settings=SETTINGS,
-                inputs={k: inputs[k] for k in ("input_hashes", "network_hash", "conditions_hash")},
-                pairs=pairs, warmup_pairs=1, first_measured_order=ARMS[::-1], comparisons=groups)
+    report = dict(performance_qualified=False, binary_sha256=binary, settings=SETTINGS,
+                  inputs={k: inputs[k] for k in ("input_hashes", "network_hash", "conditions_hash")},
+                  pairs=pairs, warmup_pairs=1, first_measured_order=arms[::-1], comparisons=groups)
+    if policies:
+        report["policies"] = policies
+    return report
 
 
-def launch(binary, log, pairs):
-    for key in schedule(pairs):
+def launch(binary, log, pairs, arms):
+    for key in schedule(pairs, arms):
         row = measure(binary, key)
         log.write(json.dumps(row, allow_nan=False) + "\n")
         log.flush()
@@ -127,15 +142,19 @@ def main():
     parser.add_argument("binary", type=Path, nargs="?")
     parser.add_argument("folder", type=Path)
     parser.add_argument("--pairs", type=int, default=20)
+    parser.add_argument("--default", action="store_true",
+                        help="Laisser le constructeur choisir la politique du deuxième bras")
     args = parser.parse_args()
-    journal = args.folder / "paires59.jsonl"
+    arms = DEFAULT_ARMS if args.default else ARMS
+    name = "paires60" if args.default else "paires59"
+    journal = args.folder / f"{name}.jsonl"
     if args.binary:
         args.folder.mkdir(parents=True, exist_ok=True)
         with journal.open("x") as log:
-            report = analyze(launch(args.binary, log, args.pairs), args.pairs)
+            report = analyze(launch(args.binary, log, args.pairs, arms), args.pairs, arms)
     else:
-        report = analyze(map(json.loads, journal.read_text().splitlines()), args.pairs)
-    (args.folder / "paires59.json").write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
+        report = analyze(map(json.loads, journal.read_text().splitlines()), args.pairs, arms)
+    (args.folder / f"{name}.json").write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
 
 
 if __name__ == "__main__":

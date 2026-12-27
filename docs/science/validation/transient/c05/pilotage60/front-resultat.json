@@ -1,0 +1,197 @@
+{
+  "depth_h": 6,
+  "settings": {
+    "pipes": [
+      "pipe_1101",
+      "pipe_1102",
+      "pipe_1109",
+      "pipe_1110",
+      "pipe_1111",
+      "pipe_1112",
+      "pipe_1114",
+      "pipe_1115",
+      "pipe_221",
+      "pipe_222",
+      "pipe_223",
+      "pipe_2235",
+      "pipe_2239",
+      "pipe_2240",
+      "pipe_2241",
+      "pipe_2243",
+      "pipe_2244",
+      "pipe_2245",
+      "pipe_2248",
+      "pipe_2476",
+      "pipe_2477",
+      "pipe_2483",
+      "pipe_2484",
+      "pipe_2492",
+      "pipe_2494",
+      "pipe_2495",
+      "pipe_2496",
+      "pipe_2508",
+      "pipe_377",
+      "pipe_993",
+      "pipe_994",
+      "pipe_995"
+    ],
+    "subdivisions": 10
+  },
+  "seeds": [
+    "innode_1758",
+    "innode_2095",
+    "innode_2096",
+    "innode_2097",
+    "innode_2098",
+    "sink_292",
+    "sink_298",
+    "sink_704"
+  ],
+  "runs": {
+    "milieu75": {
+      "sha256": "3eef7ccf75b8201d4737c9bed5c249347453ea40e9f55af4d2888ad92014b4ec",
+      "origin": "1375e129a12af7ee3e9b74b39270199e26f2854d40fc01a73f7a7eec2d59e3e1",
+      "elapsed_s": 730.279823701,
+      "observed_steps": 1179,
+      "rejected": 14,
+      "balance_kg": 1.2186717412987491e-08,
+      "stock_change_kg": -1330.7943035289645,
+      "peak_rss_kib": 461952,
+      "max_parcels_per_pipe": 978,
+      "peak_total_parcels": 27161,
+      "gates": {
+        "limits_and_mass": true,
+        "inventory_within_1kg": false,
+        "under_300_s": false
+      }
+    },
+    "fines75": {
+      "sha256": "69d140a8e43f8697b251096fd96fa5ba0f2f2e0c47311f1d2a374e4ff0f1c92f",
+      "origin": "9855262463694f2a2d11a8821a81789c8fbb889a6bdadd3b4cc8e1793254b6e0",
+      "elapsed_s": 2841.751586787,
+      "observed_steps": 1182,
+      "rejected": 18,
+      "balance_kg": 1.5463228919543326e-08,
+      "stock_change_kg": -1330.826350107789,
+      "peak_rss_kib": 922244,
+      "max_parcels_per_pipe": 2900,
+      "peak_total_parcels": 148069,
+      "gates": {
+        "limits_and_mass": true,
+        "inventory_within_1kg": false,
+        "under_300_s": false
+      }
+    },
+    "front75": {
+      "sha256": "53d3d50c1da4c740fbd0ab2c00e1ad19dbb3a6903ef4fc40dde82573acd2a1b9",
+      "origin": "82d37311ae998acba23dc672745988f615028d5443381d1aa53729e1d3404da4",
+      "elapsed_s": 786.416149048,
+      "observed_steps": 1179,
+      "rejected": 14,
+      "balance_kg": 5.376932676881552e-09,
+      "stock_change_kg": -1330.8157790899277,
+      "peak_rss_kib": 463376,
+      "max_parcels_per_pipe": 978,
+      "peak_total_parcels": 27654,
+      "gates": {
+        "limits_and_mass": true,
+        "inventory_within_1kg": false,
+        "under_300_s": false
+      }
+    },
+    "milieu37.5": {
+      "sha256": "67e49112136e241fdfa7fb7beb87205b8fbc017b6d296283484f12e820d2699c",
+      "origin": "1375e129a12af7ee3e9b74b39270199e26f2854d40fc01a73f7a7eec2d59e3e1",
+      "elapsed_s": 1124.216739648,
+      "observed_steps": 2325,
+      "rejected": 12,
+      "balance_kg": 1.04482751339674e-08,
+      "stock_change_kg": -1331.5175394527614,
+      "peak_rss_kib": 486808,
+      "max_parcels_per_pipe": 1569,
+      "peak_total_parcels": 31218,
+      "gates": {
+        "limits_and_mass": true,
+        "inventory_within_1kg": false,
+        "under_300_s": false
+      }
+    },
+    "fines37.5": {
+      "sha256": "28db1c59d62c106b0a5e93cd922de562a9cf9510d9ebacb819e4045e55d4d943",
+      "origin": "9855262463694f2a2d11a8821a81789c8fbb889a6bdadd3b4cc8e1793254b6e0",
+      "elapsed_s": 3631.530336628,
+      "observed_steps": 2325,
+      "rejected": 12,
+      "balance_kg": 8.865754352882504e-09,
+      "stock_change_kg": -1331.554245416075,
+      "peak_rss_kib": 1016432,
+      "max_parcels_per_pipe": 3622,
+      "peak_total_parcels": 174623,
+      "gates": {
+        "limits_and_mass": true,
+        "inventory_within_1kg": false,
+        "under_300_s": false
+      }
+    },
+    "front37.5": {
+      "sha256": "35242e4c5df826cfe2faafb00b9a64f34cce23c1d630893c944ba5594a3199b2",
+      "origin": "82d37311ae998acba23dc672745988f615028d5443381d1aa53729e1d3404da4",
+      "elapsed_s": 1233.198366092,
+      "observed_steps": 2325,
+      "rejected": 12,
+      "balance_kg": 1.4435499906539917e-08,
+      "stock_change_kg": -1331.5390656106174,
+      "peak_rss_kib": 490260,
+      "max_parcels_per_pipe": 1569,
+      "peak_total_parcels": 32441,
+      "gates": {
+        "limits_and_mass": true,
+        "inventory_within_1kg": false,
+        "under_300_s": false
+      }
+    }
+  },
+  "gaps": {
+    "milieu75": {
+      "t_s": 50400.0,
+      "gap_pa": 10.655669266358018,
+      "node": "sink_704",
+      "under_5_pa": false,
+      "pairs": 100728,
+      "above_5_pa": 13
+    },
+    "front75": {
+      "t_s": 39600.0,
+      "gap_pa": 5.189802726730704,
+      "node": "sink_704",
+      "under_5_pa": false,
+      "pairs": 100728,
+      "above_5_pa": 4
+    },
+    "milieu37.5": {
+      "t_s": 50400.0,
+      "gap_pa": 10.866189605556428,
+      "node": "sink_704",
+      "under_5_pa": false,
+      "pairs": 100728,
+      "above_5_pa": 8
+    },
+    "front37.5": {
+      "t_s": 43200.0,
+      "gap_pa": 3.6048270873725414,
+      "node": "sink_704",
+      "under_5_pa": true,
+      "pairs": 100728,
+      "above_5_pa": 0
+    },
+    "time": {
+      "t_s": 86400.0,
+      "gap_pa": 3.5557193979620934,
+      "node": "innode_2099",
+      "under_5_pa": true,
+      "pairs": 100728,
+      "above_5_pa": 0
+    }
+  },
+  "passed": false
+}

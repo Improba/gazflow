@@ -1,0 +1,62 @@
+{
+  "delta_pa": -8590.534369857585,
+  "runs": {
+    "75": {
+      "sha256": "83e9885217033ff4025e9c6f53e9627f37e59e6eb18971375d51c48b1e3b6b70",
+      "elapsed_s": 1169.023354114,
+      "origin_sha256": "74b2955d31bf9ace8d8fb243496c396bd62a8ee4f8970e480a340b0c08fd2712",
+      "schedule": "fbe15bd27791cbc1bc0c4eea6a49b849a85ade53fc8e8e6088c1b1ce07e7b6e8",
+      "prefix_sha256": "f790ce7e138847240de5bc176f47b2dafe1d12d450118dbad21287a7d09ddaf5",
+      "steps": 1179,
+      "balance_kg": 1.113767211791128e-08,
+      "stock_change_kg": -0.04181418940424919,
+      "minus_uniform_kg": -0.041803114116191864,
+      "width_effect": {
+        "t_s": 50400.0,
+        "gap_pa": 10.635488234460354,
+        "node": "sink_704",
+        "under_5_pa": false,
+        "pairs": 100728,
+        "above_5_pa": 13
+      },
+      "gates": {
+        "limits_and_mass": true,
+        "inventory_within_1kg": true,
+        "under_300_s": false
+      }
+    },
+    "37.5": {
+      "sha256": "f3e4eb2d3bf67b26a0dad7e2b7245dc5153f27d27ec08ae7c3da7a1ca06ccc7c",
+      "elapsed_s": 1555.938394418,
+      "origin_sha256": "74b2955d31bf9ace8d8fb243496c396bd62a8ee4f8970e480a340b0c08fd2712",
+      "schedule": "fbe15bd27791cbc1bc0c4eea6a49b849a85ade53fc8e8e6088c1b1ce07e7b6e8",
+      "prefix_sha256": "3ce158bdde71825bc9052c3494598a6d442dc4a9c3faebb9e7064d13263f7ea6",
+      "steps": 2325,
+      "balance_kg": 1.3184035196900368e-08,
+      "stock_change_kg": -0.8094238601624966,
+      "minus_uniform_kg": -0.04987297207117081,
+      "width_effect": {
+        "t_s": 50400.0,
+        "gap_pa": 10.84400253277272,
+        "node": "sink_704",
+        "under_5_pa": false,
+        "pairs": 100728,
+        "above_5_pa": 8
+      },
+      "gates": {
+        "limits_and_mass": true,
+        "inventory_within_1kg": true,
+        "under_300_s": false
+      }
+    }
+  },
+  "time": {
+    "t_s": 86400.0,
+    "gap_pa": 3.7933358727023005,
+    "node": "innode_2099",
+    "under_5_pa": true,
+    "pairs": 100728,
+    "above_5_pa": 0
+  },
+  "passed": true
+}

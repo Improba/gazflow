@@ -49,6 +49,38 @@ class AutoComparison(unittest.TestCase):
             with self.assertRaises(ValueError):
                 pairs.analyze(bad, 2)
 
+    def test_default_requires_unset_override_and_auto_policy(self):
+        arms = pairs.DEFAULT_ARMS
+        runs = [row(key) for key in pairs.schedule(1, arms)]
+        for run in runs:
+            detail = run["record"]["detail"]
+            inherited = run["key"][-1] == "default"
+            detail["proof"]["newton_default"] = inherited
+            if inherited:
+                detail["requested_newton_policy"] = "auto"
+        report = pairs.analyze(runs, 1, arms)
+        self.assertEqual(report["first_measured_order"], ("default", "reference"))
+        self.assertEqual(report["policies"], {
+            "default": dict(newton_default=True, requested_newton_policy="auto"),
+            "reference": dict(newton_default=False, requested_newton_policy="reference"),
+        })
+        incomplete = deepcopy(runs)
+        del incomplete[0]["record"]["detail"]["proof"]["newton_default"]
+        with self.assertRaises(ValueError):
+            pairs.analyze(incomplete, 1, arms)
+        for group in report["comparisons"].values():
+            self.assertEqual(group["default"]["duration_ms"]["values"], [75])
+        for index, field, value in [(0, "marker", True), (1, "marker", False),
+                                    (2, "policy", "reference"), (3, "policy", "auto")]:
+            altered = deepcopy(runs)
+            detail = altered[index]["record"]["detail"]
+            if field == "marker":
+                detail["proof"]["newton_default"] = value
+            else:
+                detail["requested_newton_policy"] = value
+            with self.subTest(index=index), self.assertRaises(ValueError):
+                pairs.analyze(altered, 1, arms)
+
     def test_rejects_changes_despite_unchanged_terminal_hash(self):
         for path, replacement in [
             (["binary_sha256"], "d" * 64),
@@ -69,22 +101,38 @@ class AutoComparison(unittest.TestCase):
 
 
 class PublishedPairs(unittest.TestCase):
-    def test_published_comparisons(self):
-        data = json.loads(Path(__file__).with_name("paires59.json").read_bytes())
+    def check_report(self, filename, arms):
+        data = json.loads(Path(__file__).with_name(filename).read_bytes())
         self.assertFalse(data["performance_qualified"])
+        self.assertTrue(pairs.digest(data["binary_sha256"]))
         self.assertEqual((data["pairs"], data["warmup_pairs"]), (20, 1))
+        self.assertEqual(data["first_measured_order"], list(reversed(arms)))
         groups = data["comparisons"]
         self.assertEqual(set(groups), {f"{s}/{e}" for s in pairs.LAWS for e in pairs.ESTIMATORS})
         for key, group in groups.items():
             proof = group["identity"]["proof"]
             self.assertEqual(key, f'{proof["pipe_storage"]}/{proof["estimator"]}')
+            self.assertTrue(pairs.digest(proof["series_sha256"]))
             for field in ("duration_ms", "cpu_s"):
-                base, auto = (group[name][field]["values"] for name in pairs.ARMS)
+                base, auto = (group[name][field]["values"] for name in arms)
                 self.assertEqual((len(base), len(auto)), (20, 20))
-                for name, values in zip(pairs.ARMS, (base, auto)):
+                for name, values in zip(arms, (base, auto)):
                     self.assertEqual(group[name][field], pairs.metrics(values))
                 changes = [100 * (y / x - 1) for x, y in zip(base, auto)]
                 self.assertEqual(group[field + "_paired_change_percent"], pairs.metrics(changes))
+        return data
+
+    def test_published_comparisons(self):
+        old = self.check_report("paires59.json", pairs.ARMS)
+        new = self.check_report("paires60.json", pairs.DEFAULT_ARMS)
+        self.assertEqual(new["policies"], {
+            "default": dict(newton_default=True, requested_newton_policy="auto"),
+            "reference": dict(newton_default=False, requested_newton_policy="reference"),
+        })
+        self.assertEqual(new["inputs"], old["inputs"])
+        self.assertEqual(new["settings"], old["settings"])
+        for key, group in new["comparisons"].items():
+            self.assertEqual(group["identity"], old["comparisons"][key]["identity"], key)
 
 
 if __name__ == "__main__":

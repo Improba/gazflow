@@ -24,8 +24,8 @@ use gazflow_core::{
         radial::{DynamicThermalInput, RadialPipeInput},
     },
     transient::{
-        adaptation::{RefinementStudy, Stop, ThermalDeparture},
-        BoundaryKnot, BoundarySchedule, TransientConfig, TransientResult, TransientState,
+        adaptation::{RefinementStudy, Stop, ThermalDeparture, ThermalGrowth},
+        BoundaryKnot, BoundarySchedule, TimedSample, TransientConfig, TransientResult, TransientState,
         Transition, initial_state, simulate, step_euler,
     },
     units::{Pressure, Temperature},
@@ -259,7 +259,7 @@ fn adaptive_flow_startup_respects_the_floor_or_earns_every_step() {
     }
 }
 
-fn startup(departure: ThermalDeparture, duration_s: f64) {
+fn startup(departure: ThermalDeparture, duration_s: f64, growth: Option<ThermalGrowth>) {
     let n = network();
     let eos = IdealGas::with_specific_gas_constant(CP, R).unwrap();
     let mixture = Composition::pure(Component::Methane);
@@ -294,17 +294,66 @@ fn startup(departure: ThermalDeparture, duration_s: f64) {
     let mut reduced = config.clone();
     reduced.quasi_steady_below_m = Some(100.0);
     assert_eq!(study(&reduced).thermal_start_grid(BUDGET).unwrap()["p"], 1);
-    let replay = study(&config).thermal_start(departure, BUDGET, 2000).unwrap();
+    let radial = material().build().unwrap();
+    // Linear acoustic response before the pressure wave reaches the outlet:
+    // uniform cooling at constant volume, fixed-pressure inlet, fixed outlet flow.
+    let area = PI * 0.3_f64.powi(2);
+    let c = (R * 310.0 * CP / (CP - R)).sqrt();
+    let dp_dt = -R * 24.0 / ((CP - R) * area * radial.resistance_m_k_w());
+    let mut maxima = [0.0_f64; 5];
+    let mut previous = None;
+    let mut last_time = 0.0;
+    let mut count = 0;
+    let mut verify = |initial: &TransientState, sample: &TimedSample| {
+        count += 1;
+        if count == 1 {
+            assert_eq!(sample.time_s, minimum);
+        }
+        let v = &sample.values;
+        let dt = sample.time_s - last_time;
+        assert!(dt >= minimum - 8.0 * f64::EPSILON * duration_s);
+        last_time = sample.time_s;
+        let err = sample.normalized_error.unwrap();
+        assert!((0.0..=1.0).contains(&err));
+        let heat = v.thermal.as_ref().unwrap();
+        if let Some(stock) = previous {
+            assert_eq!(heat.balance.multilayer.as_ref().unwrap().initial_j, stock);
+        }
+        previous = Some(check_ledgers(v));
+        let mass = v.linepack_balance_error_kg.abs();
+        let mismatch = v.state.quality.as_ref().unwrap().pipe_linepack_error_kg["p"].abs();
+        let energy = heat.coupled_internal_energy_residual_j.unwrap().abs();
+        assert!(mass < 1e-7 && mismatch < 1e-7 && v.state.cumulative_balance_error_kg.abs() < 1e-7);
+        let dp = v.state.pressure_pa_abs["b"] - initial.pressure_pa_abs["b"];
+        let dq = v.state.pipes["p"][0].mass_flow_kg_s - 0.1;
+        if abrupt && sample.time_s <= 0.02 {
+            let free = dp_dt * sample.time_s;
+            assert!((dp / free - 1.0).abs() < 0.05, "{dp} Pa, expected {free} Pa");
+            assert!((dq / (-area * free / c) - 1.0).abs() < 0.05, "{dq} kg/s");
+        }
+        for (m, value) in maxima.iter_mut().zip([err, mass, energy, dp.abs(), dq.abs()]) {
+            *m = m.max(value);
+        }
+    };
+    let replay = if let Some(policy) = growth {
+        study(&config).thermal_start_observed(departure, BUDGET, 2000, policy, &mut verify).unwrap()
+    } else {
+        let replay = study(&config).thermal_start(departure, BUDGET, 2000).unwrap();
+        for sample in &replay.series.samples {
+            verify(&replay.initial, sample);
+        }
+        replay
+    };
     assert_eq!(replay.thermal_departure, Some(departure));
+    assert_eq!(replay.thermal_growth, growth);
     assert_eq!(replay.cells, grid);
     assert!(replay.initial_floor_s < minimum && replay.peak_floor_s < minimum);
     let series = replay.series;
     assert_eq!(*series.model_stamp.solver_options(), solver);
-    assert_eq!(series.samples[0].time_s, minimum);
+    assert_eq!(series.accepted_steps, count);
     assert_eq!(series.samples.last().unwrap().time_s, duration_s);
-    assert_eq!(series.accepted_steps, series.samples.len());
+    assert_eq!(series.samples.len(), if growth.is_some() { 1 } else { count });
     assert_eq!(series.restart_euler_steps, 0);
-    let radial = material().build().unwrap();
     let transport = &replay.initial.quality.as_ref().unwrap().transport;
     let layers = &transport.multilayer_cells()["p"];
     assert_eq!(layers.len(), grid["p"]);
@@ -321,57 +370,105 @@ fn startup(departure: ThermalDeparture, duration_s: f64) {
         let exact = 286.0 + 24.0 * (-100.0 / (0.1 * CP * radial.resistance_m_k_w())).exp();
         assert!((outlet - exact).abs() < 0.01, "{outlet} K, expected {exact} K");
     }
-    // Linear acoustic response before the pressure wave reaches the outlet:
-    // uniform cooling at constant volume, fixed-pressure inlet, fixed outlet flow.
-    let area = PI * 0.3_f64.powi(2);
-    let c = (R * 310.0 * CP / (CP - R)).sqrt();
-    let dp_dt = -R * 24.0 / ((CP - R) * area * radial.resistance_m_k_w());
-    let mut maxima = [0.0_f64; 5];
-    let mut previous = None;
-    let mut last_time = 0.0;
-    for sample in &series.samples {
-        let v = &sample.values;
-        let dt = sample.time_s - last_time;
-        assert!(dt >= minimum - 8.0 * f64::EPSILON * duration_s);
-        last_time = sample.time_s;
-        let err = sample.normalized_error.unwrap();
-        assert!((0.0..=1.0).contains(&err));
-        let heat = v.thermal.as_ref().unwrap();
-        if let Some(stock) = previous {
-            assert_eq!(heat.balance.multilayer.as_ref().unwrap().initial_j, stock);
-        }
-        previous = Some(check_ledgers(v));
-        let mass = v.linepack_balance_error_kg.abs();
-        let mismatch = v.state.quality.as_ref().unwrap().pipe_linepack_error_kg["p"].abs();
-        let energy = heat.coupled_internal_energy_residual_j.unwrap().abs();
-        assert!(mass < 1e-7 && mismatch < 1e-7 && v.state.cumulative_balance_error_kg.abs() < 1e-7);
-        let dp = v.state.pressure_pa_abs["b"] - replay.initial.pressure_pa_abs["b"];
-        let dq = v.state.pipes["p"][0].mass_flow_kg_s - 0.1;
-        if abrupt && sample.time_s <= 0.02 {
-            let free = dp_dt * sample.time_s;
-            assert!((dp / free - 1.0).abs() < 0.05, "{dp} Pa, expected {free} Pa");
-            assert!((dq / (-area * free / c) - 1.0).abs() < 0.05, "{dq} kg/s");
-        }
-        for (m, value) in maxima.iter_mut().zip([err, mass, energy, dp.abs(), dq.abs()]) {
-            *m = m.max(value);
-        }
-    }
+    let last = &series.samples.last().unwrap().values;
+    let heat = last.thermal.as_ref().unwrap();
+    let endpoint = [
+        last.state.pressure_pa_abs["b"],
+        last.state.pipes["p"][0].mass_flow_kg_s,
+        last.linepack_kg,
+        heat.cell_temperature_k["p"].last().unwrap().kelvin(),
+        heat.multilayer_cells["p"][0].temperatures_k()[0].kelvin(),
+    ];
+    eprintln!("endpoint [Pa, kg/s, kg, K gas outlet cell, K first wall] {endpoint:?}");
     eprintln!(
         "startup {departure:?} {duration_s}s, {} cells, {} accepted, {} rejected, {} stages, floor {}s, maxima [err, kg, J, Pa, kg/s] {maxima:?}",
         grid["p"], series.accepted_steps, series.rejected_steps, series.implicit_stages, replay.peak_floor_s
     );
+    if abrupt && duration_s == 20.0 {
+        // Pre-optimization replay on f8748cbd. These are comparison budgets,
+        // not absolute errors against a known solution.
+        let reference = [
+            2_999_988.372_144_289, 0.123_717_814_735_386_04, 547.547_690_328_949_1,
+            309.827_432_436_912_8, 303.030_045_300_572_5,
+        ];
+        let bounds = [0.24, 3e-4, 1e-4, 1e-3, 1e-5];
+        for ((value, target), limit) in endpoint.into_iter().zip(reference).zip(bounds) {
+            assert!((value - target).abs() < limit, "{value} vs {target}, limit {limit}");
+        }
+        if growth == Some(ThermalGrowth::Damped) {
+            assert!(series.implicit_stages < 9792 && series.rejected_steps < 311);
+        }
+    }
+}
+
+#[test]
+fn streamed_start_observes_intermediate_steps_and_honours_the_budget() {
+    let n = network();
+    let eos = IdealGas::with_specific_gas_constant(CP, R).unwrap();
+    let mixture = Composition::pure(Component::Methane);
+    let mut thermal = heat(material());
+    thermal.injection_temperature_k.insert("a".into(), t(310.0));
+    let schedule = BoundarySchedule::new([0.0, 0.02].map(|time_s| BoundaryKnot {
+        time_s, transition: Transition::Hold, conditions: boundaries(P, 0.1),
+    }).into()).unwrap();
+    let model = stamp(true, false, Integrator::TrBdf2);
+    let mut solver = *model.solver_options();
+    solver.step_control.min_seconds = 0.002;
+    let mut config = TransientConfig::new(SteadyConfig::new(&eos, &mixture, t(310.0)));
+    config.hydraulic.thermal = Some(&thermal);
+    config.initial_step_s = Some(solver.step_control.min_seconds);
+    let study = RefinementStudy {
+        network: &n, schedule: &schedule, config: &config, model: *model.model_options(), solver,
+        duration_s: 0.06,
+    };
+    let start = ThermalDeparture::Isothermal;
+    let reference = study.thermal_start(start, 512, 100).unwrap();
+    let mut index = 0;
+    let streamed = study.thermal_start_observed(start, 512, 100, ThermalGrowth::Standard, |_, sample| {
+        assert_eq!(
+            serde_json::to_vec(sample).unwrap(),
+            serde_json::to_vec(&reference.series.samples[index]).unwrap()
+        );
+        index += 1;
+    }).unwrap();
+    assert_eq!(streamed.series.model_stamp, reference.series.model_stamp);
+    assert_eq!(streamed.series.accepted_steps, index);
+    assert_eq!(index, reference.series.accepted_steps);
+    assert_eq!(streamed.peak_floor_s, reference.peak_floor_s);
+    assert_eq!(serde_json::to_value(streamed.indicators).unwrap(),
+               serde_json::to_value(reference.indicators).unwrap());
+    assert_eq!(streamed.series.samples.len(), 2);
+    assert_eq!(streamed.series.samples[0].time_s, 0.02);
+    assert_eq!(streamed.series.samples[1].time_s, study.duration_s);
+    let mut seen = 0;
+    let stop = study.thermal_start_observed(start, 512, 1, ThermalGrowth::Damped, |_, _| seen += 1);
+    assert!(matches!(stop, Err(Stop::StepBudget { time_s }) if time_s == 0.002));
+    assert_eq!(seen, 1);
 }
 
 #[test]
 fn coupled_start_and_first_acoustic_response_are_checked() {
-    startup(ThermalDeparture::Coupled, 20.0);
-    startup(ThermalDeparture::Isothermal, 0.02);
+    startup(ThermalDeparture::Coupled, 20.0, None);
+    startup(ThermalDeparture::Isothermal, 0.02, None);
+    startup(ThermalDeparture::Isothermal, 0.02, Some(ThermalGrowth::Damped));
 }
 
 #[test]
 #[ignore = "20 s on the fine acoustic mesh, run explicitly for thermal validation"]
 fn abrupt_start_to_twenty_seconds() {
-    startup(ThermalDeparture::Isothermal, 20.0);
+    startup(ThermalDeparture::Isothermal, 20.0, None);
+}
+
+#[test]
+#[ignore = "20 s with standard proposals and calendar-only retention"]
+fn streamed_start_to_twenty_seconds() {
+    startup(ThermalDeparture::Isothermal, 20.0, Some(ThermalGrowth::Standard));
+}
+
+#[test]
+#[ignore = "20 s on the fine mesh with damped proposals and calendar-only retention"]
+fn damped_start_to_twenty_seconds() {
+    startup(ThermalDeparture::Isothermal, 20.0, Some(ThermalGrowth::Damped));
 }
 
 #[test]

@@ -26,6 +26,10 @@ pressions que diviser le pas par deux. À largeur 0,001, le maximum entre
 Les coûts et capacités des parcelles restent propres aux cas étudiés.
 Les résultats antérieurs au [correctif des masses molaires](model/sensibilite59.md)
 gardent la version du moteur utilisée pour les calculer.
+Le [raffinement de 120 conduites](validation/transient/c05/pilotage60/README.md)
+réduit l'écart maximal aux classes fines à 1,940 Pa sur les deux grilles.
+Le secteur retenu dépend des débits de départ et des sorties déjà étudiées.
+Il n'existe pas de borne d'erreur garantie pour d'autres programmes.
 
 Sur [C4](validation/transient/b13/README.md#reprise-des-bascules-le-27-décembre-2026),
 respecter le budget de quatre rejets ne garantit pas la date de bascule.
@@ -36,7 +40,11 @@ Le [réglage multisource](model/pilotage59.md) est une recherche locale.
 Sa réussite dépend des capacités déclarées et de la prévision. Le mode
 `stock` exige aussi un rejeu sur des pas plus fins. Les contrôles portent
 sur les pas acceptés et n'excluent pas un dépassement entre deux pas.
-La qualification sur GasLib-4197 reste limitée aux programmes du banc.
+La [restitution automatique sur GasLib-4197](validation/transient/c05/pilotage60/README.md)
+porte sur la 1590 en relaxation, en supposant disponible une hausse de
+1 027,876 Pa de la dernière consigne. Elle emprunte un adaptateur de
+rejeux externes du pilote. Le chargement de ce banc complet avec son
+amorce spécifique dans la commande `stock` reste hors de cet essai.
 
 Le [sol multicouche](model/radial58.md) est couplé au transport dans le
 noyau Rust. Les mesures de Leeds portent sur un banc à eau. Les bilans du
@@ -45,9 +53,15 @@ thermiques de gazoduc. L'[ordre deux](model/radial59.md) est mesuré
 à forçage fixé. Les [départs en écoulement](model/demarrage59.md)
 passent après remaillage avec un coût élevé sur le démarrage brutal.
 Les échecs à 100 et 10 m restent reproductibles.
-La [sélection automatique de Newton](model/newton59.md) reste
-un choix explicite de la bibliothèque, limité à certaines études hydrauliques
-avec gaz fixe. Elle ne s'applique pas au banc 4197 avec transport du gaz.
+Le [suivi en flux et l'amortissement](model/demarrage60.md) réduisent
+le coût sur 20 s à maillage identique. Le gain sur les mailles plus
+grossières n'est pas établi. Le suivi en flux ne borne pas la
+mémoire des parcelles et du journal d'événements.
+
+La [sélection automatique de Newton](model/newton60.md) est le choix
+par défaut des nouveaux calculs transitoires. L'anticipation est limitée
+à certaines études hydrauliques à gaz fixe avec table isotherme.
+Le banc 4197 avec transport du gaz garde le chemin de référence.
 
 ## Ce que couvraient les essais du 26 décembre
 

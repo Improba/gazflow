@@ -1,6 +1,7 @@
 # Newton adaptatif sur les conduites à gaz fixe
 
-La bibliothèque conserve `NewtonPolicy::Reference` par défaut. La politique
+Pour cette campagne, la bibliothèque utilisait `NewtonPolicy::Reference`
+par défaut. Voir le [réglage actuel et le test du constructeur](newton60.md). La politique
 [`Predict`](newton58.md) reste disponible avec son périmètre initial.
 [`Auto`](../../../back/crates/gazflow-core/src/steady/newton/policy.rs) apprend
 à quel rang de la recherche linéaire un calcul conjoint du résidu et de la
@@ -10,7 +11,8 @@ l'intégrateur. Il faut le consigner séparément de l'estampille du modèle.
 ```rust
 use gazflow_core::transient::{NewtonPolicy, TransientConfig};
 
-let reference = TransientConfig::new(hydraulic);
+let mut reference = TransientConfig::new(hydraulic);
+reference.newton_policy = NewtonPolicy::Reference;
 let mut adaptive = reference.clone();
 adaptive.newton_policy = NewtonPolicy::Auto;
 ```
@@ -109,7 +111,7 @@ Sur cette machine partagée, les 80 paires mesurées favorisent Auto.
 Les deux estimateurs suivent des trajectoires distinctes. Les résultats
 restent propres à ce réseau passif à gaz fixe avec deux fils de calcul.
 Ni le seuil de 2 s ni une généralisation à des stations actives ou à
-GasLib-4197 avec transport ne sont établis. La référence reste le défaut.
+GasLib-4197 avec transport ne sont établis.
 
 ## Reproduction
 

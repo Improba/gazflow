@@ -83,17 +83,25 @@ impl Trial {
 #[cfg(any(test, feature = "d14-timings"))]
 const EXTRA_UPDATES: u32 = 8;
 
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub(super) struct Schedule {
     policy: Policy,
     history: [History; TANGENT_SLOTS],
+}
+
+// An unconfigured internal cache must stay inert. Only a study can opt in
+// after checking overrides that are not recorded in the model stamp.
+impl Default for Schedule {
+    fn default() -> Self {
+        Self::new(Policy::Reference)
+    }
 }
 
 impl Schedule {
     pub(super) fn new(policy: Policy) -> Self {
         Self {
             policy,
-            ..Self::default()
+            history: Default::default(),
         }
     }
 

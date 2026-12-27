@@ -13,6 +13,7 @@ use crate::{
 use super::{
     BoundarySchedule, EventAction, EventMonitoring, EventRecord, InitialEquilibrium,
     TransientConfig, TransientResult, TransientState, TransientStepper, UnresolvedEventReason,
+    adaptation::ThermalGrowth,
     integrator::{IMPLICIT_WEIGHT, TR_BDF2_GAMMA},
     mode_change::counted_change_between,
     quality::TransportBoundary,
@@ -166,7 +167,7 @@ pub fn simulate_while(
     initial: &TransientState,
     duration_s: f64,
     stamp: ModelStamp,
-    observe: impl FnMut(&TimedSample, &TransientDiagnostics) -> bool,
+    mut observe: impl FnMut(&TimedSample, &TransientDiagnostics) -> bool,
 ) -> Result<Option<TransientSeries>, Box<InterruptedTransient>> {
     let mut diagnostics = TransientDiagnostics::default();
     integrate_observed(
@@ -176,21 +177,23 @@ pub fn simulate_while(
         initial,
         duration_s,
         stamp,
-        observe,
+        ThermalGrowth::Standard,
+        |_, sample, diagnostics| observe(sample, diagnostics),
         &mut diagnostics,
     )
     .map_err(|error| Box::new(InterruptedTransient { error, diagnostics }))
 }
 
 #[allow(clippy::too_many_arguments)]
-fn integrate_observed(
+pub(super) fn integrate_observed(
     network: &Network,
     schedule: &BoundarySchedule,
     config: &TransientConfig<'_>,
     initial: &TransientState,
     duration_s: f64,
     stamp: ModelStamp,
-    mut observe: impl FnMut(&TimedSample, &TransientDiagnostics) -> bool,
+    thermal_growth: ThermalGrowth,
+    mut observe: impl FnMut(&TransientState, &TimedSample, &TransientDiagnostics) -> bool,
     diagnostics: &mut TransientDiagnostics,
 ) -> Result<Option<TransientSeries>, SolveError> {
     if !duration_s.is_finite() || duration_s <= 0.0 {
@@ -368,10 +371,12 @@ fn integrate_observed(
         )?
     {
         // Rebuild every observer in ordinary acceptance order on the original timeline.
+        let mut previous = initial;
         for sample in &checkpoint.history {
-            if !observe(sample, diagnostics) {
+            if !observe(previous, sample, diagnostics) {
                 return Ok(None);
             }
+            previous = &sample.values.state;
         }
         let last = checkpoint.history.last().expect("verified C12 history");
         samples.push(last.clone());
@@ -714,10 +719,31 @@ fn integrate_observed(
                             *armed = true;
                         }
                     }
+                    let damped = thermal_doubling && method == Integrator::TrBdf2
+                        && thermal_growth == ThermalGrowth::Damped;
                     let growth = error.map_or(1.0, |error| {
-                        resize_factor(error, method, lagged_transport, controls)
+                        if damped {
+                            // A resolved acoustic front can dominate the lagged thermal
+                            // term. Dampen proposals only. The order used to test the
+                            // two half steps and the reduction after refusal are unchanged.
+                            let ratio = controls.max_step_ratio;
+                            (0.9 / error.cbrt()).clamp(ratio.recip(), ratio)
+                        } else {
+                            resize_factor(error, method, lagged_transport, controls)
+                        }
                     });
                     proposed = (seconds * growth).min(controls.max_seconds);
+                    if damped && proposed < 2.0 * physical_minimum {
+                        // Near the floor a tail below two minima cannot be split
+                        // after a rejection. Spread the remaining time evenly
+                        // when only two to four floor steps still fit. This is a
+                        // proposal only: retries and new limits still apply.
+                        let tail = stop - end;
+                        let count = (tail / physical_minimum).floor();
+                        if (2.0..=4.0).contains(&count) {
+                            proposed = (tail / count).min(controls.max_seconds);
+                        }
+                    }
                     if !controls.adaptive && !restart {
                         proposed = (seconds * controls.max_step_ratio).min(controls.max_seconds);
                     }
@@ -758,7 +784,7 @@ fn integrate_observed(
                         detailed: detail || !on_demand,
                         values,
                     };
-                    if !observe(&sample, diagnostics) {
+                    if !observe(previous, &sample, diagnostics) {
                         return Ok(None);
                     }
                     accepted_steps += 1;

@@ -1,0 +1,33 @@
+--- sources59.rs
++++ front60.rs
+@@ -415,16 +415,20 @@
+         Ok("temoin") => (0.01, 1024),
+         _ => panic!("CLASSES=fines, intermediaire or temoin required"),
+     };
++    use gazflow_core::quality::transport::ParcelRefinement;
++    let selection: ParcelRefinement = serde_json::from_slice(
++        &fs::read(std::env::var("SELECTION").unwrap()).unwrap(),
++    ).unwrap();
+     initial
+         .quality
+         .as_mut()
+         .unwrap()
+         .transport
+-        .enable_parcel_reduction(ParcelReduction {
++        .enable_refined_parcel_reduction(ParcelReduction {
+             max_parcels_per_pipe: limit,
+             mole_fraction_bin_width: width,
+             protected_mole_fractions: Default::default(),
+-        })
++        }, selection.clone())
+         .unwrap();
+     let (schedule, times) = match &actions {
+         Some(a) => pilotage42::controlled_schedule(conditions, a),
+@@ -598,6 +602,7 @@
+     let mut result = json!({"elapsed_s": started.elapsed().as_secs_f64(), "steps": steps, "initial_mass_kg": initial_mass});
+     if strict {
+         result["solver"] = json!(solver);
++        result["refinement"] = json!(selection);
+         result["parcel_reduction"] = json!({"width":width,"limit":limit});
+         result["sensitivity"] = json!("source");
+         result["windows"] = json!(config.step_windows);

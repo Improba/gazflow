@@ -143,6 +143,9 @@ La largeur intermédiaire de 0,001, avec la même capacité de 8 192,
 a été ajoutée pour évaluer le coût après le premier essai fin à 75 s.
 Il s'agit d'une comparaison exploratoire.
 
+La [suite des essais](../pilotage60/README.md) mesure l'effet de classes
+fines limitées à la branche sensible et vérifie séparément le stock.
+
 ## Reproduire
 
 Le [manifeste](lanceurs.json) identifie les quatre exécutables. Le

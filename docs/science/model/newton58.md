@@ -1,23 +1,24 @@
 # S3. Prédiction de la dernière correction de Newton
 
 Le [noyau Rust](../../../back/crates/gazflow-core/src/transient/mod.rs)
-propose la prédiction sans activer `d14-timings`. La référence reste le
-réglage par défaut. Pour comparer les deux exécutions, partir de la même
+propose la prédiction sans activer `d14-timings`. La référence était le
+réglage par défaut de ce lot, avant [Newton Auto](newton60.md). Pour comparer les deux exécutions, partir de la même
 configuration hydraulique et du même état initial, puis créer un intégrateur
 par configuration.
 
 ```rust
 use gazflow_core::transient::{NewtonPolicy, TransientConfig};
 
-let reference = TransientConfig::new(hydraulic);
+let mut reference = TransientConfig::new(hydraulic);
+reference.newton_policy = NewtonPolicy::Reference;
 let mut predicted = reference.clone();
 predicted.newton_policy = NewtonPolicy::Predict;
 ```
 
 Le choix porte sur l'ordre des assemblages. Le modèle, les tolérances, le
 contrôleur de pas et l'estampille sérialisée sont communs. Pour reproduire
-une mesure de coût, enregistrer le choix en plus de l'estampille. L'API HTTP
-et le rejeu standard des archives conservent `NewtonPolicy::Reference`.
+une mesure de coût, enregistrer le choix en plus de l'estampille. Les études HTTP
+et le rejeu standard utilisent le [réglage courant du moteur](newton60.md).
 
 ## Conditions et repli
 
@@ -128,8 +129,9 @@ python3 -B ../docs/science/validation/benchmarks/d14-full-networks/paires57.py "
 ```
 
 Le [banc D14](../../../back/crates/gazflow-io/benches/d14_full_networks.rs)
-lit `GAZFLOW_D14_NEWTON`. Les valeurs `reference` et `base` ou l'absence de
-réglage sélectionnent la référence. `predict` et l'ancien nom `candidate`
+lit `GAZFLOW_D14_NEWTON`. Les valeurs `reference` et `base` sélectionnent
+la référence. Sans variable, le banc hérite du constructeur, actuellement
+équivalent à une demande `auto`. `predict` et l'ancien nom `candidate`
 demandent la prédiction. Le champ `detail.requested_newton_policy` indique
 la demande. Pour vérifier le travail effectivement anticipé, suivre la
 [procédure instrumentée](newton57.md#reproduction) et le compteur

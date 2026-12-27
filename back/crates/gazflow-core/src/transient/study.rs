@@ -97,18 +97,28 @@ impl<'a> TransientConfig<'a> {
             initial_step_s: None,
             exchange_time_factor: 1.0,
             exact_relaxed_storage: false,
-            newton_policy: super::NewtonPolicy::Reference,
+            newton_policy: super::NewtonPolicy::default(),
             #[cfg(feature = "c12-prefix")]
             prefix: None,
         }
     }
 
     fn linear_cache(&self) -> TransientLinearCache {
-        // Stick to the tested friction law and the storage expansion
-        // with distinct TR and BDF slopes. The stamp alone cannot detect
-        // overrides of the friction model or the exchange law.
+        // Check overrides absent from the model stamp. In particular a
+        // cloned C12 cache must never carry an adaptive trial history.
+        #[cfg(feature = "c12-prefix")]
+        if self.prefix.is_some() {
+            return TransientLinearCache::default();
+        }
+        let h = &self.hydraulic;
         let factor = self.exchange_time_factor;
-        if self.hydraulic.friction.is_some()
+        if h.table.is_none()
+            || h.quality.is_some()
+            || h.thermal.is_some()
+            || h.source_gas.is_some()
+            || h.friction.is_some()
+            || h.constant_viscosity_pa_s.is_some()
+            || h.pipe_adjustments.is_some()
             || self.exact_relaxed_storage
             || factor <= 0.0
             || !factor.is_finite()

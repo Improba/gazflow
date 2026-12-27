@@ -118,7 +118,8 @@ fn density_estimates_are_not_pressure_error_bounds() {
     let mut hydraulic = SteadyConfig::new(&Gerg2008, &mixture, t);
     hydraulic.table = Some((&table, &[1.]));
     let mut config = TransientConfig::new(hydraulic);
-    assert_eq!(config.newton_policy, NewtonPolicy::Reference);
+    assert_eq!(config.newton_policy, NewtonPolicy::Auto);
+    config.measure_exit_masses = true;
     config.quasi_steady_below_m = Some(20.);
     let stamp = |input: &[u8], solver| {
         ModelStamp::new(
@@ -190,7 +191,7 @@ fn density_estimates_are_not_pressure_error_bounds() {
             // Both estimators, including the Euler restart and the following
             // TR-BDF2 stages. Compare all accepted samples and diagnostics.
             if adaptive {
-                for policy in [NewtonPolicy::Predict, NewtonPolicy::Auto] {
+                for policy in [NewtonPolicy::Reference, NewtonPolicy::Predict] {
                     let mut predicted = config.clone();
                     predicted.newton_policy = policy;
                     let candidate = simulate(
@@ -202,6 +203,12 @@ fn density_estimates_are_not_pressure_error_bounds() {
                         stamp(&input, solver),
                     )
                     .unwrap();
+                    // Planning quadratures are intentionally absent from JSON.
+                    for (left, right) in candidate.samples.iter().zip(&series.samples) {
+                        let delivered = left.values.exit_mass_kg.as_ref().unwrap();
+                        assert!(delivered.contains_key("b"));
+                        assert_eq!(Some(delivered), right.values.exit_mass_kg.as_ref());
+                    }
                     assert_eq!(
                         serde_json::to_vec(&candidate).unwrap(),
                         serde_json::to_vec(&series).unwrap(),

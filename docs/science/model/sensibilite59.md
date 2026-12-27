@@ -77,6 +77,32 @@ La validation des fractions, la vérification des classes et les seuils
 protégés restent en vigueur. Ce repli conserve le calcul antérieur pour
 toutes les interpolations valides.
 
+## Raffinement spatial des classes de composition
+
+La [réduction de parcelles](../../../back/crates/gazflow-core/src/quality/transport.rs)
+compare, pour chaque fraction molaire $x_i$, les indices
+$\lfloor x_i / w \rfloor$ des deux lots candidats à la fusion.
+La méthode Rust `TransportState::enable_refined_parcel_reduction` accepte
+la politique globale et un `ParcelRefinement` contenant un ensemble non
+vide de conduites de stockage et un entier $n \geq 2$. Sur ces conduites,
+la largeur est $w/n$. Ailleurs elle reste $w$. L'option est désactivée par
+défaut. La capacité, les seuils de livraison protégés, les règles de
+provenance et le calcul des quantités molaires sont communs. Une conduite
+inconnue ou une largeur inférieure à l'epsilon machine provoque un refus.
+
+La reprise enregistre les deux paramètres et interdit de changer la
+politique déjà appliquée. Activer le raffinement en cours de calcul ne
+permettrait pas de séparer des lots déjà mélangés. Pour comparer deux
+politiques, repartir de la même distribution initiale de gaz.
+
+Le [test de transport](../../../back/crates/gazflow-core/tests/transient_transport.rs)
+injecte deux lots à 20,15 % et 20,35 % de H₂ dans deux conduites en
+parallèle. À 1 kg/s dans 8 kg de gaz, la première impulsion arrive à
+8 s. La conduite affinée garde sa composition, y compris après reprise.
+Le [banc 1590](../validation/transient/c05/pilotage60/README.md)
+mesure ensuite les écarts de pression sur le réseau. La sélection des
+conduites appartient au protocole d'essai et dépend du scénario.
+
 ## Reproductibilité
 
 La correction de sensibilité concerne les simulations transitoires avec `SourceGas` et

@@ -398,6 +398,75 @@ fn parcel_limit(capacity: usize) -> ParcelReduction {
 }
 
 #[test]
+fn local_classes_protect_a_small_front_and_survive_a_restart() {
+    use gazflow_core::quality::transport::ParcelRefinement;
+    let net = network(
+        &["a", "b", "c"],
+        vec![pipe("p", "a", "b"), pipe("q", "a", "c")],
+    );
+    let mut transport = state(&net, &[("p", 8.), ("q", 8.)]);
+    let selection = |id: &str, subdivisions| ParcelRefinement {
+        pipes: [id.to_owned()].into(),
+        subdivisions,
+    };
+    for bad in [selection("missing", 10), selection("p", 1)] {
+        assert!(
+            transport
+                .enable_refined_parcel_reduction(parcel_limit(4), bad)
+                .is_err()
+        );
+        assert!(transport.parcel_reduction().is_none());
+    }
+    let local = selection("p", 10);
+    transport
+        .enable_refined_parcel_reduction(parcel_limit(4), local.clone())
+        .unwrap();
+    let flows = snapshot(
+        &[("p", [1., 1.]), ("q", [1., 1.])],
+        &[("a", 2.), ("b", -1.), ("c", -1.)],
+    );
+    let x = Composition::methane_hydrogen(0.2015).unwrap();
+    let y = Composition::methane_hydrogen(0.2035).unwrap();
+    for gas in [x, y] {
+        check_balance(&transport.advance(&flows, &feed("a", gas), 1.).unwrap());
+    }
+    assert_eq!(transport.columns()["p"].parcels().count(), 3);
+    assert_eq!(transport.columns()["q"].parcels().count(), 2);
+    let mut checkpoint = serde_json::to_value(&transport).unwrap();
+    let mut resumed: TransportState = serde_json::from_value(checkpoint.clone()).unwrap();
+    resumed.validate(&net).unwrap();
+    assert_eq!(resumed.parcel_refinement(), Some(&local));
+    assert!(resumed.enable_parcel_reduction(parcel_limit(4)).is_err());
+    assert!(
+        resumed
+            .enable_refined_parcel_reduction(parcel_limit(4), selection("q", 10))
+            .is_err()
+    );
+    checkpoint["parcel_refinement"]["pipes"] = json!(["absent"]);
+    assert!(
+        serde_json::from_value::<TransportState>(checkpoint)
+            .unwrap()
+            .validate(&net)
+            .is_err()
+    );
+    // At 1 kg/s, the first one-kilogram pulse reaches the outlet at 8 s.
+    for state in [&mut transport, &mut resumed] {
+        for (dt, expected) in [(6., x), (1., y)] {
+            check_balance(&state.advance(&flows, &feed("a", y), dt).unwrap());
+            let outlet = state.columns()["p"].parcels().next_back().unwrap().composition;
+            // Molar averaging of repeated, identical feeds can round by one ulp.
+            for (actual, target) in outlet.fractions().iter().zip(expected.fractions()) {
+                assert!((actual - target).abs() <= 2. * f64::EPSILON);
+            }
+        }
+    }
+    assert_eq!(
+        serde_json::to_value(&resumed).unwrap(),
+        serde_json::to_value(&transport).unwrap()
+    );
+}
+
+#[test]
 fn bounded_parcels_preserve_the_front_time_and_reverse_hydrogen_delivery() {
     let net = network(&["a", "b"], vec![pipe("p", "a", "b")]);
     let forward = snapshot(&[("p", [1.0; 2])], &[("a", 1.0), ("b", -1.0)]);

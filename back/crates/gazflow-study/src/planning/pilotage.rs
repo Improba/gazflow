@@ -1,6 +1,7 @@
 //! Local control of terminal linepack by bounded, weighted changes of source ramps.
 
 mod correction;
+pub mod external;
 mod verification;
 
 use std::collections::BTreeMap;
@@ -130,17 +131,12 @@ impl Request {
     }
 
     fn validate(&self, network: &Network) -> Result<()> {
-        let valid = (1..=64).contains(&self.max_iterations)
-            && self.target_stock_kg.is_none_or(|s| s.is_finite() && s > 0.0)
-            && self.stock_tolerance_kg > 0.0
-            && self.stock_tolerance_kg <= 1.0
-            && self.balance_tolerance_kg > 0.0
-            && self.balance_tolerance_kg <= 1e-7;
-        if !valid {
-            return Err(invalid(
-                "budget ou tolérances de restitution non admissibles",
-            ));
-        }
+        validate_budget(
+            self.max_iterations,
+            self.target_stock_kg,
+            self.stock_tolerance_kg,
+            self.balance_tolerance_kg,
+        )?;
         for c in &self.controls {
             if !network
                 .nodes
@@ -163,4 +159,24 @@ impl Request {
         }
         Ok(())
     }
+}
+
+fn validate_budget(
+    max_iterations: usize,
+    target_stock_kg: Option<f64>,
+    stock_tolerance_kg: f64,
+    balance_tolerance_kg: f64,
+) -> Result<()> {
+    let valid = (1..=64).contains(&max_iterations)
+        && target_stock_kg.is_none_or(|s| s.is_finite() && s > 0.0)
+        && stock_tolerance_kg > 0.0
+        && stock_tolerance_kg <= 1.0
+        && balance_tolerance_kg > 0.0
+        && balance_tolerance_kg <= 1e-7;
+    if !valid {
+        return Err(invalid(
+            "budget ou tolérances de restitution non admissibles",
+        ));
+    }
+    Ok(())
 }

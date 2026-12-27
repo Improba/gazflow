@@ -52,6 +52,12 @@ def inputs(archive, seeds, code):
 
 
 def configuration(doc, code, law, grid):
+    physics(doc, code, law, grid)
+    check(doc["day"]["schedule_sha256"] == MANIFEST[code]["schedule"], "calendrier")
+
+
+def physics(doc, code, law, grid):
+    """Paramètres indépendants du programme de pression à vérifier séparément."""
     ref = MANIFEST[code]
     stamp, day = doc["stamp"], doc["day"]
     check(doc["adjustments"] == [] and doc["nomination"] == ref["nomination"], "cas modifié")
@@ -62,7 +68,6 @@ def configuration(doc, code, law, grid):
     solver = MANIFEST["solver"]
     expected = dict(solver, step_control=dict(solver["step_control"], max_seconds=grid))
     check(day["solver"] == expected, "solveur ou pas modifiés")
-    check(day["schedule_sha256"] == ref["schedule"], "calendrier")
     check("shooting" not in day, "recalage interdit")
 
 
@@ -140,8 +145,13 @@ def plateaus(hours, node):
 
 
 def analyze(doc, code, law, grid, bounds, flows, actions, instrumented, *, parcel_capacity=1024):
-    day = doc["day"]
     configuration(doc, code, law, grid)
+    return audit_day(doc["day"], code, law, grid, bounds, flows, actions, instrumented,
+                     parcel_capacity=parcel_capacity)
+
+
+def audit_day(day, code, law, grid, bounds, flows, actions, instrumented, *, parcel_capacity):
+    """Contrôles communs aux calendriers fixes et aux rejeux du pilote."""
     hours, row = inspect_steps(day, grid, bounds, flows, instrumented,
                                parcel_capacity=parcel_capacity)
     # Contrôles de secteurs54, dont la différence exacte stock - stock initial - intégrale nette.

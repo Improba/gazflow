@@ -56,6 +56,7 @@ else
   python3 -B -m unittest discover -s /repo/docs/science/validation/transient/e06/ondes45/moteur
   python3 -B -m unittest discover -s /repo/scripts/fiabilite57
   python3 -B -m unittest discover -s /repo/docs/science/validation/transient/c05/fenetre59
+  python3 -B -m unittest discover -s /repo/docs/science/validation/transient/c05/pilotage60
   for suite in transient/c05/relaxation57 transient/c05/convergence58 transient/c05/stock58 benchmarks/d14-full-networks planning/estime56 planning/report55 planning/matin55 planning/regimes54 transient/c05/composition56 transient/c05/pas55 transient/c05/isolement55 transient/e06/ramifie54 hydrates-e08/melanges54 \
     planning/replan50 transient/c05/nomination50 transient/c05/melange50 transient/e06/branches50 transient/b14/precision50 hydrates-e08/melanges50 \
     planning/replan49 transient/regulation49 transient/e06/tube49/paroi planning/cache42 hydrates-e08/rosee42 planning/replan42 transient/c05/pilotage42 transient/c05/stabilite46 transient/regulation46 transient/regulation47 transient/e06/retours47 planning/actif40 transient/b13/pointes/campagne/stock hydrates-e08/validation40 transient/e06/rupture40

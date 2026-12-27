@@ -1,5 +1,9 @@
 # Plan noyau v2 — lots de travail
 
+**Qualification du lot 60.** Le [plan d'essais](qualification-60.md)
+couvre le raffinement des parcelles, le pilotage sur GasLib-4197,
+le choix par défaut de Newton et le coût du démarrage thermique.
+
 **Calcul et pilotage.** Le [plan des six lots](calcul-pilotage-59.md)
 relie les études de pas, le démarrage thermique, Newton Auto, le réglage
 du stock, la conduction d'ordre deux et la répartition multisource.

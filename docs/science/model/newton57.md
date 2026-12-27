@@ -37,7 +37,7 @@ et la comparaison au dernier bit sur la table GERG.
 ## Deux expériences indépendantes
 
 Cette section décrit le banc de la campagne initiale. La [mise à disposition
-dans le noyau](newton58.md) décrit le réglage actuel et les conditions du repli.
+dans le noyau](newton58.md) précède le [réglage actuel](newton60.md).
 
 Le [solveur](../../../back/crates/gazflow-core/src/steady/newton.rs)
 conserve la référence corrigée. Seul le [banc D14](../../../back/crates/gazflow-io/benches/d14_full_networks.rs)
@@ -261,7 +261,7 @@ distincte des écarts de stock entre simulations. Ces essais montrent
 une diminution des écarts successifs sur une sollicitation faible.
 Ils ne déterminent ni un ordre asymptotique ni une erreur par rapport
 au terrain. Le doublement et la politique de Newton de référence
-restent les choix par défaut.
+étaient les choix par défaut lors de cette campagne.
 
 Le [témoin SIMD](../validation/benchmarks/b13-simd/README.md) isole la
 continuité d’Euler, données déjà rangées en colonnes. Il exclut notamment

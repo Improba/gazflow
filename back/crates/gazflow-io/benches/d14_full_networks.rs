@@ -423,14 +423,16 @@ fn measure_transient(case: &FullNetwork, mut config: SteadyConfig<'_>) -> Result
         SolverOptions::default(),
     )?;
     let mut config = TransientConfig::new(config);
-    config.newton_policy = match std::env::var("GAZFLOW_D14_NEWTON").as_deref() {
+    let policy_override = std::env::var("GAZFLOW_D14_NEWTON");
+    config.newton_policy = match policy_override.as_deref() {
         Ok("candidate" | "predict") => NewtonPolicy::Predict,
         Ok("auto") => NewtonPolicy::Auto,
         #[cfg(feature = "d14-timings")]
         Ok("refresh") => NewtonPolicy::Refresh,
         #[cfg(not(feature = "d14-timings"))]
         Ok("refresh") => anyhow::bail!("GAZFLOW_D14_NEWTON=refresh requires d14-timings"),
-        Ok("base" | "reference") | Err(std::env::VarError::NotPresent) => NewtonPolicy::Reference,
+        Ok("base" | "reference") => NewtonPolicy::Reference,
+        Err(std::env::VarError::NotPresent) => config.newton_policy,
         _ => anyhow::bail!("unknown GAZFLOW_D14_NEWTON policy"),
     };
     // GAZFLOW_D14_RELAXATION=exact evaluates the thermal relaxation storage correction in its
@@ -646,6 +648,7 @@ fn measure_transient(case: &FullNetwork, mut config: SteadyConfig<'_>) -> Result
         let control = series.model_stamp.solver_options().step_control;
         detail["proof"] = json!({
             "series_sha256": fingerprint(&series)?,
+            "newton_default": policy_override.is_err(),
             "pipe_storage": series.model_stamp.model_options().pipe_storage,
             "estimator": control.error_estimator,
             "adaptive": control.adaptive,

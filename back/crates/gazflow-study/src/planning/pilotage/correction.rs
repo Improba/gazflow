@@ -203,16 +203,7 @@ impl Search<'_> {
     }
 
     fn step(&mut self, origin: usize) -> Result<Iteration> {
-        let current = self.report.trials[origin].values.clone();
-        let error = self.report.trials[origin].stock_error_kg.unwrap();
-        let mut iteration = Iteration {
-            origin,
-            probes: Vec::new(),
-            sensitivity_kg_per_si: Vec::new(),
-            proposals: Vec::new(),
-            accepted: None,
-        };
-        let mut axes = Vec::new();
+        let mut variables = Vec::new();
         for (i, c) in self.request.controls.iter().enumerate() {
             let node = self
                 .network
@@ -233,100 +224,147 @@ impl Search<'_> {
                     )
                 }
             };
-            let span = c.max - c.min;
-            let x = current[i];
-            let mut bounds = [
+            let bounds = [
                 lo.unwrap_or(c.min).max(c.min),
                 hi.unwrap_or(c.max).min(c.max),
             ];
-            if !(bounds[0]..=bounds[1]).contains(&x) {
+            let current = self.report.trials[origin].values[i];
+            if !(bounds[0]..=bounds[1]).contains(&current) {
                 return Err(invalid(format!("commande {i} hors des bornes du réseau")));
             }
-            let mut points = [(x, error); 2];
-            for (j, sign) in [-1.0, 1.0].into_iter().enumerate() {
-                let mut probe = current.clone();
-                probe[i] = (x + sign * 1e-3 * span).clamp(bounds[0], bounds[1]);
-                if probe[i] != x {
-                    let index = self.evaluate(&probe)?;
-                    iteration.probes.push(index);
-                    let trial = &self.report.trials[index];
-                    if trial.admissible {
-                        points[j] = (probe[i], trial.stock_error_kg.unwrap());
-                    } else {
-                        bounds[j] = x;
-                    }
-                }
-            }
-            let [(a, fa), (b, fb)] = points;
-            let slope = (fb - fa) / (b - a);
-            let usable = slope.is_finite() && (slope * span).is_finite() && slope != 0.0;
-            iteration
-                .sensitivity_kg_per_si
-                .push(usable.then_some(slope));
-            if !usable {
-                bounds = [x, x];
-            }
-            axes.push(Axis {
+            variables.push(Variable {
+                current,
                 reference: self.report.trials[0].values[i],
-                current: x,
-                span,
-                gradient: if usable { slope * span } else { 0.0 },
-                weight: c.weight,
                 bounds,
+                span: c.max - c.min,
+                weight: c.weight,
             });
         }
-        let Some(direction) = project(&axes, error) else {
-            return Ok(iteration);
-        };
-        // Full correction, then successive halvings. A feasible single-axis fallback can
-        // bypass a network limit blocking a joint move, without accepting that violation.
-        for halvings in 0..=8 {
-            let fraction = 0.5_f64.powi(halvings);
-            let next: Vec<_> = axes
-                .iter()
-                .zip(&direction)
-                .map(|(a, &y)| {
-                    (a.current + fraction * (y - a.current)).clamp(a.bounds[0], a.bounds[1])
-                })
-                .collect();
-            if next == current {
-                break;
-            }
-            let index = self.evaluate(&next)?;
-            iteration.proposals.push(index);
-            let trial = &self.report.trials[index];
-            if trial.admissible && trial.stock_error_kg.unwrap().abs() < error.abs() {
-                iteration.accepted = Some(index);
-                break;
-            }
-        }
-        if axes.len() > 1
-            && (iteration.accepted.is_none() || iteration.proposals.len() > 1)
-            && iteration
-                .accepted
-                .is_none_or(|i| self.report.trials[i].reason.is_some())
-        {
-            let mut best = iteration.accepted.map_or(error.abs(), |i| {
-                self.report.trials[i].stock_error_kg.unwrap().abs()
-            });
-            for (i, axis) in axes.iter().enumerate().filter(|(_, a)| a.gradient != 0.0) {
-                let mut next = current.clone();
-                next[i] = (axis.current - error / axis.gradient * axis.span)
-                    .clamp(axis.bounds[0], axis.bounds[1]);
-                if next == current {
-                    continue;
-                }
-                let index = self.evaluate(&next)?;
-                iteration.proposals.push(index);
+        correct(
+            origin,
+            &variables,
+            self.report.trials[origin].stock_error_kg.unwrap(),
+            self.request.stock_tolerance_kg,
+            |_, values| {
+                let index = self.evaluate(values)?;
                 let trial = &self.report.trials[index];
-                if trial.admissible && trial.stock_error_kg.unwrap().abs() < best {
-                    best = trial.stock_error_kg.unwrap().abs();
-                    iteration.accepted = Some(index);
+                Ok((index, trial.stock_error_kg.filter(|_| trial.admissible)))
+            },
+        )
+    }
+}
+
+pub(super) struct Variable {
+    pub current: f64,
+    pub reference: f64,
+    pub bounds: [f64; 2],
+    pub span: f64,
+    pub weight: f64,
+}
+
+pub(super) enum Attempt {
+    Probe,
+    Proposal,
+}
+
+/// Shared by in-process integration and external full-day replays. A rejected
+/// hydraulic trial has no usable stock error. An interrupted evaluation propagates.
+pub(super) fn correct<E>(
+    origin: usize,
+    variables: &[Variable],
+    error: f64,
+    tolerance: f64,
+    mut evaluate: impl FnMut(Attempt, &[f64]) -> std::result::Result<(usize, Option<f64>), E>,
+) -> std::result::Result<Iteration, E> {
+    let current: Vec<_> = variables.iter().map(|v| v.current).collect();
+    let mut iteration = Iteration {
+        origin,
+        probes: Vec::new(),
+        sensitivity_kg_per_si: Vec::new(),
+        proposals: Vec::new(),
+        accepted: None,
+    };
+    let mut axes = Vec::new();
+    for (i, c) in variables.iter().enumerate() {
+        let span = c.span;
+        let x = c.current;
+        let mut bounds = c.bounds;
+        let mut points = [(x, error); 2];
+        for (j, sign) in [-1.0, 1.0].into_iter().enumerate() {
+            let mut probe = current.clone();
+            probe[i] = (x + sign * 1e-3 * span).clamp(bounds[0], bounds[1]);
+            if probe[i] != x {
+                let (index, response) = evaluate(Attempt::Probe, &probe)?;
+                iteration.probes.push(index);
+                if let Some(value) = response {
+                    points[j] = (probe[i], value);
+                } else {
+                    bounds[j] = x;
                 }
             }
         }
-        Ok(iteration)
+        let [(a, fa), (b, fb)] = points;
+        let slope = (fb - fa) / (b - a);
+        let usable = slope.is_finite() && (slope * span).is_finite() && slope != 0.0;
+        iteration
+            .sensitivity_kg_per_si
+            .push(usable.then_some(slope));
+        if !usable {
+            bounds = [x, x];
+        }
+        axes.push(Axis {
+            reference: c.reference,
+            current: x,
+            span,
+            gradient: if usable { slope * span } else { 0.0 },
+            weight: c.weight,
+            bounds,
+        });
     }
+    let Some(direction) = project(&axes, error) else {
+        return Ok(iteration);
+    };
+    // Full correction, then successive halvings. A feasible single-axis fallback can
+    // bypass a network limit blocking a joint move, without accepting that violation.
+    let mut best = error.abs();
+    for halvings in 0..=8 {
+        let fraction = 0.5_f64.powi(halvings);
+        let next: Vec<_> = axes
+            .iter()
+            .zip(&direction)
+            .map(|(a, &y)| (a.current + fraction * (y - a.current)).clamp(a.bounds[0], a.bounds[1]))
+            .collect();
+        if next == current {
+            break;
+        }
+        let (index, response) = evaluate(Attempt::Proposal, &next)?;
+        iteration.proposals.push(index);
+        if let Some(value) = response.filter(|v| v.abs() < best) {
+            best = value.abs();
+            iteration.accepted = Some(index);
+            break;
+        }
+    }
+    if axes.len() > 1
+        && (iteration.accepted.is_none() || iteration.proposals.len() > 1)
+        && best >= tolerance
+    {
+        for (i, axis) in axes.iter().enumerate().filter(|(_, a)| a.gradient != 0.0) {
+            let mut next = current.clone();
+            next[i] = (axis.current - error / axis.gradient * axis.span)
+                .clamp(axis.bounds[0], axis.bounds[1]);
+            if next == current {
+                continue;
+            }
+            let (index, response) = evaluate(Attempt::Proposal, &next)?;
+            iteration.proposals.push(index);
+            if let Some(value) = response.filter(|v| v.abs() < best) {
+                best = value.abs();
+                iteration.accepted = Some(index);
+            }
+        }
+    }
+    Ok(iteration)
 }
 
 /// One dimension of the normalized, box-constrained linear model.

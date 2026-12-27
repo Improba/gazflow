@@ -1,5 +1,15 @@
 # Matrice de validation du noyau v2
 
+## Qualification du lot 60
+
+| Épreuve | Preuve et portée | Limite |
+|---|---|---|
+| [Pression réglée avec classes locales](transient/c05/pilotage60/README.md#contrôle-croisé-sans-nouvelle-correction) | Compatibilité numérique à commande inchangée. Écarts de stock −0,0418 et −0,8094 kg, écart de pression entre pas de 3,793 Pa. | L'écart aux classes grossières atteint encore 10,844 Pa. Pas de mesure de terrain. |
+| [Classes locales sur 1590](transient/c05/pilotage60/README.md) | Comparaison numérique. À 120 conduites affinées, écart maximal aux classes fines de 1,874 Pa à 75 s et 1,940 Pa à 37,5 s. Écart temporel de 3,387 Pa. | Sélection exploratoire sur un seul scénario. Avec 32 conduites, échec à 5,190 Pa. |
+| [Restitution sur GasLib-4197](transient/c05/pilotage60/README.md) | Rejeu numérique de la 1590 en relaxation. Après deux corrections, écart de −0,000011 kg à 75 s confirmé à froid, puis −0,760 kg à 37,5 s sans recalage. | Un scénario avec rampe réglable sur une source. Aucune journée sous 300 s. |
+| [Démarrage multicouche](../model/demarrage60.md) | Comparaison interne à 477 cellules sur 20 s. À croissance standard, l'observation en flux conserve les indicateurs et divise le pic mémoire par 54,6. En mode amorti, 137 rejets et 9 072 étages contre 311 et 9 792. | L'amortissement modifie la grille de temps. Le temps de calcul reste supérieur à la durée simulée. |
+| [Politique de Newton par défaut](../model/newton60.md) | Comparaison interne sur GasLib-135. Pour les quatre configurations, les 80 paires reproduisent les sorties de la référence. Gains médians de 13,27 à 14,81 %. | Aucun passage sous 2 s. Les stations sont en dérivation forcée. Le transport des mélanges reste hors du domaine accéléré. |
+
 ## Calcul et pilotage du 27 décembre 2026
 
 | Épreuve | Preuve et portée | Limite |

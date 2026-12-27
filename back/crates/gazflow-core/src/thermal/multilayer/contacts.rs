@@ -149,16 +149,17 @@ impl Model {
                 r: checked(seconds / checked(capacity)?)?,
             });
         }
-        let mut profiles = Vec::with_capacity(states.len());
+        let factors = self.factor(seconds)?;
+        let mut profiles = Vec::with_capacity(states.len() * factors.len());
         for state in states.iter() {
-            let reduced = self.reduce(state, far, seconds)?;
-            let (delta, r) = reduced[0];
+            self.check_state(state)?;
+            let first = profiles.len();
+            Self::reduce(&factors, state, far, &mut profiles);
             nodes.push(Branch {
                 base: state.temperatures_k[0].kelvin(),
-                delta,
-                r: checked(r / length_m)?,
+                delta: profiles[first],
+                r: checked(factors[0].resistance / length_m)?,
             });
-            profiles.push(reduced);
         }
 
         // Two ordered partitions of one mass interval form a forest. Each intersection
@@ -199,8 +200,9 @@ impl Model {
             wall_w[c.wall] += to_wall;
         }
 
+        let profiles = profiles.chunks_exact(factors.len());
         for ((state, reduced), flux) in states.iter_mut().zip(profiles).zip(wall_w) {
-            let (q, storage) = self.recover(state, &reduced, far, seconds, flux / length_m)?;
+            let (q, storage) = self.recover(state, &factors, reduced, far, seconds, flux / length_m)?;
             balance.wall_to_coating_j += length_m * q[1];
             balance.coating_to_soil_j += length_m * q[2];
             balance.soil_to_far_j += length_m * q[3];
