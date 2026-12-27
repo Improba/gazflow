@@ -21,6 +21,7 @@ La ligne de commande ne couvre pas toute l’interface.
 | Commande | Étude |
 |---|---|
 | `gazflow-back run` | Régime stationnaire, vérification d’une nomination (avec IPOPT), transitoire |
+| [`gazflow-back stock`](quickstart.md#rétablir-le-stock-par-les-consignes-des-sources) | Ajustement des rampes de pression ou de débit aux entrées pour atteindre un stock cible, puis vérification à pas plus fin. Commande locale hors mode protégé. |
 | `gazflow-back vessel` | Décharge d’une cuve |
 | `gazflow-back tube` | Onde de détente dans un tube d’azote isolé |
 | `gazflow-back replay-shift` | Rejeu d’une relève de surveillance synthétique |
@@ -124,6 +125,9 @@ formulaire dans l’interface et leurs essais restent partiels.
 - [Suivi d’un racleur](science/model/pig-tracking-e02.md) à vitesse prescrite
 - [Comparaison de renforcements](science/validation/nominations/c08/README.md) sur réseaux passifs
 - [Comptage d’énergie](science/model/comptage-energie-e04.md) par intervalle
+- [Raffinement des classes de composition](science/model/sensibilite59.md#raffinement-spatial-des-classes-de-composition) sur des conduites choisies, avec conservation du réglage à la reprise
+- [Démarrage thermique multicouche](science/model/demarrage60.md) avec observation au fil des pas et amortissement facultatif du pas suivant
+- [Pilotage de simulations externes](science/model/stock60.md) pour les études avec une initialisation ou des instruments propres au banc
 
 ## Modèles disponibles
 

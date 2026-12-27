@@ -1,9 +1,11 @@
 # Lot 60, réduction des coûts et contrôle des écarts
 
-Les quatre essais sont indépendants. Conserver les échecs et les témoins
-des lots précédents. Utiliser les budgets de [calcul](../testing/cpu-budget.md)
-et les jeux publics déjà identifiés. Ne déduire aucune qualification terrain
-d'un accord entre deux calculs.
+Les quatre axes sont évalués séparément. Un essai complémentaire combine
+le raffinement des parcelles et la consigne retenue par le pilote de stock.
+Les essais conservent les contre-exemples des lots précédents et respectent
+les [budgets de calcul](../testing/cpu-budget.md). Les données publiques
+servent à comparer des simulations. Il manque des mesures synchronisées
+de terrain pour évaluer la précision physique sur ces réseaux.
 
 | Axe | Implantation et critère de décision |
 | --- | --- |
@@ -22,7 +24,15 @@ sur GasLib-4197. Les autres résultats sont consignés dans les fiches
 Les quatre changements sont implémentés. Le raffinement sur six heures
 de transit échoue à 5,190 Pa. L'extension à 24 h passe les trois
 comparaisons. Le pilote de restitution atteint la cible en deux corrections
-et le contrôle indépendant à pas fin donne un déficit de 0,760 kg.
+et le rejeu à pas fin, avec le même moteur et sans recalage, donne un
+déficit de 0,760 kg à classes uniformes.
+
+Le [contrôle croisé](../science/validation/transient/c05/pilotage60/README.md#contrôle-croisé-sans-nouvelle-correction)
+reprend la consigne obtenue et affine 120 conduites. Les déficits valent
+0,0418 kg à 75 s et 0,8094 kg à 37,5 s. L’écart maximal entre les deux
+grilles atteint 3,793 Pa sur 100 728 comparaisons horaires. L’écart aux
+classes uniformes plus grossières atteint encore 10,844 Pa.
+
 Les 80 paires Newton reproduisent les trajectoires. Le départ thermique
 amorti réduit les rejets de 311 à 137. Les cibles de durée sur D14 et
 GasLib-4197 restent ouvertes. La [matrice](../science/validation/README.md#qualification-du-lot-60)

@@ -209,6 +209,14 @@ Pour modifier la cible, fixer `request.target_stock_kg` en kg. La tolérance
 La [recette de replanification](science/validation/planning/stock59/README.md#réviser-une-prévision)
 montre comment augmenter la demande future sans changer les décisions passées.
 
+**Deux rapports portent le nom `stock.json`.** Pour la commande locale
+ci-dessus, le verdict global est `accepted`. Le champ `planning.verified`
+désigne le rejeu de réglage et peut être renseigné même si la vérification
+à pas fin échoue. Le [banc GasLib-4197](science/validation/transient/c05/pilotage60/README.md)
+utilise un lanceur dédié et publie son verdict dans `decision.verified`.
+Ce rapport retrace les essais du pilote externe. Pour lancer la commande
+locale, utiliser le fichier d’entrée `case.json`.
+
 ### Vérifier une relève après interruption
 
 Le [banc de surveillance](testing/surveillance42/README.md) crée les fichiers

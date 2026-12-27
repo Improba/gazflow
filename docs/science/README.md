@@ -336,7 +336,9 @@ le traitement successif des contacts introduisait un écart de 0,479 K en
 |---|---|
 | La demande est-elle réalisable ? | [NoVa](model/08-nova.md) distingue un point rejoué, une infaisabilité prouvée et une recherche sans point vérifié. Les [nominations](validation/nominations/README.md) documentent le gaz, les commandes autorisées et la [lecture des marges dans le navigateur et la CLI](validation/nominations/README.md#lire-les-pressions-et-reproduire-le-calcul). |
 | Une journée avec compression passe-t-elle sur GasLib-582 ? | Les [deux journées sur `cold_3104`](validation/nominations/c12-day582/README.md) passent avec un défaut cumulé du solveur maximal de 4,7221 × 10⁻⁸ kg. La source 28 équilibre le réseau. Le calcul transitoire porte sur 568 nœuds, les îlots sans stock sont vérifiés séparément. Ces résultats ne tranchent pas `mild_618`. |
-| Que se passe-t-il sur GasLib-4197 ? | La [journée C05](validation/transient/c05/README.md) sans réduction atteint 24 h avec 701 pressions nodales hors limites à la fin. Le plafonnement à 256 parcelles par conduite interrompt le calcul avant 24 h. |
+| Peut-on retrouver le stock initial sur GasLib-4197 ? | Sur la [nomination 1590 en relaxation](validation/transient/c05/pilotage60/README.md#pression-de-fin-de-journée-à-classes-uniformes), le pilote augmente de 1 027,876 Pa la dernière consigne de pression de la source 11. À 37,5 s, le déficit final vaut 0,760 kg à classes uniformes et 0,809 kg avec 120 conduites affinées. La disponibilité réelle de cette pression reste à vérifier. |
+| Quel effet a le regroupement des parcelles ? | À [commandes fixes](validation/transient/c05/pilotage60/README.md#front-de-composition-à-commandes-fixes), le raffinement de 120 conduites ramène l’écart maximal aux classes fines de 10,866 à 1,940 Pa à 37,5 s. Cette comparaison porte sur les pressions horaires. L’erreur entre les observations reste inconnue. |
+| Que se passe-t-il sur le cas initial de GasLib-4197 ? | La [journée C05](validation/transient/c05/README.md) sans réduction atteint 24 h avec 701 pressions nodales hors limites à la fin. Le plafonnement à 256 parcelles par conduite interrompt le calcul avant 24 h. |
 | Que change le réglage des commandes ? | Sur le [réseau modifié](validation/transient/c05/echelle40/README.md), 38 pressions et un débit restent incompatibles avec les limites d’origine. Même en élargissant ces limites au départ, deux pressions sont trop basses à 4 h 25. |
 | Le stock est-il reconduit sur la variante ? | La [journée modifiée](validation/transient/c05/echelle40/journee.svg) finit à +316 t et présente des pressions hors limites à 212 des 302 fins de pas. |
 | Une autre nomination du 4 197 suffirait-elle ? | Sous la lecture stricte des dérivations publiées, [2 859 départs stationnaires](../../scripts/r08-4197/nominations.md) sont exclus. En autorisant une baisse du stock local sur 24 h, le [bilan du secteur 110](../../scripts/r08-4197/inventory.md) en exclut 2 843 et en laisse 16 indécis. |
@@ -414,6 +416,15 @@ les mêmes heures pour les deux méthodes. La disponibilité des observations
 reste une hypothèse. La variante reste expérimentale.
 
 ## Mesurer les performances
+
+La [campagne du 27 décembre](validation/README.md#qualification-du-lot-60)
+distingue trois mesures. Les [80 paires Newton](model/newton60.md#comparaison-du-27-décembre-2026)
+comparent deux méthodes à réglages identiques. Les [journées sur 4 197 nœuds](validation/transient/c05/pilotage60/README.md)
+font varier le pas et la finesse des classes de composition. Pour le
+[démarrage thermique sur 20 s](model/demarrage60.md#résultats-à-20-s),
+le suivi en flux seul réduit le pic de mémoire d’un facteur 54,6.
+L’amortissement du pas réduit ensuite les rejets de 311 à 137.
+Les durées thermiques proviennent d’un passage par variante.
 
 Le [bilan du 22 décembre](validation/benchmarks/performances-22-decembre.md)
 sépare les 54 mesures de la révision `1c341f2` des journées simulées lors

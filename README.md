@@ -511,9 +511,28 @@ nouvelles pannes, commandes et mesures.
 
 ## Temps de calcul sur une journée
 
-[Newton Auto](docs/science/model/newton60.md) s’applique désormais par défaut
-aux étages TR-BDF2 admissibles sur conduites à gaz fixe avec table GERG.
-Les temps historiques ci-dessous précèdent ce changement.
+### Résultats du 27 décembre 2026
+
+Sur [GasLib-135 avec Newton Auto](docs/science/model/newton60.md#comparaison-du-27-décembre-2026),
+les 80 paires mesurées reproduisent les trajectoires et les bilans de la
+référence. Le gain médian varie de **13,27 à 14,81 %** selon le stockage
+et l’estimateur d’erreur. Avec la relaxation thermique et l’estimateur
+par doublement, la médiane passe de 13,900 à 12,062 s. L’objectif de 2 s reste
+ouvert. Auto s’applique par défaut aux étages TR-BDF2 admissibles à gaz
+fixe avec table GERG. Le calcul avec transport des mélanges conserve
+la méthode de référence.
+
+Sur [GasLib-4197, nomination 1590](docs/science/validation/transient/c05/pilotage60/README.md#contrôle-croisé-sans-nouvelle-correction),
+le pilote règle la pression finale d’une source. Avec la même consigne
+et 120 conduites affinées, une journée demande **1 169 s à pas maximal
+de 75 s** et **1 556 s à 37,5 s**. Les déficits de stock correspondants
+sont de 0,042 et 0,809 kg. Ces durées isolées excluent la recherche
+de la consigne. Elles dépassent l’objectif de 300 s par journée.
+
+La [matrice de validation](docs/science/validation/README.md#qualification-du-lot-60)
+précise les hypothèses, les seuils et les limites de ces comparaisons numériques.
+
+### Chronométrages antérieurs à Newton Auto
 
 | Réseau et scénario | Temps médian | Périmètre du chronométrage |
 |---|---:|---|
@@ -528,7 +547,8 @@ GasLib-135 passe de 8,1 s à 12,2 s sur le même poste, soit 1,5 fois
 ([coût mesuré](docs/science/model/02-pipe.md#stockage-à-relaxation-thermique)).
 Sur le réseau de 4 197 nœuds (équation d’état directe, sans table), une journée à pas de 300 s a pris 295 s avec la relaxation contre 304 s en stockage isotherme, sur un seul passage le 25 décembre 2026 : aucun surcoût mesuré.
 
-Sur le grand réseau, les quatre essais terminent en moins de cinq minutes.
+Dans les quatre essais historiques à 39 limites modifiées sur GasLib-4197,
+chaque journée se termine en moins de cinq minutes.
 Les 325 observations concordent. Les 38 plafonds de pression d’origine
 et le minimum de débit du régulateur restent enfreints. Ce temps ne couvre
 ni la recherche de consignes ni la préparation de l’amorce.
