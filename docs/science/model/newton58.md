@@ -75,6 +75,31 @@ perte de contraction invalide les facteurs selon les mêmes règles.
   ni le temps d'exécution de la version actuelle. La cible de 5 s puis
   de 2 s et le bénéfice sur d'autres régimes restent à démontrer.
 
+## Mesures du 27 décembre 2026
+
+Le [nouveau banc apparié](../validation/benchmarks/d14-full-networks/paires58.json)
+utilise la révision `d2e6ba1a` sur GasLib-135, deux CPU, deux fils Rayon,
+une rampe de 0,01 % et 29 dérivations. Il mesure le temps du calcul
+transitoire rapporté par D14. Pour chaque estimateur, une paire de chauffe
+précède vingt paires dont l'ordre alterne. Le binaire instrumenté est
+commun aux deux choix. Le poste est partagé.
+
+| Estimateur | Référence, médiane (s) | Prédiction, médiane (s) | Prédiction, p95 (s) | Variation médiane par paire |
+|---|---:|---:|---:|---:|
+| Doublement | 12,010 | 10,460 | 10,584 | −13,37 % |
+| Embarqué | 3,978 | 3,441 | 3,599 | −13,03 % |
+
+Pour un estimateur donné, les 42 passages concordent sur les empreintes des
+échantillons et de l'état terminal, les bilans, les pas, les étages, les
+factorisations, les résolutions et les évaluations GERG directes. Les
+deux bras donnent 288 pas acceptés, sans rejet. Les deux estimateurs ne
+produisent pas la même trajectoire. Les 40 différences de durée appariées
+sont favorables à la prédiction. Seul l'embarqué reste ici sous 5 s en
+médiane et au 95e centile. Aucun bras n'atteint 2 s en médiane. Le verdict
+`performance_qualified: false` reste en vigueur, faute de mesures sur
+hôte dédié. La prédiction est optionnelle et l'activation par défaut
+reste à instruire sur d'autres régimes.
+
 ## Reproduction
 
 Dans le conteneur depuis `back`, avec le [budget CPU](../../testing/cpu-budget.md),
@@ -87,6 +112,19 @@ cargo test --locked --profile validation -j 1 -p gazflow-core \
     --test transient_newton57 --test transient_reference --test transient_estimator \
     --test transient_thermal_relaxation --test architecture -- --test-threads=1
 cargo check --locked -j 1 -p gazflow-io --bench d14_full_networks --features nlp-ipopt
+```
+
+Pour les mesures, construire avec les sondes puis exécuter le
+[lanceur apparié](../validation/benchmarks/d14-full-networks/paires57.py)
+avec un répertoire de résultats neuf. Le fichier `paires57.json` produit
+par le lanceur est publié ici sous le nom `paires58.json`.
+
+```bash
+cargo build --locked --release -j 1 -p gazflow-io --bench d14_full_networks \
+    --features nlp-ipopt,d14-timings --message-format=json > /tmp/d14build.jsonl
+b=$(python3 -B -c 'import json; print(next(o["executable"] for o in map(json.loads, open("/tmp/d14build.jsonl")) if o.get("executable") and o["target"]["name"] == "d14_full_networks"))')
+mkdir -p /results/d14
+python3 -B ../docs/science/validation/benchmarks/d14-full-networks/paires57.py "$b" /results/d14
 ```
 
 Le [banc D14](../../../back/crates/gazflow-io/benches/d14_full_networks.rs)

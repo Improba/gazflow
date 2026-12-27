@@ -53,7 +53,7 @@ seuils des campagnes précédentes.
 | [Transport à débits fixes](../model/transport58.md) | Front prédéterminé, bilan molaire, recyclage et inversion | Contrôle du mélange sur les trajectoires imposées, sans mesure de diffusion physique. |
 | [Restitution GasLib-4197](transient/c05/stock58/README.md) | Quatre témoins et six réglages à 300 s, comparaison des préfixes, limites et bilans | Les quatre journées ajustées restituent le stock à moins de 25 g. Aucune extrapolation à une autre grille ou à un programme inconnu. |
 | [Pressions GasLib-4197](transient/c05/convergence58/README.md) | Poche analytique et seize journées numériques à commandes fixes | Les deux écarts décroissent sur les quatre séries. Le maximum de la dernière paire reste de 20,731 Pa en relaxation sur 1590. |
-| [Newton](../model/newton58.md) | Comparaison interne des états et des reprises | La prédiction est disponible dans la bibliothèque Rust. Les deux politiques conservent les mêmes critères de convergence. |
+| [Newton](../model/newton58.md) | Comparaison interne et vingt paires par estimateur sur D14 | Les échantillons concordent par estimateur. La prédiction réduit la durée médiane appariée de 13,37 % en doublement et de 13,03 % en embarqué sur le poste mesuré. |
 | [Sol multicouche](../model/radial58.md) | Bilan de chaque couche, cas fermé et réseau couplé synthétique | Les profils restent attachés aux mailles lors du passage des parcelles et d'une inversion de débit. |
 
 ## Calcul et validation du 26 décembre 2026
