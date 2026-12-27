@@ -1,0 +1,1490 @@
+[
+  {
+    "observed_steps": 600,
+    "last_s": 86400.0,
+    "max_abs_flow_kg_s": 0.0,
+    "max_observed_stage_floor_s": 3.149845908790058,
+    "max_boundary_error_pa": 1.2479722499847412e-06,
+    "max_euler_error_pa": 9.313225746154785e-10,
+    "max_gap_4_3133_pa": 0.0,
+    "positive_increments": 0,
+    "max_rise_pa": 0.0,
+    "rise_interval_s": null,
+    "max_above_envelope_pa": 2.7939677238464355e-09,
+    "above_at_s": 65672.22222222222,
+    "transitions_40_78": [
+      {
+        "interval_s": [
+          11550.0,
+          11700.0
+        ],
+        "before": [
+          "closed",
+          "boundary"
+        ],
+        "after": [
+          "closed",
+          "closed"
+        ]
+      },
+      {
+        "interval_s": [
+          39750.0,
+          39900.0
+        ],
+        "before": [
+          "closed",
+          "closed"
+        ],
+        "after": [
+          "closed",
+          "boundary"
+        ]
+      },
+      {
+        "interval_s": [
+          69118.51851851854,
+          69268.51851851854
+        ],
+        "before": [
+          "closed",
+          "boundary"
+        ],
+        "after": [
+          "closed",
+          "closed"
+        ]
+      }
+    ],
+    "endpoint_checks_pass": true,
+    "trace": "j1590-150-isothermal.json",
+    "sha256": "5209417bab25a544170bc9efc4cec9ed4c473a8969d42e052bc6880fbea0e33e",
+    "gates": {
+      "limits_and_mass": true,
+      "inventory_within_1kg": false,
+      "under_300_s": false
+    },
+    "rejected": 12,
+    "min_step_s": 18.75,
+    "max_step_s": 150.0,
+    "max_mass_defect_kg": 5.1513779908418655e-09,
+    "stock_change_kg": -25.209433391690254,
+    "plateau_s": [
+      [
+        14400.0,
+        39600.0
+      ],
+      [
+        72000.0,
+        86400.0
+      ]
+    ],
+    "p3133_4h_20h_pa": [
+      5506758.42821598,
+      5471962.43734325
+    ],
+    "p1758_19h_pa": 4665678.840650952
+  },
+  {
+    "observed_steps": 613,
+    "last_s": 86400.0,
+    "max_abs_flow_kg_s": 0.0,
+    "max_observed_stage_floor_s": 2.532353981276981,
+    "max_boundary_error_pa": 1.3634562492370605e-06,
+    "max_euler_error_pa": 0.0,
+    "max_gap_4_3133_pa": 0.0,
+    "positive_increments": 0,
+    "max_rise_pa": 0.0,
+    "rise_interval_s": null,
+    "max_above_envelope_pa": 2.7939677238464355e-09,
+    "above_at_s": 53279.96577148871,
+    "transitions_40_78": [
+      {
+        "interval_s": [
+          11521.973788441395,
+          11671.973788441395
+        ],
+        "before": [
+          "closed",
+          "boundary"
+        ],
+        "after": [
+          "closed",
+          "closed"
+        ]
+      },
+      {
+        "interval_s": [
+          39720.07701415043,
+          39870.07701415043
+        ],
+        "before": [
+          "closed",
+          "closed"
+        ],
+        "after": [
+          "closed",
+          "boundary"
+        ]
+      },
+      {
+        "interval_s": [
+          69000.0,
+          69150.0
+        ],
+        "before": [
+          "closed",
+          "boundary"
+        ],
+        "after": [
+          "closed",
+          "closed"
+        ]
+      }
+    ],
+    "endpoint_checks_pass": true,
+    "trace": "j1590-150-thermal_relaxation.json",
+    "sha256": "f20686328cca632b12a56b6e212cb6c76dc3a8ec1c92a7b6dbc4bd693fcf0636",
+    "gates": {
+      "limits_and_mass": true,
+      "inventory_within_1kg": false,
+      "under_300_s": false
+    },
+    "rejected": 15,
+    "min_step_s": 4.6875,
+    "max_step_s": 150.0,
+    "max_mass_defect_kg": 1.1707015801221132e-08,
+    "stock_change_kg": -1329.4609689600766,
+    "plateau_s": [
+      [
+        14400.0,
+        39600.0
+      ],
+      [
+        72000.0,
+        86400.0
+      ]
+    ],
+    "p3133_4h_20h_pa": [
+      5506777.23407063,
+      5471967.0947131775
+    ],
+    "p1758_19h_pa": 4665299.038965395
+  },
+  {
+    "observed_steps": 322,
+    "last_s": 86400.0,
+    "max_abs_flow_kg_s": 0.0,
+    "max_observed_stage_floor_s": 3.1498408183166986,
+    "max_boundary_error_pa": 7.450580596923828e-09,
+    "max_euler_error_pa": 7.450580596923828e-09,
+    "max_gap_4_3133_pa": 0.0,
+    "positive_increments": 0,
+    "max_rise_pa": 0.0,
+    "rise_interval_s": null,
+    "max_above_envelope_pa": 9.313225746154785e-10,
+    "above_at_s": 5400.0,
+    "transitions_40_78": [
+      {
+        "interval_s": [
+          11700.0,
+          12000.0
+        ],
+        "before": [
+          "closed",
+          "boundary"
+        ],
+        "after": [
+          "closed",
+          "closed"
+        ]
+      },
+      {
+        "interval_s": [
+          39600.0,
+          39900.0
+        ],
+        "before": [
+          "closed",
+          "closed"
+        ],
+        "after": [
+          "closed",
+          "boundary"
+        ]
+      },
+      {
+        "interval_s": [
+          68941.97530864197,
+          69241.97530864197
+        ],
+        "before": [
+          "closed",
+          "boundary"
+        ],
+        "after": [
+          "closed",
+          "closed"
+        ]
+      }
+    ],
+    "endpoint_checks_pass": true,
+    "trace": "j1590-300-isothermal.json",
+    "sha256": "cea1dd6558fb98a4308aa24645efd6772d5292bfc89587b52c29aa380aa59ffa",
+    "gates": {
+      "limits_and_mass": true,
+      "inventory_within_1kg": false,
+      "under_300_s": true
+    },
+    "rejected": 20,
+    "min_step_s": 5.373877770049148,
+    "max_step_s": 300.0000000000073,
+    "max_mass_defect_kg": 8.760252967476845e-09,
+    "stock_change_kg": -4.757213965058327,
+    "plateau_s": [
+      [
+        14400.0,
+        39600.0
+      ],
+      [
+        72000.0,
+        86400.0
+      ]
+    ],
+    "p3133_4h_20h_pa": [
+      5506756.937350453,
+      5471964.174656823
+    ],
+    "p1758_19h_pa": 4665674.039108274
+  },
+  {
+    "observed_steps": 318,
+    "last_s": 86400.0,
+    "max_abs_flow_kg_s": 0.0,
+    "max_observed_stage_floor_s": 2.532353674655957,
+    "max_boundary_error_pa": 1.7695128917694092e-08,
+    "max_euler_error_pa": 4.6566128730773926e-09,
+    "max_gap_4_3133_pa": 0.0,
+    "positive_increments": 0,
+    "max_rise_pa": 0.0,
+    "rise_interval_s": null,
+    "max_above_envelope_pa": 9.313225746154785e-10,
+    "above_at_s": 900.0,
+    "transitions_40_78": [
+      {
+        "interval_s": [
+          11400.0,
+          11700.0
+        ],
+        "before": [
+          "closed",
+          "boundary"
+        ],
+        "after": [
+          "closed",
+          "closed"
+        ]
+      },
+      {
+        "interval_s": [
+          39600.0,
+          39900.0
+        ],
+        "before": [
+          "closed",
+          "closed"
+        ],
+        "after": [
+          "closed",
+          "boundary"
+        ]
+      },
+      {
+        "interval_s": [
+          68955.55555555556,
+          69255.55555555556
+        ],
+        "before": [
+          "closed",
+          "boundary"
+        ],
+        "after": [
+          "closed",
+          "closed"
+        ]
+      }
+    ],
+    "endpoint_checks_pass": true,
+    "trace": "j1590-300-thermal_relaxation.json",
+    "sha256": "18d87bd826fdd6529361fd512617aae037176025895003b5f44bd40fa8a2f111",
+    "gates": {
+      "limits_and_mass": true,
+      "inventory_within_1kg": false,
+      "under_300_s": true
+    },
+    "rejected": 15,
+    "min_step_s": 9.375,
+    "max_step_s": 300.0,
+    "max_mass_defect_kg": 4.701178113464266e-09,
+    "stock_change_kg": -1322.3120430707932,
+    "plateau_s": [
+      [
+        14400.0,
+        39600.0
+      ],
+      [
+        72000.0,
+        86400.0
+      ]
+    ],
+    "p3133_4h_20h_pa": [
+      5506774.376792645,
+      5471967.142473377
+    ],
+    "p1758_19h_pa": 4665307.083832078
+  },
+  {
+    "observed_steps": 2330,
+    "last_s": 86400.0,
+    "max_abs_flow_kg_s": 0.0,
+    "max_observed_stage_floor_s": 3.149847208097439,
+    "max_boundary_error_pa": 6.444752216339111e-07,
+    "max_euler_error_pa": 9.313225746154785e-10,
+    "max_gap_4_3133_pa": 0.0,
+    "positive_increments": 0,
+    "max_rise_pa": 0.0,
+    "rise_interval_s": null,
+    "max_above_envelope_pa": 6.444752216339111e-07,
+    "above_at_s": 68400.0,
+    "transitions_40_78": [
+      {
+        "interval_s": [
+          11582.107455688638,
+          11619.607455688638
+        ],
+        "before": [
+          "closed",
+          "boundary"
+        ],
+        "after": [
+          "closed",
+          "closed"
+        ]
+      },
+      {
+        "interval_s": [
+          39750.0,
+          39787.5
+        ],
+        "before": [
+          "closed",
+          "closed"
+        ],
+        "after": [
+          "closed",
+          "boundary"
+        ]
+      },
+      {
+        "interval_s": [
+          69072.26022805995,
+          69109.76022805995
+        ],
+        "before": [
+          "closed",
+          "boundary"
+        ],
+        "after": [
+          "closed",
+          "closed"
+        ]
+      }
+    ],
+    "endpoint_checks_pass": true,
+    "trace": "j1590-37.5-isothermal.json",
+    "sha256": "f51a38a048f852208c975d4dd16289aef19fd2559d1339f6e3934c8e99396cab",
+    "gates": {
+      "limits_and_mass": true,
+      "inventory_within_1kg": false,
+      "under_300_s": false
+    },
+    "rejected": 15,
+    "min_step_s": 5.373871712610708,
+    "max_step_s": 37.5,
+    "max_mass_defect_kg": 1.2882992450613528e-08,
+    "stock_change_kg": -28.289014380425215,
+    "plateau_s": [
+      [
+        14400.0,
+        39600.0
+      ],
+      [
+        72000.0,
+        86400.0
+      ]
+    ],
+    "p3133_4h_20h_pa": [
+      5506759.978974587,
+      5471957.485635671
+    ],
+    "p1758_19h_pa": 4665681.652908647
+  },
+  {
+    "observed_steps": 2325,
+    "last_s": 86400.0,
+    "max_abs_flow_kg_s": 0.0,
+    "max_observed_stage_floor_s": 2.5323539964646162,
+    "max_boundary_error_pa": 8.940696716308594e-07,
+    "max_euler_error_pa": 3.4458935260772705e-08,
+    "max_gap_4_3133_pa": 0.0,
+    "positive_increments": 0,
+    "max_rise_pa": 0.0,
+    "rise_interval_s": null,
+    "max_above_envelope_pa": 1.862645149230957e-09,
+    "above_at_s": 68587.5,
+    "transitions_40_78": [
+      {
+        "interval_s": [
+          11512.5,
+          11550.0
+        ],
+        "before": [
+          "closed",
+          "boundary"
+        ],
+        "after": [
+          "closed",
+          "closed"
+        ]
+      },
+      {
+        "interval_s": [
+          39743.46695788011,
+          39780.96695788011
+        ],
+        "before": [
+          "closed",
+          "closed"
+        ],
+        "after": [
+          "closed",
+          "boundary"
+        ]
+      },
+      {
+        "interval_s": [
+          68962.5,
+          69000.0
+        ],
+        "before": [
+          "closed",
+          "boundary"
+        ],
+        "after": [
+          "closed",
+          "closed"
+        ]
+      }
+    ],
+    "endpoint_checks_pass": true,
+    "trace": "j1590-37.5-thermal_relaxation.json",
+    "sha256": "a7dd6bda361be4b7abc12f65d8f0d997f78c66ee00b5621cc7bbd05428b7d001",
+    "gates": {
+      "limits_and_mass": true,
+      "inventory_within_1kg": false,
+      "under_300_s": false
+    },
+    "rejected": 12,
+    "min_step_s": 4.322977551863005,
+    "max_step_s": 37.5,
+    "max_mass_defect_kg": 9.845280146691948e-09,
+    "stock_change_kg": -1330.770824726671,
+    "plateau_s": [
+      [
+        14400.0,
+        39600.0
+      ],
+      [
+        72000.0,
+        86400.0
+      ]
+    ],
+    "p3133_4h_20h_pa": [
+      5506779.504018871,
+      5471962.484014648
+    ],
+    "p1758_19h_pa": 4665300.148661137
+  },
+  {
+    "observed_steps": 1176,
+    "last_s": 86400.0,
+    "max_abs_flow_kg_s": 0.0,
+    "max_observed_stage_floor_s": 3.1498470370339295,
+    "max_boundary_error_pa": 9.182840585708618e-07,
+    "max_euler_error_pa": 0.0,
+    "max_gap_4_3133_pa": 0.0,
+    "positive_increments": 0,
+    "max_rise_pa": 0.0,
+    "rise_interval_s": null,
+    "max_above_envelope_pa": 1.862645149230957e-09,
+    "above_at_s": 53756.25,
+    "transitions_40_78": [
+      {
+        "interval_s": [
+          11550.0,
+          11625.0
+        ],
+        "before": [
+          "closed",
+          "boundary"
+        ],
+        "after": [
+          "closed",
+          "closed"
+        ]
+      },
+      {
+        "interval_s": [
+          39750.0,
+          39825.0
+        ],
+        "before": [
+          "closed",
+          "closed"
+        ],
+        "after": [
+          "closed",
+          "boundary"
+        ]
+      },
+      {
+        "interval_s": [
+          69063.20455889049,
+          69138.20455889049
+        ],
+        "before": [
+          "closed",
+          "boundary"
+        ],
+        "after": [
+          "closed",
+          "closed"
+        ]
+      }
+    ],
+    "endpoint_checks_pass": true,
+    "trace": "j1590-75-isothermal.json",
+    "sha256": "a34abe97bcb53b951917661607ebdf8af8ecab6ea2729bba8e5f0c1d42f39582",
+    "gates": {
+      "limits_and_mass": true,
+      "inventory_within_1kg": false,
+      "under_300_s": false
+    },
+    "rejected": 12,
+    "min_step_s": 9.375,
+    "max_step_s": 75.0,
+    "max_mass_defect_kg": 5.677065928466618e-09,
+    "stock_change_kg": -27.83202215284109,
+    "plateau_s": [
+      [
+        14400.0,
+        39600.0
+      ],
+      [
+        72000.0,
+        86400.0
+      ]
+    ],
+    "p3133_4h_20h_pa": [
+      5506759.460073681,
+      5471958.343889862
+    ],
+    "p1758_19h_pa": 4665681.209865904
+  },
+  {
+    "observed_steps": 1179,
+    "last_s": 86400.0,
+    "max_abs_flow_kg_s": 0.0,
+    "max_observed_stage_floor_s": 2.5323539940682624,
+    "max_boundary_error_pa": 7.16187059879303e-07,
+    "max_euler_error_pa": 3.3527612686157227e-08,
+    "max_gap_4_3133_pa": 0.0,
+    "positive_increments": 0,
+    "max_rise_pa": 0.0,
+    "rise_interval_s": null,
+    "max_above_envelope_pa": 9.313225746154785e-10,
+    "above_at_s": 7425.0,
+    "transitions_40_78": [
+      {
+        "interval_s": [
+          11475.0,
+          11550.0
+        ],
+        "before": [
+          "closed",
+          "boundary"
+        ],
+        "after": [
+          "closed",
+          "closed"
+        ]
+      },
+      {
+        "interval_s": [
+          39750.0,
+          39825.0
+        ],
+        "before": [
+          "closed",
+          "closed"
+        ],
+        "after": [
+          "closed",
+          "boundary"
+        ]
+      },
+      {
+        "interval_s": [
+          68989.81481481483,
+          69064.81481481483
+        ],
+        "before": [
+          "closed",
+          "boundary"
+        ],
+        "after": [
+          "closed",
+          "closed"
+        ]
+      }
+    ],
+    "endpoint_checks_pass": true,
+    "trace": "j1590-75-thermal_relaxation.json",
+    "sha256": "6807041a3b94ea7dca0dfcc04deec05abaed67a2e1680c0828758a55d5e1964a",
+    "gates": {
+      "limits_and_mass": true,
+      "inventory_within_1kg": false,
+      "under_300_s": false
+    },
+    "rejected": 14,
+    "min_step_s": 9.375,
+    "max_step_s": 75.0,
+    "max_mass_defect_kg": 7.275957614183426e-09,
+    "stock_change_kg": -1331.6023509427905,
+    "plateau_s": [
+      [
+        14400.0,
+        39600.0
+      ],
+      [
+        72000.0,
+        86400.0
+      ]
+    ],
+    "p3133_4h_20h_pa": [
+      5506779.115510598,
+      5471963.0933740605
+    ],
+    "p1758_19h_pa": 4665320.87998047
+  },
+  {
+    "observed_steps": 609,
+    "last_s": 86400.0,
+    "max_abs_flow_kg_s": 0.0,
+    "max_observed_stage_floor_s": 3.15041679041978,
+    "max_boundary_error_pa": 1.3299286365509033e-06,
+    "max_euler_error_pa": 9.313225746154785e-10,
+    "max_gap_4_3133_pa": 0.0,
+    "positive_increments": 0,
+    "max_rise_pa": 0.0,
+    "rise_interval_s": null,
+    "max_above_envelope_pa": 9.313225746154785e-10,
+    "above_at_s": 1500.0,
+    "transitions_40_78": [
+      {
+        "interval_s": [
+          150.0,
+          300.0
+        ],
+        "before": [
+          "closed",
+          "closed"
+        ],
+        "after": [
+          "closed",
+          "boundary"
+        ]
+      },
+      {
+        "interval_s": [
+          11700.0,
+          11850.0
+        ],
+        "before": [
+          "closed",
+          "boundary"
+        ],
+        "after": [
+          "closed",
+          "closed"
+        ]
+      },
+      {
+        "interval_s": [
+          39600.0,
+          39750.0
+        ],
+        "before": [
+          "closed",
+          "closed"
+        ],
+        "after": [
+          "closed",
+          "boundary"
+        ]
+      },
+      {
+        "interval_s": [
+          68968.51851851854,
+          69118.51851851854
+        ],
+        "before": [
+          "closed",
+          "boundary"
+        ],
+        "after": [
+          "closed",
+          "closed"
+        ]
+      }
+    ],
+    "endpoint_checks_pass": true,
+    "trace": "j2476-150-isothermal.json",
+    "sha256": "9e94916f2dd01cea20f659f6e26db7901dae0d926f14ff39b7af05a30bdcb633",
+    "gates": {
+      "limits_and_mass": true,
+      "inventory_within_1kg": false,
+      "under_300_s": false
+    },
+    "rejected": 16,
+    "min_step_s": 9.375,
+    "max_step_s": 150.0,
+    "max_mass_defect_kg": 1.4118995750322938e-08,
+    "stock_change_kg": 2.168087713420391,
+    "plateau_s": [
+      [
+        14400.0,
+        39600.0
+      ],
+      [
+        72000.0,
+        86400.0
+      ]
+    ],
+    "p3133_4h_20h_pa": [
+      5517471.976024263,
+      5484541.059752559
+    ],
+    "p1758_19h_pa": 4652634.610441619
+  },
+  {
+    "observed_steps": 611,
+    "last_s": 86400.0,
+    "max_abs_flow_kg_s": 0.0,
+    "max_observed_stage_floor_s": 2.5323585265763104,
+    "max_boundary_error_pa": 1.259148120880127e-06,
+    "max_euler_error_pa": 9.313225746154785e-10,
+    "max_gap_4_3133_pa": 0.0,
+    "positive_increments": 0,
+    "max_rise_pa": 0.0,
+    "rise_interval_s": null,
+    "max_above_envelope_pa": 1.862645149230957e-09,
+    "above_at_s": 48150.0,
+    "transitions_40_78": [
+      {
+        "interval_s": [
+          0.0,
+          150.0
+        ],
+        "before": [
+          "closed",
+          "closed"
+        ],
+        "after": [
+          "closed",
+          "boundary"
+        ]
+      },
+      {
+        "interval_s": [
+          11550.0,
+          11700.0
+        ],
+        "before": [
+          "closed",
+          "boundary"
+        ],
+        "after": [
+          "closed",
+          "closed"
+        ]
+      },
+      {
+        "interval_s": [
+          39600.0,
+          39750.0
+        ],
+        "before": [
+          "closed",
+          "closed"
+        ],
+        "after": [
+          "closed",
+          "boundary"
+        ]
+      },
+      {
+        "interval_s": [
+          68967.2839506173,
+          69117.2839506173
+        ],
+        "before": [
+          "closed",
+          "boundary"
+        ],
+        "after": [
+          "closed",
+          "closed"
+        ]
+      }
+    ],
+    "endpoint_checks_pass": true,
+    "trace": "j2476-150-thermal_relaxation.json",
+    "sha256": "6704020a714faa4d834fd1c5a8bc6a957e2fb80cf6e14273442517e152023951",
+    "gates": {
+      "limits_and_mass": true,
+      "inventory_within_1kg": false,
+      "under_300_s": false
+    },
+    "rejected": 16,
+    "min_step_s": 9.375,
+    "max_step_s": 150.0,
+    "max_mass_defect_kg": 1.907665136968717e-08,
+    "stock_change_kg": -1154.3508580103517,
+    "plateau_s": [
+      [
+        14400.0,
+        39600.0
+      ],
+      [
+        72000.0,
+        86400.0
+      ]
+    ],
+    "p3133_4h_20h_pa": [
+      5517490.357389066,
+      5484532.696854427
+    ],
+    "p1758_19h_pa": 4652309.919737913
+  },
+  {
+    "observed_steps": 322,
+    "last_s": 86400.0,
+    "max_abs_flow_kg_s": 0.0,
+    "max_observed_stage_floor_s": 3.1504107828289576,
+    "max_boundary_error_pa": 9.313225746154785e-09,
+    "max_euler_error_pa": 9.313225746154785e-10,
+    "max_gap_4_3133_pa": 0.0,
+    "positive_increments": 0,
+    "max_rise_pa": 0.0,
+    "rise_interval_s": null,
+    "max_above_envelope_pa": 9.313225746154785e-09,
+    "above_at_s": 52481.25,
+    "transitions_40_78": [
+      {
+        "interval_s": [
+          0.0,
+          300.0
+        ],
+        "before": [
+          "closed",
+          "closed"
+        ],
+        "after": [
+          "closed",
+          "boundary"
+        ]
+      },
+      {
+        "interval_s": [
+          11650.0,
+          11950.0
+        ],
+        "before": [
+          "closed",
+          "boundary"
+        ],
+        "after": [
+          "closed",
+          "closed"
+        ]
+      },
+      {
+        "interval_s": [
+          39600.0,
+          39900.0
+        ],
+        "before": [
+          "closed",
+          "closed"
+        ],
+        "after": [
+          "closed",
+          "boundary"
+        ]
+      },
+      {
+        "interval_s": [
+          68934.56790123458,
+          69234.56790123458
+        ],
+        "before": [
+          "closed",
+          "boundary"
+        ],
+        "after": [
+          "closed",
+          "closed"
+        ]
+      }
+    ],
+    "endpoint_checks_pass": true,
+    "trace": "j2476-300-isothermal.json",
+    "sha256": "7b64d9fa2d3759e8ffe5849c43fb16e9cec33da4163e1b92739682622556e06e",
+    "gates": {
+      "limits_and_mass": true,
+      "inventory_within_1kg": false,
+      "under_300_s": true
+    },
+    "rejected": 14,
+    "min_step_s": 18.75,
+    "max_step_s": 300.0,
+    "max_mass_defect_kg": 1.0630174074321985e-08,
+    "stock_change_kg": -2.2826277390122414,
+    "plateau_s": [
+      [
+        14400.0,
+        39600.0
+      ],
+      [
+        72000.0,
+        86400.0
+      ]
+    ],
+    "p3133_4h_20h_pa": [
+      5517467.34050542,
+      5484539.471537439
+    ],
+    "p1758_19h_pa": 4652637.691565567
+  },
+  {
+    "observed_steps": 313,
+    "last_s": 86400.0,
+    "max_abs_flow_kg_s": 0.0,
+    "max_observed_stage_floor_s": 2.532358486828206,
+    "max_boundary_error_pa": 2.60770320892334e-08,
+    "max_euler_error_pa": 9.313225746154785e-10,
+    "max_gap_4_3133_pa": 0.0,
+    "positive_increments": 0,
+    "max_rise_pa": 0.0,
+    "rise_interval_s": null,
+    "max_above_envelope_pa": 2.514570951461792e-08,
+    "above_at_s": 56400.0,
+    "transitions_40_78": [
+      {
+        "interval_s": [
+          0.0,
+          300.0
+        ],
+        "before": [
+          "closed",
+          "closed"
+        ],
+        "after": [
+          "closed",
+          "boundary"
+        ]
+      },
+      {
+        "interval_s": [
+          11700.0,
+          12000.0
+        ],
+        "before": [
+          "closed",
+          "boundary"
+        ],
+        "after": [
+          "closed",
+          "closed"
+        ]
+      },
+      {
+        "interval_s": [
+          39600.0,
+          39841.97530864198
+        ],
+        "before": [
+          "closed",
+          "closed"
+        ],
+        "after": [
+          "closed",
+          "boundary"
+        ]
+      },
+      {
+        "interval_s": [
+          68700.0,
+          69000.0
+        ],
+        "before": [
+          "closed",
+          "boundary"
+        ],
+        "after": [
+          "closed",
+          "closed"
+        ]
+      }
+    ],
+    "endpoint_checks_pass": true,
+    "trace": "j2476-300-thermal_relaxation.json",
+    "sha256": "30a899f8eb81f8e37a3fa267f23f88dcedbe9b660f7430f622b18087dd195362",
+    "gates": {
+      "limits_and_mass": true,
+      "inventory_within_1kg": false,
+      "under_300_s": true
+    },
+    "rejected": 11,
+    "min_step_s": 9.375,
+    "max_step_s": 300.0,
+    "max_mass_defect_kg": 6.56291376799345e-09,
+    "stock_change_kg": -1161.293020028621,
+    "plateau_s": [
+      [
+        14400.0,
+        39600.0
+      ],
+      [
+        72000.0,
+        86400.0
+      ]
+    ],
+    "p3133_4h_20h_pa": [
+      5517484.955696333,
+      5484528.959165997
+    ],
+    "p1758_19h_pa": 4652310.543867351
+  },
+  {
+    "observed_steps": 2323,
+    "last_s": 86400.0,
+    "max_abs_flow_kg_s": 0.0,
+    "max_observed_stage_floor_s": 3.1504169543644402,
+    "max_boundary_error_pa": 1.1175870895385742e-07,
+    "max_euler_error_pa": 2.2351741790771484e-08,
+    "max_gap_4_3133_pa": 0.0,
+    "positive_increments": 0,
+    "max_rise_pa": 0.0,
+    "rise_interval_s": null,
+    "max_above_envelope_pa": 9.313225746154785e-10,
+    "above_at_s": 1537.5,
+    "transitions_40_78": [
+      {
+        "interval_s": [
+          225.0,
+          262.5
+        ],
+        "before": [
+          "closed",
+          "closed"
+        ],
+        "after": [
+          "closed",
+          "boundary"
+        ]
+      },
+      {
+        "interval_s": [
+          11700.0,
+          11737.5
+        ],
+        "before": [
+          "closed",
+          "boundary"
+        ],
+        "after": [
+          "closed",
+          "closed"
+        ]
+      },
+      {
+        "interval_s": [
+          39673.88605369946,
+          39711.38605369946
+        ],
+        "before": [
+          "closed",
+          "closed"
+        ],
+        "after": [
+          "closed",
+          "boundary"
+        ]
+      },
+      {
+        "interval_s": [
+          69037.5,
+          69075.0
+        ],
+        "before": [
+          "closed",
+          "boundary"
+        ],
+        "after": [
+          "closed",
+          "closed"
+        ]
+      }
+    ],
+    "endpoint_checks_pass": true,
+    "trace": "j2476-37.5-isothermal.json",
+    "sha256": "01ce1246b1fc29dc3972a0f81e29f12622d05bfd52f95169ff886993e9ceef23",
+    "gates": {
+      "limits_and_mass": true,
+      "inventory_within_1kg": false,
+      "under_300_s": false
+    },
+    "rejected": 11,
+    "min_step_s": 5.376864731675596,
+    "max_step_s": 37.5,
+    "max_mass_defect_kg": 1.309763320023194e-08,
+    "stock_change_kg": 3.718014817684889,
+    "plateau_s": [
+      [
+        14400.0,
+        39600.0
+      ],
+      [
+        72000.0,
+        86400.0
+      ]
+    ],
+    "p3133_4h_20h_pa": [
+      5517473.947085129,
+      5484535.773804814
+    ],
+    "p1758_19h_pa": 4652634.858857338
+  },
+  {
+    "observed_steps": 2326,
+    "last_s": 86400.0,
+    "max_abs_flow_kg_s": 0.0,
+    "max_observed_stage_floor_s": 2.5323585389150214,
+    "max_boundary_error_pa": 1.27498060464859e-06,
+    "max_euler_error_pa": 9.313225746154785e-10,
+    "max_gap_4_3133_pa": 0.0,
+    "positive_increments": 0,
+    "max_rise_pa": 0.0,
+    "rise_interval_s": null,
+    "max_above_envelope_pa": 5.587935447692871e-09,
+    "above_at_s": 64829.629629629635,
+    "transitions_40_78": [
+      {
+        "interval_s": [
+          187.5,
+          225.0
+        ],
+        "before": [
+          "closed",
+          "closed"
+        ],
+        "after": [
+          "closed",
+          "boundary"
+        ]
+      },
+      {
+        "interval_s": [
+          11625.0,
+          11662.5
+        ],
+        "before": [
+          "closed",
+          "boundary"
+        ],
+        "after": [
+          "closed",
+          "closed"
+        ]
+      },
+      {
+        "interval_s": [
+          39675.0,
+          39712.5
+        ],
+        "before": [
+          "closed",
+          "closed"
+        ],
+        "after": [
+          "closed",
+          "boundary"
+        ]
+      },
+      {
+        "interval_s": [
+          68955.24691358025,
+          68992.74691358025
+        ],
+        "before": [
+          "closed",
+          "boundary"
+        ],
+        "after": [
+          "closed",
+          "closed"
+        ]
+      }
+    ],
+    "endpoint_checks_pass": true,
+    "trace": "j2476-37.5-thermal_relaxation.json",
+    "sha256": "2081c54606f9a02ca5f119b0aad86173029f52d41eb127922597d9c6a4eaefea",
+    "gates": {
+      "limits_and_mass": true,
+      "inventory_within_1kg": false,
+      "under_300_s": false
+    },
+    "rejected": 10,
+    "min_step_s": 9.375,
+    "max_step_s": 37.5,
+    "max_mass_defect_kg": 1.1525116860866547e-08,
+    "stock_change_kg": -1151.7125702500343,
+    "plateau_s": [
+      [
+        14400.0,
+        39600.0
+      ],
+      [
+        72000.0,
+        86400.0
+      ]
+    ],
+    "p3133_4h_20h_pa": [
+      5517493.496668967,
+      5484528.060901487
+    ],
+    "p1758_19h_pa": 4652310.25627626
+  },
+  {
+    "observed_steps": 1176,
+    "last_s": 86400.0,
+    "max_abs_flow_kg_s": 0.0,
+    "max_observed_stage_floor_s": 3.15041679041978,
+    "max_boundary_error_pa": 8.44709575176239e-07,
+    "max_euler_error_pa": 9.313225746154785e-10,
+    "max_gap_4_3133_pa": 0.0,
+    "positive_increments": 0,
+    "max_rise_pa": 0.0,
+    "rise_interval_s": null,
+    "max_above_envelope_pa": 1.862645149230957e-09,
+    "above_at_s": 43337.62270722963,
+    "transitions_40_78": [
+      {
+        "interval_s": [
+          150.0,
+          225.0
+        ],
+        "before": [
+          "closed",
+          "closed"
+        ],
+        "after": [
+          "closed",
+          "boundary"
+        ]
+      },
+      {
+        "interval_s": [
+          11679.289778846109,
+          11754.289778846109
+        ],
+        "before": [
+          "closed",
+          "boundary"
+        ],
+        "after": [
+          "closed",
+          "closed"
+        ]
+      },
+      {
+        "interval_s": [
+          39656.06593915555,
+          39731.06593915555
+        ],
+        "before": [
+          "closed",
+          "closed"
+        ],
+        "after": [
+          "closed",
+          "boundary"
+        ]
+      },
+      {
+        "interval_s": [
+          69075.0,
+          69150.0
+        ],
+        "before": [
+          "closed",
+          "boundary"
+        ],
+        "after": [
+          "closed",
+          "closed"
+        ]
+      }
+    ],
+    "endpoint_checks_pass": true,
+    "trace": "j2476-75-isothermal.json",
+    "sha256": "47f8f5f229b376b162ee2dc881b2ddb7fde1ba8a01c894ec201dead5ca0a1ffb",
+    "gates": {
+      "limits_and_mass": true,
+      "inventory_within_1kg": false,
+      "under_300_s": false
+    },
+    "rejected": 12,
+    "min_step_s": 9.375,
+    "max_step_s": 75.0,
+    "max_mass_defect_kg": 1.1263182386755943e-08,
+    "stock_change_kg": 3.3758286759257317,
+    "plateau_s": [
+      [
+        14400.0,
+        39600.0
+      ],
+      [
+        72000.0,
+        86400.0
+      ]
+    ],
+    "p3133_4h_20h_pa": [
+      5517473.548173435,
+      5484537.0073221605
+    ],
+    "p1758_19h_pa": 4652634.929464286
+  },
+  {
+    "observed_steps": 1172,
+    "last_s": 86400.0,
+    "max_abs_flow_kg_s": 0.0,
+    "max_observed_stage_floor_s": 2.5323585389150214,
+    "max_boundary_error_pa": 8.00006091594696e-07,
+    "max_euler_error_pa": 0.0,
+    "max_gap_4_3133_pa": 0.0,
+    "positive_increments": 0,
+    "max_rise_pa": 0.0,
+    "rise_interval_s": null,
+    "max_above_envelope_pa": 1.3969838619232178e-08,
+    "above_at_s": 7031.25,
+    "transitions_40_78": [
+      {
+        "interval_s": [
+          150.0,
+          225.0
+        ],
+        "before": [
+          "closed",
+          "closed"
+        ],
+        "after": [
+          "closed",
+          "boundary"
+        ]
+      },
+      {
+        "interval_s": [
+          11550.0,
+          11625.0
+        ],
+        "before": [
+          "closed",
+          "boundary"
+        ],
+        "after": [
+          "closed",
+          "closed"
+        ]
+      },
+      {
+        "interval_s": [
+          39662.5,
+          39737.5
+        ],
+        "before": [
+          "closed",
+          "closed"
+        ],
+        "after": [
+          "closed",
+          "boundary"
+        ]
+      },
+      {
+        "interval_s": [
+          68925.0,
+          69000.0
+        ],
+        "before": [
+          "closed",
+          "boundary"
+        ],
+        "after": [
+          "closed",
+          "closed"
+        ]
+      }
+    ],
+    "endpoint_checks_pass": true,
+    "trace": "j2476-75-thermal_relaxation.json",
+    "sha256": "d3526861b8d978720e29a36c055f1cc6d9fbccbfd4bdffbac656307131517cc5",
+    "gates": {
+      "limits_and_mass": true,
+      "inventory_within_1kg": false,
+      "under_300_s": false
+    },
+    "rejected": 12,
+    "min_step_s": 9.375,
+    "max_step_s": 75.0,
+    "max_mass_defect_kg": 1.3991666492074728e-08,
+    "stock_change_kg": -1152.4421274028718,
+    "plateau_s": [
+      [
+        14400.0,
+        39600.0
+      ],
+      [
+        72000.0,
+        86400.0
+      ]
+    ],
+    "p3133_4h_20h_pa": [
+      5517493.096821648,
+      5484528.744312558
+    ],
+    "p1758_19h_pa": 4652310.0531224515
+  }
+]

@@ -1,0 +1,6 @@
+{
+  "binary": "99cd12ebf6e7842c714f0fa11b01e95c7e0fb1a1fc0f987a7806bcdbbc46cc91",
+  "manifest": "761c48bf194f604df5c3867664c3f640cf1d7b79fa571155c2e29b9de90a585d",
+  "rayon": "2",
+  "omp": "1"
+}

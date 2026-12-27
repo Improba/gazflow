@@ -5,6 +5,17 @@ utilisent les mêmes critères que les témoins. Les nominations de GasLib sont
 publiques. Les manœuvres, les conditions de sol et la demande horaire sont
 construites. Ces essais ne mesurent aucun écart à des observations de terrain.
 
+## Bilan
+
+| Chantier | Preuve obtenue | Limite restante |
+|---|---|---|
+| [Pression de poche et raffinement](../science/validation/transient/c05/convergence58/README.md) | Les quatre séries respectent les deux critères et la poche ne présente plus de remontée à débit nul. | Le maximum de la dernière paire sur 1590 en relaxation atteint encore 20,731 Pa. |
+| [Transport](../science/model/transport58.md) | Les quatre témoins à 300 s terminent en 279,90 à 296,52 s. | La compilation native et la charge du poste interviennent dans la mesure. |
+| [Restitution](../science/validation/transient/c05/stock58/README.md) | Les quatre réglages à 300 s restituent le stock à moins de 25 g, avec préfixes inchangés. | Les programmes initiaux échouent à ce critère et le réglage ne couvre pas les autres grilles. |
+| [C4](../science/validation/transient/b13/README.md#reprise-des-bascules-le-27-décembre-2026) | Les quatre variantes respectent le budget de quatre rejets. | L'écart de datation observé atteint 60,84 s. |
+| [Newton](../science/model/newton58.md) | Le noyau expose la politique de prédiction et garde le repli de référence. | Le gain de cette option concerne le domaine hydraulique testé. |
+| [Thermique](../science/model/radial58.md) | Le réseau conserve et restitue les profils multicouches et vérifie les bilans. | Le démarrage adaptatif en écoulement reste refusé sur le contre-exemple et la qualification terrain reste ouverte. |
+
 ## Ordre et critères de décision
 
 1. **Régulation et pas de temps.** Distinguer la pression de départ d'un

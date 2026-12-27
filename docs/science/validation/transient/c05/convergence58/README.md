@@ -1,5 +1,57 @@
 # GasLib-4197, quelle pression conserve une poche sans stockage ?
 
+## Campagne du 27 décembre 2026
+
+Avec le noyau `5a9a71d8`, les **quatre séries sur quatre** respectent les
+deux critères de décroissance stricte. Les deux lois gardent les mêmes
+commandes et le même départ à chaque pas maximal. Le [rapport complet](campagne.json)
+porte sur 16 journées de 86 400 s. Chaque comparaison porte sur les pressions
+aux 24 heures rondes. Les colonnes donnent dans l'ordre 300 contre 150,
+150 contre 75 puis 75 contre 37,5 s.
+
+| Cas | Écart maximal, 100 728 valeurs (Pa) | Écart quadratique moyen hors nœuds figés (Pa) | Dernier maximum |
+|---|---:|---:|---|
+| 2476 isotherme | 27,166 / 11,582 / 3,101 | 3,703 / 0,331 / 0,226 | `innode_3167` |
+| 2476 relaxation | 26,122 / 7,881 / 4,212 | 3,301 / 1,018 / 0,128 | `innode_1758` |
+| 1590 isotherme | 31,038 / 10,921 / 3,732 | 3,053 / 0,783 / 0,207 | `innode_1405` |
+| 1590 relaxation | 43,789 / 21,841 / 20,731 | 2,933 / 0,855 / 0,291 | `innode_1758` |
+
+La décroissance est faible sur la dernière paire de 1590 en relaxation.
+Le maximum de 20,731 Pa se produit à 19 h. Ces mesures n'établissent ni
+l'ordre asymptotique de la méthode ni une borne sur les extrema entre
+heures rondes. Sur ce cas, l'écart de stock entre les deux dernières
+grilles vaut +0,832 kg. Le raffinement des pressions ne garantit pas la
+restitution du stock.
+
+Les [contrôles de poche](poches.json) portent sur 17 715 pas acceptés.
+Les deux débits mesurés sont nuls, les pressions des deux extrémités de
+la poche coïncident et aucune remontée n'est observée. Le dépassement du
+majorant calculé aux fins de pas reste inférieur à 6,45 × 10⁻⁷ Pa. Pour
+la 2476 en relaxation à 75 s, la hausse de 9,766 Pa du pilote disparaît
+sur les 1 172 pas du rejeu. Les contrôles de limites et de bilan passent
+sur les seize journées. Le défaut cumulé recalculé culmine à 1,91 × 10⁻⁸ kg.
+Les journaux signalent 110 échecs de pivot de la bibliothèque Faer,
+interceptés par le solveur sur les seize journées. Les tentatives de
+résolution et les pas acceptés sont comptés séparément.
+
+Le [lanceur](lanceur.json) identifie le binaire et les entrées. Sur
+Intel Core Ultra 7 155H, sous Docker, deux campagnes disposent chacune
+de deux CPU distincts et de deux fils Rayon. Le [mélange direct](../../../../model/transport58.md)
+et la compilation native sont employés ensemble. Le délai des journées
+à 300 s va de **279,90 à 296,52 s** contre 434,96 à 447,40 s lors de la
+campagne précédente. Le chronomètre couvre l'intégration transitoire et
+les observations, hors préparation stationnaire et écriture du JSON.
+Les essais ne séparent pas le gain algorithmique,
+les options de compilation et la charge du poste. La marge de 3,48 s
+du cas le plus lent est trop faible pour garantir le délai. Les grilles
+plus fines prennent entre 399,85 et 1 202,76 s.
+
+Le contrôleur historique conserve son verdict global `gates_pass: false`
+et son code de retour 1. Les commandes gelées ne restituent pas le stock
+à moins de 1 kg. Les [quatre réglages à 300 s](../stock58/README.md)
+ont leurs propres preuves. Le [test croisé](test_resultats.py) relie les
+empreintes des trois rapports et vérifie séparément les seuils.
+
 ## Point de départ
 
 Les [seize journées du 26 décembre](../relaxation57/corrige.json)

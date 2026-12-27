@@ -12,6 +12,11 @@ pour les mesurer. Les durées inférieures à cinq minutes concernent le rejeu
 à pas maximal de 300 s sur le poste mesuré. Les résultats ne garantissent
 ni le délai sur une autre machine, ni la restitution à un pas différent,
 ni la disponibilité de la pression supplémentaire sur une source réelle.
+À [commandes fixes](validation/transient/c05/convergence58/README.md), les
+deux critères de pression passent sur les quatre séries. L'écart maximal
+de la 1590 en relaxation passe seulement de 21,841 à 20,731 Pa sur les
+deux dernières comparaisons. L'ordre de convergence et les pressions
+entre observations restent à établir.
 
 Sur [C4](validation/transient/b13/README.md#reprise-des-bascules-le-27-décembre-2026),
 respecter le budget de quatre rejets ne garantit pas la date de bascule.
