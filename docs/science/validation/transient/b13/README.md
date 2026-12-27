@@ -2,6 +2,9 @@
 
 **Note du 25 décembre 2026.** Les calculs transitoires de cette fiche ont été faits en stockage isotherme des conduites, la loi par défaut de l'époque. La loi par défaut est désormais la [relaxation thermique](../../../model/02-pipe.md#stockage-à-relaxation-thermique). La fiche n'a pas été recalculée et l'écart n'a pas été mesuré ; `pipe_storage: isothermal` rétablit la loi de stockage du calcul publié.
 
+Le [rejeu du 27 décembre](#reprise-des-bascules-le-27-décembre-2026) couvre les deux
+lois de stockage sur C4. Il conserve les essais antérieurs et leurs refus ci-dessous.
+
 La [campagne sur quatre rampes](pointes/campagne/README.md) applique les contrôles horaires ci-dessous à un plafond de 1 800 s et reprend le cas calme à 300 s. Le [contrôle des minima](pointes/minima.md) mesure séparément l’écart dû à l’échantillonnage.
 
 [Extension sur trois pointes de demande](pointes/README.md). Elle distingue la précision aux heures communes,
@@ -247,6 +250,125 @@ ont été reproduites à l’octet près depuis les sorties brutes d’origine.
 Les empreintes identifient ces passages précis. Les durées de calcul
 figurent dans les fichiers et peuvent changer au rejeu.
 
+## Reprise des bascules le 27 décembre 2026
+
+Le [contrôleur](../../../model/07-numerics.md#calendrier-et-contrôle-du-pas)
+utilise la date de fin de l'essai rejeté pour proposer les pas Euler
+suivants. À chaque pas il résout les équations, contrôle à nouveau le
+régime et estime l'erreur si le régime est inchangé. Le premier rejet reste
+compté, de même que tout nouvel essai refusé. Sur C4, une résolution
+TR-BDF2 à deux étages disparaît par prédiction répétée évitée. Le contrôle
+du pas Euler correspondant coûte une factorisation supplémentaire. Les
+deux pas qui franchissent effectivement la limite restent sans estimation.
+
+Comparaison avec le contrôleur de `5c3f9fee` sur les mêmes entrées C4.
+Le plafond reste de quatre rejets, avec zéro réduction de pas imposée.
+L'erreur maximale est le maximum normalisé des seules estimations publiées.
+Le bilan est le maximum absolu du défaut cumulé sur tous les pas acceptés.
+
+| Stockage | Estimateur | Rejets avant / après | Étages avant / après | Pas acceptés | Pas estimés avant / après | Erreur maximale | Bilan (kg) |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Isotherme | Doublement | 4 / 4 | 673 / 673 | 197 | 195 / 195 | 0,835080 | 1,834 × 10⁻⁶ |
+| Isotherme | Embarqué | 6 / 4 | 355 / 351 | 208 | 204 / 206 | 0,830303 | 1,227 × 10⁻⁶ |
+| Relaxation | Doublement | 8 / 3 | 687 / 677 | 192 | 185 / 190 | 0,733949 | 1,508 × 10⁻⁶ |
+| Relaxation | Embarqué | 4 / 4 | 348 / 348 | 201 | 199 / 199 | 0,675421 | 7,927 × 10⁻⁷ |
+
+Le [test de station](../../../../../back/crates/gazflow-core/tests/transient_station.rs)
+vérifie les deux paliers et la succession des équations actives. Il contrôle
+à chaque pas le stock par demi-volumes, l'égalité des débits de la station
+électrique, le combustible nul et les puissances mécanique et électrique à
+1 W près avec le rapport des pressions et le rendement adiabatique. Sur les
+pas Euler, il vérifie aussi la masse échangée d'après les deux débits de
+frontière. Le test ordinaire en relaxation exige désormais lui aussi au
+plus quatre rejets. Le régulateur C5 à 500 m termine en 154 pas par
+estimateur avec deux rejets et 558 étages par doublement, trois rejets et
+264 étages par estimation embarquée.
+
+Les intervalles des deux changements d'équation et les nombres de pas
+acceptés n'ont pas changé sur C4. Le test relève séparément le dernier
+état sous l'ancienne équation et le premier sous la nouvelle, à l'aller
+puis au retour. Chaque constat abandonne l'échéance mémorisée. Les
+intervalles peuvent encore atteindre 150 s. Le budget de rejets ne
+qualifie pas la datation.
+
+| Stockage | Estimateur | Passage à la pression limite (s) | Retour à la consigne (s) |
+|---|---|---:|---:|
+| Isotherme | Doublement | 2 155,004 à 2 305,004 | 8 496,280 à 8 646,280 |
+| Isotherme | Embarqué | 2 262,456 à 2 299,956 | 8 541,840 à 8 691,840 |
+| Relaxation | Doublement | 2 222,417 à 2 297,417 | 8 629,307 à 8 638,682 |
+| Relaxation | Embarqué | 2 203,519 à 2 353,519 | 8 538,121 à 8 688,121 |
+
+### Trajectoires près des bascules
+
+Le diagnostic reprend les deux fenêtres [B03](../b03-c4-station-restart.md),
+de 2 180 à 2 350 s et de 8 500 à 8 790 s. Il compare les maxima des écarts
+absolus de pression de refoulement, de débit d'aspiration, de stock de la
+conduite et de puissance d'arbre. Les dates de constat proviennent de la
+première solution acceptée sous la nouvelle équation. Le retard est la
+différence de ces dates entre deux calculs, sans interpolation du régime.
+
+Trois références par stockage couvrent les deux fenêtres jusqu'à 8 800 s.
+Le pas indiqué est le plafond imposé. Les reprises de mode peuvent le
+raccourcir, même en l'absence de réduction pour échec de Newton.
+La comparaison spatiale passe de 125 à 62,5 m au plafond de 1 s. La
+comparaison temporelle passe de 1 à 0,5 s à 62,5 m. Le contrôle fait
+varier un réglage à la fois. Les planchers inverses de Courant dépendent
+du maillage et les dates acceptées peuvent donc changer avec l'espace.
+Chaque ligne utilise les dates du calcul le moins fin et interpole
+linéairement les grandeurs continues du plus fin à ces dates.
+
+| Stockage | Raffinement | Pression (Pa) | Débit (kg/s) | Stock (kg) | Arbre (W) |
+|---|---|---:|---:|---:|---:|
+| Isotherme | Espace | 0,1154 | 0,000121 | 0,00403 | 9,73 |
+| Isotherme | Temps | 0,0174 | 0,000280 | 0,00218 | 22,60 |
+| Isotherme | Les deux | 0,1270 | 0,000283 | 0,00396 | 22,83 |
+| Relaxation | Espace | 0,1137 | 0,000013 | 0,00401 | 1,08 |
+| Relaxation | Temps | 0,1888 | 0,000242 | 0,00204 | 19,50 |
+| Relaxation | Les deux | 0,1557 | 0,000244 | 0,00413 | 19,70 |
+
+En isotherme, les deux calculs plafonnés à 1 s constatent les bascules à
+2 295,5 et 8 631 s. La référence à 0,5 s les constate à 2 295,388 et 8 631 s.
+En relaxation, les deux calculs à 1 s donnent 2 295,5 et 8 631,5 s,
+puis celui à 0,5 s donne 2 295,375 et 8 631,25 s.
+
+Les quatre études adaptatives à 250 m vont jusqu'à 14 400 s. Pour chaque
+grandeur, le premier nombre ci-dessous utilise les dates adaptatives avec
+interpolation de la référence à 62,5 m et 0,5 s. Le second utilise les
+dates de cette référence avec interpolation des sorties adaptatives.
+Cette seconde mesure inclut l'effet de la restitution entre deux solutions
+parfois espacées de 150 s. Elle expose une perte de résolution qui peut
+passer inaperçue aux seules dates adaptatives.
+
+| Stockage | Estimateur | Retards aller / retour (s) | Pression (Pa) | Débit (kg/s) | Stock (kg) | Arbre (kW) |
+|---|---|---:|---:|---:|---:|---:|
+| Isotherme | Doublement | 9,62 / 15,28 | 665 / 916 | 0,1892 / 0,1855 | 5,430 / 5,692 | 15,251 / 14,951 |
+| Isotherme | Embarqué | 4,57 / 60,84 | 1 581 / 2 491 | 0,0975 / 0,2389 | 13,401 / 16,756 | 7,860 / 23,785 |
+| Relaxation | Doublement | 2,04 / 7,43 | 43 / 184 | 0,0506 / 0,0498 | 0,939 / 1,405 | 4,079 / 4,018 |
+| Relaxation | Embarqué | 58,14 / 56,87 | 1 514 / 3 247 | 0,000082 / 0,3210 | 13,044 / 20,074 | 2,835 / 31,954 |
+
+En relaxation avec l'embarqué, le premier passage à la limite est
+constaté à 2 353,519 s, après la fin de la première fenêtre. Le seul
+point adaptatif dans cette fenêtre est à 2 203,519 s. L'écart de débit
+de 0,000082 kg/s aux dates adaptatives masque ainsi une partie de la
+transition. La largeur de 150 s du pas reste une limite de résolution.
+
+La preuve repose sur un cas construit, des équilibres calculés
+analytiquement et un raffinement avec le même solveur. Les écarts près
+des changements de régime persistent sur les deux stockages. Le respect
+du budget de rejets et du seuil local sur les pas estimés ne suffit pas
+pour qualifier les marges instantanées ni le retard physique sur un
+réseau instrumenté.
+
+Reproduction depuis `back` dans le conteneur de validation borné.
+
+```sh
+cargo test --locked --offline --profile validation -p gazflow-core \
+  --test transient_station --test transient_mode_hysteresis \
+  -- b13_estimators --ignored --nocapture --test-threads=1
+cargo test --locked --offline --profile validation -p gazflow-core \
+  --test transient_station -- c4_measures_the_trajectory --ignored --nocapture --test-threads=1
+```
+
 ## Contrôle des bascules le 26 décembre 2026
 
 Le [témoin de fermeture](../../../model/ruptures57.md) reproduit le refus
@@ -264,10 +386,10 @@ de quatre rejets et sans réduction imposée, les nombres de rejets sont les sui
 | Isotherme | 4 | 6 |
 | Relaxation thermique | 8 | 4 |
 
-La sentinelle `b13_estimators_c4_station` reste en échec pour deux
+La sentinelle `b13_estimators_c4_station` était alors en échec pour deux
 combinaisons. La conformité des contrôles de pression, débit et puissance
-ne suffit pas à tenir le budget de rejets. L'essai ordinaire du stockage
-par défaut garde son critère propre de huit rejets.
+ne suffisait pas à tenir le budget de rejets. L'essai ordinaire du stockage
+par défaut gardait alors son critère propre de huit rejets.
 
 La [trace des tentatives](../c05/relaxation57/README.md#diagnostic-séparé-du-premier-pas-et-des-rejets-c4)
 du moteur `9293b12c` sépare les rejets pour changement d'équation et

@@ -42,6 +42,18 @@ recalculés ; une note datée le signale dans chaque fiche concernée. Autre
 lieu de −2,5 kg, 316 pas au lieu de 324, sans dépassement
 ([composition56](transient/c05/composition56/README.md)).
 
+## Calcul et validation du 27 décembre 2026
+
+Le [plan de vérification](../../plans/calcul-validation-27.md) conserve les
+seuils des campagnes précédentes.
+
+| Domaine | Nature de la preuve | Portée |
+|---|---|---|
+| [C4 et C5](transient/b13/README.md#reprise-des-bascules-le-27-décembre-2026) | Raffinement numérique, changements de mode et comparaison de deux estimateurs | Sur C4, les quatre variantes respectent le budget de quatre rejets. L'incertitude sur le moment du changement demeure. |
+| [Transport à débits fixes](../model/transport58.md) | Front prédéterminé, bilan molaire, recyclage et inversion | Contrôle du mélange sur les trajectoires imposées, sans mesure de diffusion physique. |
+| [Newton](../model/newton58.md) | Comparaison interne des états et des reprises | La prédiction est disponible dans la bibliothèque Rust. Les deux politiques conservent les mêmes critères de convergence. |
+| [Sol multicouche](../model/radial58.md) | Bilan de chaque couche, cas fermé et réseau couplé synthétique | Les profils restent attachés aux mailles lors du passage des parcelles et d'une inversion de débit. |
+
 ## Calcul et validation du 26 décembre 2026
 
 Les résultats complètent le [plan des six chantiers](../../plans/calcul-validation-26.md).

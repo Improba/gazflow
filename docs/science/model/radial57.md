@@ -1,11 +1,10 @@
 # Conduction cylindrique dans la paroi, le revêtement et le sol
 
 Le module Rust [`thermal::multilayer`](../../../back/crates/gazflow-core/src/thermal/multilayer.rs)
-calcule les échanges autour d'un mètre de conduite. Il sert à étudier
-une coupe radiale isolée. L'appel explicite à ce module ne change aucun
-réglage, résultat sérialisé ou point de reprise de la
-[thermique du réseau](05b-transient-thermal-coupling.md).
-Le réseau conserve son coefficient global ou, sur option, ses
+calcule les échanges autour d'un mètre de conduite. Cette fiche décrit
+la coupe isolée. Son [couplage optionnel aux parcelles](radial58.md)
+est disponible dans le noyau Rust. Sans cette option, le réseau conserve
+son coefficient global ou ses
 [deux capacités par maille](../validation/transient/c03/README.md).
 
 L'[essai de référence](../validation/transient/radial57/README.md)

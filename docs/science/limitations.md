@@ -4,14 +4,28 @@ Les résultats qualifient le réseau, les commandes et les conditions du calcul.
 
 [Dossier scientifique](README.md) · [Matrice de validation](validation/README.md) · [Registre des usages](../plans/plan-implementation-simone.md#registre-des-23-usages)
 
-## Ce que couvrent les essais du 26 décembre
+## Domaine des calculs du 27 décembre
+
+Sur [C4](validation/transient/b13/README.md#reprise-des-bascules-le-27-décembre-2026),
+respecter le budget de quatre rejets ne garantit pas la date de bascule.
+L'intervalle de constat atteint 150 s et le retard observé 60,84 s. Des
+comparaisons limitées aux seules dates adaptatives peuvent masquer un pic.
+
+Le [sol multicouche](model/radial58.md) est couplé au transport dans le
+noyau Rust. Les mesures de Leeds portent sur un banc à eau. Les bilans du
+réseau et la comparaison en conduite fermée ne remplacent pas des données
+thermiques de gazoduc. La [prédiction de Newton](model/newton58.md) reste
+un choix explicite de la bibliothèque, limité à certaines études hydrauliques
+avec gaz fixe. Elle ne s'applique pas au banc 4197 avec transport du gaz.
+
+## Ce que couvraient les essais du 26 décembre
 
 Le changement de consigne à zéro est traité au niveau du [calendrier de l'étude](model/ruptures57.md).
 La primitive TR-BDF2 seule utilise l'état fourni. Une étude dont le premier profil
 remplace la consigne de base peut donc changer d'empreinte après recalcul.
 L'option embarquée peut désormais [vérifier un pas rejeté après reprise](model/07-numerics.md#estimateur-embarqué-option-error_estimator-embedded)
 par deux demi-pas, ce qui change la trajectoire ou le coût d'une étude
-auparavant interrompue. Sur C4, deux combinaisons manquent encore le
+auparavant interrompue. Sur C4, deux combinaisons dépassaient alors le
 [budget de quatre rejets](validation/transient/b13/README.md#contrôle-des-bascules-le-26-décembre-2026).
 Dans un secteur isolé, l'incertitude sur l'instant de fermeture peut persister
 dans les pressions jusqu'à la fin de la journée.
@@ -22,8 +36,8 @@ tous les nœuds ne décroît strictement que sur une des quatre séries.
 Les pressions horaires ne bornent pas les pointes entre observations.
 
 Le [sol multicouche](model/radial57.md) et le [raffinement local](model/adaptation57.md)
-sont accessibles dans la bibliothèque Rust. Le premier reste séparé du transitoire
-de réseau. Le second recalcule chaque départ permanent, sans transférer un
+étaient accessibles dans la bibliothèque Rust. Le premier était alors testé
+isolément. Le second recalcule chaque départ permanent, sans transférer un
 historique de lots entre grilles. Aucune validation sur gazoduc instrumenté
 n'est apportée par le banc de Leeds. Les [marges de pression](validation/planning/fiabilite57/README.md)
 sont des sensibilités aux scénarios testés. Des extrema peuvent se produire entre

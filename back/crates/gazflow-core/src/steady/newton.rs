@@ -922,7 +922,7 @@ impl Newton<'_, '_> {
                 )
                 .is_ok()
         };
-        if self.predict_update == self.iteration + 1
+        let predicted = if self.predict_update == self.iteration + 1
             && self.used_cached_direction
             && alpha == 1.0
             && pseudo.is_none()
@@ -932,12 +932,15 @@ impl Newton<'_, '_> {
             let _cost = crate::timings::scope("newton_predicted_trial");
             #[cfg(test)]
             tests::JACOBIAN_ASSEMBLIES.with(|count| count.set(count.get() + 1));
-            if assemble(true) {
-                return true;
-            }
-            // A derivative may fail at an otherwise legal Armijo probe.
-            // Retry this very point through the reference residual path.
+            assemble(true)
+        } else {
+            false
+        };
+        if predicted {
+            return true;
         }
+        // A derivative may fail at an otherwise legal Armijo probe.
+        // Retry this very point through the reference residual path.
         #[cfg(test)]
         tests::SCALAR_TRIALS.with(|count| count.set(count.get() + 1));
         assemble(false)

@@ -104,6 +104,11 @@ Lorsque plusieurs contacts partagent du gaz ou une paroi, le calcul résout [tou
 
 Un conditionneur d’injection suit la consigne d’enthalpie à la pression du pas, dans la limite de ses puissances de chauffage et de refroidissement. Son apport au gaz est positif en chauffage. Le bilan d’ensemble inclut cet apport, les échanges avec le champ lointain et les variations des deux stocks thermiques. Un échange interne gaz-paroi ne doit pas être ajouté une seconde fois. L’état de reprise vérifie les paramètres radiaux et le maillage. Voir [paramètres, cas scellé et cycle de trois jours](../validation/transient/c03/README.md).
 
+Le noyau Rust propose également une [paroi multicouche avec revêtement
+et sol](radial58.md). Chaque conduite peut recevoir un seul modèle radial.
+Le bilan couplé inclut les stocks des deux modèles quand ils équipent
+des conduites différentes.
+
 ## Températures d'injection
 
 Le calendrier `injection_temperature_knots` fournit des surcharges

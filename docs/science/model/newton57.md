@@ -36,12 +36,15 @@ et la comparaison au dernier bit sur la table GERG.
 
 ## Deux expériences indépendantes
 
+Cette section décrit le banc de la campagne initiale. La [mise à disposition
+dans le noyau](newton58.md) décrit le réglage actuel et les conditions du repli.
+
 Le [solveur](../../../back/crates/gazflow-core/src/steady/newton.rs)
 conserve la référence corrigée. Seul le [banc D14](../../../back/crates/gazflow-io/benches/d14_full_networks.rs)
 compilé avec `d14-timings` lit `GAZFLOW_D14_NEWTON`. Il choisit explicitement
 `TransientConfig::newton_experiment` pour chaque étude. La reconstruction
 du cache conserve ce choix et efface l'historique. Une valeur inconnue est
-refusée par le banc. Les [variantes](../../../back/crates/gazflow-core/src/steady/newton/experiment.rs)
+refusée par le banc. Les [variantes](../../../back/crates/gazflow-core/src/steady/newton/policy.rs)
 visent TR-BDF2 avec relaxation, table fixe homogène, uniquement des
 mailles de conduite et des facteurs compatibles. Les stations du
 banc sont en dérivation forcée. Le transport thermique ou de qualité,
@@ -71,7 +74,7 @@ demi-pas ont aussi leurs propres caches. Une topologie, une commande
 de dérivation, un modèle ou une échelle incompatibles empêchent la
 réutilisation des facteurs. Les replis existants restent actifs si la
 direction échoue, si Armijo refuse le pas ou si la norme du résidu
-ne diminue pas au moins de moitié. Le [test de Newton](../../../back/crates/gazflow-core/src/steady/newton/experiment/tests.rs)
+ne diminue pas au moins de moitié. Le [test de Newton](../../../back/crates/gazflow-core/src/steady/newton/policy/tests.rs)
 compare les deux types d’étages, compte les essais scalaires, vérifie
 la jacobienne, le changement de pas de 30 à 60 s et l’indépendance
 des deux compteurs.

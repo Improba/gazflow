@@ -1,0 +1,23 @@
+--- relaxation57.rs
++++ convergence58.rs
+@@ -515,6 +515,20 @@
+             step["total_parcels"] = json!(counts.sum::<usize>());
+             step["min_pa"] = json!(state.pressure_pa_abs.values().copied().reduce(f64::min));
+             step["max_pa"] = json!(state.pressure_pa_abs.values().copied().reduce(f64::max));
++            let modes = &sample.values.hydraulics.element_modes;
++            step["pocket"] = json!({
++                "integrator": sample.integrator,
++                "stage_floor_s": sample.values.inverse_cfl.as_ref().map(|floor| floor.seconds),
++                "p_4_pa": state.pressure_pa_abs["innode_4"],
++                "p_3133_pa": state.pressure_pa_abs["innode_3133"],
++                "p_1785_pa": state.pressure_pa_abs["innode_1785"],
++                "p_987_pa": state.pressure_pa_abs["innode_987"],
++                "p_1758_pa": state.pressure_pa_abs["innode_1758"],
++                "q_40_kg_s": state.element_inlet_flow_kg_s["controlValve_40"],
++                "q_78_kg_s": state.element_inlet_flow_kg_s["controlValve_78"],
++                "mode_40": modes["controlValve_40"],
++                "mode_78": modes["controlValve_78"],
++            });
+             if sample.time_s % 3600.0 == 0.0 {
+                 step["p"] = json!(state.pressure_pa_abs);
+             }

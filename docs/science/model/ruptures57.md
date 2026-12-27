@@ -161,6 +161,44 @@ suivie autour de `controlValve_78` est en amont et le réseau est couplé.
 Les témoins sans stockage ne fournissent aucune correction quantitative pour
 ce réseau.
 
+### Départ d'un étage avec correction de composition
+
+Pour une poche sans stockage ni transfert, l'historique de pression vient
+du début de l'étage hydraulique. Pour Euler et le trapèze, c'est l'état
+accepté au début du pas. Pour BDF2, c'est l'état intermédiaire calculé par
+le trapèze. Le terme d'historique des cellules de conduite conserve ses
+deux états. Une correction de composition réutilise la solution provisoire
+comme amorce de Newton et conserve la même référence de pression pendant
+toutes les corrections d'un étage.
+
+Le [témoin unitaire](../../../back/crates/gazflow-core/src/transient/study/tests.rs)
+place la poche en amont d'un régulateur, sans consigne, avec deux pertes
+fixes de 1 bar. À débit nul, la pression absolue amont vaut
+`min(p_début, p_aval + 200 000 Pa)`. Pour un départ à 55 bar, une pression
+aval de 54 bar laisse 55 bar dans la poche. Une pression aval de 52 bar la
+ramène à 54 bar. Si le trapèze atteint cette pression avant une remontée
+de l'aval, BDF2 conserve les 54 bar du trapèze.
+
+À débit et marge de pression nuls, la dérivée de la loi de projection
+peut relier les deux pressions. Un état à résidu nul peut alors suivre la
+remontée de l'aval sans aucun gaz entrant. À la fin de chaque étage, le
+[contrôle des frontières](../../../back/crates/gazflow-core/src/assembly/system.rs)
+recherche une hausse en amont ou une baisse en aval d'un clapet ou d'un
+régulateur sur sa frontière de fermeture. Le flux normalisé doit être
+inférieur en valeur absolue ou égal à la tolérance de continuité. Le mode
+et l'écart de pression utilisent la tolérance relative de l'étude.
+
+Le [solveur](../../../back/crates/gazflow-core/src/steady/newton.rs)
+réexamine la connexité en retirant provisoirement la dépendance de
+pression de ces contacts. Une poche rendue libre doit être sans stockage,
+sans référence de pression et sans transfert de masse. Si sa pression
+s'écarte de la projection de l'état initial de l'étage, cette projection
+fournit une nouvelle amorce. Une seule reprise résout les équations
+originales, dans le budget d'itérations restant. Une seconde incohérence
+fait refuser l'étage. La règle de comptage des bascules reste inchangée.
+Le [rejeu sur GasLib-4197](../validation/transient/c05/convergence58/README.md)
+contrôle séparément ce que l'on peut observer sur le réseau couplé.
+
 ## Fermeture de station
 
 La [règle d’inversion](04-station-control.md#fermeture-sur-inversion-en-transitoire)

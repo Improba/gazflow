@@ -1,0 +1,105 @@
+[
+  {
+    "observed_steps": 1172,
+    "last_s": 86400.0,
+    "max_abs_flow_kg_s": 0.0,
+    "max_observed_stage_floor_s": 2.5323585389150214,
+    "max_boundary_error_pa": 7.627531886100769e-07,
+    "max_euler_error_pa": 9.313225746154785e-10,
+    "max_gap_4_3133_pa": 0.0,
+    "positive_increments": 1,
+    "max_rise_pa": 9.766093855723739,
+    "rise_interval_s": [
+      69000.0,
+      69075.0
+    ],
+    "max_above_envelope_pa": 9.766093855723739,
+    "above_at_s": 69075.0,
+    "transitions_40_78": [
+      {
+        "interval_s": [
+          150.0,
+          225.0
+        ],
+        "before": [
+          "closed",
+          "closed"
+        ],
+        "after": [
+          "closed",
+          "boundary"
+        ]
+      },
+      {
+        "interval_s": [
+          11550.0,
+          11625.0
+        ],
+        "before": [
+          "closed",
+          "boundary"
+        ],
+        "after": [
+          "closed",
+          "closed"
+        ]
+      },
+      {
+        "interval_s": [
+          39662.5,
+          39737.5
+        ],
+        "before": [
+          "closed",
+          "closed"
+        ],
+        "after": [
+          "closed",
+          "boundary"
+        ]
+      },
+      {
+        "interval_s": [
+          69075.0,
+          69150.0
+        ],
+        "before": [
+          "closed",
+          "boundary"
+        ],
+        "after": [
+          "closed",
+          "closed"
+        ]
+      }
+    ],
+    "endpoint_checks_pass": false,
+    "trace": "j2476-75-thermal_relaxation.json",
+    "sha256": "7dfd434b8b05e88768bd1f8756f49cd96516bd4a46591ceca04741ac96e9ac6d",
+    "gates": {
+      "limits_and_mass": true,
+      "inventory_within_1kg": false,
+      "under_300_s": false
+    },
+    "rejected": 12,
+    "min_step_s": 9.375,
+    "max_step_s": 75.0,
+    "max_mass_defect_kg": 1.603621058166027e-08,
+    "stock_change_kg": -1152.4410001263022,
+    "plateau_s": [
+      [
+        14400.0,
+        39600.0
+      ],
+      [
+        72000.0,
+        86400.0
+      ]
+    ],
+    "p3133_4h_20h_pa": [
+      5517493.096812376,
+      5484539.594946058
+    ],
+    "p1758_19h_pa": 4652310.050809572
+  }
+]

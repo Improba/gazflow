@@ -659,7 +659,7 @@ Le solveur termine à la date de chaque rupture avec la limite à gauche.
 Après un saut, il reprend avec un pas d'Euler implicite sans estimation
 d'erreur et réinitialise les facteurs. Le pas de reprise vise le pas
 précédent divisé par le rapport maximal autorisé. Un changement de mode
-détecté entre les états résolus d'un essai déclenche la même reprise sur un
+détecté entre les états résolus d'un essai déclenche une reprise Euler sur un
 intervalle réduit. Un changement est compté lorsque aucun des deux ensembles de
 contraintes actives (par organe, y compris les limites actives d'une station)
 ne contient l'autre, ou lorsqu'une station change de classe. Le glissement par
@@ -711,7 +711,27 @@ essais continuent de respecter la borne du rapport. TR-BDF2 reprend lorsque
 le pas proposé fournit la marge de réduction nécessaire au-dessus de son
 plancher. [Diagnostic C5 et raffinement](../validation/transient/b02-c5-pressure-slope.md)
 
-Après une bascule confirmée par le pas Euler de reprise historique, le premier
+Quand TR-BDF2 est adaptatif, sans transport de composition ni de chaleur,
+avec un plancher inverse de Courant et un rapport maximal de pas `R > 1`,
+le contrôleur garde la date finale `u` de l'essai rejeté pour changement
+de mode. À partir du dernier état accepté à `t`, il plafonne la proposition
+Euler à `(u − t)/R` avant d'appliquer les bornes usuelles de
+rapport, de calendrier et de plancher. Ces bornes peuvent conduire à
+atteindre ou dépasser `u`. Chaque résolution redétermine les équations
+actives et les événements. Si le régime reste le même, le défaut filtré
+d'Euler doit rester inférieur ou égal à un. Ce contrôle ajoute une factorisation.
+Sur le pas qui change de régime, le défaut n'est pas défini et la série
+conserve une estimation absente. La date mémorisée est abandonnée au
+changement effectif, à l'échéance, à un saut, lors d'une nouvelle action
+conditionnelle ou d'une modification de la fermeture logique de station.
+Si le changement ne se reproduit pas, `u` reste fixe et le minimum
+strictement positif du pas interrompt la décroissance géométrique.
+La reprise se termine dès que `t ≥ u`. Une impossibilité de satisfaire
+les bornes ou d'avancer en virgule flottante reste une erreur.
+La date `u` sert à proposer les pas et ne certifie aucun franchissement physique.
+Voir le [rejeu C4 et C5](../validation/transient/b13/README.md#reprise-des-bascules-le-27-décembre-2026).
+
+Après une bascule confirmée par le pas Euler de reprise, le premier
 essai adaptatif suit TR-BDF2, avec sa borne de rapport. Si cet essai échoue au
 contrôle local, il compte dans les rejets. Le nouvel essai peut démarrer au
 minimum admissible d'Euler, avec le même défaut filtré. Le pas imposé et le

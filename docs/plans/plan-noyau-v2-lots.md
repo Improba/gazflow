@@ -1,5 +1,10 @@
 # Plan noyau v2 — lots de travail
 
+**Calcul et validation du 27 décembre.** La [suite des travaux](calcul-validation-27.md)
+sépare les essais de convergence à programme fixe de la restitution du stock
+à programme ajusté. Elle couvre aussi le mélange aux nœuds, le contrôle des
+bascules C4, le choix de la politique de Newton et le couplage du sol au réseau.
+
 **Calcul et validation du 26 décembre.** Le [plan des six chantiers](calcul-validation-26.md)
 suit les correctifs de saut de commande et de réemploi des densités, les journées
 GasLib-4197, les expériences Newton, le sol multicouche, le raffinement local et
