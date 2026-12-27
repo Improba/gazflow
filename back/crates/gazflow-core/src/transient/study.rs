@@ -62,6 +62,12 @@ pub struct TransientConfig<'a> {
     pub retain_outputs_only: bool,
     /// Account signed exit masses with the accepted hydraulic quadrature for planning.
     pub measure_exit_masses: bool,
+    /// Ordered, disjoint time windows with stricter step ceilings. Endpoints
+    /// are mandatory instants, without changing any boundary interpolation.
+    pub step_windows: Vec<super::StepWindow>,
+    /// First proposed duration in seconds. Defaults to the study ceiling.
+    /// CFL, error control, calendar and step windows apply to this trial too.
+    pub initial_step_s: Option<f64>,
     /// Multiplie le temps d'échange gaz-paroi calculé du stockage à relaxation thermique, pour
     /// les essais de sensibilité aux corrélations d'échange. 1 par défaut ; `∞` donne
     /// l'isentrope, 0 l'isotherme.
@@ -87,6 +93,8 @@ impl<'a> TransientConfig<'a> {
             output_times_s: None,
             retain_outputs_only: false,
             measure_exit_masses: false,
+            step_windows: Vec::new(),
+            initial_step_s: None,
             exchange_time_factor: 1.0,
             exact_relaxed_storage: false,
             newton_policy: super::NewtonPolicy::Reference,
@@ -1086,7 +1094,11 @@ impl TransientStepper<'_, '_> {
             model: *stamp.model_options(),
             pressure_ref: system.pressure_ref,
             flow_ref: system.flow_ref,
-            slot: usize::from(elapsed_slope && matches!(scheme, StageScheme::Bdf { .. })),
+            // Isothermal stages share the same LU but have distinct prediction histories.
+            slot: usize::from(
+                (elapsed_slope || stamp.model_options().pipe_storage.is_isothermal())
+                    && matches!(scheme, StageScheme::Bdf { .. }),
+            ),
         };
         #[cfg(feature = "d14-timings")]
         let _cost_newton_total = crate::timings::scope("newton_total");

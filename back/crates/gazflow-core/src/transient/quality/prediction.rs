@@ -113,13 +113,15 @@ impl Prediction {
     pub fn sensitivity(
         &self,
         network: &Network,
+        constituents: &Constituents,
         boundary: &TransportBoundary,
         realized: &SpanFlows,
     ) -> Vec<f64> {
         let (used, seconds) = (&self.flows, self.seconds);
-        // Density over pressure of a perfect gas: only its contrast is used.
+        // Ideal-gas density contrast. In a SourceGas study the slots represent
+        // sources, so their molar masses must match the transport basis.
         let weight = |mix: &Composition, temperature: Option<Temperature>| {
-            mix.molar_mass_kg_mol() / temperature.map_or(1.0, |t| t.kelvin())
+            constituents.molar_mass_kg_mol(mix) / temperature.map_or(1.0, |t| t.kelvin())
         };
         let widen = |(low, high): (f64, f64), value: f64| (low.min(value), high.max(value));
         let mut whole = (f64::INFINITY, 0.0);
@@ -268,4 +270,68 @@ pub(in crate::transient) fn predict(
         )?;
     }
     Ok(Prediction { transport, flows: flows.clone(), seconds, cell_mass_kg, cell_pressure })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::gas::composition::Component;
+    use serde_json::json;
+
+    #[test]
+    fn sensitivity_follows_source_masses_when_slots_are_permuted() {
+        let network: Network = serde_json::from_value(json!({
+            "nodes": [{"id":"a","kind":"entry","elevation_m":0.0},
+                      {"id":"b","kind":"exit","elevation_m":0.0}],
+            "edges": [{"kind":"pipe","id":"p","from":"a","to":"b",
+                       "length_m":1.0,"diameter_m":0.5,"roughness_m":0.0001}]
+        }))
+        .unwrap();
+        let span = |q: f64| SpanFlows {
+            ports: TransportFlows {
+                element_ports_kg_s: [("p".into(), [q; 2])].into(),
+                external_kg_s: [("a".into(), q), ("b".into(), -q)].into(),
+                ..Default::default()
+            },
+            points_kg_s: [("p".into(), vec![q; 2])].into(),
+        };
+        let light = Composition::pure(Component::ALL[0]);
+        for (slot, masses) in [(1, [0.018, 0.0189, 0.021]), (2, [0.018, 0.021, 0.0189])] {
+            let heavy = Composition::pure(Component::ALL[slot]);
+            let transport = TransportState::new(
+                &network,
+                [("p".into(), BatchColumn::uniform(1.0, light).unwrap())].into(),
+                [("a".into(), heavy), ("b".into(), light)].into(),
+            )
+            .unwrap();
+            let boundary = TransportBoundary {
+                recipes: [("a".into(), heavy)].into(),
+                ..Default::default()
+            };
+            // Both the local contrast and the network contrast at a new inlet
+            // must give (18.9 / 18 - 1) * 0.0001 kg / 1 kg.
+            for q in [0.0, 0.0001] {
+                let prediction = Prediction {
+                    transport: transport.clone(),
+                    flows: span(q),
+                    seconds: 1.0,
+                    cell_mass_kg: [("p".into(), vec![1.0])].into(),
+                    cell_pressure: BTreeMap::new(),
+                };
+                let effects = prediction.sensitivity(
+                    &network,
+                    &Constituents::sources(&masses),
+                    &boundary,
+                    &span(q + 0.0001),
+                );
+                assert_eq!(effects.len(), 2);
+                for effect in effects {
+                    assert!(
+                        (effect - 5e-6).abs() < 1e-16,
+                        "slot {slot}, q {q}, effect {effect}"
+                    );
+                }
+            }
+        }
+    }
 }

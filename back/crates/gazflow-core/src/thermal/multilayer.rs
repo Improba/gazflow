@@ -9,7 +9,9 @@ use thiserror::Error;
 use crate::{result::Fingerprint, units::Temperature};
 
 mod contacts;
+mod time;
 pub use contacts::Balance;
+pub use time::TimeIntegration;
 
 /// Maximum number of solid cells, summed over all materials, including on restart.
 pub const MAX_CELLS: usize = 512;

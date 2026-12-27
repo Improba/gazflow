@@ -90,6 +90,13 @@ fn run(
     config.quasi_steady_below_m = quasi;
     config.output_times_s = Some(vec![8., 16., 24.]);
     config.retain_outputs_only = true;
+    // Both ceilings must follow the reduced study step on every replay.
+    config.initial_step_s = Some(dt);
+    config.step_windows = vec![gazflow_core::transient::StepWindow {
+        start_s: 0.,
+        end_s: 24.,
+        max_seconds: dt,
+    }];
     RefinementStudy {
         network,
         schedule,

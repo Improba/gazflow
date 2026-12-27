@@ -53,6 +53,32 @@ pub fn default_max_cell_length_m_for_storage(
     pressures_pa_abs: &[f64],
     storage: PipeStorage,
 ) -> Result<f64, ElementError> {
+    let step = DEFAULT_MESH_STEP_SHARE * solver.step_control.max_seconds;
+    let target = cell_length_for_step(config, solver, pressures_pa_abs, storage, step)?;
+    let longest = network
+        .elements
+        .iter()
+        .filter_map(|element| match element {
+            Element::Pipe { length_m, .. } => Some(length_m.metres()),
+            _ => None,
+        })
+        .fold(0.0, f64::max);
+    let length = target.max(longest / DEFAULT_MESH_MAX_CELLS_PER_PIPE);
+    if length.is_finite() && length > 0.0 {
+        Ok(length)
+    } else {
+        Err(ElementError::InvalidParameter("default mesh cell length"))
+    }
+}
+
+/// Uncapped axial target for a physical step. The caller budgets the total cell count.
+pub(super) fn cell_length_for_step(
+    config: &SteadyConfig<'_>,
+    solver: &SolverOptions,
+    pressures_pa_abs: &[f64],
+    storage: PipeStorage,
+    step: f64,
+) -> Result<f64, ElementError> {
     let gas = IsothermalGas::new(config.eos, config.composition, config.temperature);
     let mut sound_speed = f64::INFINITY;
     for &pressure in pressures_pa_abs {
@@ -82,22 +108,7 @@ pub fn default_max_cell_length_m_for_storage(
         Integrator::ImplicitEuler => 1.0,
     };
     let fraction = if control.adaptive { stage / 2.0 } else { stage };
-    let step = DEFAULT_MESH_STEP_SHARE * control.max_seconds;
-    let target = 2.0 * DEFAULT_MESH_SOUND_SPEED_MARGIN * sound_speed * fraction * step;
-    let longest = network
-        .elements
-        .iter()
-        .filter_map(|element| match element {
-            Element::Pipe { length_m, .. } => Some(length_m.metres()),
-            _ => None,
-        })
-        .fold(0.0, f64::max);
-    let length = target.max(longest / DEFAULT_MESH_MAX_CELLS_PER_PIPE);
-    if length.is_finite() && length > 0.0 {
-        Ok(length)
-    } else {
-        Err(ElementError::InvalidParameter("default mesh cell length"))
-    }
+    Ok(2.0 * DEFAULT_MESH_SOUND_SPEED_MARGIN * sound_speed * fraction * step)
 }
 
 /// A uniform pipe partition along the declared orientation.

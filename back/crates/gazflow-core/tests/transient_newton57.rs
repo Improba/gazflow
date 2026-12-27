@@ -187,25 +187,27 @@ fn density_estimates_are_not_pressure_error_bounds() {
                 stamp(&input, solver),
             )
             .unwrap();
+            // Both estimators, including the Euler restart and the following
+            // TR-BDF2 stages. Compare all accepted samples and diagnostics.
             if adaptive {
-                // Both estimators, including the Euler restart and the following
-                // TR-BDF2 stages. Compare all accepted samples and diagnostics.
-                let mut predicted = config.clone();
-                predicted.newton_policy = NewtonPolicy::Predict;
-                let candidate = simulate(
-                    &network,
-                    &schedule,
-                    &predicted,
-                    &initial,
-                    48.,
-                    stamp(&input, solver),
-                )
-                .unwrap();
-                assert_eq!(
-                    serde_json::to_vec(&candidate).unwrap(),
-                    serde_json::to_vec(&series).unwrap(),
-                    "Newton scheduling changed the series for {error_estimator:?}, h={max_seconds}, tau={tau}"
-                );
+                for policy in [NewtonPolicy::Predict, NewtonPolicy::Auto] {
+                    let mut predicted = config.clone();
+                    predicted.newton_policy = policy;
+                    let candidate = simulate(
+                        &network,
+                        &schedule,
+                        &predicted,
+                        &initial,
+                        48.,
+                        stamp(&input, solver),
+                    )
+                    .unwrap();
+                    assert_eq!(
+                        serde_json::to_vec(&candidate).unwrap(),
+                        serde_json::to_vec(&series).unwrap(),
+                        "Newton {policy:?} changed the series for {error_estimator:?}, h={max_seconds}, tau={tau}"
+                    );
+                }
             }
             let probes = check(&series, before);
             (series, probes)

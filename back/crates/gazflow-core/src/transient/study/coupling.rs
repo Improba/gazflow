@@ -61,6 +61,7 @@ impl TransientStepper<'_, '_> {
             return Ok((stage, None));
         };
         let merge_k = stamp.solver_options().step_control.absolute_temperature_k;
+        let constituents = quality::constituents(config);
         let relaxed = pipe_storage(self.config, stamp) == PipeStorage::ThermalRelaxation;
         let predict = |flows: &SpanFlows, earlier| {
             quality::predict(
@@ -101,7 +102,7 @@ impl TransientStepper<'_, '_> {
                 .chain([(span.end_weight, &end)])
                 .collect();
             let realized = SpanFlows::combine(&terms);
-            let change = prediction.sensitivity(self.network, boundary, &realized);
+            let change = prediction.sensitivity(self.network, &constituents, boundary, &realized);
             let largest = change.iter().fold(0.0_f64, |top, effect| top.max(effect.abs()));
             if largest <= COUPLING_TOLERANCE {
                 (stage.report.iterations, stage.numeric_factorizations) = work;

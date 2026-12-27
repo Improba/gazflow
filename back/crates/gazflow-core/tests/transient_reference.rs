@@ -49,6 +49,59 @@ fn conditions(demand_c: f64, demand_d: f64) -> SimulationConditions {
 
 type Probe = (f64, f64, f64, f64, f64, f64);
 
+#[test]
+fn local_refinement_respects_a_ramp_without_inserting_boundary_knots() {
+    use gazflow_core::transient::pressure_refinement;
+    let net = network();
+    let start = conditions(-6.0, -4.0);
+    let ramp = BoundarySchedule::new(vec![
+        BoundaryKnot { time_s: 0., conditions: start.clone(), transition: Transition::Hold },
+        BoundaryKnot { time_s: 180., conditions: conditions(-7., -4.), transition: Transition::Linear },
+    ]).unwrap();
+    let gas = Composition::pure(Component::Methane);
+    let eos = IdealGas::with_specific_gas_constant(1750., 500.).unwrap();
+    let mut hydraulic = SteadyConfig::new(&eos, &gas, Temperature::from_kelvin(300.).unwrap());
+    hydraulic.max_cell_length_m = Some(500.);
+    let mut config = TransientConfig::new(hydraulic);
+    for adaptive in [false, true] {
+        let stamp = ModelStamp::new(
+            ModelOptions { eos: EosModel::IdealGas, ..Default::default() },
+            SolverOptions {
+                integrator: Integrator::TrBdf2,
+                step_control: StepControl {
+                    adaptive, min_seconds: 1., max_seconds: 30., max_step_ratio: 2.,
+                    relative_tolerance: 0.01, ..Default::default()
+                },
+                ..Default::default()
+            },
+            Fingerprint::from_bytes(&serde_json::to_vec(&net).unwrap()),
+            Fingerprint::from_bytes(&serde_json::to_vec(&start).unwrap()),
+            EosEvaluation::Direct,
+        ).unwrap();
+        let steady = solve(&net, &start, &config.hydraulic, None, stamp.clone()).unwrap();
+        let initial = initial_state(&net, &config, &steady).unwrap();
+        config.step_windows = pressure_refinement(&[(60., 2.), (120., 6.), (180., 3.)], 5., 10.).unwrap();
+        let series = simulate(&net, &ramp, &config, &initial, 180., stamp.clone()).unwrap();
+        let mut previous = 0.;
+        let mut outside_larger = false;
+        let mut edges = 0;
+        for sample in series.samples {
+            let t = sample.time_s;
+            if t == 60. || t == 120. { edges += 1; }
+            if (60.0..120.0).contains(&previous) {
+                assert!(t - previous <= 10. + 1e-12);
+            } else {
+                outside_larger |= t - previous > 10.;
+            }
+            assert!((sample.values.hydraulics.net_injection_kg_s["c"] + 6. + t / 180.).abs() < 1e-6);
+            previous = t;
+        }
+        assert_eq!((edges, previous, outside_larger), (2, 180., true));
+        config.step_windows[0].max_seconds = 0.5;
+        assert!(simulate(&net, &ramp, &config, &initial, 180., stamp).is_err());
+    }
+}
+
 // Keep the original probes (including the old summation order). Independently
 // check the published total by summing the same rounded cell masses exactly.
 // Each mass here is in [1, 2^20) kg, hence a multiple of 2^-52 kg. With 31

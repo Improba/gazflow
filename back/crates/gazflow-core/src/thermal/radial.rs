@@ -21,12 +21,27 @@ pub struct DynamicThermalInput {
     /// Rust-only opt-in. The study JSON contract still rejects this input key.
     #[serde(skip_deserializing, skip_serializing_if = "BTreeMap::is_empty")]
     pub multilayer: BTreeMap<String, multilayer::Input>,
+    /// Optional Rust-only source integrator for the multilayer pipes. Omission
+    /// retains one backward Euler solve per transport half-interval.
+    #[serde(skip_deserializing, skip_serializing_if = "Option::is_none")]
+    pub multilayer_time: Option<multilayer::TimeIntegration>,
     #[serde(default)]
     pub conditioners: BTreeMap<String, InjectionConditioner>,
 }
 
 impl DynamicThermalInput {
+    pub(crate) fn check_multilayer_time(&self) -> Result<(), String> {
+        if let Some(time) = self.multilayer_time {
+            if self.multilayer.is_empty() {
+                return Err("multilayer time integration requires a multilayer pipe".into());
+            }
+            time.check()?;
+        }
+        Ok(())
+    }
+
     pub(crate) fn check(&self, network: &Network) -> Result<(), String> {
+        self.check_multilayer_time()?;
         let diameter = |id: &str| {
             network
                 .elements

@@ -7,7 +7,7 @@ use serde::Serialize;
 
 use super::{
     BoundarySchedule, TransientConfig, TransientSeries, TransientState, TransientStepper,
-    initial_state, integrator::IMPLICIT_WEIGHT, mesh::PipeMesh, simulate_while,
+    initial_state, integrator::IMPLICIT_WEIGHT, mesh::{PipeMesh, cell_length_for_step}, simulate_while,
     study::initial_equilibrium,
 };
 use crate::{
@@ -80,9 +80,22 @@ impl Indicator {
     }
 }
 
+/// Model used for the stationary solution on the final transient mesh.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ThermalDeparture {
+    /// Solve the flow and temperature together before starting transport.
+    Coupled,
+    /// Start from uniform gas temperature and switch on heat exchange at zero.
+    Isothermal,
+}
+
 /// One complete independent history. Never splice states across runs.
 #[derive(Debug, Serialize)]
 pub struct Replay {
+    /// Set when the mesh is sized for the smallest adaptive thermal step.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub thermal_departure: Option<ThermalDeparture>,
     pub cells: BTreeMap<String, usize>,
     pub initial: TransientState,
     pub series: TransientSeries,
@@ -235,36 +248,7 @@ impl RefinementStudy<'_> {
                 "positive finite scales, duration and nonzero budgets required",
             ));
         }
-        #[cfg(feature = "c12-prefix")]
-        if self.config.prefix.is_some() {
-            return Err(invalid("prefix reuse is incompatible with changing grids"));
-        }
-        self.solver.validate().map_err(invalid)?;
-        if let Some(PipeFriction::Dynamic(law)) = self.config.hydraulic.friction
-            && law != self.model.friction
-        {
-            return Err(invalid(
-                "dynamic pipe friction differs from the model stamp",
-            ));
-        }
-        let mut dates = vec![0.0];
-        while let Some(t) = self
-            .schedule
-            .next_break(*dates.last().unwrap())
-            .filter(|t| *t < self.duration_s)
-        {
-            dates.push(t);
-        }
-        dates.push(self.duration_s);
-        if self
-            .config
-            .output_times_s
-            .iter()
-            .flatten()
-            .any(|t| !dates.contains(t))
-        {
-            return Err(invalid("outputs must be calendar stops"));
-        }
+        let dates = self.checked_dates()?;
         let mut cells = BTreeMap::new();
         let mut remaining = policy.max_cells;
         for element in &self.network.elements {
@@ -283,7 +267,7 @@ impl RefinementStudy<'_> {
         }
         let mut solver = self.solver;
         loop {
-            let replay = self.replay(&cells, solver, &dates, policy.max_steps_per_run)?;
+            let replay = self.replay(&cells, solver, &dates, policy.max_steps_per_run, None)?;
             let mut marked: Vec<_> = replay
                 .indicators
                 .iter()
@@ -323,12 +307,107 @@ impl RefinementStudy<'_> {
         }
     }
 
+    fn checked_dates(&self) -> Result<Vec<f64>, Stop> {
+        #[cfg(feature = "c12-prefix")]
+        if self.config.prefix.is_some() {
+            return Err(invalid("prefix reuse is incompatible with changing grids"));
+        }
+        self.solver.validate().map_err(invalid)?;
+        let controls = self.solver.step_control;
+        super::windows::validate(&self.config.step_windows, self.duration_s, controls)
+            .map_err(invalid)?;
+        if self.config.initial_step_s.is_some_and(|h| {
+            !(controls.min_seconds..=controls.max_seconds).contains(&h)
+        }) {
+            return Err(invalid("initial step outside study limits"));
+        }
+        if let Some(PipeFriction::Dynamic(law)) = self.config.hydraulic.friction
+            && law != self.model.friction
+        {
+            return Err(invalid(
+                "dynamic pipe friction differs from the model stamp",
+            ));
+        }
+        let mut dates = vec![0.0];
+        while let Some(t) = self
+            .schedule
+            .next_break(*dates.last().unwrap())
+            .filter(|t| *t < self.duration_s)
+        {
+            dates.push(t);
+        }
+        dates.push(self.duration_s);
+        if self
+            .config
+            .output_times_s
+            .iter()
+            .flatten()
+            .any(|t| !dates.contains(t))
+        {
+            return Err(invalid("outputs must be calendar stops"));
+        }
+        Ok(dates)
+    }
+
+    /// Size a thermal replay for the declared minimum adaptive step. Never
+    /// coarsen the input grid or turn an algebraic pipe into an inertial one.
+    /// The estimate uses the reference gas. All actual stages still check CFL.
+    pub fn thermal_start_grid(&self, max_cells: usize) -> Result<BTreeMap<String, usize>, Stop> {
+        let gas = &self.config.hydraulic;
+        if !self.model.thermal || gas.thermal.is_none() || !self.solver.step_control.adaptive {
+            return Err(invalid("thermal startup requires adaptive thermal transport"));
+        }
+        self.solver.validate().map_err(invalid)?;
+        let left = self.schedule.interval_end(0.0).map_err(invalid)?;
+        let pressures: Vec<_> = left.pressure_pa_abs.values().map(|p| p.pascals()).collect();
+        let target = cell_length_for_step(
+            gas, &self.solver, &pressures, self.model.pipe_storage,
+            self.solver.step_control.min_seconds,
+        ).map_err(invalid)?;
+        let mut remaining = max_cells;
+        let mut cells = BTreeMap::new();
+        for element in &self.network.elements {
+            if let Element::Pipe { link, length_m, .. } = element {
+                let length = length_m.metres();
+                let original = PipeMesh::for_pipe(length, 0.0, gas, &link.id)
+                    .map_err(invalid)?.cell_count();
+                let algebraic = original == 1
+                    && self.config.quasi_steady_below_m.is_some_and(|limit| length <= limit);
+                let count = if algebraic {
+                    original
+                } else {
+                    original.max(PipeMesh::new(length, 0.0, Some(target)).map_err(invalid)?.cell_count())
+                };
+                remaining = remaining.checked_sub(count).ok_or(Stop::CellBudget)?;
+                cells.insert(link.id.clone(), count);
+            }
+        }
+        Ok(cells)
+    }
+
+    /// One bounded, fresh solve from the declared left limit on the grid
+    /// returned by [Self::thermal_start_grid]. No change to the solver options.
+    pub fn thermal_start(
+        &self,
+        departure: ThermalDeparture,
+        max_cells: usize,
+        max_steps: usize,
+    ) -> Result<Replay, Stop> {
+        if max_steps == 0 || !self.duration_s.is_finite() || self.duration_s <= 0.0 {
+            return Err(invalid("positive step budget and finite positive duration required"));
+        }
+        let dates = self.checked_dates()?;
+        let cells = self.thermal_start_grid(max_cells)?;
+        self.replay(&cells, self.solver, &dates, max_steps, Some(departure))
+    }
+
     fn replay(
         &self,
         cells: &BTreeMap<String, usize>,
         solver: SolverOptions,
         dates: &[f64],
         budget: usize,
+        departure: Option<ThermalDeparture>,
     ) -> Result<Replay, Stop> {
         let mut config = self.config.clone();
         config.hydraulic.pipe_cells = Some(cells);
@@ -337,6 +416,11 @@ impl RefinementStudy<'_> {
         // A below-minimum target is never passed to the solver.
         let mut validated = solver;
         validated.step_control.max_seconds = target_s.max(solver.step_control.min_seconds);
+        let ceiling = validated.step_control.max_seconds;
+        config.initial_step_s = config.initial_step_s.map(|h| h.min(ceiling));
+        for w in &mut config.step_windows {
+            w.max_seconds = w.max_seconds.min(ceiling);
+        }
         let fingerprint = |data: Result<Vec<u8>, _>| {
             data.map(|bytes| Fingerprint::from_bytes(&bytes))
                 .map_err(invalid)
@@ -363,22 +447,32 @@ impl RefinementStudy<'_> {
             config.exchange_time_factor.to_bits(),
             config.exact_relaxed_storage,
         );
-        let stamp = ModelStamp::new(
-            self.model,
+        let input = if departure.is_some() || !config.step_windows.is_empty() || config.initial_step_s.is_some() {
+            serde_json::to_vec(&(boundaries, departure, &config.step_windows, config.initial_step_s))
+        } else {
+            serde_json::to_vec(&boundaries)
+        };
+        let network_hash = fingerprint(serde_json::to_vec(self.network))?;
+        let input_hash = fingerprint(input)?;
+        let make_stamp = |model| ModelStamp::new(
+            model,
             validated,
-            fingerprint(serde_json::to_vec(self.network))?,
-            fingerprint(serde_json::to_vec(&boundaries))?,
-            config
-                .hydraulic
-                .table
-                .map_or(EosEvaluation::Direct, |(t, _)| t.evaluation()),
-        )
-        .map_err(invalid)?;
+            network_hash.clone(),
+            input_hash.clone(),
+            gas.table.map_or(EosEvaluation::Direct, |(t, _)| t.evaluation()),
+        ).map_err(invalid);
+        let stamp = make_stamp(self.model)?;
         // Preserve a declared jump at departure. The permanent belongs to the left
         // side, while the controller assesses the new command on the right.
         let left = self.schedule.interval_end(0.0).map_err(invalid)?;
         let conditions = &self.schedule.knots()[0].conditions;
-        let stationary = steady::solve(self.network, &left, &config.hydraulic, None, stamp.clone())
+        let mut initial_gas = gas.clone();
+        let mut initial_model = self.model;
+        if departure == Some(ThermalDeparture::Isothermal) {
+            initial_gas.thermal = None;
+            initial_model.thermal = false;
+        }
+        let stationary = steady::solve(self.network, &left, &initial_gas, None, make_stamp(initial_model)?)
             .map_err(solver_stop)?;
         let initial = initial_state(self.network, &config, &stationary).map_err(solver_stop)?;
         let boundary = TransientStepper::new(self.network, &config)
@@ -454,6 +548,7 @@ impl RefinementStudy<'_> {
             .fold(initial_floor_s, |bound, f| bound.max(f.seconds / fraction));
         let indicators = self.indicators(&initial, &series)?;
         Ok(Replay {
+            thermal_departure: departure,
             cells: cells.clone(),
             initial,
             series,

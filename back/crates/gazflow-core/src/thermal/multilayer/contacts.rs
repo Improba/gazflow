@@ -16,6 +16,16 @@ pub struct Balance {
     pub wall_to_coating_j: f64,
     pub coating_to_soil_j: f64,
     pub soil_to_far_j: f64,
+    /// Source steps summed over pipes when an explicit time policy is selected.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub substeps: u64,
+    /// Steps on which the SDIRK2 extrapolation violated the diffusion bounds.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub limited_substeps: u64,
+}
+
+fn is_zero(value: &u64) -> bool {
+    *value == 0
 }
 
 impl Balance {
@@ -41,12 +51,18 @@ impl Balance {
 
     pub(crate) fn accumulate(&mut self, next: Self) {
         self.final_j = next.final_j;
-        self.gas_to_wall_j += next.gas_to_wall_j;
-        self.wall_to_coating_j += next.wall_to_coating_j;
-        self.coating_to_soil_j += next.coating_to_soil_j;
-        self.soil_to_far_j += next.soil_to_far_j;
+        self.substeps += next.substeps;
+        self.limited_substeps += next.limited_substeps;
+        self.add_fluxes(&next, 1.0);
+    }
+
+    pub(super) fn add_fluxes(&mut self, next: &Self, factor: f64) {
+        self.gas_to_wall_j += factor * next.gas_to_wall_j;
+        self.wall_to_coating_j += factor * next.wall_to_coating_j;
+        self.coating_to_soil_j += factor * next.coating_to_soil_j;
+        self.soil_to_far_j += factor * next.soil_to_far_j;
         for (total, change) in self.storage_change_j.iter_mut().zip(next.storage_change_j) {
-            *total += change;
+            *total += factor * change;
         }
     }
 
@@ -110,24 +126,26 @@ impl Model {
         }
     }
 
-    /// Mutates trial profiles only. Gas entries contain the post-pressure-work temperature
-    /// and heat capacity in J/K. The returned heat is credited once to parcel enthalpy.
+    /// Mutates trial profiles only. Gas entries contain temperature and heat
+    /// capacity in J/K. Optional offsets shift the right-hand side of a stage.
+    /// The returned heat is credited once to parcel enthalpy.
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn exchange(
         &self,
         states: &mut [State],
         length_m: f64,
         gas: &[(Temperature, f64)],
+        offsets_k: Option<&[f64]>,
         contacts: &[GasContact],
         far: Temperature,
         seconds: f64,
         balance: &mut Balance,
     ) -> Result<Vec<f64>, Error> {
         let mut nodes = Vec::with_capacity(gas.len() + states.len());
-        for &(temperature, capacity) in gas {
+        for (i, &(temperature, capacity)) in gas.iter().enumerate() {
             nodes.push(Branch {
                 base: temperature.kelvin(),
-                delta: 0.0,
+                delta: offsets_k.map_or(0.0, |offsets| offsets[i]),
                 r: checked(seconds / checked(capacity)?)?,
             });
         }

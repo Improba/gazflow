@@ -3,7 +3,7 @@
 use crate::{
     elements::pipe::STANDARD_GRAVITY_M_S2,
     gas::{
-        composition::{COMPONENT_COUNT, Composition},
+        composition::{COMPONENT_COUNT, Composition, CompositionError},
         eos::Eos,
     },
     quality::{Constituents, transport::ParcelReduction},
@@ -398,6 +398,20 @@ impl BatchColumn {
                     Composition::new(std::array::from_fn(|i| {
                         base[i] + weight * (other[i] - base[i])
                     }))
+                    .or_else(|why| {
+                        if !matches!(why, CompositionError::InvalidSum(_)) {
+                            return Err(why);
+                        }
+                        // Rounding repeated interpolations can exhaust the sum
+                        // tolerance. Rebuild the mixture from both inventories,
+                        // keeping even the smaller mass share independently.
+                        let old = constituents.concentrations_mol_kg(&b.composition);
+                        let new = constituents.concentrations_mol_kg(&incoming.composition);
+                        let retained = b.mass_kg / mass;
+                        Composition::from_molar_concentrations(std::array::from_fn(|i| {
+                            retained * old[i] + w * new[i]
+                        }))
+                    })
                     .map_err(|why| why.to_string())?
                 } else {
                     let old = constituents.concentrations_mol_kg(&b.composition);
@@ -578,6 +592,52 @@ mod tests {
             assert!(!feed(0.632));
             assert_eq!(gas.at(end).unwrap().mass_kg, 2.);
             assert_eq!(gas.mass_kg(), 5.);
+        }
+    }
+
+    #[test]
+    fn reduced_merge_rebuilds_moles_if_interpolation_exhausts_sum_tolerance() {
+        let basis = Constituents::sources(&[0.016, 0.020, 0.019]);
+        let policy = ParcelReduction {
+            max_parcels_per_pipe: 1,
+            mole_fraction_bin_width: 0.0001,
+            protected_mole_fractions: Default::default(),
+        };
+        // Two legal inputs just inside the sum tolerance. Their direct
+        // interpolation rounds one ulp outside it, as on the 1590 replay.
+        let recipe = |x: [f64; 3]| {
+            let mut fractions = [0.0; COMPONENT_COUNT];
+            fractions[..3].copy_from_slice(&x);
+            Composition::new(fractions).unwrap()
+        };
+        let a = recipe([0.11045, 0.170045, 0.7195050000009999]);
+        let b = recipe([0.11045004300000001, 0.170045086, 0.7195048710009999]);
+        let ma = basis.molar_mass_kg_mol(&a);
+        let mb = basis.molar_mass_kg_mol(&b);
+        let weight = (0.25 * ma) / (0.75 * mb + 0.25 * ma);
+        let direct = Composition::new(std::array::from_fn(|i| {
+            a.fractions()[i] + weight * (b.fractions()[i] - a.fractions()[i])
+        }));
+        assert!(matches!(direct, Err(CompositionError::InvalidSum(_))));
+        for (m, old, added) in [(3.0, a, b), (1.0, b, a)] {
+            let mut gas = BatchColumn::uniform(m, old).unwrap();
+            gas.feed(
+                End::Left,
+                Batch::isothermal(4.0 - m, added),
+                0.0,
+                Some(&policy),
+                None,
+                &basis,
+            )
+            .unwrap();
+            assert_eq!(masses(&gas), [4.0]);
+            let merged = gas.at(End::Left).unwrap().composition;
+            assert!(policy.same_class(&a, &merged));
+            assert!((merged.fractions().iter().sum::<f64>() - 1.0).abs() <= 2.0 * f64::EPSILON);
+            for (i, n) in gas.component_moles_in(&basis).into_iter().enumerate() {
+                let expected = 3.0 * a.fractions()[i] / ma + b.fractions()[i] / mb;
+                assert!((n - expected).abs() <= 8.0 * f64::EPSILON * expected);
+            }
         }
     }
 

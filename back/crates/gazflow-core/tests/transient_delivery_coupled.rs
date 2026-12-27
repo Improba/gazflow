@@ -17,7 +17,7 @@ use gazflow_core::{
     },
     result::{EosEvaluation, Fingerprint, ModelStamp},
     steady::{self, SteadyConfig},
-    thermal::ThermalInput,
+    thermal::{ThermalInput, multilayer::TimeIntegration},
     transient::{TransientConfig, TransientState, initial_state, step_euler},
     units::{Pressure, Temperature},
 };
@@ -149,15 +149,20 @@ fn conditions(reversal: bool) -> SimulationConditions {
 
 #[test]
 fn compressed_mixing_during_inversion_expansion_and_restart_closes_at_every_step() {
-    run_coupled(false);
+    run_coupled(false, None);
 }
 
 #[test]
 fn multilayer_compressed_mixing_during_inversion_and_restart_closes_at_every_step() {
-    run_coupled(true);
+    run_coupled(true, None);
 }
 
-fn run_coupled(multilayer: bool) {
+#[test]
+fn subcycled_sdirk2_compression_inversion_and_restart_close_at_every_step() {
+    run_coupled(true, Some(TimeIntegration::Sdirk2 { max_step_s: 0.25 }));
+}
+
+fn run_coupled(multilayer: bool, time: Option<TimeIntegration>) {
     let network = network();
     let eos = IdealGas::new(2200.0).unwrap();
     let methane = Composition::pure(Component::Methane);
@@ -182,6 +187,7 @@ fn run_coupled(multilayer: bool) {
     if multilayer {
         use gazflow_core::thermal::multilayer::{Annulus, Input};
         let dynamic = thermal.dynamic.as_mut().unwrap();
+        dynamic.multilayer_time = time;
         let original = dynamic.pipes.remove("pipe").unwrap();
         let wall_radius = DIAMETER / 2.0 + original.wall_thickness_m;
         dynamic.multilayer.insert("pipe".into(), Input {
@@ -351,6 +357,12 @@ fn run_coupled(multilayer: bool) {
         let thermal = result.thermal.as_ref().unwrap();
         if multilayer {
             let layers = thermal.balance.multilayer.as_ref().unwrap();
+            if let Some(TimeIntegration::Sdirk2 { max_step_s }) = time {
+                assert!(layers.substeps >= (DT / max_step_s).ceil() as u64);
+                assert_eq!(layers.limited_substeps, 0);
+            } else {
+                assert_eq!(layers.substeps, 0);
+            }
             assert_eq!(thermal.multilayer_cells["pipe"].len(), ports.len() - 1);
             assert!(layers.layer_residuals_j().iter().all(|err| err.abs() < WALL_LIMIT_J));
             assert_eq!(thermal.balance.ground_to_gas_j, 0.0);
@@ -418,6 +430,6 @@ fn run_coupled(multilayer: bool) {
         .unwrap();
     near(audit.duration_s, 48.0, 1e-12);
     eprintln!(
-        "coupled 48 s, multilayer={multilayer}: max delivered constituent error {max_mol:.3e} mol, max combined gas/solids defect {max_thermal:.3e} J, reversal p-work {pressure_work_at_reversal:.2} J, inlet q {port_after_reversal:.3} kg/s, max {max_parcels} parcels"
+        "coupled 48 s, multilayer={multilayer}, time={time:?}: max delivered constituent error {max_mol:.3e} mol, max combined gas/solids defect {max_thermal:.3e} J, reversal p-work {pressure_work_at_reversal:.2} J, inlet q {port_after_reversal:.3} kg/s, max {max_parcels} parcels"
     );
 }

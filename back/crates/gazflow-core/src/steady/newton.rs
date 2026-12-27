@@ -58,7 +58,7 @@ pub(super) struct Newton<'a, 'system> {
     numeric: Option<Numerical>,
     reuse_numeric: bool,
     used_cached_direction: bool,
-    predict_update: u32,
+    trial: policy::Trial,
     factorizations: u32,
     eval: Evaluation,
     trial_eval: Evaluation,
@@ -131,7 +131,7 @@ pub(crate) struct LinearizationContext {
     pub model: ModelOptions,
     pub pressure_ref: f64,
     pub flow_ref: f64,
-    /// Cached linearization used by this stage. The thermal relaxation storage slope
+    /// Prediction history used by this stage. The thermal relaxation storage slope
     /// depends on the time elapsed since the history state, which differs between the
     /// trapezoidal and BDF stages: each keeps its own factors.
     pub slot: usize,
@@ -248,7 +248,12 @@ pub(crate) fn solve_step(
     // have an affine pressure row, independent of flow and the NCP method.
     let fixed_bypasses = system.fixed_bypasses();
     solver.reuse_numeric = fixed_bypasses.is_some();
-    let slot = context.slot;
+    // Isothermal TR and BDF retain the single shared factorization of Reference.
+    let slot = if context.model.pipe_storage.is_isothermal() {
+        0
+    } else {
+        context.slot
+    };
     if fixed_bypasses.as_ref() != Some(&cache.fixed_bypasses) {
         cache.numeric = Default::default();
         cache.context = Default::default();
@@ -295,7 +300,7 @@ pub(crate) fn solve_step(
     if track_stage {
         cache
             .schedule
-            .record(slot, report.iterations, solver.factorizations > 0);
+            .record(context.slot, report.iterations, solver.factorizations > 0, solver.trial);
     }
     cache.numeric[slot] = solver.numeric.take();
     let balances = system.transient_cell_balance(&solver.eval);
@@ -329,7 +334,7 @@ impl<'a, 'system> Newton<'a, 'system> {
             numeric: None,
             reuse_numeric: false,
             used_cached_direction: false,
-            predict_update: 0,
+            trial: policy::Trial::default(),
             factorizations: 0,
             iteration: 0,
             floating: FloatingState::default(),
@@ -591,11 +596,14 @@ impl Newton<'_, '_> {
             let mut report = if !derivatives && step_computed {
                 // In the smooth case the line search already evaluated this state.
                 std::mem::swap(&mut self.eval, &mut self.trial_eval);
-                if self.predict_update == self.iteration && self.eval.has_spatial_terms(self.system) {
-                    // Set only by a successful differentiated trial on this layout.
+                let report = self.system.report(&self.eval, self.iteration, scaled_step);
+                if self.trial.target == self.iteration && self.eval.has_spatial_terms(self.system) {
+                    // Only charge a saving if Reference would have assembled
+                    // the Jacobian here to check convergence.
                     derivatives = true;
+                    self.trial.differentiated(self.residual_converged(&report));
                 }
-                self.system.report(&self.eval, self.iteration, scaled_step)
+                report
             } else {
                 self.assemble_current(method, pseudo, derivatives, scaled_step)?
             };
@@ -691,6 +699,7 @@ impl Newton<'_, '_> {
             }
             let mut alpha = self.accepted_step(&direction, pseudo, method);
             if alpha.is_none() && self.used_cached_direction {
+                self.trial.interrupt();
                 self.numeric = None;
                 if !derivatives {
                     report = self.assemble_current(method, pseudo, true, scaled_step)?;
@@ -720,6 +729,9 @@ impl Newton<'_, '_> {
                     .into(),
                 report,
             })?;
+            if alpha < 1.0 {
+                self.trial.interrupt();
+            }
             scaled_step = alpha * full_step;
             step_computed = true;
             std::mem::swap(&mut self.state, &mut self.trial_state);
@@ -728,6 +740,7 @@ impl Newton<'_, '_> {
                 let previous = squared_norm(&self.eval.residual);
                 let current = squared_norm(&self.trial_eval.residual);
                 if current > MIN_MODIFIED_NEWTON_CONTRACTION_SQUARED * previous {
+                    self.trial.interrupt();
                     self.numeric = None;
                 }
                 stagnant_steps = if current >= previous * (1.0 - STAGNANT_PROGRESS) {
@@ -860,6 +873,7 @@ impl Newton<'_, '_> {
             self.used_cached_direction = true;
             return Some(direction);
         }
+        self.trial.interrupt();
         self.numeric = None;
         None
     }
@@ -922,7 +936,7 @@ impl Newton<'_, '_> {
                 )
                 .is_ok()
         };
-        let predicted = if self.predict_update == self.iteration + 1
+        let predicted = if self.trial.target == self.iteration + 1
             && self.used_cached_direction
             && alpha == 1.0
             && pseudo.is_none()
@@ -932,7 +946,11 @@ impl Newton<'_, '_> {
             let _cost = crate::timings::scope("newton_predicted_trial");
             #[cfg(test)]
             tests::JACOBIAN_ASSEMBLIES.with(|count| count.set(count.get() + 1));
-            assemble(true)
+            let success = assemble(true);
+            if !success {
+                self.trial.interrupt();
+            }
+            success
         } else {
             false
         };

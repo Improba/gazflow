@@ -168,7 +168,10 @@ impl ThermalTransportBalance {
                     .radial
                     .as_ref()
                     .map_or(0.0, |radial| radial.wall_to_gas_j.abs())
-                + self.multilayer.as_ref().map_or(0.0, |m| m.gas_to_wall_j.abs())
+                + self
+                    .multilayer
+                    .as_ref()
+                    .map_or(0.0, |m| m.gas_to_wall_j.abs())
                 + self.concentrated_elevation_work_j.abs(),
         )
     }
@@ -183,6 +186,7 @@ struct PipeGeometry<'a> {
     dz_per_cell_m: f64,
     radial: Option<RadialCell>,
     multilayer: Option<multilayer::Model>,
+    multilayer_time: Option<multilayer::TimeIntegration>,
 }
 
 impl<'a> PipeGeometry<'a> {
@@ -191,6 +195,7 @@ impl<'a> PipeGeometry<'a> {
         elevation_m: [f64; 2],
         radial: Option<&RadialPipeInput>,
         layers: Option<&multilayer::Input>,
+        time: Option<multilayer::TimeIntegration>,
     ) -> Result<Self, String> {
         if forcing.cells.is_empty()
             || !forcing.length_m.is_finite()
@@ -247,6 +252,7 @@ impl<'a> PipeGeometry<'a> {
             multilayer: layers
                 .map(|input| input.build_for_pipe(forcing.diameter_m))
                 .transpose()?,
+            multilayer_time: layers.and(time),
         })
     }
 
@@ -290,6 +296,12 @@ impl<'a> PipeGeometry<'a> {
         let mut left = 0.0;
         let mut contacts = Vec::new();
         let mut gas = Vec::new();
+        let sdirk2 = matches!(
+            self.multilayer_time,
+            Some(multilayer::TimeIntegration::Sdirk2 { .. })
+        );
+        let mut work_j = Vec::new();
+        let mut caloric = Vec::new();
         let mut locations = Vec::new();
         for (parcel, batch) in column.parcels_mut().enumerate() {
             let right = left + batch.mass_kg;
@@ -331,25 +343,40 @@ impl<'a> PipeGeometry<'a> {
                 pressure_work_w_kg: field.pressure_work_w_kg,
             };
             let old = batch.thermal.ok_or("missing thermal parcel state")?;
+            // SDIRK2 starts from the enthalpy before pressure work. Work is
+            // integrated in the stage solves and credited exactly once here.
             let change = source.apply(
                 eos,
                 &batch.composition,
                 old.enthalpy_with_elevation_j_kg - gravity,
                 old.temperature_k,
-                seconds,
+                if sdirk2 { 0.0 } else { seconds },
             )?;
+            let pressure_work = if sdirk2 {
+                field.pressure_work_w_kg * seconds
+            } else {
+                change.pressure_work_j_kg
+            };
             batch.thermal = Some(BatchThermal {
                 enthalpy_with_elevation_j_kg: old.enthalpy_with_elevation_j_kg
-                    + (change.pressure_work_j_kg + change.heat_from_ground_j_kg),
+                    + (pressure_work + change.heat_from_ground_j_kg),
                 temperature_k: change.temperature,
             });
             if dynamic {
                 let (_, cp) = caloric_state(eos, &batch.composition, pressure, change.temperature)?;
+                if sdirk2 {
+                    work_j.push(pressure_work * batch.mass_kg);
+                    caloric.push((
+                        &batch.composition,
+                        batch.mass_kg,
+                        old.enthalpy_with_elevation_j_kg - gravity,
+                    ));
+                }
                 gas.push((change.temperature, cp * batch.mass_kg));
                 locations.push((pressure, gravity));
             }
             balance.ground_to_gas_j += batch.mass_kg * change.heat_from_ground_j_kg;
-            balance.pressure_work_j += batch.mass_kg * change.pressure_work_j_kg;
+            balance.pressure_work_j += batch.mass_kg * pressure_work;
         }
         let heat = if let Some((cell, temperatures)) = self.radial.zip(temperatures) {
             let radial = balance.radial.as_mut().expect("active radial ledger");
@@ -364,15 +391,43 @@ impl<'a> PipeGeometry<'a> {
         } else if let Some(model) = &self.multilayer {
             let profiles = profiles.ok_or("missing multilayer profiles")?;
             let length = self.forcing.length_m / profiles.len() as f64;
-            model.exchange(
-                profiles,
-                length,
-                &gas,
-                &contacts,
-                self.forcing.ground,
-                seconds,
-                balance.multilayer.as_mut().ok_or("missing multilayer ledger")?,
-            ).map_err(|why| why.to_string())?
+            let ledger = balance
+                .multilayer
+                .as_mut()
+                .ok_or("missing multilayer ledger")?;
+            if self.multilayer_time.is_some() {
+                ledger.substeps += 1;
+            }
+            if sdirk2 {
+                model.sdirk2(
+                    profiles,
+                    length,
+                    &mut gas,
+                    &work_j,
+                    &contacts,
+                    self.forcing.ground,
+                    seconds,
+                    ledger,
+                    |i, t| {
+                        let (mix, mass, initial_h) = caloric[i];
+                        let (h, _) = caloric_state(eos, mix, locations[i].0, t)?;
+                        Ok((h - initial_h) * mass)
+                    },
+                )?
+            } else {
+                model
+                    .exchange(
+                        profiles,
+                        length,
+                        &gas,
+                        None,
+                        &contacts,
+                        self.forcing.ground,
+                        seconds,
+                        ledger,
+                    )
+                    .map_err(|why| why.to_string())?
+            }
         } else if dynamic {
             return Err("missing radial temperatures".into());
         } else {
@@ -459,6 +514,9 @@ impl<'a> ThermalRun<'a> {
         {
             return Err("thermal forcing identities differ from the transport network".into());
         }
+        if let Some(model) = model {
+            model.check_multilayer_time()?;
+        }
         let pipes = phase
             .pipes
             .iter()
@@ -468,9 +526,15 @@ impl<'a> ThermalRun<'a> {
                     [&ports.from, &ports.to].map(|node| state.thermal_elevations_m[node]);
                 let radial = model.and_then(|model| model.pipes.get(id));
                 let layers = model.and_then(|model| model.multilayer.get(id));
-                PipeGeometry::new(pipe, elevation, radial, layers)
-                    .map(|pipe| (id.as_str(), pipe))
-                    .map_err(|why| format!("{id}: {why}"))
+                PipeGeometry::new(
+                    pipe,
+                    elevation,
+                    radial,
+                    layers,
+                    model.and_then(|m| m.multilayer_time),
+                )
+                .map(|pipe| (id.as_str(), pipe))
+                .map_err(|why| format!("{id}: {why}"))
             })
             .collect::<Result<_, _>>()?;
         let pressure: Vec<_> = plan
@@ -580,16 +644,22 @@ impl<'a> ThermalRun<'a> {
         seconds: f64,
     ) -> Result<(), String> {
         for (id, column) in columns {
-            self.pipes[id.as_str()]
-                .relax(
+            let pipe = &self.pipes[id.as_str()];
+            let count = match pipe.multilayer_time {
+                Some(time) => time.steps(seconds).map_err(|why| format!("{id}: {why}"))?,
+                None => 1,
+            };
+            for _ in 0..count {
+                pipe.relax(
                     self.eos,
                     column,
-                    seconds,
+                    seconds / count as f64,
                     &mut self.balance,
                     self.radial_cells.get_mut(id),
                     self.multilayer_cells.get_mut(id),
                 )
                 .map_err(|why| format!("{id}: {why}"))?;
+            }
         }
         Ok(())
     }
@@ -837,7 +907,10 @@ fn multilayer_stock(
     let mut roundoff = [0.0; 3];
     for (id, profiles) in cells {
         let pipe = &pipes[id.as_str()];
-        let model = pipe.multilayer.as_ref().expect("active multilayer geometry");
+        let model = pipe
+            .multilayer
+            .as_ref()
+            .expect("active multilayer geometry");
         let length = pipe.forcing.length_m / profiles.len() as f64;
         model.add_stock(profiles, length, &mut stock, &mut roundoff);
     }

@@ -425,6 +425,7 @@ fn measure_transient(case: &FullNetwork, mut config: SteadyConfig<'_>) -> Result
     let mut config = TransientConfig::new(config);
     config.newton_policy = match std::env::var("GAZFLOW_D14_NEWTON").as_deref() {
         Ok("candidate" | "predict") => NewtonPolicy::Predict,
+        Ok("auto") => NewtonPolicy::Auto,
         #[cfg(feature = "d14-timings")]
         Ok("refresh") => NewtonPolicy::Refresh,
         #[cfg(not(feature = "d14-timings"))]
@@ -623,7 +624,7 @@ fn measure_transient(case: &FullNetwork, mut config: SteadyConfig<'_>) -> Result
         &last.values.hydraulics.pressure_pa_abs,
         &last.values.hydraulics.mass_flow_kg_s,
     ))?;
-    let detail = json!({
+    let mut detail = json!({
         "initializer_ms": initializer_ms,
         "requested_newton_policy": format!("{:?}", config.newton_policy).to_lowercase(),
         "simulated_seconds": last.time_s,
@@ -640,12 +641,21 @@ fn measure_transient(case: &FullNetwork, mut config: SteadyConfig<'_>) -> Result
         "accepted_mode_changes": accepted_mode_changes,
         "terminal_state_hash": terminal_state_hash,
     });
+    // Optional parity proof outside the timed interval, even without phase probes.
+    if std::env::var("GAZFLOW_D14_PROOF").as_deref() == Ok("1") {
+        let control = series.model_stamp.solver_options().step_control;
+        detail["proof"] = json!({
+            "series_sha256": fingerprint(&series)?,
+            "pipe_storage": series.model_stamp.model_options().pipe_storage,
+            "estimator": control.error_estimator,
+            "adaptive": control.adaptive,
+            "max_seconds": control.max_seconds,
+        });
+    }
     #[cfg(feature = "d14-timings")]
-    let detail = {
-        let mut detail = detail;
+    {
         detail["timing"] = timings;
-        detail
-    };
+    }
     Ok((duration_ms, detail))
 }
 

@@ -210,6 +210,16 @@ fn integrate_observed(
         initial_equilibrium(network, schedule, config, initial, &boundary, &stamp)?;
     let options = stamp.solver_options();
     let controls = options.step_control;
+    let first_step = config.initial_step_s.unwrap_or(controls.max_seconds);
+    if !(first_step >= controls.min_seconds && first_step <= controls.max_seconds) {
+        return Err(ill_posed(&stamp, "initial step outside study limits", vec![]));
+    }
+    super::windows::validate(&config.step_windows, duration_s, controls)
+        .map_err(|why| ill_posed(&stamp, why, vec![]))?;
+    #[cfg(feature = "c12-prefix")]
+    if config.prefix.is_some() && (!config.step_windows.is_empty() || config.initial_step_s.is_some()) {
+        return Err(ill_posed(&stamp, "C12 prefix does not carry local step limits or an initial step", vec![]));
+    }
     let algebraic_momentum = network
         .elements
         .iter()
@@ -325,7 +335,7 @@ fn integrate_observed(
     // equations on every Euler step, never copy the discarded solution.
     let mut mode_horizon: Option<f64> = None;
     let mut time = 0.0;
-    let mut proposed = controls.max_seconds;
+    let mut proposed = first_step;
     let mut last_seconds = None;
     // State just before the last declared discontinuity while the front behind it is still steep.
     let mut smoothing: Option<TransientState> = None;
@@ -396,6 +406,13 @@ fn integrate_observed(
             .next_break(time)
             .unwrap_or(duration_s)
             .min(duration_s);
+        let (stop, ceiling) =
+            super::windows::limit(&config.step_windows, time, stop, controls.max_seconds);
+        let ceiling = if controls.adaptive && !config.step_windows.is_empty() {
+            super::windows::approach(&config.step_windows, time, ceiling, controls.max_step_ratio)
+        } else {
+            ceiling
+        };
         let remaining = stop - time;
         if jump {
             study.reset_factors();
@@ -426,7 +443,7 @@ fn integrate_observed(
             let tr_floor = controls.min_seconds.max(
                 step_above_floor(2.0 * floor.seconds / IMPLICIT_WEIGHT, time),
             );
-            let return_to_tr = (controls.max_step_ratio * tr_floor).min(controls.max_seconds);
+            let return_to_tr = (controls.max_step_ratio * tr_floor).min(ceiling);
             if study.schedule.pressure_slope_break(time) {
                 // A continuous pressure command can still abruptly change its forcing rate.
                 filtered_restart = true;
@@ -458,6 +475,16 @@ fn integrate_observed(
         let mut error_rejected = bracket.is_some();
         // The candidate state may refuse a step that the state at the start of the step accepted.
         let mut floor_redone = false;
+        // A thermal half step can expose a slower wave than the first trial.
+        // Remember the measured stage floor during retries from this origin,
+        // never across accepted steps. Bound the effort by one redo per stage.
+        let thermal_doubling = controls.adaptive && config.hydraulic.thermal.is_some();
+        let mut floor_redos = if thermal_doubling {
+            3 * ScheduledStepper::stage_count(options.integrator)
+        } else {
+            1
+        };
+        let mut observed_floor = 0.0_f64;
         loop {
             let method = if restart || filtered_restart {
                 Integrator::ImplicitEuler
@@ -478,9 +505,10 @@ fn integrate_observed(
                 (filtered_restart && !restart) || mode_horizon.is_some();
             study.stepper.euler_error = None;
             let mut limits = controls;
+            limits.max_seconds = ceiling;
             let mut floor_step = 0.0_f64;
             if let Some(floor) = floor {
-                floor_step = step_above_floor(floor.seconds / implicit_fraction, time);
+                floor_step = step_above_floor(floor.seconds.max(observed_floor) / implicit_fraction, time);
                 limits.min_seconds = limits.min_seconds.max(floor_step);
             }
             let physical_minimum = limits.min_seconds;
@@ -524,7 +552,7 @@ fn integrate_observed(
                     vec![],
                 ));
             }
-            let seconds = fit_interval(remaining, attempt_seconds, limits, reserve, controls.max_seconds)
+            let seconds = fit_interval(remaining, attempt_seconds, limits, reserve, ceiling)
                 .ok_or_else(|| ill_posed(&stamp, format!(
                     "at {time:.9} s cannot fit consecutive admissible steps before {stop:.9} s"
                 ), vec![]))?;
@@ -546,7 +574,7 @@ fn integrate_observed(
                     proposed,
                     retry_limits,
                     reserve,
-                    controls.max_seconds,
+                    ceiling,
                 )
             };
             let detail = !on_demand
@@ -564,12 +592,16 @@ fn integrate_observed(
             }
             let trial = study.trial(time, end, origin, method, restart, detail, &stopped);
             let refusal = study.take_cfl_refusal();
-            if let (Err(_), Some(ratio), false) = (&trial, refusal, floor_redone) {
-                // Inverse-CFL refusal on a state of this step: redo once with the step that
+            if let (Err(_), Some(ratio)) = (&trial, refusal) && floor_redos > 0 {
+                // Inverse-CFL refusal on a state of this step: redo with the step that
                 // clears the floor of the refusing state by the same margin.
                 floor_redone = true;
+                floor_redos -= 1;
                 let redo = redo_after_refusal(seconds, ratio, time);
                 if redo <= limits.max_seconds && redo < remaining {
+                    if thermal_doubling {
+                        observed_floor = observed_floor.max(seconds * ratio * implicit_fraction);
+                    }
                     attempt_seconds = redo;
                     continue;
                 }

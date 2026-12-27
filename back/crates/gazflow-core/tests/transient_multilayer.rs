@@ -24,6 +24,7 @@ use gazflow_core::{
         radial::{DynamicThermalInput, RadialPipeInput},
     },
     transient::{
+        adaptation::{RefinementStudy, Stop, ThermalDeparture},
         BoundaryKnot, BoundarySchedule, TransientConfig, TransientResult, TransientState,
         Transition, initial_state, simulate, step_euler,
     },
@@ -251,10 +252,145 @@ fn adaptive_flow_startup_respects_the_floor_or_earns_every_step() {
             Err(error) => {
                 let message = error.to_string();
                 eprintln!("startup {cell_length} m: {message}");
-                assert!(message.contains("inverse CFL requires a step")
-                    || message.contains("exceeds 1 at the smallest admissible step"), "{error}");
+                // Moving CFL floors are rechecked, exposing the actual accuracy limit.
+                assert!(message.contains("exceeds 1 at the smallest admissible step"), "{error}");
             }
         }
+    }
+}
+
+fn startup(departure: ThermalDeparture, duration_s: f64) {
+    let n = network();
+    let eos = IdealGas::with_specific_gas_constant(CP, R).unwrap();
+    let mixture = Composition::pure(Component::Methane);
+    let mut thermal = heat(material());
+    thermal.injection_temperature_k.insert("a".into(), t(310.0));
+    let schedule = BoundarySchedule::new(vec![BoundaryKnot {
+        time_s: 0.0, transition: Transition::Hold, conditions: boundaries(P, 0.1),
+    }]).unwrap();
+    let model = stamp(true, false, Integrator::TrBdf2);
+    let mut solver = *model.solver_options();
+    let abrupt = departure == ThermalDeparture::Isothermal;
+    let minimum = if abrupt { 0.002 } else { 0.01 };
+    solver.step_control.min_seconds = minimum;
+    let mut config = TransientConfig::new(SteadyConfig::new(&eos, &mixture, t(310.0)));
+    config.hydraulic.thermal = Some(&thermal);
+    config.initial_step_s = Some(minimum);
+    const BUDGET: usize = 512;
+    let study = |config| RefinementStudy {
+        network: &n, schedule: &schedule, config, model: *model.model_options(), solver, duration_s,
+    };
+    // Both failed axial grids yield the same new problem, solved only once.
+    config.hydraulic.max_cell_length_m = Some(100.0);
+    let mut finer = config.clone();
+    finer.hydraulic.max_cell_length_m = Some(10.0);
+    let grid = study(&config).thermal_start_grid(BUDGET).unwrap();
+    assert_eq!(grid, study(&finer).thermal_start_grid(BUDGET).unwrap());
+    assert!(matches!(study(&config).thermal_start(departure, grid["p"] - 1, 2000), Err(Stop::CellBudget)));
+    let fixed = BTreeMap::from([("p".to_owned(), BUDGET)]);
+    let mut fixed_config = config.clone();
+    fixed_config.hydraulic.max_cell_length_m = Some(100.0 / BUDGET as f64);
+    assert_eq!(study(&fixed_config).thermal_start_grid(BUDGET).unwrap(), fixed);
+    let mut reduced = config.clone();
+    reduced.quasi_steady_below_m = Some(100.0);
+    assert_eq!(study(&reduced).thermal_start_grid(BUDGET).unwrap()["p"], 1);
+    let replay = study(&config).thermal_start(departure, BUDGET, 2000).unwrap();
+    assert_eq!(replay.thermal_departure, Some(departure));
+    assert_eq!(replay.cells, grid);
+    assert!(replay.initial_floor_s < minimum && replay.peak_floor_s < minimum);
+    let series = replay.series;
+    assert_eq!(*series.model_stamp.solver_options(), solver);
+    assert_eq!(series.samples[0].time_s, minimum);
+    assert_eq!(series.samples.last().unwrap().time_s, duration_s);
+    assert_eq!(series.accepted_steps, series.samples.len());
+    assert_eq!(series.restart_euler_steps, 0);
+    let radial = material().build().unwrap();
+    let transport = &replay.initial.quality.as_ref().unwrap().transport;
+    let layers = &transport.multilayer_cells()["p"];
+    assert_eq!(layers.len(), grid["p"]);
+    let gas: Vec<_> = transport.columns()["p"].parcels().map(|b| b.temperature().unwrap()).collect();
+    assert_eq!(gas.len(), grid["p"]);
+    for (wall, &temperature) in layers.iter().zip(&gas) {
+        assert_eq!(*wall, radial.steady(temperature, t(286.0)).unwrap());
+    }
+    if abrupt {
+        assert!(gas.iter().all(|&x| x == t(310.0)));
+    } else {
+        assert!(gas.windows(2).all(|p| p[0].kelvin() > p[1].kelvin()));
+        let outlet = transport.node_temperatures().unwrap()["b"].kelvin();
+        let exact = 286.0 + 24.0 * (-100.0 / (0.1 * CP * radial.resistance_m_k_w())).exp();
+        assert!((outlet - exact).abs() < 0.01, "{outlet} K, expected {exact} K");
+    }
+    // Linear acoustic response before the pressure wave reaches the outlet:
+    // uniform cooling at constant volume, fixed-pressure inlet, fixed outlet flow.
+    let area = PI * 0.3_f64.powi(2);
+    let c = (R * 310.0 * CP / (CP - R)).sqrt();
+    let dp_dt = -R * 24.0 / ((CP - R) * area * radial.resistance_m_k_w());
+    let mut maxima = [0.0_f64; 5];
+    let mut previous = None;
+    let mut last_time = 0.0;
+    for sample in &series.samples {
+        let v = &sample.values;
+        let dt = sample.time_s - last_time;
+        assert!(dt >= minimum - 8.0 * f64::EPSILON * duration_s);
+        last_time = sample.time_s;
+        let err = sample.normalized_error.unwrap();
+        assert!((0.0..=1.0).contains(&err));
+        let heat = v.thermal.as_ref().unwrap();
+        if let Some(stock) = previous {
+            assert_eq!(heat.balance.multilayer.as_ref().unwrap().initial_j, stock);
+        }
+        previous = Some(check_ledgers(v));
+        let mass = v.linepack_balance_error_kg.abs();
+        let mismatch = v.state.quality.as_ref().unwrap().pipe_linepack_error_kg["p"].abs();
+        let energy = heat.coupled_internal_energy_residual_j.unwrap().abs();
+        assert!(mass < 1e-7 && mismatch < 1e-7 && v.state.cumulative_balance_error_kg.abs() < 1e-7);
+        let dp = v.state.pressure_pa_abs["b"] - replay.initial.pressure_pa_abs["b"];
+        let dq = v.state.pipes["p"][0].mass_flow_kg_s - 0.1;
+        if abrupt && sample.time_s <= 0.02 {
+            let free = dp_dt * sample.time_s;
+            assert!((dp / free - 1.0).abs() < 0.05, "{dp} Pa, expected {free} Pa");
+            assert!((dq / (-area * free / c) - 1.0).abs() < 0.05, "{dq} kg/s");
+        }
+        for (m, value) in maxima.iter_mut().zip([err, mass, energy, dp.abs(), dq.abs()]) {
+            *m = m.max(value);
+        }
+    }
+    eprintln!(
+        "startup {departure:?} {duration_s}s, {} cells, {} accepted, {} rejected, {} stages, floor {}s, maxima [err, kg, J, Pa, kg/s] {maxima:?}",
+        grid["p"], series.accepted_steps, series.rejected_steps, series.implicit_stages, replay.peak_floor_s
+    );
+}
+
+#[test]
+fn coupled_start_and_first_acoustic_response_are_checked() {
+    startup(ThermalDeparture::Coupled, 20.0);
+    startup(ThermalDeparture::Isothermal, 0.02);
+}
+
+#[test]
+#[ignore = "20 s on the fine acoustic mesh, run explicitly for thermal validation"]
+fn abrupt_start_to_twenty_seconds() {
+    startup(ThermalDeparture::Isothermal, 20.0);
+}
+
+#[test]
+fn first_proposal_respects_stamped_limits() {
+    let n = network();
+    let eos = IdealGas::with_specific_gas_constant(CP, R).unwrap();
+    let mixture = Composition::pure(Component::Methane);
+    let mut config = TransientConfig::new(SteadyConfig::new(&eos, &mixture, t(310.0)));
+    let conditions = boundaries(P, 0.0);
+    let model = stamp(false, false, Integrator::TrBdf2);
+    let base = steady::solve(&n, &conditions, &config.hydraulic, None, model.clone()).unwrap();
+    let initial = initial_state(&n, &config, &base).unwrap();
+    let schedule = BoundarySchedule::new(vec![BoundaryKnot {
+        time_s: 0.0, transition: Transition::Hold, conditions,
+    }]).unwrap();
+    for dt in [0.09, 4.01, f64::NAN] {
+        config.initial_step_s = Some(dt);
+        let err = simulate(&n, &schedule, &config, &initial, 20.0, model.clone()).unwrap_err();
+        assert!(err.to_string().contains("initial step outside study limits"), "{err}");
     }
 }
 
