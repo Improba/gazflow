@@ -95,7 +95,9 @@ impl ScheduledStepper<'_, '_> {
         if !restart && full.active_mode_changed {
             return Ok(Trial::ModeChange);
         }
-        if restart || !self.controls.adaptive {
+        if (restart && (!self.stepper.estimate_euler_error || full.active_mode_changed))
+            || !self.controls.adaptive
+        {
             let stages = self.stage_crossings(&[(
                 time + TR_BDF2_GAMMA * (end - time),
                 full.stage_state.as_deref(),

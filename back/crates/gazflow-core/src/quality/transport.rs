@@ -1,6 +1,7 @@
 //! Event-driven plug flow in mass coordinates and instantaneous nodal mixing.
 
 mod delivery;
+mod forward;
 mod plan;
 mod thermal;
 
@@ -17,7 +18,10 @@ use crate::{
     gas::composition::{COMPONENT_COUNT, Component, Composition},
     network::{Element, Network},
     result::Fingerprint,
-    thermal::radial::{DynamicThermalInput, RadialTemperature},
+    thermal::{
+        multilayer,
+        radial::{DynamicThermalInput, RadialTemperature},
+    },
     units::Temperature,
 };
 
@@ -148,9 +152,12 @@ impl ParcelReduction {
         if !(f64::EPSILON..=1.0).contains(&self.mole_fraction_bin_width) {
             return Err("mole fraction class width must be between machine epsilon and one".into());
         }
-        if self.protected_mole_fractions.values().flatten().any(|threshold| {
-            !(0.0..=1.0).contains(threshold)
-        }) {
+        if self
+            .protected_mole_fractions
+            .values()
+            .flatten()
+            .any(|threshold| !(0.0..=1.0).contains(threshold))
+        {
             return Err("protected mole fractions must be between zero and one".into());
         }
         Ok(())
@@ -162,12 +169,15 @@ impl ParcelReduction {
             .iter()
             .zip(b.fractions())
             .all(|(&x, &y)| x == y || class(x) == class(y))
-            && self.protected_mole_fractions.iter().all(|(component, thresholds)| {
-                let i = *component as usize;
-                thresholds.iter().all(|&threshold| {
-                    (a.fractions()[i] >= threshold) == (b.fractions()[i] >= threshold)
+            && self
+                .protected_mole_fractions
+                .iter()
+                .all(|(component, thresholds)| {
+                    let i = *component as usize;
+                    thresholds.iter().all(|&threshold| {
+                        (a.fractions()[i] >= threshold) == (b.fractions()[i] >= threshold)
+                    })
                 })
-            })
     }
 }
 
@@ -185,6 +195,8 @@ pub struct TransportState {
     thermal_elevations_m: BTreeMap<String, f64>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     radial_cells: BTreeMap<String, Vec<RadialTemperature>>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    multilayer_cells: BTreeMap<String, Vec<multilayer::State>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     radial_pipe_sha256: Option<Fingerprint>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -274,6 +286,7 @@ impl TransportState {
             node_temperatures,
             thermal_elevations_m,
             radial_cells: BTreeMap::new(),
+            multilayer_cells: BTreeMap::new(),
             radial_pipe_sha256: None,
             delivery_audit: None,
             parcel_reduction: None,
@@ -349,6 +362,15 @@ impl TransportState {
         {
             return Err("invalid radial thermal history".into());
         }
+        if self.multilayer_cells.iter().any(|(id, cells)| {
+            !thermal
+                || !self.columns.contains_key(id)
+                || self.radial_cells.contains_key(id)
+                || cells.is_empty()
+                || cells.iter().any(|cell| cell.temperatures_k().is_empty())
+        }) {
+            return Err("invalid multilayer thermal history".into());
+        }
         if self
             .columns
             .values()
@@ -382,6 +404,9 @@ impl TransportState {
     ) -> Result<(), String> {
         if self.node_temperatures.is_none()
             || !self.radial_cells.is_empty()
+            || cells
+                .keys()
+                .any(|id| self.multilayer_cells.contains_key(id))
             || cells.keys().ne(model.pipes.keys())
             || cells
                 .iter()
@@ -403,11 +428,54 @@ impl TransportState {
         &self.radial_cells
     }
 
+    /// Attach initial radial profiles in stored hydraulic cell order.
+    pub fn initialize_multilayer(
+        &mut self,
+        model: &DynamicThermalInput,
+        cells: BTreeMap<String, Vec<multilayer::State>>,
+    ) -> Result<(), String> {
+        if self.node_temperatures.is_none()
+            || !self.multilayer_cells.is_empty()
+            || cells.keys().ne(model.multilayer.keys())
+            || cells.iter().any(|(id, field)| {
+                !self.columns.contains_key(id)
+                    || field.is_empty()
+                    || self.radial_cells.contains_key(id)
+                    || model.pipes.contains_key(id)
+            })
+        {
+            return Err("multilayer initialization differs from thermal inventory".into());
+        }
+        check_profiles(model, &cells)?;
+        self.multilayer_cells = cells;
+        Ok(())
+    }
+
+    /// Profiles ordered first in pipe orientation, then by increasing radius.
+    pub fn multilayer_cells(&self) -> &BTreeMap<String, Vec<multilayer::State>> {
+        &self.multilayer_cells
+    }
+
     pub(crate) fn validate_radial(
         &self,
         model: Option<&DynamicThermalInput>,
         cell_count: impl Fn(&str) -> Option<usize>,
     ) -> Result<(), String> {
+        if let Some(dynamic) = model.filter(|m| !m.multilayer.is_empty()) {
+            if self.multilayer_cells.keys().ne(dynamic.multilayer.keys())
+                || self.multilayer_cells.iter().any(|(id, cells)| {
+                    dynamic.pipes.contains_key(id) || cell_count(id) != Some(cells.len())
+                })
+            {
+                return Err(
+                    "restart multilayer history differs from the declared pipe model or mesh"
+                        .into(),
+                );
+            }
+            check_profiles(dynamic, &self.multilayer_cells)?;
+        } else if !self.multilayer_cells.is_empty() {
+            return Err("restart contains undeclared multilayer profiles".into());
+        }
         let model = model.filter(|model| !model.pipes.is_empty());
         match model {
             None if self.radial_cells.is_empty() && self.radial_pipe_sha256.is_none() => Ok(()),
@@ -429,7 +497,11 @@ impl TransportState {
     /// No state is discarded when a requested policy cannot hold the current inventory.
     pub fn enable_parcel_reduction(&mut self, mut policy: ParcelReduction) -> Result<(), String> {
         policy.validate()?;
-        if self.parcel_reduction.as_ref().is_some_and(|active| active != &policy) {
+        if self
+            .parcel_reduction
+            .as_ref()
+            .is_some_and(|active| active != &policy)
+        {
             return Err("parcel reduction policy differs from the saved transport history".into());
         }
         self.check_parcel_capacity(&policy)?;
@@ -496,7 +568,9 @@ impl TransportState {
     pub(crate) fn shift_pipe(&mut self, id: &str, received_kg: [f64; 2]) -> Result<(), String> {
         let column = self.columns.get_mut(id).ok_or("unknown pipe")?;
         for (end, mass_kg) in [End::Left, End::Right].into_iter().zip(received_kg) {
-            column.shift(end, mass_kg).map_err(|why| format!("{id}: {why}"))?;
+            column
+                .shift(end, mass_kg)
+                .map_err(|why| format!("{id}: {why}"))?;
         }
         Ok(())
     }
@@ -534,7 +608,15 @@ impl TransportState {
         duration_s: f64,
     ) -> Result<TransportBalance, String> {
         Ok(self
-            .advance_with_sources(constituents, flows, injections, duration_s, None, None, true)?
+            .advance_with_sources(
+                constituents,
+                flows,
+                injections,
+                duration_s,
+                None,
+                None,
+                true,
+            )?
             .0)
     }
 
@@ -629,7 +711,10 @@ impl TransportState {
         }
         self.validate_storage()?;
         if matches!(constituents, Constituents::Sources(_))
-            && self.parcel_reduction.as_ref().is_some_and(|policy| !policy.protected_mole_fractions.is_empty())
+            && self
+                .parcel_reduction
+                .as_ref()
+                .is_some_and(|policy| !policy.protected_mole_fractions.is_empty())
         {
             return Err(
                 "species thresholds are unavailable for gas described by global source properties"
@@ -689,6 +774,11 @@ impl TransportState {
         // system, including reachability. Idle nodes retain their old values.
         // Never reuse across advances or skip thermal or delivery accounting.
         let mut mix_required = true;
+        let mut forward = if thermal.is_none() && audit.is_none() {
+            forward::Forward::new(&plan, &nodes)
+        } else {
+            None
+        };
         while remaining > 0.0 {
             let interval = plan
                 .pipes
@@ -699,7 +789,9 @@ impl TransportState {
             if !(interval > 0.0 && interval.is_finite()) {
                 return Err("transport front time is outside floating-point range".into());
             }
-            if mix_required {
+            if let Some(cache) = &mut forward {
+                cache.update(&plan, &columns, &mut nodes)?;
+            } else if mix_required {
                 nodes = plan.mix(&mut mixer, &columns, &nodes)?;
             }
             if let Some(thermal) = thermal.as_mut() {
@@ -713,12 +805,19 @@ impl TransportState {
                 audit.mix(&plan, &columns)?;
                 audit.observe(&plan, &nodes, interval);
             }
-            plan.exchange(&nodes, interval, &mut balance);
-            plan.measure_hydraulic_defect(&nodes, interval, &mut defect);
+            let concentration = |i: usize| {
+                forward.as_ref().map_or_else(
+                    || constituents.concentrations_mol_kg(&nodes[i]),
+                    |cache| cache.actual[i],
+                )
+            };
+            plan.exchange(concentration, interval, &mut balance);
+            plan.measure_hydraulic_defect(concentration, interval, &mut defect);
             mix_required = thermal.is_some() || audit.is_some();
             for (pipe, column) in plan.pipes.iter().zip(columns.values_mut()) {
-                let previous = (!mix_required).then(|| pipe.outlet_bits(column));
-                column
+                let previous =
+                    (forward.is_none() && !mix_required).then(|| pipe.outlet_bits(column));
+                let mut column_changed = column
                     .withdraw_ports(pipe.out_of_pipe.map(|flow| flow * interval))
                     .map_err(|why| format!("{}: {why}", pipe.id))?;
                 for (port, end) in [End::Left, End::Right].into_iter().enumerate() {
@@ -735,7 +834,7 @@ impl TransportState {
                         parcel.origins = Some(audit.origins(node));
                     }
                     let merge = thermal.as_ref().map(|thermal| thermal.merge_rule(node));
-                    column
+                    column_changed |= column
                         .feed(
                             end,
                             parcel,
@@ -745,6 +844,9 @@ impl TransportState {
                             constituents,
                         )
                         .map_err(|why| format!("{}: {why}", pipe.id))?;
+                }
+                if column_changed && let Some(cache) = &mut forward {
+                    cache.invalidate(pipe);
                 }
                 if previous.is_some_and(|bits| bits != pipe.outlet_bits(column)) {
                     mix_required = true;
@@ -766,7 +868,9 @@ impl TransportState {
             clock_correction = (next - remaining) - increment;
             remaining = next;
         }
-        if mix_required {
+        if let Some(cache) = &mut forward {
+            cache.update(&plan, &columns, &mut nodes)?;
+        } else if mix_required {
             nodes = plan.mix(&mut mixer, &columns, &nodes)?;
         }
         (balance.final_mass_kg, balance.final_moles) = inventory(&columns, constituents)?;
@@ -801,10 +905,28 @@ impl TransportState {
         let thermal = thermal.map(|interval| {
             self.node_temperatures = Some(interval.temperatures);
             self.radial_cells = interval.radial_cells;
+            self.multilayer_cells = interval.multilayer_cells;
             interval.balance
         });
         Ok((balance, thermal))
     }
+}
+
+fn check_profiles(
+    model: &DynamicThermalInput,
+    cells: &BTreeMap<String, Vec<multilayer::State>>,
+) -> Result<(), String> {
+    for (id, profiles) in cells {
+        let geometry = model.multilayer[id]
+            .build()
+            .map_err(|why| format!("{id}: {why}"))?;
+        for profile in profiles {
+            geometry
+                .check_state(profile)
+                .map_err(|why| format!("{id}: {why}"))?;
+        }
+    }
+    Ok(())
 }
 
 fn elevations(network: &Network) -> BTreeMap<String, f64> {

@@ -220,6 +220,63 @@ fn opposite_outlets_share_only_the_remaining_middle_parcel() {
 }
 
 #[test]
+fn two_feeds_follow_a_front_through_a_reversed_pipe_and_a_diamond() {
+    // Two distinct injections keep the mixture heterogeneous. After 2 s
+    // the front enters b, then both branches of the storage-free diamond.
+    let net = network(
+        &["a", "b", "c", "d", "e", "f", "idle"],
+        vec![
+            pipe("in", "b", "a"),
+            json!({"id":"bc","kind":"short_pipe","from":"b","to":"c"}),
+            json!({"id":"bd","kind":"short_pipe","from":"b","to":"d"}),
+            json!({"id":"cf","kind":"short_pipe","from":"c","to":"f"}),
+            json!({"id":"df","kind":"short_pipe","from":"d","to":"f"}),
+            json!({"id":"ef","kind":"short_pipe","from":"e","to":"f"}),
+        ],
+    );
+    let mut transport = state(&net, &[("in", 4.)]);
+    let flows = snapshot(
+        &[
+            ("in", [-2.; 2]),
+            ("bc", [0.5; 2]),
+            ("bd", [1.5; 2]),
+            ("cf", [0.5; 2]),
+            ("df", [1.5; 2]),
+            ("ef", [1.; 2]),
+        ],
+        &[("a", 2.), ("e", 1.), ("f", -3.)],
+    );
+    let recipes = [("a".into(), hydrogen()), ("e".into(), methane())].into();
+    let balance = transport.advance(&flows, &recipes, 5.).unwrap();
+    check_balance(&balance);
+    close(
+        balance.withdrawn_moles[Component::Hydrogen as usize],
+        6. / M_HYDROGEN,
+    );
+    close(
+        balance.withdrawn_moles[Component::Methane as usize],
+        9. / M_METHANE,
+    );
+    close(
+        transport.nodes()["f"].fraction(Component::Hydrogen),
+        (2. / M_HYDROGEN) / (2. / M_HYDROGEN + 1. / M_METHANE),
+    );
+    assert_eq!(transport.nodes()["idle"], methane());
+    // A new plan must not inherit cached concentrations.
+    let swapped = [("a".into(), methane()), ("e".into(), hydrogen())].into();
+    let next = transport.advance(&flows, &swapped, 2.).unwrap();
+    check_balance(&next);
+    close(
+        next.withdrawn_moles[Component::Hydrogen as usize],
+        6. / M_HYDROGEN,
+    );
+    close(
+        transport.nodes()["f"].fraction(Component::Hydrogen),
+        (1. / M_HYDROGEN) / (1. / M_HYDROGEN + 2. / M_METHANE),
+    );
+}
+
+#[test]
 fn instant_mesh_and_station_split_moles_and_account_for_fuel() {
     let net = network(
         &["a", "b", "j", "out", "tank", "f"],
@@ -416,6 +473,33 @@ fn material_state_stays_bounded_at_doubled_horizons_and_retains_its_policy_on_re
                 close(original, reduced);
             }
         }
+    }
+}
+
+#[test]
+fn trace_species_survives_reduced_merge_when_the_large_weight_rounds_to_one() {
+    let net = network(&["a", "b"], vec![pipe("p", "a", "b")]);
+    let gas = |h| Composition::from_components([
+        (Component::Methane, 0.706),
+        (Component::Nitrogen, 0.294 - h),
+        (Component::Hydrogen, h),
+    ]).unwrap();
+    let trace = gas(0.0001);
+    let bulk = gas(0.0);
+    let small = 1e-18;
+    for (m, initial, q, added) in [(small, trace, 1., bulk), (1., bulk, small, trace)] {
+        let mut transport = TransportState::new(
+            &net,
+            [("p".into(), BatchColumn::uniform(m, initial).unwrap())].into(),
+            [("a".into(), initial), ("b".into(), initial)].into(),
+        ).unwrap();
+        transport.enable_parcel_reduction(parcel_limit(1)).unwrap();
+        let flows = snapshot(&[("p", [q, 0.0])], &[("a", q)]);
+        let balance = transport.advance(&flows, &feed("a", added), 1.).unwrap();
+        check_balance(&balance);
+        let observed = transport.columns()["p"].component_moles()[Component::Hydrogen as usize];
+        let expected = 0.0001 * small / trace.molar_mass_kg_mol();
+        assert!((observed / expected - 1.).abs() < 1e-12);
     }
 }
 

@@ -11,7 +11,7 @@ use crate::units::{Pressure, Temperature};
 fn contracted_station_bypass_matches_the_explicit_transient_equations() {
     use crate::options::EosModel;
     use crate::result::{EosEvaluation, Fingerprint, ModelStamp};
-    use crate::steady::newton::{LinearizationContext, solve_step};
+    use crate::steady::newton::{LinearizationContext, StepSeed, solve_step};
     use crate::transient::{initial_state, integrator::StageScheme};
     use crate::units::MassFlow;
 
@@ -88,7 +88,7 @@ fn contracted_station_bypass_matches_the_explicit_transient_equations() {
             .unwrap();
         let state = solve_step(
             &system,
-            seed,
+            StepSeed { initial: seed, correction: None },
             TimeTerm::Implicit { forcing: &forcing },
             &solver_options,
             &mut Default::default(),

@@ -8,6 +8,9 @@ use thiserror::Error;
 
 use crate::{result::Fingerprint, units::Temperature};
 
+mod contacts;
+pub use contacts::Balance;
+
 /// Maximum number of solid cells, summed over all materials, including on restart.
 pub const MAX_CELLS: usize = 512;
 
@@ -141,6 +144,13 @@ fn temperature(v: f64) -> Result<Temperature, Error> {
 }
 
 impl Input {
+    pub(crate) fn build_for_pipe(&self, diameter_m: f64) -> Result<Model, String> {
+        if self.inner_radius_m != 0.5 * diameter_m {
+            return Err("multilayer inner radius differs from the pipe bore".into());
+        }
+        self.build().map_err(|why| why.to_string())
+    }
+
     /// Validate the geometry and split each layer uniformly in log radius.
     pub fn build(&self) -> Result<Model, Error> {
         let layers = [
@@ -209,6 +219,17 @@ impl Input {
 }
 
 impl Model {
+    pub(crate) fn gas_wall_transfer_w_m2_k(&self, diameter_m: f64) -> f64 {
+        1.0 / (std::f64::consts::PI * diameter_m * self.resistance[0])
+    }
+
+    pub(crate) fn check_state(&self, state: &State) -> Result<(), Error> {
+        if state.model_sha256 != self.fingerprint || state.temperatures_k.len() != self.capacity.len() {
+            return Err(Error::IncompatibleState);
+        }
+        Ok(())
+    }
+
     /// Gas to far-field resistance per metre, including both contacts and the film.
     pub fn resistance_m_k_w(&self) -> f64 {
         self.resistance.iter().sum()
@@ -246,13 +267,7 @@ impl Model {
         far: Temperature,
         seconds: f64,
     ) -> Result<Step, Error> {
-        let old = origin.temperatures_k();
-        if origin.model_sha256 != self.fingerprint || old.len() != self.capacity.len() {
-            return Err(Error::IncompatibleState);
-        }
-        if !positive(seconds) {
-            return Err(Error::InvalidDuration);
-        }
+        let reduced = self.reduce(origin, far, seconds)?;
         let (gas, gas_r) = match gas {
             Gas::Prescribed(t) => (t, 0.0),
             Gas::Finite {
@@ -266,6 +281,33 @@ impl Model {
             }
         };
 
+        let (delta, r) = reduced[0];
+        let flux = ((gas.kelvin() - origin.temperatures_k[0].kelvin()) - delta)
+            / checked(gas_r + self.resistance[0] + r)?;
+        let mut state = origin.clone();
+        let (transfers, stored) = self.recover(&mut state, &reduced, far, seconds, flux)?;
+        Ok(Step {
+            state,
+            gas_k: temperature(gas.kelvin() - gas_r * (transfers[0] / seconds))?,
+            gas_to_wall_j_m: transfers[0],
+            wall_to_coating_j_m: transfers[1],
+            coating_to_soil_j_m: transfers[2],
+            soil_to_far_j_m: transfers[3],
+            storage_change_j_m: stored,
+        })
+    }
+
+    fn reduce(
+        &self,
+        origin: &State,
+        far: Temperature,
+        seconds: f64,
+    ) -> Result<Vec<(f64, f64)>, Error> {
+        self.check_state(origin)?;
+        if !positive(seconds) {
+            return Err(Error::InvalidDuration);
+        }
+        let old = origin.temperatures_k();
         // Eliminate from the far boundary. Each cell has a branch of conductance
         // C/dt to its old temperature and one to the reduced exterior. Store the
         // equivalent temperature as an increment to avoid subtracting large stocks.
@@ -278,42 +320,44 @@ impl Model {
             reduced[i] = (delta, r);
             outside = old[i].kelvin();
         }
+        Ok(reduced)
+    }
 
-        // Back-substitute once, counting each interface transfer only once.
-        let mut next = origin.clone();
+    // Apply the net gas flux once, even when several parcels share this wall.
+    fn recover(
+        &self,
+        state: &mut State,
+        reduced: &[(f64, f64)],
+        far: Temperature,
+        seconds: f64,
+        gas_flux_w_m: f64,
+    ) -> Result<([f64; 4], [f64; 3]), Error> {
         let mut stored = [0.0; 3];
         let mut transfers = [0.0; 4];
-        let mut inside = gas.kelvin();
+        let mut inside = 0.0;
         let mut change = 0.0;
-        let mut series = gas_r;
         for layer in 0..3 {
-            for i in self.faces[layer]..self.faces[layer + 1] {
-                let (equilibrium, r) = reduced[i];
-                let t = old[i].kelvin();
-                let flux = ((inside - t) + change - equilibrium)
-                    / checked(series + self.resistance[i] + r)?;
+            let range = self.faces[layer]..self.faces[layer + 1];
+            for (i, &(equilibrium, r)) in range.zip(&reduced[self.faces[layer]..]) {
+                let t = state.temperatures_k[i].kelvin();
+                let flux = if i == 0 {
+                    gas_flux_w_m
+                } else {
+                    ((inside - t) + change - equilibrium) / checked(self.resistance[i] + r)?
+                };
                 if i == self.faces[layer] {
                     transfers[layer] = seconds * flux;
                 }
                 change = equilibrium + r * flux;
                 stored[layer] += self.capacity[i] * change;
-                next.temperatures_k[i] = temperature(t + change)?;
+                state.temperatures_k[i] = temperature(t + change)?;
                 inside = t;
-                series = 0.0;
             }
         }
-        transfers[3] = ((inside - far.kelvin()) + change) / self.resistance[old.len()] * seconds;
+        transfers[3] = ((inside - far.kelvin()) + change) / self.resistance[self.faces[3]] * seconds;
         if !transfers.iter().chain(&stored).all(|v| v.is_finite()) {
             return Err(Error::NumericalRange);
         }
-        Ok(Step {
-            state: next,
-            gas_k: temperature(gas.kelvin() - gas_r * (transfers[0] / seconds))?,
-            gas_to_wall_j_m: transfers[0],
-            wall_to_coating_j_m: transfers[1],
-            coating_to_soil_j_m: transfers[2],
-            soil_to_far_j_m: transfers[3],
-            storage_change_j_m: stored,
-        })
+        Ok((transfers, stored))
     }
 }

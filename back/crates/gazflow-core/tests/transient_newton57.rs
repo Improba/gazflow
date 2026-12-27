@@ -13,7 +13,7 @@ use gazflow_core::{
     result::{Fingerprint, ModelStamp},
     steady::{self, SteadyConfig},
     transient::{
-        BoundaryKnot, BoundarySchedule, TransientConfig, TransientSeries, Transition,
+        BoundaryKnot, BoundarySchedule, NewtonPolicy, TransientConfig, TransientSeries, Transition,
         initial_state, simulate,
     },
     units::{Pressure, Temperature},
@@ -118,6 +118,7 @@ fn density_estimates_are_not_pressure_error_bounds() {
     let mut hydraulic = SteadyConfig::new(&Gerg2008, &mixture, t);
     hydraulic.table = Some((&table, &[1.]));
     let mut config = TransientConfig::new(hydraulic);
+    assert_eq!(config.newton_policy, NewtonPolicy::Reference);
     config.quasi_steady_below_m = Some(20.);
     let stamp = |input: &[u8], solver| {
         ModelStamp::new(
@@ -186,6 +187,26 @@ fn density_estimates_are_not_pressure_error_bounds() {
                 stamp(&input, solver),
             )
             .unwrap();
+            if adaptive {
+                // Both estimators, including the Euler restart and the following
+                // TR-BDF2 stages. Compare all accepted samples and diagnostics.
+                let mut predicted = config.clone();
+                predicted.newton_policy = NewtonPolicy::Predict;
+                let candidate = simulate(
+                    &network,
+                    &schedule,
+                    &predicted,
+                    &initial,
+                    48.,
+                    stamp(&input, solver),
+                )
+                .unwrap();
+                assert_eq!(
+                    serde_json::to_vec(&candidate).unwrap(),
+                    serde_json::to_vec(&series).unwrap(),
+                    "Newton scheduling changed the series for {error_estimator:?}, h={max_seconds}, tau={tau}"
+                );
+            }
             let probes = check(&series, before);
             (series, probes)
         };

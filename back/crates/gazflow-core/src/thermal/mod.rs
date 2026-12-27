@@ -45,6 +45,13 @@ impl ThermalInput {
         diameter_m: f64,
         adiabatic_reference: Temperature,
     ) -> Result<(f64, Temperature), String> {
+        if let Some(input) = self.dynamic.as_ref().and_then(|model| model.multilayer.get(id)) {
+            let model = input.build_for_pipe(diameter_m).map_err(|why| format!("{id}: {why}"))?;
+            return Ok((
+                1.0 / (std::f64::consts::PI * diameter_m * model.resistance_m_k_w()),
+                self.far_field_temperature(id)?,
+            ));
+        }
         if let Some(radial) = self.dynamic.as_ref().and_then(|model| model.pipes.get(id)) {
             let geometry = radial
                 .geometry(diameter_m)
@@ -111,7 +118,7 @@ impl ThermalInput {
         }
         if let Some(dynamic) = &self.dynamic {
             dynamic.check(network)?;
-            for id in dynamic.pipes.keys() {
+            for id in dynamic.pipes.keys().chain(dynamic.multilayer.keys()) {
                 self.far_field_temperature(id)?;
             }
         }

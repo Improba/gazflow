@@ -27,7 +27,7 @@ use gazflow_core::{
     steady::{self, AssemblyMode, SteadyConfig, SteadyResult, WarmStart},
     thermal::ThermalInput,
     transient::{
-        BoundaryKnot, BoundarySchedule, TransientConfig, Transition, initial_state, simulate,
+        BoundaryKnot, BoundarySchedule, NewtonPolicy, TransientConfig, Transition, initial_state, simulate,
     },
     units::{MassFlow, Pressure, Temperature},
 };
@@ -423,16 +423,15 @@ fn measure_transient(case: &FullNetwork, mut config: SteadyConfig<'_>) -> Result
         SolverOptions::default(),
     )?;
     let mut config = TransientConfig::new(config);
-    #[cfg(feature = "d14-timings")]
-    {
-        use gazflow_core::transient::NewtonExperiment;
-        config.newton_experiment = match std::env::var("GAZFLOW_D14_NEWTON").as_deref() {
-            Ok("candidate") => NewtonExperiment::Predict,
-            Ok("refresh") => NewtonExperiment::Refresh,
-            Ok("base" | "reference") | Err(std::env::VarError::NotPresent) => NewtonExperiment::Reference,
-            _ => anyhow::bail!("unknown GAZFLOW_D14_NEWTON policy"),
-        };
-    }
+    config.newton_policy = match std::env::var("GAZFLOW_D14_NEWTON").as_deref() {
+        Ok("candidate" | "predict") => NewtonPolicy::Predict,
+        #[cfg(feature = "d14-timings")]
+        Ok("refresh") => NewtonPolicy::Refresh,
+        #[cfg(not(feature = "d14-timings"))]
+        Ok("refresh") => anyhow::bail!("GAZFLOW_D14_NEWTON=refresh requires d14-timings"),
+        Ok("base" | "reference") | Err(std::env::VarError::NotPresent) => NewtonPolicy::Reference,
+        _ => anyhow::bail!("unknown GAZFLOW_D14_NEWTON policy"),
+    };
     // GAZFLOW_D14_RELAXATION=exact evaluates the thermal relaxation storage correction in its
     // exact form instead of its per-stage expansion, for comparison.
     config.exact_relaxed_storage =
@@ -626,6 +625,7 @@ fn measure_transient(case: &FullNetwork, mut config: SteadyConfig<'_>) -> Result
     ))?;
     let detail = json!({
         "initializer_ms": initializer_ms,
+        "requested_newton_policy": format!("{:?}", config.newton_policy).to_lowercase(),
         "simulated_seconds": last.time_s,
         "accepted_steps": series.samples.len(),
         "rejected_steps": series.rejected_steps,

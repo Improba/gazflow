@@ -17,16 +17,18 @@ mod step_control;
 mod study;
 mod thermal;
 
-/// Study-local Newton policy for the instrumented D14 benchmark.
-#[cfg(any(test, feature = "d14-timings"))]
+/// Per-study work scheduling for the implicit solver. Neither production
+/// variant changes tolerances, Armijo acceptance or the step controller.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum NewtonExperiment {
-    /// Keep the production linearization and line search.
+pub enum NewtonPolicy {
+    /// Evaluate scalar trials and confirm convergence with a fresh Jacobian.
     #[default]
     Reference,
-    /// Predict the last update of a smooth TR-BDF2 stage.
+    /// Try the Jacobian on the predicted last full update of a smooth TR-BDF2
+    /// stage. Unsupported configurations automatically use the reference path.
     Predict,
-    /// Refresh the tangent when extra corrections accumulate.
+    /// D14 experiment only. Refresh the tangent when extra corrections accumulate.
+    #[cfg(any(test, feature = "d14-timings"))]
     Refresh,
 }
 

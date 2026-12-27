@@ -15,8 +15,7 @@ use crate::transient::{CellBalance, ModeSnapshot, near_roundoff};
 use super::{WarmStart, init, ptc};
 use std::collections::BTreeMap;
 
-#[cfg(any(test, feature = "d14-timings"))]
-mod experiment;
+mod policy;
 
 // A C12 branch holds a read-only reference to the factors at its accepted checkpoint.
 #[cfg(feature = "c12-prefix")]
@@ -59,7 +58,6 @@ pub(super) struct Newton<'a, 'system> {
     numeric: Option<Numerical>,
     reuse_numeric: bool,
     used_cached_direction: bool,
-    #[cfg(any(test, feature = "d14-timings"))]
     predict_update: u32,
     factorizations: u32,
     eval: Evaluation,
@@ -159,8 +157,7 @@ pub(crate) struct TransientLinearCache {
     context: [Option<LinearizationContext>; TANGENT_SLOTS],
     fixed_bypasses: Vec<FixedStationBypass>,
     buffers: EvaluationBuffers,
-    #[cfg(any(test, feature = "d14-timings"))]
-    experiment: experiment::Experiment,
+    schedule: policy::Schedule,
 }
 
 pub(crate) struct SolvedStep {
@@ -172,10 +169,11 @@ pub(crate) struct SolvedStep {
 }
 
 impl TransientLinearCache {
-    #[cfg(any(test, feature = "d14-timings"))]
-    pub(crate) fn with_experiment(mut self, policy: crate::transient::NewtonExperiment) -> Self {
-        self.experiment.policy = policy;
-        self
+    pub(crate) fn with_policy(policy: crate::transient::NewtonPolicy) -> Self {
+        Self {
+            schedule: policy::Schedule::new(policy),
+            ..Self::default()
+        }
     }
 
     pub(crate) fn previous(&self, system: &System<'_>) -> Option<&Evaluation> {
@@ -208,9 +206,16 @@ impl TransientLinearCache {
     }
 }
 
+/// A new composition iterate changes the Newton guess, never the pressure
+/// history of a closed pocket. Both vectors use the current system scaling.
+pub(crate) struct StepSeed {
+    pub initial: Vec<f64>,
+    pub correction: Option<Vec<f64>>,
+}
+
 pub(crate) fn solve_step(
     system: &System<'_>,
-    seed: Vec<f64>,
+    seed: StepSeed,
     time: TimeTerm<'_>,
     options: &SolverOptions,
     cache: &mut TransientLinearCache,
@@ -228,16 +233,17 @@ pub(crate) fn solve_step(
         cache.numeric = Default::default();
         cache.context = Default::default();
     }
+    let step_start = seed.initial[..system.pressure_count].to_vec();
     let mut solver = Newton::new(
         system,
         options,
         cache.symbolic.take(),
         time,
-        seed,
+        seed.correction.unwrap_or(seed.initial),
         cache.buffers.take(system),
     );
     solver.read_modes = Some(read_modes);
-    solver.step_start = solver.state[..system.pressure_count].to_vec();
+    solver.step_start = step_start;
     // Branch-selecting laws need the current derivative. Explicit GasLib bypasses
     // have an affine pressure row, independent of flow and the NCP method.
     let fixed_bypasses = system.fixed_bypasses();
@@ -255,8 +261,7 @@ pub(crate) fn solve_step(
         cache.numeric[slot] = None;
         cache.context[slot] = None;
     }
-    #[cfg(any(test, feature = "d14-timings"))]
-    let track_stage = cache.experiment.prepare(&mut solver, context);
+    let track_stage = cache.schedule.prepare(&mut solver, context);
     let mut result = solver.stage(None, options.max_iterations);
     if matches!(&result, Err(failure) if failure.reason.starts_with(ZERO_COLUMN)) {
         // A closed regulator as the only supply of a zone without storage that carries a
@@ -266,6 +271,9 @@ pub(crate) fn solve_step(
         solver.numeric = None;
         solver.reuse_numeric = false;
         result = solver.globalize(result);
+    }
+    if system.has_active() {
+        result = result.and_then(|report| solver.check_pocket_history(report));
     }
     cache.symbolic = solver.symbolic.take();
     let report = result?;
@@ -284,10 +292,9 @@ pub(crate) fn solve_step(
         cache.context[slot] = Some(context);
     }
     cache.fixed_bypasses = fixed_bypasses.unwrap_or_default();
-    #[cfg(any(test, feature = "d14-timings"))]
     if track_stage {
         cache
-            .experiment
+            .schedule
             .record(slot, report.iterations, solver.factorizations > 0);
     }
     cache.numeric[slot] = solver.numeric.take();
@@ -322,7 +329,6 @@ impl<'a, 'system> Newton<'a, 'system> {
             numeric: None,
             reuse_numeric: false,
             used_cached_direction: false,
-            #[cfg(any(test, feature = "d14-timings"))]
             predict_update: 0,
             factorizations: 0,
             iteration: 0,
@@ -356,7 +362,54 @@ impl Newton<'_, '_> {
         }
     }
 
+    /// If a zero-flow tie concealed a detached pocket, restart at the
+    /// pressure selected by its history. The retry has the original equations,
+    /// continuity tolerance and remaining Newton budget.
+    fn check_pocket_history(&mut self, report: ConvergenceReport) -> Result<ConvergenceReport, Failure> {
+        let repair = self.pocket_corrections().map_err(|reason| Failure {
+            reason,
+            report: report.clone(),
+        })?;
+        if repair.is_empty() {
+            return Ok(report);
+        }
+        for (column, pressure) in repair {
+            self.state[column] = pressure;
+        }
+        self.numeric = None;
+        let report = self.stage(None, self.options.max_iterations)?;
+        let remaining = self.pocket_corrections().map_err(|reason| Failure {
+            reason,
+            report: report.clone(),
+        })?;
+        if !remaining.is_empty() {
+            return Err(Failure {
+                reason: "zero-flow pressure history inconsistent after Newton retry".into(),
+                report,
+            });
+        }
+        Ok(report)
+    }
+
+    fn pocket_corrections(&self) -> Result<Vec<(usize, f64)>, String> {
+        let ties = self.system.reversing_boundaries(&self.state, &self.step_start, self.options)?;
+        let mut repair = Vec::new();
+        if !ties.is_empty() {
+            self.floating_with(&self.state, &ties, &mut repair)?;
+        }
+        Ok(repair)
+    }
+
     fn floating_at(&self, state: &[f64]) -> Result<FloatingState, String> {
+        self.floating_with(state, &[], &mut Vec::new())
+    }
+
+    fn floating_with(
+        &self,
+        state: &[f64],
+        ties: &[usize],
+        repair: &mut Vec<(usize, f64)>,
+    ) -> Result<FloatingState, String> {
         // An island with neither pressure reference, nor mass transfer, nor stored gas has a
         // free pressure level. Stationary: keep the current iterate. Implicit step: the
         // zero-volume limit of its mass balance keeps the pressure of the start of the step.
@@ -365,7 +418,13 @@ impl Newton<'_, '_> {
         }
         let points = &self.system.points;
         let tolerance = self.options.continuity_tolerance;
-        let links = self.system.active_connectivity(state, tolerance)?;
+        let mut links = self.system.active_connectivity(state, tolerance)?;
+        for &index in ties {
+            let link = &mut links[index];
+            link.passing = false;
+            link.upstream_pressure_anchor = false;
+            link.downstream_pressure_anchor = false;
+        }
         let mut partition = Partition::new(points.len());
         for link in &links {
             if !link.flow_normalized.is_finite() || !link.discharge_flow_normalized.is_finite() {
@@ -449,7 +508,19 @@ impl Newton<'_, '_> {
                         trial[column] = self.step_start[column];
                     }
                 }
-                self.step_start[column] + self.system.closed_zone_shift(&trial, &inside)?
+                let shift = self.system.closed_zone_shift(&trial, &inside)?;
+                let target = self.step_start[column] + shift;
+                if !ties.is_empty()
+                    && !self.floating.anchors.contains_key(&column)
+                    && (target - state[column]).abs() > self.options.relative_tolerance
+                {
+                    for (index, at) in points.iter().enumerate() {
+                        if let (true, Some(i)) = (inside[index], at.column) {
+                            repair.push((i, self.step_start[i] + shift));
+                        }
+                    }
+                }
+                target
             };
             anchors.insert(column, pressure);
         }
@@ -520,8 +591,7 @@ impl Newton<'_, '_> {
             let mut report = if !derivatives && step_computed {
                 // In the smooth case the line search already evaluated this state.
                 std::mem::swap(&mut self.eval, &mut self.trial_eval);
-                #[cfg(any(test, feature = "d14-timings"))]
-                if self.eval.has_spatial_terms(self.system) {
+                if self.predict_update == self.iteration && self.eval.has_spatial_terms(self.system) {
                     // Set only by a successful differentiated trial on this layout.
                     derivatives = true;
                 }
@@ -852,7 +922,6 @@ impl Newton<'_, '_> {
                 )
                 .is_ok()
         };
-        #[cfg(any(test, feature = "d14-timings"))]
         if self.predict_update == self.iteration + 1
             && self.used_cached_direction
             && alpha == 1.0
@@ -869,8 +938,6 @@ impl Newton<'_, '_> {
             // A derivative may fail at an otherwise legal Armijo probe.
             // Retry this very point through the reference residual path.
         }
-        #[cfg(not(any(test, feature = "d14-timings")))]
-        let _ = alpha;
         #[cfg(test)]
         tests::SCALAR_TRIALS.with(|count| count.set(count.get() + 1));
         assemble(false)

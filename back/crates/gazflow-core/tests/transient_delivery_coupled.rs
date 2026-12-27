@@ -149,6 +149,15 @@ fn conditions(reversal: bool) -> SimulationConditions {
 
 #[test]
 fn compressed_mixing_during_inversion_expansion_and_restart_closes_at_every_step() {
+    run_coupled(false);
+}
+
+#[test]
+fn multilayer_compressed_mixing_during_inversion_and_restart_closes_at_every_step() {
+    run_coupled(true);
+}
+
+fn run_coupled(multilayer: bool) {
     let network = network();
     let eos = IdealGas::new(2200.0).unwrap();
     let methane = Composition::pure(Component::Methane);
@@ -163,13 +172,43 @@ fn compressed_mixing_during_inversion_expansion_and_restart_closes_at_every_step
     reverse_quality
         .injection_composition
         .insert("b".into(), Composition::methane_hydrogen(0.40).unwrap());
-    let thermal: ThermalInput = serde_json::from_value(json!({
+    let mut thermal: ThermalInput = serde_json::from_value(json!({
         "ground_temperature_k":290.0,"injection_temperature_k":{"a":297.0,"b":310.0,"d":300.0},
         "max_iterations":100,"damping":0.8,"temperature_tolerance_k":1e-6,"pressure_tolerance_pa":0.01,
         "dynamic":{"pipes":{"pipe":{"wall_thickness_m":0.012,"wall_conductivity_w_m_k":45.0,
             "wall_volumetric_capacity_j_m3_k":3.6e6,"soil_outer_radius_m":0.9,"soil_conductivity_w_m_k":1.6,
             "soil_volumetric_capacity_j_m3_k":2.1e6,"gas_film_w_m2_k":8.0}}}
     })).unwrap();
+    if multilayer {
+        use gazflow_core::thermal::multilayer::{Annulus, Input};
+        let dynamic = thermal.dynamic.as_mut().unwrap();
+        let original = dynamic.pipes.remove("pipe").unwrap();
+        let wall_radius = DIAMETER / 2.0 + original.wall_thickness_m;
+        dynamic.multilayer.insert("pipe".into(), Input {
+            inner_radius_m: DIAMETER / 2.0,
+            gas_film_w_m2_k: original.gas_film_w_m2_k,
+            wall: Annulus {
+                outer_radius_m: wall_radius,
+                conductivity_w_m_k: original.wall_conductivity_w_m_k,
+                volumetric_capacity_j_m3_k: original.wall_volumetric_capacity_j_m3_k,
+                cells: 2,
+            },
+            wall_coating_contact_m2_k_w: 0.001,
+            coating: Annulus {
+                outer_radius_m: wall_radius + 0.004,
+                conductivity_w_m_k: 0.4,
+                volumetric_capacity_j_m3_k: 1.5e6,
+                cells: 2,
+            },
+            coating_soil_contact_m2_k_w: 0.003,
+            soil: Annulus {
+                outer_radius_m: original.soil_outer_radius_m,
+                conductivity_w_m_k: original.soil_conductivity_w_m_k,
+                volumetric_capacity_j_m3_k: original.soil_volumetric_capacity_j_m3_k,
+                cells: 16,
+            },
+        });
+    }
     let config = |quality| {
         let mut hydraulic =
             SteadyConfig::new(&eos, &methane, Temperature::from_kelvin(297.0).unwrap());
@@ -310,6 +349,13 @@ fn compressed_mixing_during_inversion_expansion_and_restart_closes_at_every_step
         near(audit.gross_energy_balance.residual_j(), 0.0, 0.02);
         assert!(audit.source_mass_balance.max_absolute_residual_kg < 1e-8);
         let thermal = result.thermal.as_ref().unwrap();
+        if multilayer {
+            let layers = thermal.balance.multilayer.as_ref().unwrap();
+            assert_eq!(thermal.multilayer_cells["pipe"].len(), ports.len() - 1);
+            assert!(layers.layer_residuals_j().iter().all(|err| err.abs() < WALL_LIMIT_J));
+            assert_eq!(thermal.balance.ground_to_gas_j, 0.0);
+            assert!(thermal.balance.radial.is_none());
+        }
         let old = &state.pipes["pipe"];
         let volume_per_cell = LENGTH * PI * DIAMETER.powi(2) / 4.0 / (ports.len() - 1) as f64;
         let integral_delta = ports
@@ -372,6 +418,6 @@ fn compressed_mixing_during_inversion_expansion_and_restart_closes_at_every_step
         .unwrap();
     near(audit.duration_s, 48.0, 1e-12);
     eprintln!(
-        "coupled 48 s: max delivered constituent error {max_mol:.3e} mol, max combined gas/wall/soil defect {max_thermal:.3e} J, reversal p-work {pressure_work_at_reversal:.2} J, inlet q {port_after_reversal:.3} kg/s, max {max_parcels} parcels"
+        "coupled 48 s, multilayer={multilayer}: max delivered constituent error {max_mol:.3e} mol, max combined gas/solids defect {max_thermal:.3e} J, reversal p-work {pressure_work_at_reversal:.2} J, inlet q {port_after_reversal:.3} kg/s, max {max_parcels} parcels"
     );
 }

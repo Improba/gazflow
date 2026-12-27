@@ -12,7 +12,7 @@ use crate::{
         PipeThermalCell, PipeThermalForcing, ThermalPhase, ThermalTransportBalance,
     },
     steady::{SteadyConfig, SteadyResult},
-    thermal::{ThermalInput, radial::RadialTemperature},
+    thermal::{ThermalInput, multilayer, radial::RadialTemperature},
     units::{Pressure, Temperature},
 };
 
@@ -32,7 +32,10 @@ pub struct TransientThermalResult {
     pub internal_energy_residual_j: f64,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub radial_temperature_k: BTreeMap<String, Vec<RadialTemperature>>,
-    /// Defect of the combined gas, wall and soil budget.
+    /// Fixed profiles ordered by hydraulic cell, then by increasing radius.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub multilayer_cells: BTreeMap<String, Vec<multilayer::State>>,
+    /// Defect of the combined gas and solids budget.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub coupled_internal_energy_residual_j: Option<f64>,
 }
@@ -46,11 +49,8 @@ impl TransientThermalResult {
         self.internal_energy_residual_j = self
             .balance
             .internal_energy_residual_j(self.pressure_integral_change_j);
-        self.coupled_internal_energy_residual_j = self
-            .balance
-            .radial
-            .as_ref()
-            .map(|radial| self.internal_energy_residual_j + radial.residual_j());
+        self.coupled_internal_energy_residual_j =
+            self.balance.coupled_residual_j(self.internal_energy_residual_j);
     }
 }
 
@@ -266,6 +266,21 @@ pub(super) fn stage_exchange(
         };
         let id = &link.id;
         let diameter = diameter_m.metres();
+        if let Some(input) = thermal.dynamic.as_ref().and_then(|d| d.multilayer.get(id)) {
+            let model = input.build_for_pipe(diameter).map_err(|why| format!("{id}: {why}"))?;
+            let profiles = origin.quality.as_ref()
+                .and_then(|q| q.transport.multilayer_cells().get(id))
+                .ok_or_else(|| format!("{id}: missing multilayer profiles"))?;
+            let wall_k = profiles.iter().map(|state| {
+                model.check_state(state).map_err(|why| format!("{id}: {why}"))?;
+                Ok(state.temperatures_k()[0].kelvin())
+            }).collect::<Result<_, String>>()?;
+            pipes.insert(id.clone(), PipeWallExchange {
+                transfer_w_m2_k: model.gas_wall_transfer_w_m2_k(diameter),
+                wall_k,
+            });
+            continue;
+        }
         let radial = thermal
             .dynamic
             .as_ref()

@@ -216,7 +216,11 @@ impl<'a> FluxPlan<'a> {
         let mut homogeneous = true;
         let mut include = |node: usize, rate: f64, recipe: Composition| {
             homogeneous &= *first.get_or_insert(recipe) == recipe;
-            add_scaled(&mut known[node], constituents.concentrations_mol_kg(&recipe), rate);
+            add_scaled(
+                &mut known[node],
+                constituents.concentrations_mol_kg(&recipe),
+                rate,
+            );
         };
         for (node, &recipe) in self.injection.iter().enumerate() {
             if let Some(recipe) = recipe {
@@ -266,29 +270,38 @@ impl<'a> FluxPlan<'a> {
             );
         }
         for (i, incoming) in known.into_iter().enumerate() {
-            for (value, concentration) in incoming.into_iter().zip(actual[i]) {
-                let mixed = self.incoming[i] * concentration;
-                let scale = value.abs().max(mixed.abs());
-                // Below the smallest normal number, rounding has no relative bound: gas slowing
-                // down in a dead end gets there. That floor is under 1e-307 mol/s.
-                if !(value.is_finite()
-                    && mixed.is_finite()
-                    && (value - mixed).abs()
-                        <= COMPONENT_BALANCE_TOLERANCE * scale + f64::MIN_POSITIVE)
-                {
-                    return Err(format!(
-                        "{}: nodal constituent balance failed",
-                        self.node_ids[i]
-                    ));
-                }
-            }
+            self.check_mixture(i, incoming, actual[i])?;
         }
         Ok(nodes)
     }
 
+    pub(super) fn check_mixture(
+        &self,
+        i: usize,
+        incoming: Moles,
+        actual: Moles,
+    ) -> Result<(), String> {
+        for (value, concentration) in incoming.into_iter().zip(actual) {
+            let mixed = self.incoming[i] * concentration;
+            let scale = value.abs().max(mixed.abs());
+            // Below the smallest normal number, rounding has no relative bound: gas slowing
+            // down in a dead end gets there. That floor is under 1e-307 mol/s.
+            if !(value.is_finite()
+                && mixed.is_finite()
+                && (value - mixed).abs() <= COMPONENT_BALANCE_TOLERANCE * scale + f64::MIN_POSITIVE)
+            {
+                return Err(format!(
+                    "{}: nodal constituent balance failed",
+                    self.node_ids[i]
+                ));
+            }
+        }
+        Ok(())
+    }
+
     pub(super) fn measure_hydraulic_defect(
         &self,
-        nodes: &[Composition],
+        concentration: impl Fn(usize) -> Moles,
         dt: f64,
         defect: &mut HydraulicDefect,
     ) {
@@ -302,16 +315,17 @@ impl<'a> FluxPlan<'a> {
             if rate > 0.0 {
                 let mass = rate * dt;
                 defect.mass += mass;
-                add_scaled(
-                    &mut defect.moles,
-                    self.constituents.concentrations_mol_kg(&nodes[i]),
-                    mass,
-                );
+                add_scaled(&mut defect.moles, concentration(i), mass);
             }
         }
     }
 
-    pub(super) fn exchange(&self, nodes: &[Composition], dt: f64, balance: &mut TransportBalance) {
+    pub(super) fn exchange(
+        &self,
+        concentration: impl Fn(usize) -> Moles,
+        dt: f64,
+        balance: &mut TransportBalance,
+    ) {
         for (i, &q) in self.external.iter().enumerate() {
             let mass = q.abs() * dt;
             if let Some(recipe) = self.injection[i] {
@@ -323,21 +337,13 @@ impl<'a> FluxPlan<'a> {
                 );
             } else if q < 0.0 {
                 balance.withdrawn_mass_kg += mass;
-                add_scaled(
-                    &mut balance.withdrawn_moles,
-                    self.constituents.concentrations_mol_kg(&nodes[i]),
-                    mass,
-                );
+                add_scaled(&mut balance.withdrawn_moles, concentration(i), mass);
             }
         }
         for &(i, rate) in &self.fuel {
             let mass = rate * dt;
             balance.fuel_mass_kg += mass;
-            add_scaled(
-                &mut balance.fuel_moles,
-                self.constituents.concentrations_mol_kg(&nodes[i]),
-                mass,
-            );
+            add_scaled(&mut balance.fuel_moles, concentration(i), mass);
         }
     }
 }

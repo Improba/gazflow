@@ -10,7 +10,7 @@ use crate::{
     units::{Pressure, Temperature},
 };
 
-use super::enthalpy::caloric_state;
+use super::{enthalpy::caloric_state, multilayer};
 
 /// Opt-in heat storage on selected pipes and controlled external gas injection.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -18,26 +18,37 @@ use super::enthalpy::caloric_state;
 pub struct DynamicThermalInput {
     #[serde(default)]
     pub pipes: BTreeMap<String, RadialPipeInput>,
+    /// Rust-only opt-in. The study JSON contract still rejects this input key.
+    #[serde(skip_deserializing, skip_serializing_if = "BTreeMap::is_empty")]
+    pub multilayer: BTreeMap<String, multilayer::Input>,
     #[serde(default)]
     pub conditioners: BTreeMap<String, InjectionConditioner>,
 }
 
 impl DynamicThermalInput {
     pub(crate) fn check(&self, network: &Network) -> Result<(), String> {
-        for (id, model) in &self.pipes {
-            let diameter = network
+        let diameter = |id: &str| {
+            network
                 .elements
                 .iter()
                 .find_map(|element| match element {
                     Element::Pipe {
                         link, diameter_m, ..
-                    } if link.id == *id => Some(diameter_m.metres()),
+                    } if link.id == id => Some(diameter_m.metres()),
                     _ => None,
                 })
-                .ok_or_else(|| format!("unknown radial thermal pipe {id}"))?;
+                .ok_or_else(|| format!("unknown radial thermal pipe {id}"))
+        };
+        for (id, model) in &self.pipes {
             model
-                .geometry(diameter)
+                .geometry(diameter(id)?)
                 .map_err(|why| format!("{id}: {why}"))?;
+        }
+        for (id, input) in &self.multilayer {
+            if self.pipes.contains_key(id) {
+                return Err(format!("{id}: select only one radial thermal model"));
+            }
+            input.build_for_pipe(diameter(id)?).map_err(|why| format!("{id}: {why}"))?;
         }
         for (id, device) in &self.conditioners {
             if !network.nodes.iter().any(|node| node.id == *id) {

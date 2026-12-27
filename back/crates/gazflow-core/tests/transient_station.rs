@@ -323,14 +323,52 @@ fn c4_follows_the_c5_profile(step_control: StepControl) -> (u32, usize) {
     }
     // Sequence of active equations read on the accepted samples: two changes, there and back.
     let mut sequence: Vec<(f64, StationEquation)> = Vec::new();
+    let mut time = 0.0;
+    let mut estimates = 0;
+    let mut max_error = 0.0_f64;
+    let mut max_balance = 0.0_f64;
     for s in &run.series.samples {
+        let state = &s.values.state;
         let station = &s.values.hydraulics.compressor_stations["station"];
         assert!(station.m_in_kg_s > 0.0 && station.m_out_kg_s > 0.0, "t = {}", s.time_s);
         let equation = station.active_equation;
+        // The ideal gas drive, suction flow and inventory are checked throughout
+        // the ramp, including the Euler intervals in which the mode changes.
+        let ratio = state.pressure_pa_abs["b"] / state.pressure_pa_abs["a"];
+        let e = 2.0 / 7.0;
+        let shaft = station.m_in_kg_s * CHI * (ratio.powf(e) - 1.0) / (e * 0.8);
+        assert!((station.machines[0].shaft_power_w - shaft).abs() <= 1.0);
+        assert!((station.drives[0].electrical_input_w - shaft).abs() <= 1.0);
+        assert_eq!(station.fuel_kg_s, 0.0);
+        assert!((station.m_in_kg_s - station.m_out_kg_s).abs() <= 1e-9);
+        assert!((state.linepack_kg(&n).unwrap() - s.values.linepack_kg).abs() <= 1e-7);
+        if s.integrator == Integrator::ImplicitEuler {
+            let outlet = state.pipes["bc"].last().unwrap().mass_flow_kg_s;
+            let exchange = (station.m_in_kg_s - outlet) * (s.time_s - time);
+            assert!((s.values.net_boundary_mass_kg - exchange).abs() <= 1e-7);
+        }
+        if step_control.adaptive {
+            assert_eq!(s.normalized_error.is_none(), s.values.active_mode_changed);
+        }
+        if let Some(error) = s.normalized_error {
+            assert!((0.0..=1.0).contains(&error));
+            estimates += 1;
+            max_error = max_error.max(error);
+        }
+        max_balance = max_balance.max(state.cumulative_balance_error_kg.abs());
         if sequence.last().map(|(_, e)| *e) != Some(equation) {
+            if !sequence.is_empty() {
+                eprintln!("C4 mode {equation:?} on [{time:.6}, {:.6}] s", s.time_s);
+            }
             sequence.push((s.time_s, equation));
         }
+        time = s.time_s;
     }
+    let max_error = (estimates > 0).then_some(max_error);
+    eprintln!(
+        "C4 {} steps, {} stages, {estimates} estimates, max error {max_error:.6?}, max balance {max_balance:.3e} kg",
+        run.series.accepted_steps, run.series.implicit_stages,
+    );
     let equations: Vec<_> = sequence.iter().map(|(_, e)| *e).collect();
     assert_eq!(
         equations,
@@ -343,6 +381,12 @@ fn c4_follows_the_c5_profile(step_control: StepControl) -> (u32, usize) {
     );
     assert!(sequence[1].0 > 0.0 && sequence[1].0 <= 3_600.0, "{sequence:?}");
     assert!((7_200.0..=10_800.0).contains(&sequence[2].0), "{sequence:?}");
+    if step_control.adaptive {
+        // Both actual switches must have a rejected predictor. Only the two
+        // switching Euler steps lack a local estimate on this continuous ramp.
+        assert!(run.series.rejected_steps >= 2);
+        assert_eq!(estimates + 2, run.series.accepted_steps);
+    }
     (run.series.rejected_steps, run.series.step_reductions.len())
 }
 
@@ -354,9 +398,7 @@ fn adaptive() -> StepControl {
 fn c4_follows_the_c5_profile_through_the_outlet_limit_and_back() {
     let (rejected, _) = c4_follows_the_c5_profile(adaptive());
     eprintln!("C4 adaptive: {rejected} rejections");
-    // Default thermal relaxation storage: 8 rejections measured, against 4 with the
-    // isothermal storage (test below) for the same profile and controller.
-    assert!(rejected <= 8, "{rejected} rejected");
+    assert!(rejected <= 4, "{rejected} rejected");
 }
 
 /// Budget of the B03 validation, measured with the isothermal storage.
@@ -411,60 +453,79 @@ fn c4_follows_the_c5_profile_in_imposed_step_mode_of_60_s() {
 #[test]
 #[ignore = "diagnostic de convergence, plusieurs milliers de pas"]
 fn c4_measures_the_trajectory_near_station_modes() {
-    fn window(cell: f64, control: StepControl) -> (Vec<[f64; 4]>, Vec<f64>) {
+    use gazflow_core::options::ErrorEstimator::{Embedded, StepDoubling};
+
+    fn window(cell: f64, control: StepControl) -> (Vec<[f64; 5]>, Vec<f64>) {
         let n = network(false);
         let (low, knots) = c4_profile();
         let mut points = Vec::new();
         let mut switches = Vec::new();
         let mut last = StationEquation::Setpoint;
-        run_on_mesh(&n, &low, knots, 8_800.0, control, cell, Some(&mut |s| {
+        // Keep the original ramps on the adaptive path even after the second
+        // switch. The imposed references can end after the comparison window.
+        let duration = if control.adaptive { 14_400.0 } else { 8_800.0 };
+        let run = run_on_mesh(&n, &low, knots, duration, control, cell, Some(&mut |s| {
             let time = s.time_s;
             let station = &s.values.hydraulics.compressor_stations["station"];
             if station.active_equation != last {
                 switches.push(time);
                 last = station.active_equation;
             }
-            if (2150.0..=2360.0).contains(&time) || (8430.0..=8800.0).contains(&time) {
-                points.push([
-                    time,
-                    s.values.state.pressure_pa_abs["b"],
-                    station.m_in_kg_s,
-                    s.values.linepack_kg,
-                ]);
-            }
+            points.push([
+                time,
+                s.values.state.pressure_pa_abs["b"],
+                station.m_in_kg_s,
+                s.values.linepack_kg,
+                station.machines[0].shaft_power_w,
+            ]);
         }));
+        assert_eq!(points.last().unwrap()[0], duration);
+        assert!(run.series.step_reductions.is_empty());
         assert_eq!(switches.len(), 2);
         (points, switches)
     }
 
-    fn max_errors(a: &[[f64; 4]], b: &[[f64; 4]]) -> [f64; 3] {
-        let mut errors = [0.0_f64; 3];
+    fn max_errors(a: &[[f64; 5]], b: &[[f64; 5]]) -> [f64; 4] {
+        let mut errors = [0.0_f64; 4];
+        let mut covered = [false; 2];
         for after in a.iter().filter(|row| {
             (2_180.0..=2_350.0).contains(&row[0]) || (8_500.0..=8_790.0).contains(&row[0])
         }) {
+            covered[usize::from(after[0] >= 8_500.0)] = true;
             let i = b.partition_point(|row| row[0] < after[0]);
             let (left, right) = (b[i - 1], b[i]);
+            assert!(left[0] < after[0] && after[0] <= right[0]);
             let ratio = (after[0] - left[0]) / (right[0] - left[0]);
             for (j, error) in errors.iter_mut().enumerate() {
                 let col = j + 1;
                 let value = left[col] + ratio * (right[col] - left[col]);
+                assert!(value.is_finite() && after[col].is_finite());
                 *error = error.max((after[col] - value).abs());
             }
         }
+        assert_eq!(covered, [true; 2]);
         errors
     }
 
     let imposed = |seconds| StepControl {
         adaptive: false, min_seconds: 0.1, max_seconds: seconds, ..StepControl::default()
     };
-    let (coarse, adaptive_switches) = window(250.0, adaptive());
-    let (fine, fine_switches) = window(125.0, imposed(1.0));
-    let (finest, finest_switches) = window(62.5, imposed(0.5));
-    eprintln!("bascule adaptative 250 m : {adaptive_switches:?}");
-    eprintln!("bascule imposée 125 m / 1 s : {fine_switches:?}");
-    eprintln!("bascule imposée 62,5 m / 0,5 s : {finest_switches:?}");
-    eprintln!("adaptatif 250 m contre imposé 62,5 m / 0,5 s : {:?} Pa, kg/s, kg", max_errors(&coarse, &finest));
-    eprintln!("imposé 125 m / 1 s contre imposé 62,5 m / 0,5 s : {:?} Pa, kg/s, kg", max_errors(&fine, &finest));
+    for storage in [PipeStorage::Isothermal, PipeStorage::ThermalRelaxation] {
+        STORAGE.set(storage);
+        eprintln!("C4 {storage:?} (Pa, kg/s, kg, W)");
+        let (fine, fine_switches) = window(125.0, imposed(1.0));
+        let (space, space_switches) = window(62.5, imposed(1.0));
+        let (finest, finest_switches) = window(62.5, imposed(0.5));
+        eprintln!("125 m / 1 s {fine_switches:?}, 62.5 m / 1 s {space_switches:?}, 62.5 m / 0.5 s {finest_switches:?}");
+        eprintln!("space {:?}, time {:?}, both {:?}", max_errors(&fine, &space), max_errors(&space, &finest), max_errors(&fine, &finest));
+        for error_estimator in [StepDoubling, Embedded] {
+            let (coarse, switches) = window(250.0, StepControl { error_estimator, ..adaptive() });
+            let lag: Vec<_> = switches.iter().zip(&finest_switches).map(|(a, b)| a - b).collect();
+            eprintln!("{error_estimator:?} {switches:?}, lag {lag:?} s");
+            eprintln!("at adaptive dates {:?}, at reference dates {:?}", max_errors(&coarse, &finest), max_errors(&finest, &coarse));
+        }
+    }
+    STORAGE.set(PipeStorage::default());
 }
 
 #[test]

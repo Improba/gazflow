@@ -485,6 +485,21 @@ pub(super) fn initialize(
                 stationary_cell_temperature(config, stationary, id, index)
             })?;
             transport.initialize_radial(dynamic, cells)?;
+            if !dynamic.multilayer.is_empty() {
+                let mut profiles = BTreeMap::new();
+                for (id, material) in &dynamic.multilayer {
+                    let model = material.build().map_err(|why| format!("{id}: {why}"))?;
+                    let far = input.far_field_temperature(id)?;
+                    let cells = (0..state.pipes[id].len() - 1)
+                        .map(|i| {
+                            let gas = stationary_cell_temperature(config, stationary, id, i);
+                            model.steady(gas, far).map_err(|why| format!("{id}: {why}"))
+                        })
+                        .collect::<Result<_, _>>()?;
+                    profiles.insert(id.clone(), cells);
+                }
+                transport.initialize_multilayer(dynamic, profiles)?;
+            }
         }
         (transport, thermal::station_temperatures(stationary)?)
     } else {
@@ -699,13 +714,11 @@ fn thermal_result(
             "transient internal energy ledger does not close: {internal_energy_residual_j} J"
         ));
     }
-    let coupled_internal_energy_residual_j = balance
-        .radial
-        .as_ref()
-        .map(|radial| internal_energy_residual_j + radial.residual_j());
+    let coupled_internal_energy_residual_j = balance.coupled_residual_j(internal_energy_residual_j);
     Ok(TransientThermalResult {
         node_temperature_k: temperatures.clone(),
         radial_temperature_k: transport.radial_cells().clone(),
+        multilayer_cells: transport.multilayer_cells().clone(),
         coupled_internal_energy_residual_j,
         cell_temperature_k,
         internal_energy_residual_j,

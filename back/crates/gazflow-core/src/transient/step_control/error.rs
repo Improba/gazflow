@@ -98,6 +98,17 @@ pub(super) fn error_estimate(
                 }
             }
         }
+        for (id, full_cells) in &full_heat.multilayer_cells {
+            for (full, halves) in full_cells.iter().zip(&halves_heat.multilayer_cells[id]) {
+                for (a, b) in full.temperatures_k().iter().zip(halves.temperatures_k()) {
+                    max_error = max_error.max(scaled_error(
+                        a.kelvin(),
+                        b.kelvin(),
+                        control.absolute_temperature_k,
+                    ));
+                }
+            }
+        }
     }
     max_error
 }

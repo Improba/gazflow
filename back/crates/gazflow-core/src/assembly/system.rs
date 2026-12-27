@@ -376,7 +376,6 @@ impl EvaluationBuffers {
 
 impl<'a> System<'a> {
     /// Smooth implicit pipe boxes sharing one fixed tabulated gas.
-    #[cfg(any(test, feature = "d14-timings"))]
     pub(crate) fn tabulated_boxes(&self) -> bool {
         self.transient
             .as_ref()
@@ -472,6 +471,58 @@ impl<'a> System<'a> {
                     .box_evaluations
                     .iter()
                     .all(|cell| cell.certifies_pressure_rank()))
+    }
+
+    /// At the lower flow bound, the pressure derivative can still connect both
+    /// sides. Check for an upstream rise or downstream fall at zero flow. Only
+    /// a subsequent island check can tell whether either side has stored gas,
+    /// another supply or a prescribed pressure.
+    pub fn reversing_boundaries(
+        &self,
+        state: &[f64],
+        start: &[f64],
+        options: &SolverOptions,
+    ) -> Result<Vec<usize>, String> {
+        let mut candidates = Vec::new();
+        let mut stored = None;
+        let tolerance = options.relative_tolerance;
+        for (index, cell) in self.cells.iter().enumerate() {
+            let Law::Active(law @ (ActiveDevice::Check(_) | ActiveDevice::Regulator { .. })) =
+                &cell.law
+            else {
+                continue;
+            };
+            let [from, to, q] = self.local_state(index, cell, state);
+            if q.abs() > options.continuity_tolerance {
+                continue;
+            }
+            let rise = self.points[cell.from].column.is_some_and(|i| from - start[i] > tolerance);
+            let fall = self.points[cell.to].column.is_some_and(|i| start[i] - to > tolerance);
+            if rise || fall {
+                let inputs = [from * self.pressure_ref, to * self.pressure_ref, q * self.flow_ref];
+                let gas = self.gas_at(cell.element, cell.local_index);
+                let mode = active_mode(law, &inputs, gas, tolerance)
+                    .map_err(|error| error.to_string())?;
+                if matches!(
+                    mode,
+                    ActiveMode::CheckValve(CheckValveMode::Coincident)
+                        | ActiveMode::Regulator(RegulatorMode::ClosingBoundary(_))
+                ) {
+                    let stored = stored.get_or_insert_with(|| {
+                        let mut flags = vec![false; self.points.len()];
+                        for point in self.storage_points() {
+                            flags[point] = true;
+                        }
+                        flags
+                    });
+                    let free = |i: usize| self.points[i].injection == 0.0 && !stored[i];
+                    if (rise && free(cell.from)) || (fall && free(cell.to)) {
+                        candidates.push(index);
+                    }
+                }
+            }
+        }
+        Ok(candidates)
     }
 
     pub fn active_connectivity(

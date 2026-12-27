@@ -71,9 +71,9 @@ pub struct TransientConfig<'a> {
     /// développement par étage. Réglage interne de comparaison, absent de l'API d'étude.
     #[doc(hidden)]
     pub exact_relaxed_storage: bool,
-    /// D14 experiment selected explicitly by the caller, including after a restart.
-    #[cfg(any(test, feature = "d14-timings"))]
-    pub newton_experiment: super::NewtonExperiment,
+    /// Study-local Jacobian scheduling, retained across factor resets.
+    /// This execution choice is not part of the serialized model stamp.
+    pub newton_policy: super::NewtonPolicy,
     /// Optional in-memory experiment restricted to the C12 hydraulic fixture.
     #[cfg(feature = "c12-prefix")]
     pub prefix: Option<&'a std::sync::Mutex<super::prefix::C12Prefix>>,
@@ -89,18 +89,25 @@ impl<'a> TransientConfig<'a> {
             measure_exit_masses: false,
             exchange_time_factor: 1.0,
             exact_relaxed_storage: false,
-            #[cfg(any(test, feature = "d14-timings"))]
-            newton_experiment: super::NewtonExperiment::Reference,
+            newton_policy: super::NewtonPolicy::Reference,
             #[cfg(feature = "c12-prefix")]
             prefix: None,
         }
     }
 
     fn linear_cache(&self) -> TransientLinearCache {
-        let cache = TransientLinearCache::default();
-        #[cfg(any(test, feature = "d14-timings"))]
-        let cache = cache.with_experiment(self.newton_experiment);
-        cache
+        // Stick to the tested friction law and the storage expansion
+        // with distinct TR and BDF slopes. The stamp alone cannot detect
+        // overrides of the friction model or the exchange law.
+        let factor = self.exchange_time_factor;
+        if self.hydraulic.friction.is_some()
+            || self.exact_relaxed_storage
+            || factor <= 0.0
+            || !factor.is_finite()
+        {
+            return TransientLinearCache::default();
+        }
+        TransientLinearCache::with_policy(self.newton_policy)
     }
 }
 
@@ -1033,12 +1040,13 @@ impl TransientStepper<'_, '_> {
         drop(_cost_preparation);
         #[cfg(feature = "d14-timings")]
         let _cost_history = crate::timings::scope("history");
-        let (mut seed, historical) = system.transient_seed(previous).map_err(report_error)?;
-        if let Some(start) = start {
-            // Same stage with a slightly different gas: its last solution is the closest start.
-            seed = system.transient_seed(start).map_err(report_error)?.0;
-        }
-        if let Err(refusal) = system.check_inverse_cfl(&seed, &historical, seconds) {
+        let (initial, historical) = system.transient_seed(previous).map_err(report_error)?;
+        let correction = match start {
+            Some(guess) => Some(system.transient_seed(guess).map_err(report_error)?.0),
+            None => None,
+        };
+        let guess = correction.as_deref().unwrap_or(&initial);
+        if let Err(refusal) = system.check_inverse_cfl(guess, &historical, seconds) {
             self.cfl_refusal = refusal.required_ratio;
             return Err(report_error(refusal.reason));
         }
@@ -1090,7 +1098,7 @@ impl TransientStepper<'_, '_> {
             floating,
         } = steady::newton::solve_step(
             &system,
-            seed,
+            steady::newton::StepSeed { initial, correction },
             time,
             stamp.solver_options(),
             &mut self.cache,

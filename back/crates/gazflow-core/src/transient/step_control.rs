@@ -321,6 +321,9 @@ fn integrate_observed(
         && controls.max_step_ratio > 1.0;
     let mut filtered_restart = false;
     let mut post_switch = false;
+    // A discarded mode change is a time horizon only. Re-evaluate the active
+    // equations on every Euler step, never copy the discarded solution.
+    let mut mode_horizon: Option<f64> = None;
     let mut time = 0.0;
     let mut proposed = controls.max_seconds;
     let mut last_seconds = None;
@@ -377,11 +380,14 @@ fn integrate_observed(
         );
         let previous = origin.state;
         let jump = study.schedule.jumps_at(time) || (time == 0.0 && initial_jump);
+        if jump || mode_horizon.is_some_and(|upper| time >= upper) {
+            mode_horizon = None;
+        }
         if jump {
             smoothing = Some(previous.clone());
             smoothing_steps = 0;
         }
-        let mut restart = jump || smoothing.is_some();
+        let mut restart = jump || smoothing.is_some() || mode_horizon.is_some();
         if restart {
             filtered_restart = false;
         }
@@ -408,6 +414,9 @@ fn integrate_observed(
             sample.values.inverse_cfl.as_ref()
         });
         let mut attempt_seconds = proposed;
+        if let Some(upper) = mode_horizon {
+            attempt_seconds = attempt_seconds.min((upper - time) / controls.max_step_ratio);
+        }
         if estimate_euler_recovery
             && !restart
             && bracket.is_none()
@@ -444,7 +453,7 @@ fn integrate_observed(
         let mut stopped = previous.logic_stopped_stations.clone();
         let mut station_redos = 0;
         let mut switch_end = None;
-        let mut mode_rejected = false;
+        let mut mode_rejected = mode_horizon.is_some();
         // After an error rejection the step may keep shrinking down to the study minimum.
         let mut error_rejected = bracket.is_some();
         // The candidate state may refuse a step that the state at the start of the step accepted.
@@ -465,7 +474,8 @@ fn integrate_observed(
             } else {
                 stage_fraction
             };
-            study.stepper.estimate_euler_error = filtered_restart && !restart;
+            study.stepper.estimate_euler_error =
+                (filtered_restart && !restart) || mode_horizon.is_some();
             study.stepper.euler_error = None;
             let mut limits = controls;
             let mut floor_step = 0.0_f64;
@@ -680,6 +690,9 @@ fn integrate_observed(
                         proposed = (seconds * controls.max_step_ratio).min(controls.max_seconds);
                     }
                     post_switch = mode_rejected && values.active_mode_changed;
+                    if post_switch || actions_changed {
+                        mode_horizon = None;
+                    }
                     let mut values = *values;
                     if stopped != previous.logic_stopped_stations {
                         for id in stopped.symmetric_difference(&previous.logic_stopped_stations) {
@@ -762,6 +775,9 @@ fn integrate_observed(
                     rejected_steps += 1;
                     restart = true;
                     mode_rejected = true;
+                    if estimate_euler_recovery && floor.is_some() {
+                        mode_horizon = Some(end);
+                    }
                     filtered_restart = false;
                     study.reset_factors();
                     attempt_seconds = seconds / controls.max_step_ratio;
@@ -798,6 +814,7 @@ fn integrate_observed(
                     }
                     switch_end = Some(end);
                     stopped = next;
+                    mode_horizon = None;
                     restart = true;
                     filtered_restart = false;
                     error_rejected = true;

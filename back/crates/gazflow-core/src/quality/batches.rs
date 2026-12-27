@@ -260,13 +260,18 @@ impl BatchColumn {
             .fold(f64::INFINITY, f64::min)
     }
 
-    pub(super) fn withdraw_ports(&mut self, mass_kg: [f64; 2]) -> Result<(), String> {
-        if self.0.len() == 1 {
-            self.withdraw(End::Left, mass_kg.into_iter().sum())
+    /// True if a whole parcel was removed. Only then can either outlet
+    /// expose another composition, even if the column is refilled immediately.
+    #[inline]
+    pub(super) fn withdraw_ports(&mut self, mass_kg: [f64; 2]) -> Result<bool, String> {
+        let count = self.0.len();
+        if count == 1 {
+            self.withdraw(End::Left, mass_kg.into_iter().sum())?;
         } else {
             self.withdraw(End::Left, mass_kg[0])?;
-            self.withdraw(End::Right, mass_kg[1])
+            self.withdraw(End::Right, mass_kg[1])?;
         }
+        Ok(self.0.len() != count)
     }
 
     /// Adds gas like the last parcel at an end, or takes parcels back when the mass is negative.
@@ -288,6 +293,7 @@ impl BatchColumn {
         }
     }
 
+    #[inline]
     fn withdraw(&mut self, end: End, mass_kg: f64) -> Result<(), String> {
         if mass_kg == 0. {
             return Ok(());
@@ -311,6 +317,9 @@ impl BatchColumn {
         Ok(())
     }
 
+    /// True if the opposite port gained material after emptying or its
+    /// visible composition changed. The feeding port itself cannot be an
+    /// outlet under the same signed flux. This flag only tracks composition.
     pub(super) fn feed(
         &mut self,
         end: End,
@@ -319,13 +328,14 @@ impl BatchColumn {
         reduction: Option<&ParcelReduction>,
         thermal_merge: Option<&ThermalMerge<'_>>,
         constituents: &Constituents,
-    ) -> Result<(), String> {
+    ) -> Result<bool, String> {
         if incoming.mass_kg == 0. {
-            return Ok(());
+            return Ok(false);
         }
         if !incoming.mass_kg.is_finite() || incoming.mass_kg < 0. {
             return Err("incoming parcel mass must be finite and positive".into());
         }
+        let single = self.0.len() == 1;
         if let Some(b) = self.at_mut(end) {
             // Equal fractions pass every class boundary and protected threshold.
             // Keep the stored composition, including the sign of any zero.
@@ -354,9 +364,41 @@ impl BatchColumn {
                 if !mass.is_finite() {
                     return Err("nonfinite merged parcel mass".into());
                 }
+                if identical
+                    && b.origins.is_none()
+                    && b.thermal.is_none()
+                    && incoming.thermal.is_none()
+                {
+                    b.mass_kg = mass;
+                    return Ok(false);
+                }
                 let w = incoming.mass_kg / mass;
                 let composition = if identical {
                     b.composition
+                } else if reduction.is_some() && b.thermal.is_none() && incoming.thermal.is_none() {
+                    // Convert the mass weights to mole weights before
+                    // interpolating. Start at the larger contribution so
+                    // that the smaller weight is never computed as 1 - x.
+                    let a =
+                        (b.mass_kg / mass) * constituents.molar_mass_kg_mol(&incoming.composition);
+                    let c = w * constituents.molar_mass_kg_mol(&b.composition);
+                    let (base, other, weight) = if a >= c {
+                        (
+                            b.composition.fractions(),
+                            incoming.composition.fractions(),
+                            c / (a + c),
+                        )
+                    } else {
+                        (
+                            incoming.composition.fractions(),
+                            b.composition.fractions(),
+                            a / (a + c),
+                        )
+                    };
+                    Composition::new(std::array::from_fn(|i| {
+                        base[i] + weight * (other[i] - base[i])
+                    }))
+                    .map_err(|why| why.to_string())?
                 } else {
                     let old = constituents.concentrations_mol_kg(&b.composition);
                     let new = constituents.concentrations_mol_kg(&incoming.composition);
@@ -378,6 +420,12 @@ impl BatchColumn {
                         _ => None,
                     };
                     if let Some(thermal) = thermal {
+                        // Rounding can leave a mixture unchanged. Preserve
+                        // the distinction between +0 and -0 for cached nodes.
+                        let changed = single
+                            && !identical
+                            && b.composition.fractions().map(f64::to_bits)
+                                != composition.fractions().map(f64::to_bits);
                         b.composition = composition;
                         b.mass_kg = mass;
                         b.thermal = thermal;
@@ -388,7 +436,7 @@ impl BatchColumn {
                                 *old += w * (new - *old);
                             }
                         }
-                        return Ok(());
+                        return Ok(changed);
                     }
                 }
             }
@@ -405,7 +453,7 @@ impl BatchColumn {
             End::Left => self.0.push_front(incoming),
             End::Right => self.0.push_back(incoming),
         }
-        Ok(())
+        Ok(self.0.len() == 1)
     }
 }
 
@@ -487,6 +535,73 @@ mod tests {
 
     fn masses(column: &BatchColumn) -> Vec<f64> {
         column.parcels().map(|parcel| parcel.mass_kg).collect()
+    }
+
+    #[test]
+    fn withdrawals_signal_whole_parcels_including_a_shared_last_parcel() {
+        let mut gas = column();
+        assert!(!gas.withdraw_ports([1., 1.]).unwrap());
+        assert!(gas.withdraw_ports([0., 2.]).unwrap());
+        assert_eq!(masses(&gas), [1.]);
+        assert!(gas.withdraw_ports([0.25, 0.75]).unwrap());
+        assert!(gas.at(End::Left).is_none());
+    }
+
+    #[test]
+    fn inlet_changes_reach_the_opposite_port_only_in_a_single_parcel() {
+        let policy = ParcelReduction {
+            max_parcels_per_pipe: 2,
+            mole_fraction_bin_width: 0.01,
+            protected_mole_fractions: Default::default(),
+        };
+        let sources = Constituents::sources(&[0.016, 0.020]);
+        let mix = |x| {
+            Composition::from_components([(Component::Methane, x), (Component::Nitrogen, 1. - x)])
+                .unwrap()
+        };
+        for end in [End::Left, End::Right] {
+            let mut gas = BatchColumn::uniform(1., mix(0.531)).unwrap();
+            let mut feed = |x| {
+                gas.feed(
+                    end,
+                    Batch::isothermal(1., mix(x)),
+                    0.,
+                    Some(&policy),
+                    None,
+                    &sources,
+                )
+                .unwrap()
+            };
+            assert!(!feed(0.531));
+            assert!(feed(0.532));
+            assert!(!feed(0.631));
+            assert!(!feed(0.632));
+            assert_eq!(gas.at(end).unwrap().mass_kg, 2.);
+            assert_eq!(gas.mass_kg(), 5.);
+        }
+    }
+
+    #[test]
+    fn identical_feed_keeps_the_stored_zero_sign_and_checks_overflow() {
+        let mut fractions = *Composition::pure(Component::Methane).fractions();
+        fractions[1] = -0.;
+        let mut gas = BatchColumn::uniform(1., Composition::new(fractions).unwrap()).unwrap();
+        let incoming = Batch::isothermal(f64::MAX, Composition::pure(Component::Methane));
+        let mut feed = || {
+            gas.feed(
+                End::Left,
+                incoming.clone(),
+                0.,
+                None,
+                None,
+                &Constituents::Gerg,
+            )
+        };
+        assert!(!feed().unwrap());
+        assert!(feed().is_err());
+        let parcel = gas.at(End::Right).unwrap();
+        assert_eq!(parcel.mass_kg, f64::MAX);
+        assert!(parcel.composition.fractions()[1].is_sign_negative());
     }
 
     #[test]

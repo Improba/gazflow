@@ -1,4 +1,136 @@
 use super::*;
+use crate::gas::{composition::Component, eos::IdealGas};
+use crate::options::{EosModel, ModelOptions, SolverOptions};
+use crate::result::{EosEvaluation, Fingerprint};
+use crate::units::Temperature;
+use serde_json::json;
+
+fn pocket_case() -> (Network, TransientState) {
+    // At zero flow, both 1 bar losses still enter the service law.
+    serde_json::from_value(json!([{
+        "nodes": [
+            {"id":"pocket","kind":"entry","elevation_m":0.0},
+            {"id":"out","kind":"exit","elevation_m":0.0}
+        ],
+        "edges": [{"kind":"regulator","id":"r","from":"pocket","to":"out",
+            "mass_flow_bounds_kg_s":{"max":500.0},
+            "limits": {"internal_bypass_required":true,
+                       "inlet_loss":{"pressure_loss_pa":100000.0},
+                       "outlet_loss":{"pressure_loss_pa":100000.0}}}]
+    }, {
+        "pressure_pa_abs":{"pocket":5500000.0,"out":5300000.0},
+        "element_inlet_flow_kg_s":{"r":0.0},
+        "pipes":{}
+    }]))
+    .unwrap()
+}
+
+fn pocket_stamp(network: &Network, conditions: &SimulationConditions, method: Integrator) -> ModelStamp {
+    ModelStamp::new(
+        ModelOptions { eos: EosModel::IdealGas, ..Default::default() },
+        SolverOptions { integrator: method, ..Default::default() },
+        Fingerprint::from_bytes(&serde_json::to_vec(network).unwrap()),
+        Fingerprint::from_bytes(&serde_json::to_vec(conditions).unwrap()),
+        EosEvaluation::Direct,
+    )
+    .unwrap()
+}
+
+fn downstream_pressure(out: f64) -> SimulationConditions {
+    serde_json::from_value(json!({
+        "pressure_pa_abs":{"out":out},
+        "regulation":{"r":{"command":"in_service"}}
+    }))
+    .unwrap()
+}
+
+#[test]
+fn composition_correction_preserves_the_pressure_before_the_stage() {
+    let (network, previous) = pocket_case();
+    let gas = IdealGas::new(2200.0).unwrap();
+    let mix = Composition::pure(Component::Methane);
+    let config = TransientConfig::new(SteadyConfig::new(
+        &gas,
+        &mix,
+        Temperature::from_kelvin(288.0).unwrap(),
+    ));
+    let mut stepper = TransientStepper::new(&network, &config);
+    let mut guess = previous.clone();
+    guess.pressure_pa_abs.insert("pocket".into(), 5_399_900.0);
+    for (out, expected) in [(5_400_000.0, 5_500_000.0), (5_200_000.0, 5_400_000.0)] {
+        let conditions = downstream_pressure(out);
+        let stamp = pocket_stamp(&network, &conditions, Integrator::ImplicitEuler);
+        let mut tied = previous.clone();
+        tied.pressure_pa_abs.insert("pocket".into(), out + 200_000.);
+        for start in [None, Some(&guess), Some(&tied)] {
+            let stage = stepper
+                .solve_stage(
+                    &conditions, &previous, 60., StageScheme::Euler, &stamp, None,
+                    start, true, &previous,
+                )
+                .unwrap();
+            let actual = stage.state.pressure_pa_abs["pocket"];
+            assert!((actual - expected).abs() < 1e-6, "got {actual}, expected {expected}");
+            assert!(stage.state.element_inlet_flow_kg_s["r"].abs() < 1e-12);
+        }
+    }
+
+    // Only the intermediate trapezoid reaches the lower pressure. The BDF
+    // stage must hold its value, even when the outlet returns to its start.
+    let end = downstream_pressure(5_300_000.);
+    let stamp = pocket_stamp(&network, &end, Integrator::TrBdf2);
+    let result = stepper
+        .tr_bdf2(&downstream_pressure(5_200_000.), &end, &previous, 60., stamp)
+        .unwrap();
+    assert!((result.values().state.pressure_pa_abs["pocket"] - 5_400_000.).abs() < 1e-6);
+    assert!(result.values().net_boundary_mass_kg.abs() < 1e-10);
+}
+
+#[test]
+fn pocket_history_only_applies_to_a_zero_transfer_closure() {
+    let (network, previous) = pocket_case();
+    let gas = IdealGas::new(2200.0).unwrap();
+    let mix = Composition::pure(Component::Methane);
+    let config = TransientConfig::new(SteadyConfig::new(
+        &gas,
+        &mix,
+        Temperature::from_kelvin(288.0).unwrap(),
+    ));
+    let mut stepper = TransientStepper::new(&network, &config);
+    // Downstream closure at a regulation setpoint. Starting exactly on the
+    // new setpoint must not lower an isolated downstream pressure.
+    let regulated = json!({
+        "pressure_pa_abs":{"pocket":5700000.0},
+        "regulation":{"r":{"command":"in_service", "pressure_setpoint_pa_abs":5200000.0}}
+    });
+    let flowing = json!({
+        "pressure_pa_abs":{"out":5400000.0}, "mass_injection_kg_s":{"pocket":1.0},
+        "regulation":{"r":{"command":"in_service"}}
+    });
+    let bypass = json!({
+        "pressure_pa_abs":{"out":5600000.0}, "regulation":{"r":{"command":"forced_bypass"}}
+    });
+    for (command, node, guess, expected, flow) in [
+        (regulated, "out", 5_200_000., 5_300_000., 0.),
+        (flowing, "pocket", 5_600_000., 5_600_000., 1.),
+        (bypass, "pocket", 5_600_000., 5_600_000., 0.),
+    ] {
+        let conditions = serde_json::from_value(command).unwrap();
+        let stamp = pocket_stamp(&network, &conditions, Integrator::ImplicitEuler);
+        let mut start = previous.clone();
+        start.pressure_pa_abs.insert(node.into(), guess);
+        start.element_inlet_flow_kg_s.insert("r".into(), flow);
+        let stage = stepper
+            .solve_stage(
+                &conditions, &previous, 60., StageScheme::Euler, &stamp, None,
+                Some(&start), true, &previous,
+            )
+            .unwrap();
+        assert!((stage.state.pressure_pa_abs[node] - expected).abs() < 1e-6);
+        assert!((stage.state.element_inlet_flow_kg_s["r"] - flow).abs() < 1e-12);
+        assert!(stage.report.relative_mass_imbalance <= stamp.solver_options().continuity_tolerance);
+    }
+}
 
 #[test]
 fn either_tolerance_selects_precise_boundary_exchange_at_the_threshold() {
