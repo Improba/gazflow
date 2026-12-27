@@ -569,7 +569,7 @@ fn check(failure: &mut Option<String>, satisfied: bool, message: impl FnOnce() -
     }
 }
 
-fn observe_margin(slot: &mut Option<Margin>, object: &str, time_s: f64, value_si: f64) {
+pub(super) fn observe_margin(slot: &mut Option<Margin>, object: &str, time_s: f64, value_si: f64) {
     if value_si.is_finite() && slot.as_ref().is_none_or(|old| value_si < old.value_si) {
         *slot = Some(Margin {
             object: object.to_owned(),
@@ -579,7 +579,7 @@ fn observe_margin(slot: &mut Option<Margin>, object: &str, time_s: f64, value_si
     }
 }
 
-fn bound_margin<T: Copy>(bounds: &Bounds<T>, value: f64, convert: fn(T) -> f64) -> f64 {
+pub(super) fn bound_margin<T: Copy>(bounds: &Bounds<T>, value: f64, convert: fn(T) -> f64) -> f64 {
     let lower = bounds
         .min
         .map(convert)

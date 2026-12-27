@@ -28,6 +28,11 @@ pub struct StudyInput {
 }
 
 impl StudyInput {
+    pub(super) fn with_solver(mut self, solver: SolverOptions) -> Self {
+        self.solver_options = Some(solver);
+        self
+    }
+
     /// Maximal cell length declared in `closure`, if any. A preset or an omitted
     /// value leaves the mesh to the study family. Lets a service bound the
     /// number of cells before preparing the calculation.

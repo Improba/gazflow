@@ -109,6 +109,14 @@ fn reject_liquid_fraction<'de, D: serde::Deserializer<'de>>(
 }
 
 impl TransientInput {
+    pub(super) fn pilotage_profiles(&mut self) -> &mut schedule::Profiles {
+        &mut self.boundary_profiles
+    }
+
+    pub(super) fn all_steps(&mut self) {
+        self.output_mode = OutputMode::AllSteps;
+    }
+
     /// Count distinct hydraulic knots before expanding left and right boundary states.
     /// Composition and temperature overrides have their own unexpanded schedules.
     pub fn hydraulic_instant_count(&self, network: &Network) -> Result<usize> {
@@ -524,6 +532,18 @@ impl PreparedTransient {
     pub fn input(&self) -> &TransientInput {
         &self.request
     }
+
+    /// Copy the effective study with a different time-step ceiling, preserving its mesh.
+    pub fn with_max_seconds(&self, seconds: f64) -> Result<TransientInput> {
+        let mut solver = self.study.solver;
+        solver.step_control.max_seconds = seconds;
+        solver
+            .validate()
+            .map_err(|why| Problem::input(format!("solver_options.{}", why.0), why.to_string()))?;
+        let mut input = self.request.clone();
+        input.study = input.study.with_solver(solver);
+        Ok(input)
+    }
     /// Effective physical configuration.
     pub fn study(&self) -> &Study {
         &self.study
@@ -576,6 +596,24 @@ impl PreparedTransient {
         #[cfg(feature = "c12-prefix")] prefix: Option<
             &std::sync::Mutex<transient::prefix::C12Prefix>,
         >,
+        accept: impl FnMut(&TimedSample, &dyn Eos, bool, &TransientDiagnostics, &BalanceSummary) -> bool,
+    ) -> Result<Option<Execution>> {
+        self.run_inspected(
+            measure_exit_masses,
+            #[cfg(feature = "c12-prefix")]
+            prefix,
+            |_, _| Ok(()),
+            accept,
+        )
+    }
+
+    pub(crate) fn run_inspected(
+        &self,
+        measure_exit_masses: bool,
+        #[cfg(feature = "c12-prefix")] prefix: Option<
+            &std::sync::Mutex<transient::prefix::C12Prefix>,
+        >,
+        inspect: impl FnOnce(&TransientState, Option<&steady::SteadyResult>) -> Result<()>,
         mut accept: impl FnMut(
             &TimedSample,
             &dyn Eos,
@@ -626,7 +664,7 @@ impl PreparedTransient {
             }
         };
         let mut accepted_times_s = Vec::new();
-        let initial = self.initial_state(&config)?;
+        let initial = self.initial_state(&config, inspect)?;
         let mut balance = initial
             .as_ref()
             .ok()
@@ -730,13 +768,15 @@ impl PreparedTransient {
     fn initial_state(
         &self,
         config: &TransientConfig<'_>,
+        inspect: impl FnOnce(&TransientState, Option<&steady::SteadyResult>) -> Result<()>,
     ) -> Result<std::result::Result<TransientState, SolveError>> {
         let InitialInput::Steady { conditions } = &self.request.initial else {
-            return self
+            let state = self
                 .request
                 .initial
-                .supplied_state(&self.network, &config.hydraulic)
-                .map(Ok);
+                .supplied_state(&self.network, &config.hydraulic)?;
+            inspect(&state, None)?;
+            return Ok(Ok(state));
         };
         let stamp = ModelStamp::new(
             self.study.model,
@@ -761,8 +801,11 @@ impl PreparedTransient {
                 "les propriétés globales d’une source ne déterminent pas sa composition molaire",
             ));
         }
-        let mut initial =
-            steady.and_then(|steady| transient::initial_state(&self.network, config, &steady));
+        let steady = match steady {
+            Ok(steady) => steady,
+            Err(error) => return Ok(Err(error)),
+        };
+        let mut initial = transient::initial_state(&self.network, config, &steady);
         if let (Ok(state), Some(audit), Some(quality)) = (
             &mut initial,
             &self.request.delivery_audit,
@@ -786,6 +829,9 @@ impl PreparedTransient {
                 .transport
                 .enable_parcel_reduction(reduction.clone())
                 .map_err(|why| Problem::input("parcel_reduction", why))?;
+        }
+        if let Ok(state) = &initial {
+            inspect(state, Some(steady.values()))?;
         }
         Ok(initial)
     }

@@ -180,13 +180,34 @@ en stationnaire et en transitoire ou `result.outcome.verdict` pour une nominatio
 Le champ `replay` contient le rejeu hydraulique d’une nomination vérifiée.
 Les codes **1 et 2** signalent l’erreur sur la sortie d’erreur.
 
-Le mode local traite un calcul par fichier de 2 Mio maximum et utilise le
+La commande `run` traite un calcul par fichier de 2 Mio maximum et utilise le
 catalogue GasLib installé sous `back/dat/`. Les deux nominations de
 démonstration sont intégrées au binaire. Les empreintes identifient le
 réseau et la nomination référencée. Si les données ont changé, vérifier
 la révision et préparer un nouvel export. Le moteur ne consulte pas la
 base du serveur et n’y crée aucune archive. En mode protégé, utiliser
 le service authentifié. [Format et traçabilité](architecture/api-v2.md#calcul-local)
+
+### Rétablir le stock par les consignes des sources
+
+Depuis la racine du dépôt, essayer ce [réseau à deux entrées](science/validation/planning/stock59/case.json).
+Le fichier contient le réseau et une étude transitoire de 180 s. Le calcul
+garde les 60 premières secondes, puis ajuste les deux débits pour retrouver
+le stock initial à moins de 0,01 kg près.
+
+```bash
+docker compose run --rm --no-deps -T back cargo run --quiet --locked -p gazflow-server --bin gazflow-back -- stock - < docs/science/validation/planning/stock59/case.json > stock.json
+```
+
+Dans `stock.json`, vérifier `accepted` avant de reprendre `planning.program`.
+Le code 0 exige une confirmation à 10 s puis à 5 s sur cet exemple.
+Le code 3 conserve les essais et le motif de refus. Lire `verification`
+pour savoir si les mêmes consignes passent sur la grille plus fine.
+
+Pour modifier la cible, fixer `request.target_stock_kg` en kg. La tolérance
+`request.stock_tolerance_kg` est positive et plafonnée à 1 kg.
+La [recette de replanification](science/validation/planning/stock59/README.md#réviser-une-prévision)
+montre comment augmenter la demande future sans changer les décisions passées.
 
 ### Vérifier une relève après interruption
 
@@ -327,6 +348,8 @@ Le constat porte sur toutes les échéances disponibles, même en consultant
 la première semaine. Essayer ensuite 30000 kg pour voir l’effet du seuil.
 Ce choix sert à relire le résultat. Il ne modifie aucune consigne.
 Une échéance absente empêche de conclure sur ce jour.
+Pour [ajuster les consignes des sources](#rétablir-le-stock-par-les-consignes-des-sources),
+utiliser séparément la commande locale `stock` avec son fichier de pilotage.
 
 [Exemple sur 14 jours](assets/stock-336h.png) · [Exemple sur 48 h](assets/stock-48h.png) · [Générer la journée ou la semaine pour la CLI](science/validation/transient/b13/pointes/campagne/stock/grilles.md)
 

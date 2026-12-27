@@ -79,6 +79,45 @@ fn read_action<'de, D: serde::Deserializer<'de>>(
 }
 
 impl Profiles {
+    pub(super) fn pressure_control(
+        &mut self,
+        id: &str,
+        time_s: f64,
+        frozen_until_s: f64,
+    ) -> Result<&mut Pressure> {
+        control(&mut self.pressure_pa_abs, id, time_s, frozen_until_s)
+    }
+
+    pub(super) fn injection_control(
+        &mut self,
+        id: &str,
+        time_s: f64,
+        frozen_until_s: f64,
+    ) -> Result<&mut MassFlow> {
+        control(&mut self.mass_injection_kg_s, id, time_s, frozen_until_s)
+    }
+
+    // Restore only the editable withdrawals before checking the rest of the study byte for byte.
+    pub(super) fn restore_withdrawals(&mut self, original: &Self, id: &str, cut: f64) {
+        if let (Some(new), Some(old)) = (
+            self.mass_injection_kg_s.get_mut(id),
+            original.mass_injection_kg_s.get(id),
+        ) {
+            let mut previous = None;
+            for (point, before) in new.points.iter_mut().zip(&old.points) {
+                if point.time_s > cut
+                    && (matches!(new.interpolation, Interpolation::Step)
+                        || previous.is_some_and(|time| time >= cut))
+                    && point.value.kg_per_second() <= 0.0
+                    && before.value.kg_per_second() <= 0.0
+                {
+                    point.value = before.value;
+                }
+                previous = Some(point.time_s);
+            }
+        }
+    }
+
     pub(super) fn is_empty(&self) -> bool {
         self.pressure_pa_abs.is_empty()
             && self.mass_injection_kg_s.is_empty()
@@ -346,6 +385,34 @@ impl Profiles {
         }
         Ok(conditions)
     }
+}
+
+fn control<'a, T>(
+    profiles: &'a mut BTreeMap<String, Profile<T>>,
+    id: &str,
+    time_s: f64,
+    cut: f64,
+) -> Result<&'a mut T> {
+    profiles
+        .get_mut(id)
+        .filter(|profile| matches!(profile.interpolation, Interpolation::Linear))
+        .and_then(|profile| {
+            let i = profile
+                .points
+                .iter()
+                .position(|point| point.time_s == time_s)?;
+            if i == 0 || profile.points[i - 1].time_s < cut {
+                return None;
+            }
+            Some(&mut profile.points[i].value)
+        })
+        .ok_or_else(|| {
+            Problem::input(
+                "pilotage",
+                "point de rampe absent ou début de rampe dans le passé",
+            )
+            .with_object(id.into())
+        })
 }
 
 fn speed_error(id: &str, reason: &str) -> Problem {

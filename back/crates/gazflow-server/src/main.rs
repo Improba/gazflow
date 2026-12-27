@@ -11,6 +11,7 @@ use tracing_subscriber::EnvFilter;
 
 mod cpu_budget;
 mod shift;
+mod stock;
 
 const HELP: &str = "GazFlow | Études de réseau gazier
 
@@ -19,6 +20,9 @@ const HELP: &str = "GazFlow | Études de réseau gazier
                                      par défaut tous les processeurs sauf deux
   gazflow-back run fichier.json      Calculer une étude locale
   gazflow-back run -                 Lire la même étude sur l’entrée standard
+  gazflow-back stock fichier.json    Rétablir le stock à l’horizon et vérifier
+                                     sur un pas plus fin, ou stock - sur stdin
+                                     Réseau inclus, 64 Mio maximum
   gazflow-back vessel fichier.json    Comparer les modèles de décharge de cuve
                                      ou vessel - sur stdin, 16 Kio maximum
   gazflow-back tube fichier.json      Étudier un tube isolé rempli d’azote
@@ -29,7 +33,16 @@ const HELP: &str = "GazFlow | Études de réseau gazier
   gazflow-back backup source copie   Sauvegarder la base
   gazflow-back restore copie cible   Restaurer une sauvegarde
 
-Calcul hors ligne (catalogue dat/ du dossier courant ou GAZFLOW_DATA_DIR)
+Pilotage hors ligne (stock)
+  Entrée JSON avec network, template, request et verification_max_seconds.
+  Cible initiale par défaut ou request.target_stock_kg. Pour une révision
+  des soutirages futurs, joindre previous_program.
+  0  Programme accepté après les deux rejeux, lire planning.program
+  3  Programme refusé, consulter reason et verification
+  2  Entrée refusée, voir stderr
+  1  Calcul indisponible ou erreur interne, voir stderr
+
+Calcul hors ligne (run, catalogue dat/ du dossier courant ou GAZFLOW_DATA_DIR)
   Entrée JSON gazflow-calculation/v1, 2 Mio maximum. Utiliser l’export
   de l’interface avec la même révision du réseau et la même nomination.
   steady calcule le régime stationnaire. nova exige nlp-ipopt.
@@ -51,7 +64,7 @@ fn main() -> anyhow::Result<ExitCode> {
                 println!("{HELP}");
                 return Ok(ExitCode::SUCCESS);
             }
-            Some(mode @ ("run" | "vessel" | "tube")) => {
+            Some(mode @ ("run" | "vessel" | "tube" | "stock")) => {
                 let Some(path) = args.next().filter(|_| args.next().is_none()) else {
                     eprintln!("Usage : gazflow-back {mode} fichier.json | gazflow-back {mode} -");
                     return Ok(ExitCode::from(2));
@@ -110,10 +123,10 @@ fn main() -> anyhow::Result<ExitCode> {
 }
 
 fn run(path: &Path, mode: &str) -> anyhow::Result<ExitCode> {
-    let (limit, label) = if mode == "run" {
-        (2 * 1024 * 1024, "2 Mio")
-    } else {
-        (16 * 1024, "16 Kio")
+    let (limit, label) = match mode {
+        "stock" => (64 * 1024 * 1024, "64 Mio"),
+        "run" => (2 * 1024 * 1024, "2 Mio"),
+        _ => (16 * 1024, "16 Kio"),
     };
     ensure!(
         std::env::var_os("GAZFLOW_ACCESS_FILE").is_none(),
@@ -145,6 +158,7 @@ fn run(path: &Path, mode: &str) -> anyhow::Result<ExitCode> {
         return Ok(ExitCode::from(2));
     }
     match mode {
+        "stock" => return stock::run(&bytes),
         "vessel" => return run_isolated(&bytes, vessel::Study::compare),
         "tube" => return run_isolated(&bytes, |study: tube::Study| study.solve()),
         _ => {}

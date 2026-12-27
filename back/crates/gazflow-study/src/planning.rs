@@ -1,5 +1,6 @@
 //! Bounded multi-period scheduling with an independent transient verification step.
 
+pub mod pilotage;
 #[cfg(feature = "c12-prefix")]
 pub mod prefix;
 pub mod regimes;

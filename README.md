@@ -200,6 +200,14 @@ utiliser `gazflow-back tube tube.json`. Pour [reprendre une relève](docs/quicks
 utiliser `replay-shift` avec son journal SQLite.
 Les études protégées et les révisions en base passent par le serveur.
 
+Pour [rétablir automatiquement le stock à l’horizon](docs/quickstart.md#rétablir-le-stock-par-les-consignes-des-sources),
+lancer `gazflow-back stock case.json > stock.json` avec le
+[fichier autonome à deux sources](docs/science/validation/planning/stock59/case.json).
+La commande ajuste les rampes autorisées puis rejoue les consignes sur un
+pas plus fin. Elle vise le stock initial ou une masse choisie en kg.
+Vérifier `accepted` avant de réutiliser le programme, notamment après une
+révision de la demande.
+
 Pour vérifier si une limite résiste aux changements de pas, de température
 et de loi de stockage, lancer [l'audit hors ligne des marges de pression](docs/science/validation/planning/fiabilite57/README.md).
 Le rapport conserve les scénarios refusés et précise les deux cas qui déterminent l'enveloppe.
