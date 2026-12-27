@@ -8,6 +8,12 @@ ROOT="$SCRIPT_DIR/.."
 
 cd "$ROOT"
 
+suite=${1:---all}
+if [[ $# -gt 1 || ( "$suite" != --standard && "$suite" != --ipopt && "$suite" != --all ) ]]; then
+  echo "Usage: $0 [--standard|--ipopt|--all]" >&2
+  exit 2
+fi
+
 echo "========================================="
 echo "  GazFlow CI (Docker)"
 echo "========================================="
@@ -22,11 +28,14 @@ fi
 
 echo ""
 echo "--- [1/8] Build des images ---"
-docker compose build
+if [[ "$suite" == --ipopt ]]; then
+  docker compose build back
+else
+  docker compose build
 
-echo ""
-echo "--- Cohérence de la documentation scientifique ---"
-docker compose run --rm --no-deps -T -v "$PWD:/repo:ro" back sh -ec '
+  echo ""
+  echo "--- Cohérence de la documentation scientifique ---"
+  docker compose run --rm --no-deps -T -v "$PWD:/repo:ro" back sh -ec '
   python3 -B /repo/docs/science/validation/planning/cache42/figure.py --check
   python3 -B /repo/docs/science/validation/transient/b13/pointes/campagne/cache_cli.py
   python3 -B /repo/docs/science/validation/transient/e06/tube49/mesures/interface.py /repo/front/src/fixtures/nitrogen11.json
@@ -55,21 +64,21 @@ docker compose run --rm --no-deps -T -v "$PWD:/repo:ro" back sh -ec '
   done
 '
 
-echo "--- [2/8] Rust : cargo check ---"
-docker compose run --rm back cargo check --workspace --locked
+  echo "--- [2/8] Rust : cargo check ---"
+  docker compose run --rm back cargo check --workspace --locked
 
-echo ""
-echo "--- [3/8] Rust : clippy ---"
-docker compose run --rm back cargo clippy --workspace --locked --features gazflow-server/nlp-ipopt,gazflow-io/nlp-ipopt -- -D warnings
+  echo ""
+  echo "--- [3/8] Rust : clippy ---"
+  docker compose run --rm back cargo clippy --workspace --locked --features gazflow-server/nlp-ipopt,gazflow-io/nlp-ipopt -- -D warnings
 
-echo ""
-echo "--- [4/8] Rust : cargo test ---"
-docker compose run --rm back cargo test --workspace --locked
-docker compose run --rm --no-deps -T back cargo test --locked -p gazflow-study --features c12-prefix --test pilotage
-docker compose run --rm --no-deps -T back cargo test --locked -p gazflow-core --example transhyde_stock --example transhyde_pressure --example rupture40 --example ondes45
-docker compose run --rm --no-deps -T back cargo test --locked -p gazflow-io --example echelle40
-docker compose run --rm --no-deps -T back cargo test --locked -p gazflow-study --example surveillance42
-docker compose run --rm --no-deps -T back sh -ec '
+  echo ""
+  echo "--- [4/8] Rust : cargo test ---"
+  docker compose run --rm back cargo test --workspace --locked
+  docker compose run --rm --no-deps -T back cargo test --locked -p gazflow-study --features c12-prefix --test pilotage
+  docker compose run --rm --no-deps -T back cargo test --locked -p gazflow-core --example transhyde_stock --example transhyde_pressure --example rupture40 --example ondes45
+  docker compose run --rm --no-deps -T back cargo test --locked -p gazflow-io --example echelle40
+  docker compose run --rm --no-deps -T back cargo test --locked -p gazflow-study --example surveillance42
+  docker compose run --rm --no-deps -T back sh -ec '
   sh ../docs/testing/surveillance45/rejouer.sh /tmp/surveillance
   python3 -B ../docs/science/validation/planning/stock59/verify.py target/debug/gazflow-back > /tmp/stock59.json
   d=../docs/testing/surveillance46
@@ -93,64 +102,69 @@ docker compose run --rm --no-deps -T back sh -ec '
   python3 -B ../docs/science/validation/transient/e06/cuve/etude/verifier.py target/debug/gazflow-back --check > /tmp/cuve.json
   python3 -B ../docs/science/validation/transient/e06/cuve/echange53/verifier.py target/debug/gazflow-back --check > /tmp/cuve-echange.json
 '
+fi
 
-echo ""
-echo "--- [4b/8] Rust : cargo test --features nlp-ipopt ---"
-docker compose run --rm -e OMP_NUM_THREADS=1 back cargo test --workspace --locked --features gazflow-server/nlp-ipopt,gazflow-io/nlp-ipopt
-docker compose run --rm --no-deps -T back sh -ec '
+if [[ "$suite" != --standard ]]; then
+  echo ""
+  echo "--- [4b/8] Rust : cargo test --features nlp-ipopt ---"
+  docker compose run --rm -e OMP_NUM_THREADS=1 back cargo test --workspace --locked --features gazflow-server/nlp-ipopt,gazflow-io/nlp-ipopt
+  docker compose run --rm --no-deps -T back sh -ec '
   # Optimisé, assertions de débogage gardées : la recherche à 582 nœuds dure six minutes sinon.
   cargo build --locked --profile validation -p gazflow-io --features nlp-ipopt --example nominated_study
   python3 /app/scripts/validate-nominations.py --binary target/validation/examples/nominated_study
 '
 
 
-echo ""
-echo "Rejeu des incidents réservés D05"
-docker compose run --rm --no-deps -T back sh -ec '
+  echo ""
+  echo "Rejeu des incidents réservés D05"
+  docker compose run --rm --no-deps -T back sh -ec '
   cargo build --locked -p gazflow-study --example diagnose_d05
   python3 -B /app/scripts/incidents-d05/verify_holdout.py target/debug/examples/diagnose_d05
 '
 
-echo "Connecteurs simulés, accès et reprise"
-docker compose run --rm --no-deps -T back sh -ec '
+  echo "Connecteurs simulés, accès et reprise"
+  docker compose run --rm --no-deps -T back sh -ec '
   cargo build --locked -p gazflow-server --features nlp-ipopt --bin gazflow-back
   cargo build --locked -p gazflow-study --example replay_d01 --example replay_d07
   python3 -B /app/scripts/d07/recette_d07.py --server-bin target/debug/gazflow-back \
     --replay-bin target/debug/examples/replay_d07 --replay-d01-bin target/debug/examples/replay_d01
 '
 
-echo "--- [4c/8] Réponses réelles du serveur et contrat OpenAPI v2 ---"
-contract_examples=$(mktemp -d)
-trap 'rm -rf "$contract_examples"' EXIT
-docker compose run --rm --no-deps -T \
-  -v "$contract_examples:/contract-examples" \
-  -e GAZFLOW_V2_HTTP_EXAMPLES=/contract-examples back \
-  cargo test --workspace --locked --features gazflow-server/nlp-ipopt,gazflow-io/nlp-ipopt --test api_v2 --test study_access
-docker run --rm -v "$PWD:/repo:ro" -v "$contract_examples:/contract-examples:ro" python:3.12-slim sh -ec '
+  echo "--- [4c/8] Réponses réelles du serveur et contrat OpenAPI v2 ---"
+  contract_examples=$(mktemp -d)
+  trap 'rm -rf "$contract_examples"' EXIT
+  docker compose run --rm --no-deps -T \
+    -v "$contract_examples:/contract-examples" \
+    -e GAZFLOW_V2_HTTP_EXAMPLES=/contract-examples back \
+    cargo test --workspace --locked --features gazflow-server/nlp-ipopt,gazflow-io/nlp-ipopt --test api_v2 --test study_access
+  docker run --rm -v "$PWD:/repo:ro" -v "$contract_examples:/contract-examples:ro" python:3.12-slim sh -ec '
   pip -q install openapi-spec-validator==0.7.2 PyYAML==6.0.2
   python /repo/scripts/check-openapi-v2.py --http-examples /contract-examples
 '
+fi
 
-echo "--- [5/8] Frontend : npm install ---"
-# --no-deps : sinon Compose démarre aussi le service back (cargo watch) qui compile
-# en tâche de fond pendant les étapes front et reste actif ensuite.
-docker compose run --rm --no-deps front npm install
+if [[ "$suite" != --ipopt ]]; then
+  echo "--- [5/8] Frontend : npm install ---"
+  # --no-deps : sinon Compose démarre aussi le service back (cargo watch) qui compile
+  # en tâche de fond pendant les étapes front et reste actif ensuite.
+  docker compose run --rm --no-deps front npm install
 
-echo ""
-echo "--- [5b/8] Frontend : types OpenAPI v2 à jour ---"
-docker compose run --rm --no-deps front npm run generate:api-v2
-git diff --exit-code -- front/src/services/apiV2.generated.ts
+  echo ""
+  echo "--- [5b/8] Frontend : types OpenAPI v2 à jour ---"
+  docker compose run --rm --no-deps front npm run generate:api-v2
+  git diff --exit-code -- front/src/services/apiV2.generated.ts
 
-echo "--- [5c/8] Frontend : types TypeScript et composants Vue ---"
-docker compose run --rm --no-deps front npm run typecheck
-docker compose run --rm --no-deps front npm run lint
+  echo "--- [5c/8] Frontend : types TypeScript et composants Vue ---"
+  docker compose run --rm --no-deps front npm run typecheck
+  docker compose run --rm --no-deps front npm run lint
 
-echo "--- [6/8] Frontend : npm test ---"
-docker compose run --rm --no-deps front npm test
+  echo "--- [6/8] Frontend : npm test ---"
+  docker compose run --rm --no-deps front npm test
 
-echo ""
-echo "--- [7/8] Frontend : build ---"
-docker compose run --rm --no-deps front npx quasar build
+  echo ""
+  echo "--- [7/8] Frontend : build ---"
+  docker compose run --rm --no-deps front npx quasar build
+fi
 
 echo ""
 echo "========================================="

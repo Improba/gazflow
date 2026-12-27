@@ -22,6 +22,15 @@ d’hydrates sans archives et le prototype ramifié. Les essais exigeant des
 mesures ou un corpus local se rejouent selon chaque fiche scientifique.
 La [matrice scientifique](../science/validation/README.md) indique la donnée d’entrée, la référence indépendante et la tolérance de chaque cas.
 
+La commande `./scripts/ci.sh` exécute les deux configurations en série.
+Sur GitHub, [le workflow](../../.github/workflows/ci.yml) les répartit
+sur deux machines avec le même corpus et une limite de 60 minutes chacune.
+Pour cibler un job, `./scripts/ci.sh --standard` exécute les contrôles
+scientifiques, Clippy, la suite standard Rust, le pilotage C12 et le
+frontend. `./scripts/ci.sh --ipopt` exécute la suite Rust avec IPOPT,
+les nominations, les rejeux de connecteurs et le contrat HTTP. Les deux
+commandes supposent que le corpus est déjà préparé.
+
 Pour rejouer une tâche précise, partir des [écarts par usage](../plans/ecarts-simone.md).
 La [recette R12](observation-prevision-r12.md) suit une pression cachée et
 une prévision horaire. La [recette C10](transport-plan-c10.md) vérifie que
