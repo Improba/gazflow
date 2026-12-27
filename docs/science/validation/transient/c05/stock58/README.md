@@ -16,6 +16,39 @@ Chaque proposition est écrite avant simulation et rejouée sur 86 400 s depuis 
 
 Les contrôles [de relaxation57](../relaxation57/README.md) conservent 23 284 bornes au départ, 100 728 pressions horaires, cinq débitmètres à chaque pas et les signalements du moteur sur les autres limites en fin de pas. La pression de la source 11 doit aussi reproduire les 24 consignes. Le défaut cumulé recalculé doit rester au plus à 10⁻⁷ kg à chaque pas. La restitution exige un écart absolu strictement inférieur à 1 kg. La durée du rejeu doit être strictement inférieure à 300 s pour satisfaire l'ensemble des critères. Chaque durée exclut les essais précédents. Une excursion entre deux observations et la disponibilité réelle de la source restent ouvertes.
 
+## Résultats du 27 décembre 2026
+
+Les [quatre réglages](resultats.json) respectent les trois critères. Le
+[binaire de la campagne](../convergence58/README.md) utilise le noyau
+`5a9a71d8` et la compilation native sur Intel Core Ultra 7 155H. Le pas
+maximal vaut 300 s. Les durées portent sur une journée complète chacune.
+Les témoins ont tourné deux par deux. Les essais de réglage ont tourné un
+par un avec la même part de deux CPU. Leur différence de durée ne mesure
+donc pas l'effet de la consigne.
+
+| Cas | Stock du témoin (kg) | Variation de consigne par rapport au témoin (Pa) | Essais | Stock final moins initial (kg) | Témoin (s) | Dernier essai (s) |
+|---|---:|---:|---:|---:|---:|---:|
+| 2476 isotherme | −2,283 | +1,764 | 1 | +0,015006 | 296,52 | 236,67 |
+| 2476 relaxation | −1 161,293 | +910,476 | 2 | −0,016354 | 293,94 | 227,11 |
+| 1590 isotherme | −4,757 | +3,614 | 1 | +0,024645 | 290,46 | 224,13 |
+| 1590 relaxation | −1 322,312 | +1 020,687 | 2 | −0,022999 | 279,90 | 223,43 |
+
+Le stock du témoin est également exprimé en variation depuis le départ.
+Les premiers essais en relaxation ont laissé −16,495 et −20,771 kg.
+Les six essais gardent l'empreinte du témoin jusqu'à 23 h incluse et
+le défaut cumulé maximal recalculé reste inférieur à 1,07 × 10⁻⁸ kg.
+Les six simulations de réglage représentent environ 23 minutes au total,
+hors témoins et contrôles. La cible de 300 s porte sur le rejeu d'une
+consigne établie. Le réglage est spécifique à chaque loi et à cette grille.
+Une précision numérique au gramme sur quelque 33 millions de kg ne donne
+pas la précision d'une mesure du stock en exploitation.
+
+Pour obtenir les quatre programmes sans recalcul, exécuter
+`python3 -B programmes.py /out/programmes` depuis ce dossier. Le
+[générateur](programmes.py) vérifie que chaque fichier a exactement
+l'empreinte utilisée par le moteur. Les valeurs arrondies du tableau ne
+servent pas à reconstruire les programmes.
+
 ## Reproduire
 
 Reprendre la [préparation de relaxation57](../relaxation57/README.md#reproduire-les-deux-campagnes) dans le conteneur backend, avec le même budget CPU. Le binaire instrumenté choisi pour la campagne est désigné par `$b`. Monter les 16 traces historiques du moteur corrigé sous `/historique`, les amorces sous `/out/isole` et le corpus sous `/archive` et `dat` en lecture seule. Utiliser une sortie neuve pour chaque binaire.

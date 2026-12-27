@@ -1,0 +1,520 @@
+{
+  "historical_controls": [
+    {
+      "code": "2476",
+      "law": "isothermal",
+      "fixed_stock_change_kg_by_grid_s": {
+        "300": -2.2887012809515,
+        "150": 2.167522445321083,
+        "75": 3.3730481788516045,
+        "37.5": 3.7194533944129944
+      },
+      "gates_300_s": {
+        "limits_and_mass": true,
+        "inventory_within_1kg": false,
+        "under_300_s": false
+      }
+    },
+    {
+      "code": "2476",
+      "law": "thermal_relaxation",
+      "fixed_stock_change_kg_by_grid_s": {
+        "300": -1161.2936339825392,
+        "150": -1154.351491715759,
+        "75": -1152.4417199082673,
+        "37.5": -1151.7140634208918
+      },
+      "gates_300_s": {
+        "limits_and_mass": true,
+        "inventory_within_1kg": false,
+        "under_300_s": false
+      }
+    },
+    {
+      "code": "1590",
+      "law": "isothermal",
+      "fixed_stock_change_kg_by_grid_s": {
+        "300": -4.757406361401081,
+        "150": -25.209218859672546,
+        "75": -27.833446230739355,
+        "37.5": -28.289234399795532
+      },
+      "gates_300_s": {
+        "limits_and_mass": true,
+        "inventory_within_1kg": false,
+        "under_300_s": false
+      }
+    },
+    {
+      "code": "1590",
+      "law": "thermal_relaxation",
+      "fixed_stock_change_kg_by_grid_s": {
+        "300": -1322.3120197169483,
+        "150": -1329.462492927909,
+        "75": -1331.6031975448132,
+        "37.5": -1332.1614996753633
+      },
+      "gates_300_s": {
+        "limits_and_mass": true,
+        "inventory_within_1kg": false,
+        "under_300_s": false
+      }
+    }
+  ],
+  "runs": [
+    {
+      "code": "2476",
+      "law": "isothermal",
+      "grid_s": 300,
+      "provenance": {
+        "binary": "99cd12ebf6e7842c714f0fa11b01e95c7e0fb1a1fc0f987a7806bcdbbc46cc91",
+        "manifest": "761c48bf194f604df5c3867664c3f640cf1d7b79fa571155c2e29b9de90a585d",
+        "rayon": "2",
+        "omp": "1"
+      },
+      "baseline": {
+        "hourly_nodes_checked": 100728,
+        "flow_samples_checked": 1610,
+        "samples_outside_flow": 0,
+        "hourly_outside": 0,
+        "smallest_step_s": 18.75,
+        "largest_unobserved_interval_s": 300.0,
+        "elapsed_s": 296.524777871,
+        "observed_steps": 322,
+        "rejected": 14,
+        "last_s": 86400.0,
+        "initial_mass_kg": 33442486.803027924,
+        "stock_change_kg": -2.2826277390122414,
+        "cumulative_boundary_kg": -2.282627733503773,
+        "maximum_step_balance_kg": 5.579749995376915e-10,
+        "recomputed_max_balance_kg": 1.0630174074321985e-08,
+        "steps_outside_pressure": 0,
+        "worst_node_margin_pa": [
+          -1.862645149230957e-09,
+          "max",
+          "innode_1256",
+          7162.5
+        ],
+        "recomputed_over_1e_7": 0,
+        "initial_sha256": "a916134c7d6a0fc4abe520f943a688d08f1fdf1f602d86a6737da9527f7c6a36",
+        "prefix_sha256": "ae2c8e662a39a1e8946e301aab59527c0c0a7affdc619837ef6d8f15dd7e8a4c",
+        "schedule_sha256": "714bc3eaef080b60cb7decbba01728b05d899220008e3c235b480c65eba40e83",
+        "delta_pa": -10990.26570287112,
+        "terminal_pa": 5590334.734297129,
+        "stationary_checks": 23284,
+        "peak_rss_kib": 375936,
+        "flow_violations": 0,
+        "gates": {
+          "limits_and_mass": true,
+          "inventory_within_1kg": false,
+          "under_300_s": true
+        },
+        "sha256": "7b64d9fa2d3759e8ffe5849c43fb16e9cec33da4163e1b92739682622556e06e"
+      },
+      "trials": [
+        {
+          "hourly_nodes_checked": 100728,
+          "flow_samples_checked": 1610,
+          "samples_outside_flow": 0,
+          "hourly_outside": 0,
+          "smallest_step_s": 18.75,
+          "largest_unobserved_interval_s": 300.0,
+          "elapsed_s": 236.667560601,
+          "observed_steps": 322,
+          "rejected": 14,
+          "last_s": 86400.0,
+          "initial_mass_kg": 33442486.803027924,
+          "stock_change_kg": 0.015006396919488907,
+          "cumulative_boundary_kg": 0.015006405416443158,
+          "maximum_step_balance_kg": 5.579749995376915e-10,
+          "recomputed_max_balance_kg": 1.0630174074321985e-08,
+          "steps_outside_pressure": 0,
+          "worst_node_margin_pa": [
+            -1.862645149230957e-09,
+            "max",
+            "innode_1256",
+            7162.5
+          ],
+          "recomputed_over_1e_7": 0,
+          "initial_sha256": "a916134c7d6a0fc4abe520f943a688d08f1fdf1f602d86a6737da9527f7c6a36",
+          "prefix_sha256": "ae2c8e662a39a1e8946e301aab59527c0c0a7affdc619837ef6d8f15dd7e8a4c",
+          "schedule_sha256": "601ac344078268869127f75f52c7db2b5b6f94af92eb5a278ab59d8ce3fb1e9f",
+          "delta_pa": -10988.501498265176,
+          "terminal_pa": 5590336.498501735,
+          "stationary_checks": 23284,
+          "peak_rss_kib": 375776,
+          "flow_violations": 0,
+          "gates": {
+            "limits_and_mass": true,
+            "inventory_within_1kg": true,
+            "under_300_s": true
+          },
+          "sha256": "a3faadb1809a5b2d69de0d9f022a6f3b4a2ef14d502b63a9b15c48ce5d3bc1ba",
+          "actions_sha256": "7b281f04f3c267d408e4d54a14412d4a27aeabc3edd417099208b1be76550fd8"
+        }
+      ],
+      "restored": true
+    },
+    {
+      "code": "2476",
+      "law": "thermal_relaxation",
+      "grid_s": 300,
+      "provenance": {
+        "binary": "99cd12ebf6e7842c714f0fa11b01e95c7e0fb1a1fc0f987a7806bcdbbc46cc91",
+        "manifest": "761c48bf194f604df5c3867664c3f640cf1d7b79fa571155c2e29b9de90a585d",
+        "rayon": "2",
+        "omp": "1"
+      },
+      "baseline": {
+        "hourly_nodes_checked": 100728,
+        "flow_samples_checked": 1565,
+        "samples_outside_flow": 0,
+        "hourly_outside": 0,
+        "smallest_step_s": 9.375,
+        "largest_unobserved_interval_s": 300.0,
+        "elapsed_s": 293.939849594,
+        "observed_steps": 313,
+        "rejected": 11,
+        "last_s": 86400.0,
+        "initial_mass_kg": 33442486.803027924,
+        "stock_change_kg": -1161.293020028621,
+        "cumulative_boundary_kg": -1161.2930200262479,
+        "maximum_step_balance_kg": 5.227320798439905e-10,
+        "recomputed_max_balance_kg": 6.56291376799345e-09,
+        "steps_outside_pressure": 0,
+        "worst_node_margin_pa": [
+          -1.4901161193847656e-08,
+          "max",
+          "innode_1256",
+          55200.0
+        ],
+        "recomputed_over_1e_7": 0,
+        "initial_sha256": "a916134c7d6a0fc4abe520f943a688d08f1fdf1f602d86a6737da9527f7c6a36",
+        "prefix_sha256": "486d084100cb20dbf7c1c3480a42eca06b58148c0fd28635304cbcf2277d944c",
+        "schedule_sha256": "714bc3eaef080b60cb7decbba01728b05d899220008e3c235b480c65eba40e83",
+        "delta_pa": -10990.26570287112,
+        "terminal_pa": 5590334.734297129,
+        "stationary_checks": 23284,
+        "peak_rss_kib": 393064,
+        "flow_violations": 0,
+        "gates": {
+          "limits_and_mass": true,
+          "inventory_within_1kg": false,
+          "under_300_s": true
+        },
+        "sha256": "30a899f8eb81f8e37a3fa267f23f88dcedbe9b660f7430f622b18087dd195362"
+      },
+      "trials": [
+        {
+          "hourly_nodes_checked": 100728,
+          "flow_samples_checked": 1565,
+          "samples_outside_flow": 0,
+          "hourly_outside": 0,
+          "smallest_step_s": 9.375,
+          "largest_unobserved_interval_s": 300.0,
+          "elapsed_s": 228.771752094,
+          "observed_steps": 313,
+          "rejected": 11,
+          "last_s": 86400.0,
+          "initial_mass_kg": 33442486.803027924,
+          "stock_change_kg": -16.494630303233862,
+          "cumulative_boundary_kg": -16.494630303259783,
+          "maximum_step_balance_kg": 5.227320798439905e-10,
+          "recomputed_max_balance_kg": 6.56291376799345e-09,
+          "steps_outside_pressure": 0,
+          "worst_node_margin_pa": [
+            -1.4901161193847656e-08,
+            "max",
+            "innode_1256",
+            55200.0
+          ],
+          "recomputed_over_1e_7": 0,
+          "initial_sha256": "a916134c7d6a0fc4abe520f943a688d08f1fdf1f602d86a6737da9527f7c6a36",
+          "prefix_sha256": "486d084100cb20dbf7c1c3480a42eca06b58148c0fd28635304cbcf2277d944c",
+          "schedule_sha256": "5a7c8f47d4525fba6ce24e5d99fc338397646738313e2a0ee090a2a7bfbbcfc5",
+          "delta_pa": -10092.721850331653,
+          "terminal_pa": 5591232.278149668,
+          "stationary_checks": 23284,
+          "peak_rss_kib": 393404,
+          "flow_violations": 0,
+          "gates": {
+            "limits_and_mass": true,
+            "inventory_within_1kg": false,
+            "under_300_s": true
+          },
+          "sha256": "24ecb4a67d5ff1dcc5e0ec003e588a13356dd0984df2ddfa1515fb0c95a8a58c",
+          "actions_sha256": "7e28440be36bdd1293c7fe4de584f53e5cdfe59d58354432d700acbc73b5a492"
+        },
+        {
+          "hourly_nodes_checked": 100728,
+          "flow_samples_checked": 1565,
+          "samples_outside_flow": 0,
+          "hourly_outside": 0,
+          "smallest_step_s": 9.375,
+          "largest_unobserved_interval_s": 300.0,
+          "elapsed_s": 227.111405764,
+          "observed_steps": 313,
+          "rejected": 11,
+          "last_s": 86400.0,
+          "initial_mass_kg": 33442486.803027924,
+          "stock_change_kg": -0.01635422185063362,
+          "cumulative_boundary_kg": -0.016354220594621438,
+          "maximum_step_balance_kg": 5.227320798439905e-10,
+          "recomputed_max_balance_kg": 6.56291376799345e-09,
+          "steps_outside_pressure": 0,
+          "worst_node_margin_pa": [
+            -1.4901161193847656e-08,
+            "max",
+            "innode_1256",
+            55200.0
+          ],
+          "recomputed_over_1e_7": 0,
+          "initial_sha256": "a916134c7d6a0fc4abe520f943a688d08f1fdf1f602d86a6737da9527f7c6a36",
+          "prefix_sha256": "486d084100cb20dbf7c1c3480a42eca06b58148c0fd28635304cbcf2277d944c",
+          "schedule_sha256": "18d46620272743f45c0812aa9648463fdf034f599fea4e7dcb9f46a5fa2ebeb4",
+          "delta_pa": -10079.789744415491,
+          "terminal_pa": 5591245.210255585,
+          "stationary_checks": 23284,
+          "peak_rss_kib": 393080,
+          "flow_violations": 0,
+          "gates": {
+            "limits_and_mass": true,
+            "inventory_within_1kg": true,
+            "under_300_s": true
+          },
+          "sha256": "11254de00af4fceb27cf7f494d4837c2cbd21a304f5a65aa6d565c0935cca4e7",
+          "actions_sha256": "20cd3cf3660d64a2284f54d94c29d5c89368f172598f83ba4adaa026e6795f72"
+        }
+      ],
+      "restored": true
+    },
+    {
+      "code": "1590",
+      "law": "isothermal",
+      "grid_s": 300,
+      "provenance": {
+        "binary": "99cd12ebf6e7842c714f0fa11b01e95c7e0fb1a1fc0f987a7806bcdbbc46cc91",
+        "manifest": "761c48bf194f604df5c3867664c3f640cf1d7b79fa571155c2e29b9de90a585d",
+        "rayon": "2",
+        "omp": "1"
+      },
+      "baseline": {
+        "hourly_nodes_checked": 100728,
+        "flow_samples_checked": 1610,
+        "samples_outside_flow": 0,
+        "hourly_outside": 0,
+        "smallest_step_s": 5.373877770049148,
+        "largest_unobserved_interval_s": 300.0000000000073,
+        "elapsed_s": 290.460520945,
+        "observed_steps": 322,
+        "rejected": 20,
+        "last_s": 86400.0,
+        "initial_mass_kg": 33378787.70462058,
+        "stock_change_kg": -4.757213965058327,
+        "cumulative_boundary_kg": -4.757213962287551,
+        "maximum_step_balance_kg": 4.814637577510439e-10,
+        "recomputed_max_balance_kg": 8.760252967476845e-09,
+        "steps_outside_pressure": 0,
+        "worst_node_margin_pa": [
+          0.0,
+          "max",
+          "innode_1256",
+          300.0
+        ],
+        "recomputed_over_1e_7": 0,
+        "initial_sha256": "77c3e08d2514d92cf7d3afbe67ad371532d53edf07b4a1cc63c8f8ecfaa4b5b2",
+        "prefix_sha256": "4a0f9b699612f598de0ffd15113ba00c9f0039885c282291d8bf13db2493d4fe",
+        "schedule_sha256": "cc365dd7181de471f150fe415c433cdeca2c3897a737f78cbb30e9c362b91fe7",
+        "delta_pa": -9618.40996167123,
+        "terminal_pa": 5576706.590038328,
+        "stationary_checks": 23284,
+        "peak_rss_kib": 374728,
+        "flow_violations": 0,
+        "gates": {
+          "limits_and_mass": true,
+          "inventory_within_1kg": false,
+          "under_300_s": true
+        },
+        "sha256": "cea1dd6558fb98a4308aa24645efd6772d5292bfc89587b52c29aa380aa59ffa"
+      },
+      "trials": [
+        {
+          "hourly_nodes_checked": 100728,
+          "flow_samples_checked": 1610,
+          "samples_outside_flow": 0,
+          "hourly_outside": 0,
+          "smallest_step_s": 5.373877772392007,
+          "largest_unobserved_interval_s": 300.0000000000073,
+          "elapsed_s": 224.131277566,
+          "observed_steps": 322,
+          "rejected": 20,
+          "last_s": 86400.0,
+          "initial_mass_kg": 33378787.70462058,
+          "stock_change_kg": 0.024645254015922546,
+          "cumulative_boundary_kg": 0.02464525551704355,
+          "maximum_step_balance_kg": 4.814637577510439e-10,
+          "recomputed_max_balance_kg": 8.760252967476845e-09,
+          "steps_outside_pressure": 0,
+          "worst_node_margin_pa": [
+            0.0,
+            "max",
+            "innode_1256",
+            300.0
+          ],
+          "recomputed_over_1e_7": 0,
+          "initial_sha256": "77c3e08d2514d92cf7d3afbe67ad371532d53edf07b4a1cc63c8f8ecfaa4b5b2",
+          "prefix_sha256": "4a0f9b699612f598de0ffd15113ba00c9f0039885c282291d8bf13db2493d4fe",
+          "schedule_sha256": "c16098b103c956fb682ef89a0cdaa47bac2d309ba44856d814a3fef6ce74ca26",
+          "delta_pa": -9614.79556959725,
+          "terminal_pa": 5576710.204430403,
+          "stationary_checks": 23284,
+          "peak_rss_kib": 374748,
+          "flow_violations": 0,
+          "gates": {
+            "limits_and_mass": true,
+            "inventory_within_1kg": true,
+            "under_300_s": true
+          },
+          "sha256": "bf710d77215c9044e94e2939a38eed206e0f9f5c470228767f0eb0cbf4155f6c",
+          "actions_sha256": "ae146fcdba4e81ef3afbbaf33b4dbeba39eea7875232ba29a220b323ccb01304"
+        }
+      ],
+      "restored": true
+    },
+    {
+      "code": "1590",
+      "law": "thermal_relaxation",
+      "grid_s": 300,
+      "provenance": {
+        "binary": "99cd12ebf6e7842c714f0fa11b01e95c7e0fb1a1fc0f987a7806bcdbbc46cc91",
+        "manifest": "761c48bf194f604df5c3867664c3f640cf1d7b79fa571155c2e29b9de90a585d",
+        "rayon": "2",
+        "omp": "1"
+      },
+      "baseline": {
+        "hourly_nodes_checked": 100728,
+        "flow_samples_checked": 1590,
+        "samples_outside_flow": 0,
+        "hourly_outside": 0,
+        "smallest_step_s": 9.375,
+        "largest_unobserved_interval_s": 300.0,
+        "elapsed_s": 279.895625821,
+        "observed_steps": 318,
+        "rejected": 15,
+        "last_s": 86400.0,
+        "initial_mass_kg": 33378787.70462058,
+        "stock_change_kg": -1322.3120430707932,
+        "cumulative_boundary_kg": -1322.3120430698752,
+        "maximum_step_balance_kg": 7.330527296289802e-10,
+        "recomputed_max_balance_kg": 4.701178113464266e-09,
+        "steps_outside_pressure": 0,
+        "worst_node_margin_pa": [
+          -1.6763806343078613e-08,
+          "max",
+          "innode_1256",
+          26700.0
+        ],
+        "recomputed_over_1e_7": 0,
+        "initial_sha256": "77c3e08d2514d92cf7d3afbe67ad371532d53edf07b4a1cc63c8f8ecfaa4b5b2",
+        "prefix_sha256": "0043c134d17a81fe82dd2912d6ee0f7e36fb6ee347f156c1b96527d2bc894e84",
+        "schedule_sha256": "cc365dd7181de471f150fe415c433cdeca2c3897a737f78cbb30e9c362b91fe7",
+        "delta_pa": -9618.40996167123,
+        "terminal_pa": 5576706.590038328,
+        "stationary_checks": 23284,
+        "peak_rss_kib": 392692,
+        "flow_violations": 0,
+        "gates": {
+          "limits_and_mass": true,
+          "inventory_within_1kg": false,
+          "under_300_s": true
+        },
+        "sha256": "18d87bd826fdd6529361fd512617aae037176025895003b5f44bd40fa8a2f111"
+      },
+      "trials": [
+        {
+          "hourly_nodes_checked": 100728,
+          "flow_samples_checked": 1590,
+          "samples_outside_flow": 0,
+          "hourly_outside": 0,
+          "smallest_step_s": 9.375,
+          "largest_unobserved_interval_s": 300.0,
+          "elapsed_s": 222.631863956,
+          "observed_steps": 318,
+          "rejected": 15,
+          "last_s": 86400.0,
+          "initial_mass_kg": 33378787.70462058,
+          "stock_change_kg": -20.770806029438972,
+          "cumulative_boundary_kg": -20.770806028936704,
+          "maximum_step_balance_kg": 7.330527296289802e-10,
+          "recomputed_max_balance_kg": 4.701178113464266e-09,
+          "steps_outside_pressure": 0,
+          "worst_node_margin_pa": [
+            -1.6763806343078613e-08,
+            "max",
+            "innode_1256",
+            26700.0
+          ],
+          "recomputed_over_1e_7": 0,
+          "initial_sha256": "77c3e08d2514d92cf7d3afbe67ad371532d53edf07b4a1cc63c8f8ecfaa4b5b2",
+          "prefix_sha256": "0043c134d17a81fe82dd2912d6ee0f7e36fb6ee347f156c1b96527d2bc894e84",
+          "schedule_sha256": "0e403107c9043dd1afa5902fb55c84d7d91d1dec7591302985f4a0bfbab29cba",
+          "delta_pa": -8613.755934564892,
+          "terminal_pa": 5577711.244065435,
+          "stationary_checks": 23284,
+          "peak_rss_kib": 392944,
+          "flow_violations": 0,
+          "gates": {
+            "limits_and_mass": true,
+            "inventory_within_1kg": false,
+            "under_300_s": true
+          },
+          "sha256": "24056638d3832cac79df36cc2a945bdefed408bef3723f1554e1742df513d96c",
+          "actions_sha256": "89a9acbe211db79d9e6954666ba22b169cfb09b90a70a0d5be270398279685f8"
+        },
+        {
+          "hourly_nodes_checked": 100728,
+          "flow_samples_checked": 1590,
+          "samples_outside_flow": 0,
+          "hourly_outside": 0,
+          "smallest_step_s": 9.375,
+          "largest_unobserved_interval_s": 300.0,
+          "elapsed_s": 223.431454064,
+          "observed_steps": 318,
+          "rejected": 15,
+          "last_s": 86400.0,
+          "initial_mass_kg": 33378787.70462058,
+          "stock_change_kg": -0.022999022156000137,
+          "cumulative_boundary_kg": -0.022999023506145022,
+          "maximum_step_balance_kg": 7.330527296289802e-10,
+          "recomputed_max_balance_kg": 4.701178113464266e-09,
+          "steps_outside_pressure": 0,
+          "worst_node_margin_pa": [
+            -1.6763806343078613e-08,
+            "max",
+            "innode_1256",
+            26700.0
+          ],
+          "recomputed_over_1e_7": 0,
+          "initial_sha256": "77c3e08d2514d92cf7d3afbe67ad371532d53edf07b4a1cc63c8f8ecfaa4b5b2",
+          "prefix_sha256": "0043c134d17a81fe82dd2912d6ee0f7e36fb6ee347f156c1b96527d2bc894e84",
+          "schedule_sha256": "86abe6313d8005fca992f092064ba77f66e7b88086fca58e023c0490faabf2f6",
+          "delta_pa": -8597.723039617087,
+          "terminal_pa": 5577727.276960383,
+          "stationary_checks": 23284,
+          "peak_rss_kib": 392772,
+          "flow_violations": 0,
+          "gates": {
+            "limits_and_mass": true,
+            "inventory_within_1kg": true,
+            "under_300_s": true
+          },
+          "sha256": "fc08d9ac1b4432fa84e4f96c147a5b76a679fd7a0393a385d49623d6115a3150",
+          "actions_sha256": "b7842a030aad19ba7926bac6b98e94e54bb570165570643a6670f12c97f8f921"
+        }
+      ],
+      "restored": true
+    }
+  ],
+  "all_restored": true,
+  "all_gates_pass": true
+}

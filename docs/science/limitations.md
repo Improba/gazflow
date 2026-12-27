@@ -6,6 +6,13 @@ Les résultats qualifient le réseau, les commandes et les conditions du calcul.
 
 ## Domaine des calculs du 27 décembre
 
+Sur [GasLib-4197](validation/transient/c05/stock58/README.md), les quatre
+consignes finales ont été réglées séparément sur les journées utilisées
+pour les mesurer. Les durées inférieures à cinq minutes concernent le rejeu
+à pas maximal de 300 s sur le poste mesuré. Les résultats ne garantissent
+ni le délai sur une autre machine, ni la restitution à un pas différent,
+ni la disponibilité de la pression supplémentaire sur une source réelle.
+
 Sur [C4](validation/transient/b13/README.md#reprise-des-bascules-le-27-décembre-2026),
 respecter le budget de quatre rejets ne garantit pas la date de bascule.
 L'intervalle de constat atteint 150 s et le retard observé 60,84 s. Des
