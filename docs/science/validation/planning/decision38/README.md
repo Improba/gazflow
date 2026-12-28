@@ -1,235 +1,105 @@
-# C12 · Régler la pression avant la station 5 sur GasLib-582
+# C12 · Set the pressure upstream of station 5 to GasLib-582
 
-**Note du 25 décembre 2026.** Les calculs transitoires de cette fiche ont été faits en stockage isotherme des conduites, la loi par défaut de l'époque. La loi par défaut est désormais la [relaxation thermique](../../../model/02-pipe.md#stockage-à-relaxation-thermique). La fiche n'a pas été recalculée et l'écart n'a pas été mesuré ; `pipe_storage: isothermal` rétablit la loi de stockage du calcul publié.
+**Note of December 25, 2026.** The transient calculations for this sheet were performed using isothermal pipe storage, the default law of the era. The default law is now the [thermal relaxation](../../../model/02-pipe.md#thermal-relaxation-storage). The sheet has not been recalculated and the deviation has not been measured; `pipe_storage: isothermal` restores the storage law from the published calculation.
 
-**À prix constant, la hausse temporaire à 48,25 bar réduit la dépense
-simulée de 37,74 € en 24 h au pas de 300 s.** Si le gaz acheté entre
-3 h et 9 h coûte deux centimes de plus par kg, le maintien à 48 bar
-devient moins cher de 2,81 €. Dans les deux cas, le stock final est
-le même dans chacune des 278 conduites. Les hausses à 48,5 et 49 bar
-échouent au contrôle numérique et restent hors classement.
-Au pas de 150 s avec les paramètres ordinaires, le contrôle du bilan
-écarte également la hausse à 48,25 bar. Un second calcul au même pas,
-avec une tolérance de Newton plus stricte, passe le bilan et retrouve
-les deux préférences tarifaires au centime près.
+**At constant price, the temporary increase to 48.25 bar reduces the simulated cost by 37.74 € over 24 h at a time step of 300 s.** If the gas purchased between 3 h and 9 h costs two cents more per kg, maintaining at 48 bar becomes 2.81 € cheaper. In both cases, the final inventory is the same in each of the 278 pipes. Increases to 48.5 and 49 bar fail the numerical check and remain unclassified. At a time step of 150 s with standard parameters, the balance check also rejects the 48.25 bar increase. A second calculation at the same time step, with a stricter Newton tolerance, passes the balance and recovers the two tariff preferences to the nearest cent.
 
 ## Question
 
-Le [premier essai C12](../../nominations/c12-day582/cout.md) déplaçait la
-demande entre deux sorties. Les mêmes clients ne recevaient donc pas les
-mêmes débits à chaque instant. Ici, tous les soutirages restent ceux de
-`cold_3104`. La station 5 aspire toujours 64 kg/s. Le régulateur 21 en
-amont abaisse la pression avant cette compression. Si on réduit
-temporairement cette détente, la machine a moins de travail à fournir.
-Il faut aussi remplir les conduites à l’aspiration, puis revenir à la
-consigne initiale. Quelle dépense reste après cette restitution ?
+The [first trial C12](../../nominations/c12-day582/cout.md) shifted demand between two outlets. Thus, the same customers did not receive the same flow rates at each instant. Here, all withdrawals remain those of `cold_3104`. Station 5 still draws 64 kg/s. The regulator 21 upstream reduces the pressure before this compression. If this expansion is temporarily reduced, the machine has less work to perform. It is also necessary to fill the pipes at suction, then return to the initial setpoint. What cost remains after this recovery?
 
-Le [protocole initial](protocole.json) et le [barème fictif](hypothese.json)
-précèdent le premier essai. Après son refus, le
-[complément](variantes.json) fixe deux hausses moindres et un contrôle
-de sensibilité. Cette recherche en deux temps est exploratoire.
+The [initial protocol](protocole.json) and the [fictional tariff](hypothese.json) precede the first trial. After its rejection, the [complement](variantes.json) sets two smaller increases and performs a sensitivity check. This two-stage search is exploratory.
 
-| Consigne de sortie du régulateur 21, bar absolus | 0 h | 3 h | 6 h | 9 h | 12 h | 24 h |
+| Regulator 21 outlet setpoint, absolute bar | 0 h | 3 h | 6 h | 9 h | 12 h | 24 h |
 |---|---:|---:|---:|---:|---:|---:|
-| Maintien, `hold` | 48 | 48 | 48 | 48 | 48 | 48 |
-| Premier essai, `raise` | 48 | 48 | 49 | 49 | 48 | 48 |
-| Deuxième essai, `half` | 48 | 48 | 48,5 | 48,5 | 48 | 48 |
-| Troisième essai, `quarter` | 48 | 48 | 48,25 | 48,25 | 48 | 48 |
+| Maintenance, `hold` | 48 | 48 | 48 | 48 | 48 | 48 |
+| First trial, `raise` | 48 | 48 | 49 | 49 | 48 | 48 |
+| Second trial, `half` | 48 | 48 | 48.5 | 48.5 | 48 | 48 |
+| Third trial, `quarter` | 48 | 48 | 48.25 | 48.25 | 48 | 48 |
 
-Les transitions sont linéaires. Les quatre trajectoires partent du
-[même état stationnaire calculé](../../nominations/c12-582/README.md)
-sur le réseau public. L’ancre `source_28` à 83,9 bar fournit l’appoint
-de combustible et la variation de stock. Sa nomination de débit reste
-libre. La configuration, le gaz, l’import, le modèle et les limites
-sont ceux de la [journée C12](../../nominations/c12-day582/README.md).
-Le régulateur et le compresseur font partie d’une boucle de circulation
-imposée par les commandes du banc. Le besoin de maintenir cette
-circulation en exploitation n’est pas établi.
+Transitions are linear. The four trajectories start from the [same steady-state calculated](../../nominations/c12-582/README.md) on the public network. The anchor `source_28` at 83.9 bar provides the fuel supplement and the inventory variation. Its flow rate remains free. The configuration, gas, import, model, and limits are those of the [day C12](../../nominations/c12-day582/README.md). The regulator and compressor are part of a circulation loop imposed by the bench controls. The need to maintain this circulation in operation is not established.
 
-## Conditions d’une décision
+## Decision conditions
 
-Le [lecteur](decision582.py) reprend le contrôle C12 sur les XML et les
-journaux complets, avec une consigne de régulation interpolée à chaque
-instant. La grille principale comporte 288 pas Euler implicite de 300 s.
-La pression à la sortie du régulateur doit suivre la consigne à 1 Pa
-près. La station 5 reste en compression sur `config_2` et
-`compressor_1`, avec énergie et combustible positifs et sans violation
-de limite. Les trois circulations indéterminées dans les liaisons sans
-perte 61, 71 et 73 restent fixées à zéro et signalées.
+The [reader](decision582.py) takes control of C12 on the XML and complete logs, with an interpolated regulation setpoint at each instant. The main mesh comprises 288 Euler implicit steps of 300 s. The pressure at the regulator outlet must follow the setpoint within 1 Pa. Station 5 remains in compression on `config_2` and `compressor_1`, with positive energy and fuel, and no limit violation. The three undefined flows in the lossless links 61, 71 and 73 remain fixed at zero and are reported.
 
-* Chaque paire doit partager les trois premières heures de calcul, état
-  et débits inclus. Le lecteur rapproche les débits de chaque sortie
-  de leur consigne puis entre trajectoires à 10⁻⁸ kg/s près. Il contrôle
-  l’écart par sortie et par heure à 10⁻⁶ kg près et conserve la limite
-  C12 de 10⁻⁴ kg par sortie sur 24 h. Les intégrales utilisent la valeur
-  de fin de pas pendant tout le pas.
-* Le stock des 278 conduites est recalculé avec la géométrie des XML et
-  les densités transitoires du moteur. Le bilan externe `entrées −
-  livraisons − combustible − variation du stock` doit tenir à 10⁻⁴ kg
-  et le défaut cumulé final du solveur à 10⁻⁷ kg. Chaque clôture doit
-  atteindre au moins son ouverture en kg et en MWh PCS, avant arrondi,
-  avec une variation d’au plus 1 kg. Les stocks de clôture des deux
-  plans doivent concorder à 10⁻⁸ en relatif en masse et en énergie.
-  L’écart maximal de masse par conduite à la clôture est aussi rapporté.
-* Le gaz H est homogène, immuable, initialement présent dans toutes les
-  conduites et commun à toutes les entrées. Le moteur calcule pour
-  cette recette un PCS de 54,28006490 MJ/kg et un PCI de
-  48,85402561 MJ/kg, combustion à 0 °C. Ainsi, chaque masse multipliée
-  par le même PCS donne son énergie brute. Le contrôle énergétique est
-  dépendant du contrôle massique. La puissance d’entrée de l’entraînement
-  utilise le PCI. Aucun changement de composition ni suivi des origines
-  C04 n’est testé.
-* Le compte global achète toutes les entrées à 0,50 €/kg et retranche la
-  variation de stock valorisée à 0,50 €/kg. Le combustible est déjà
-  payé aux entrées. L’électricité vaut 75 €/MWh et sa consommation
-  vérifiée est nulle. Les frais d’exploitation valent 0 € sur chaque
-  plan. Le poste `raise` du fichier s’applique à chacune des trois
-  hausses. Les prix et charges sont hypothétiques. Un écart absolu
-  inférieur ou égal à deux tolérances de bilan externe multipliées par
-  le plus élevé des prix massiques laisse la décision ouverte.
-  Ce seuil ne mesure pas l’incertitude de terrain.
+* Each pair must share the first three hours of computation, including state and flow rates. The reader aligns each outlet flow with its setpoint and then tracks trajectories within 10⁻⁸ kg/s. It monitors the deviation per outlet and per hour at 10⁻⁶ kg and maintains the C12 limit of 10⁻⁴ kg per outlet over 24 hours. The integrals use the end-of-step value throughout the entire step.
+* The inventory of the 278 pipes is recalculated using the XML geometry and transient densities from the solver. The external balance `entrées − livraisons − combustible − variation du stock` must hold within 10⁻⁴ kg, and the cumulative solver defect must be within 10⁻⁷ kg. Each closure must achieve at least its opening in kg and in MWh PCS, before rounding, with a variation of at most 1 kg. The closure inventories of the two plans must agree within 10⁻⁸ relative in mass and energy. The maximum mass deviation per pipe at closure is also reported.
+* Gas H is homogeneous, invariant, initially present in all pipes, and common to all inputs. The solver computes for this acceptance test a PCS of 54,28006490 MJ/kg and a PCI of 48,85402561 MJ/kg at 0 °C. Thus, each mass multiplied by the same PCS yields its gross energy. Energy control is dependent on mass control. The input power to the drive uses the PCI. No change in composition or tracking of origins C04 is tested.
+* The global account purchases all inputs at 0.50 €/kg and deducts the valued linepack variation at 0.50 €/kg. Fuel is already paid at the inputs. Electricity is valued at 75 €/MWh and its verified consumption is zero. Operating expenses amount to 0 € per plan. The `raise` item in the file applies to each of the three price increases. Prices and loads are hypothetical. An absolute difference equal to or less than two external balance tolerances multiplied by the highest mass price leaves the decision open. This threshold does not measure site uncertainty.
 
-## Résultats au pas de 300 s
+## Results at 300 s intervals
 
-Le [rapport de la paire recevable](quarter300.json) détaille les deux
-comptes, les bilans et les empreintes des journaux. Les quatre calculs
-ont atteint 24 h. Le défaut final du solveur écarte les deux plus hautes
-consignes, même si le combustible simulé y est moindre.
+The [receivable pair report](quarter300.json) details the two accounts, the balances, and the journal fingerprints. The four calculations have reached 24 hours. The solver's final defect excludes the two highest setpoints, even though the simulated fuel is lower in those cases.
 
-| Pic en bar absolus | Défaut final du solveur (kg) | Combustible (kg) | Durée du calcul (s) | Pic mémoire (Kio) | Verdict |
+| Peak pressure in bar absolute | Solver final defect (kg) | Fuel (kg) | Computation duration (s) | Memory peak (Kio) | Verdict |
 |---:|---:|---:|---:|---:|---|
-| 48 | +3,812 × 10⁻⁸ | 36 173,081 | 44,55 | 14 752 | Référence |
-| 49 | +1,454 × 10⁻⁷ | 35 874,020 | 42,82 | 14 756 | Refus |
-| 48,5 | +1,309 × 10⁻⁷ | 36 022,600 | 39,50 | 14 896 | Refus |
-| 48,25 | +9,014 × 10⁻⁸ | 36 097,598 | 40,10 | 14 892 | Recevable |
+| 48 | +3.812 × 10⁻⁸ | 36 173.081 | 44.55 | 14 752 | Reference |
+| 49 | +1.454 × 10⁻⁷ | 35 874.020 | 42.82 | 14 756 | Rejection |
+| 48.5 | +1.309 × 10⁻⁷ | 36 022.600 | 39.50 | 14 896 | Rejection |
+| 48.25 | +9.014 × 10⁻⁸ | 36 097.598 | 40.10 | 14 892 | Receivable |
 
-Les durées couvrent l’intégration et l’écriture des pas, hors démarrage,
-compilation et audit. Les simulations ont été exécutées successivement
-dans Docker avec un quota de deux CPU sans affinité. Les empreintes SHA-256
-des seules lignes de pas des deux refus sont les suivantes.
+Durations cover integration and writing of steps, excluding startup, compilation, and audit. Simulations were executed sequentially in Docker with a two-CPU quota without affinity. The SHA-256 fingerprints of the only step lines from the two rejections are as follows.
 
 * 49 bar, `6aa3c51136c147c9fc62189c5a5ca58f4687081ac599133cb82148f128c048c8`.
 * 48,5 bar, `a35b5aa101c4cf05101d4e35feff49e0e2fe3a53b38022bf9b81b44d773e6306`.
 
-Sur les deux trajectoires recevables, les 129 sorties incluent 24 clients
-à débit positif et la sortie isolée à débit nul. Les 37 152 comparaisons
-de débit et les 3 096 comparaisons horaires ne montrent aucun écart.
-La marge minimale sur les pressions nominées est de 31 325 Pa à
-`source_28` dans les deux cas. À 9 h, la hausse a ajouté 2 084,535 kg
-au stock d’ouverture. Cette accumulation temporaire disparaît avant la
-fin du calcul.
+On the two receivable trajectories, the 129 outputs include 24 clients with positive flow and one isolated output with zero flow. The 37,152 flow comparisons and 3,096 hourly comparisons show no deviation. The minimal margin on nominal pressures is 31,325 Pa at `source_28` in both cases. At 9 a.m., the increase added 2,084.535 kg to the initial inventory. This temporary accumulation disappears before the end of the calculation.
 
-| Grandeur sur 24 h | Maintien | Hausse à 48,25 bar |
+| Quantity over 24 h | Maintenance | Increase to 48.25 bar |
 |---|---:|---:|
-| Masse livrée (kg) | 32 953 709,328 | 32 953 709,328 |
-| Énergie livrée (MWh PCS) | 496 869,300 | 496 869,300 |
-| Stock initial et final à 0,001 kg près (kg) | 34 407 707,096 | 34 407 707,096 |
-| Stock initial et final (MWh PCS) | 518 792,382 | 518 792,382 |
-| Travail à l’arbre (MWh) | 131,558 | 131,203 |
-| Consommation de l’entraînement (MWh PCI) | 490,889 | 489,865 |
-| Achats (kg) | 32 989 882,409 | 32 989 806,926 |
-| Dépense nette à prix constant (€) | 16 494 941,20 | 16 494 903,46 |
+| Delivered mass (kg) | 32 953 709.328 | 32 953 709.328 |
+| Delivered energy (MWh PCS) | 496 869.300 | 496 869.300 |
+| Initial and final inventory within 0.001 kg (kg) | 34 407 707.096 | 34 407 707.096 |
+| Initial and final inventory (MWh PCS) | 518 792.382 | 518 792.382 |
+| Work at the tree (MWh) | 131.558 | 131.203 |
+| Training consumption (MWh PCI) | 490.889 | 489.865 |
+| Purchases (kg) | 32 989 882.409 | 32 989 806.926 |
+| Net expenditure at constant prices (€) | 16 494 941.20 | 16 494 903.46 |
 
-La variation du stock est de +3,73 × 10⁻⁸ kg dans les deux cas. La
-correction de clôture vaut donc environ 1,86 × 10⁻⁸ € par plan. La
-baisse des achats de 75,484 kg provient de la réduction du combustible.
-À prix constant, des frais supplémentaires supérieurs à 37,74 € environ
-sur la manœuvre suffiraient à inverser la préférence.
+The inventory variation is +3.73 × 10⁻⁸ kg in both cases. The closure correction therefore amounts to approximately 1.86 × 10⁻⁸ € per plan. The reduction in purchases of 75.484 kg results from the decrease in fuel. At constant prices, additional costs exceeding 37.74 € on the maneuver would be sufficient to reverse the preference.
 
-### Sensibilité au prix pendant la montée et le palier
+### Sensitivity to price during the ramp-up and plateau phase
 
-Après les mesures, le [second scénario fictif](sensibilite.json) ajoute
-0,02 €/kg à toutes les injections entre 3 h et 9 h. Il porte sur les
-72 pas qui finissent après 3 h et au plus tard à 9 h. Leurs achats
-passent de 8 247 470,602 à 8 249 498,023 kg. La hausse de pression exige
-alors **2 027,421 kg d’achats supplémentaires pendant les heures chères**,
-malgré le moindre total journalier. Le supplément tarifaire d’équilibre
-est de 37,74175 / 2 027,42056, soit environ 0,018616 €/kg.
-À deux centimes, le surcoût différentiel de 40,55 € dépasse l’économie
-de combustible et le maintien l’emporte. Ces prix ne représentent
-aucun marché observé.
+After the measurements, the [second fictitious scenario](sensibilite.json) adds 0.02 €/kg to all injections between 3 h and 9 h. It covers 72 time steps ending after 3 h and at most by 9 h. Purchases increase from 8 247 470.602 to 8 249 498.023 kg. The pressure rise then requires **2 027.421 kg of additional purchases during peak hours**, despite the minimal daily total. The balancing tariff surcharge is 37.74175 / 2 027.42056, amounting to approximately 0.018616 €/kg. At two cents, the differential cost of 40.55 € exceeds fuel savings and the cost outweighs the benefits. These prices represent no observed market.
 
-Cette comparaison porte sur deux réglages manuels recevables dans une
-boucle imposée, avec une seule cellule par conduite. Les pressions et
-contraintes sont vérifiées aux pas observés. Il manque notamment une
-valorisation des usages amont, des coûts de manœuvre observés et une
-justification de la circulation imposée. L’essai ne fournit ni coût C09
-par client, ni optimum, ni consigne d’exploitation. La comparaison
-sur 24 h ne remplace pas l’essai de renomination sur deux journées C10.
+This comparison covers two manually adjustable settings within a prescribed loop, with one cell per pipe. Pressures and constraints are verified at observed steps. It notably lacks valuation of upstream usage, observed maneuvering costs, and justification of the imposed circulation. The test provides neither C09 cost per customer, nor an optimum, nor an operational setpoint. The 24-hour comparison does not replace a re-nomination test over two days C10.
 
-## Que montre le pas de 150 s ?
+## What does the 150 s step show?
 
-Le [rejeu à 150 s](quarter150.json) donne un écart de combustible brut de
-75,483530 kg, contre 75,483505 kg à 300 s. Les livraisons coïncident et
-les stocks terminaux sont encore identiques conduite par conduite.
-Le maintien termine avec un défaut de −3,622 × 10⁻⁸ kg. La hausse atteint
-+1,016111 × 10⁻⁷ kg, soit 1,61 % de plus que le seuil. Le lecteur
-conserve le **refus à 150 s** et laisse les coûts indisponibles pour
-cette paire, malgré la proximité des résultats physiques.
+The [replay at 150 s](quarter150.json) yields a gross fuel discrepancy of 75.483530 kg, compared to 75.483505 kg at 300 s. Deliveries coincide and terminal inventories remain identical pipe by pipe. The maintenance ends with a defect of −3.622 × 10⁻⁸ kg. The increase reaches +1.016111 × 10⁻⁷ kg, or 1.61% above the threshold. The reader retains the **rejection at 150 s** and leaves costs unavailable for this pair, despite the physical result proximity.
 
-### Diagnostic du bilan
+### Balance diagnosis
 
-Le [second calcul](oracle582.py) reprend les nombres binaires des mêmes
-journaux, avec une arithmétique décimale à 75 chiffres et la géométrie
-XML. Il forme la différence de densité finale et initiale à chaque port
-avant de multiplier par le demi-volume. Cela évite de soustraire
-directement deux stocks proches de 34 millions de kg. Soit ΔS cette
-variation, Q l’intégrale des débits entrants moins sortants de toutes les
-conduites et E celle des injections nettes diminuées du combustible.
-Les trois grandeurs sont en kg. Le [résultat](oracle150.json) sépare les
-deux contributions au défaut ΔS − E.
+The [second calculation](oracle582.py) reuses the binary numbers from the same logs, with decimal arithmetic to 75 digits and XML geometry. It computes the final and initial density differences at each port before multiplying by half the volume. This avoids directly subtracting two inventory values close to 34 million kg. Let ΔS denote this variation, Q the integral of inlet minus outlet flow rates across all pipes, and E the net injection amounts minus fuel consumption. All three quantities are in kg. The [result](oracle150.json) separates the two contributions to the deficiency ΔS − E.
 
-| Défaut sur la variante à 48,25 bar | kg |
+| Deficiency on the 48.25 bar variant | kg |
 |---|---:|
-| Somme précise des erreurs de pas publiées (`math.fsum`) | +1,01611116 × 10⁻⁷ |
-| Cellules, ΔS − Q | +1,00483636 × 10⁻⁷ |
-| Nœuds, Q − E | −4,44984172 × 10⁻¹⁰ |
-| Total recalculé, ΔS − E | +1,00038651 × 10⁻⁷ |
+| Precise sum of published step errors (`math.fsum`) | +1.01611116 × 10⁻⁷ |
+| Cells, ΔS − Q | +1.00483636 × 10⁻⁷ |
+| Nodes, Q − E | −4.44984172 × 10⁻¹⁰ |
+| Total recalculated, ΔS − E | +1.00038651 × 10⁻⁷ |
 
-L’écart entre les flux nets publiés et recalculés représente environ
-1,57 × 10⁻⁹ kg. La sommation précise des erreurs de pas seule change
-le résultat de moins de 10⁻²¹ kg. Même après recalcul des frontières,
-le défaut reste légèrement supérieur à 10⁻⁷ kg. Les cellules dominent
-le résidu. Le diagnostic utilise les mêmes pressions, débits et densités
-que le solveur et ne permet pas d’isoler toutes les causes de cet écart.
+The difference between the published and recalculated net flows is approximately 1.57 × 10⁻⁹ kg. The precise summation of step errors alone modifies the result by less than 10⁻²¹ kg. Even after recomputing boundaries, the deficiency remains slightly above 10⁻⁷ kg. Cells dominate the residual. The diagnostic uses the same pressures, flow rates, and densities as the solver and does not allow isolation of all causes of this discrepancy.
 
-### Un nouveau calcul à 150 s
+### A new calculation at 150 s
 
-Le [nouveau rejeu](quarterstrict.json) resserre uniquement la tolérance
-relative du solveur transitoire, de 10⁻⁸ à 10⁻¹² pour les deux trajectoires.
-Le seuil de bilan reste fixé à 10⁻⁷ kg. Les deux calculs couvrent 576 pas.
-Ils retrouvent les mêmes 129 services de sortie à chaque instant et une
-différence de 75,483529 kg de combustible. Pour le maintien puis pour la
-hausse, les intégrations prennent respectivement 103,23 et 95,23 s.
+The [new replay](quarterstrict.json) tightens only the transient solver's relative tolerance, from 10⁻⁸ to 10⁻¹² for both trajectories. The balance threshold remains fixed at 10⁻⁷ kg. Both calculations cover 576 time steps. They recover the same 129 outlet services at every instant and a fuel difference of 75.483529 kg. For the maintenance and increase phases, the integrations take respectively 103.23 and 95.23 s.
 
-| Contrôle à 150 s | Maintien | Hausse à 48,25 bar |
+| Check at 150 s | Maintenance | Increase to 48.25 bar |
 |---|---:|---:|
-| Défaut final du solveur (kg) | −1,96965 × 10⁻⁸ | −2,53048 × 10⁻⁸ |
-| [Défaut indépendant](oraclestrict.json) (kg) | −2,12690 × 10⁻⁸ | −2,68772 × 10⁻⁸ |
-| Variation du stock global C12 (kg) | 0 | 0 |
-| Somme des variations par conduite à partir des densités (kg) | −7,98 × 10⁻¹⁰ | −1,77 × 10⁻⁹ |
+| Solver final defect (kg) | −1.96965 × 10⁻⁸ | −2.53048 × 10⁻⁸ |
+| [Independent deficiency](oraclestrict.json) (kg) | −2.12690 × 10⁻⁸ | −2.68772 × 10⁻⁸ |
+| Variation of global inventory C12 (kg) | 0 | 0 |
+| Sum of conductive variations derived from densities (kg) | −7.98 × 10⁻¹⁰ | −1.77 × 10⁻⁹ |
 
-À cette échelle, deux stocks globaux successifs représentables en double
-précision sont espacés de 7,45 × 10⁻⁹ kg. Le contrôle préétabli sur les
-totaux avant arrondi donne l’égalité en masse et en énergie. Le diagnostic
-différentiel voit deux faibles baisses, inférieures à cette résolution
-et aux défauts de bilan. Il serait donc excessif de garantir une absence
-absolue de vidange à cette précision. Les deux baisses vaudraient moins
-de 10⁻⁹ € chacune au prix du banc.
+At this scale, two consecutive globally representable inventory values in double precision are spaced by 7.45 × 10⁻⁹ kg. The pre-established check on totals before rounding yields mass and energy equality. The differential diagnosis detects two minor drops, below this resolution and below the balance deficiencies. It would therefore be excessive to guarantee absolute no drainage at this precision. Each drop would amount to less than 10⁻⁹ € at the benchmark cost.
 
-Ce rejeu donne un avantage de 37,741764 € à la hausse au tarif constant
-et de 2,811885 € au maintien avec la majoration. Il confirme le sens du
-choix pour ces deux hypothèses. Le pas et la tolérance ont tous deux
-changé entre les deux paires recevables. Ce rapprochement ne démontre
-pas un ordre de convergence.
+This replay yields a benefit of 37.741764 € under constant tariff and 2.811885 € under maintained tariff with surcharge. It confirms the direction of the choice for both scenarios. The time step and tolerance have both changed between the two acceptable pairs. This convergence does not demonstrate a convergence order.
 
 ## Reproduction
 
-Utiliser les [données publiques et le journal stationnaire C12](../../nominations/c12-582/README.md#reproduction-et-provenance).
-Depuis une copie de travail jetable à la racine du dépôt, générer un
-exemple distinct à partir du programme C12. Le [correctif](decision38.patch)
-ajoute la commande du régulateur et les pouvoirs calorifiques au banc.
-Le programme C12 de référence reste intact.
+Use the [public data and the steady-state log C12](../../nominations/c12-582/README.md#reproduction-and-origin). Starting from a disposable working copy at the repository root, generate a distinct example from program C12. The [correction](decision38.patch) adds the regulator command and calorific values to the benchmark. The reference C12 program remains unaltered.
 
 ```sh
 lot=docs/science/validation/planning/decision38
@@ -240,10 +110,7 @@ sha256sum "$examples/decision38.rs"
 python3 -B -m unittest discover -s "$lot" -v
 ```
 
-L’empreinte SHA-256 du programme obtenu est
-`43121c2cc715bf7c0bd69d19280e5b640c6192cf49a291fadac922252c07639f`.
-Dans le conteneur backend limité à deux CPU, depuis `/app/back`, placer
-le journal stationnaire dans un répertoire neuf monté sur `/evidence`.
+The SHA-256 fingerprint of the obtained program is `43121c2cc715bf7c0bd69d19280e5b640c6192cf49a291fadac922252c07639f`. In the backend container limited to two CPU cores, since `/app/back`, place the steady-state log in a new directory mounted on `/evidence`.
 
 ```sh
 set -eu
@@ -254,11 +121,7 @@ for test_case in hold raise half quarter; do
 done
 ```
 
-Depuis la racine du dépôt, remplacer `evidence` par son chemin hôte.
-Le code 0 livre une décision sous les hypothèses fournies. Le code 1
-conserve le refus ou une indécision. Le code 2 signale des pièces
-inexploitables. Les fichiers XML, les journaux et le binaire restent
-hors dépôt.
+From the repository root, replace `evidence` with its host path. Code 0 delivers a decision under the provided assumptions. Code 1 preserves rejection or indecision. Code 2 signals unexploitable components. The XML files, logs, and binary remain outside the repository.
 
 ```sh
 evidence=/evidence
@@ -271,8 +134,7 @@ for v in raise half quarter; do
 done
 ```
 
-Pour l’essai de sensibilité, rejouer dans le même conteneur le maintien
-et la première variante de repli recevable au pas de 300 s.
+For the sensitivity test, replay the maintained and first acceptable folding variant within the same container at a time step of 300 s.
 
 ```sh
 for test_case in hold quarter; do
@@ -281,7 +143,7 @@ for test_case in hold quarter; do
 done
 ```
 
-Puis, sur l’hôte, refaire le contrôle avec 576 pas attendus.
+Then, on the host, re-run the check with 576 expected steps.
 
 ```sh
 python3 -B "$lot/decision582.py" "$evidence/c12-582.jsonl" back/dat \
@@ -289,36 +151,25 @@ python3 -B "$lot/decision582.py" "$evidence/c12-582.jsonl" back/dat \
   --tariff "$lot/hypothese.json" --premium "$lot/sensibilite.json" > "$evidence/quarter150.json"
 ```
 
-La première campagne de maintien et de hausse à 49 bar a utilisé le
-programme avant ajout des variantes de repli et du pas de 150 s.
-Le programme fourni réunit ces commandes. Les empreintes de protocole
-et les contrôles du calendrier distinguent les essais. Comparer les
-empreintes des seuls pas lors du rejeu, les durées, la mémoire et le
-journal stationnaire pouvant changer.
+The first campaign for maintained and increased operation at 49 bar used the program prior to the addition of folding variants and with a 150 s time step. The provided program includes these commands. Protocol fingerprints and calendar checks distinguish the tests. Compare the fingerprints of individual steps during replay, durations, memory usage, and the steady-state log may vary.
 
-Pour recalculer la décomposition du défaut à partir du rapport produit
-localement, avec le même jeu de journaux et les XML contrôlés, lancer
-depuis la racine du dépôt.
+To recalculate the fault decomposition from the locally generated report, using the same log set and controlled XML files, launch from the repository root.
 
 ```sh
 python3 -B "$lot/oracle582.py" "$evidence/quarter150.json" back/dat \
   "$evidence/hold150.jsonl" "$evidence/quarter150.jsonl"
 ```
 
-### Rejouer avec la tolérance de Newton resserrée
+### Replay with the Newton tolerance tightened.
 
-Le [troisième protocole](newton.json) conserve le départ, les deux
-commandes et les seuils de décision. Seule la tolérance relative de
-Newton en transitoire passe de 10⁻⁸ à 10⁻¹². La tolérance de continuité
-reste à 10⁻¹². Dans la copie jetable, générer le second exemple depuis
-le premier.
+The [third protocol](newton.json) preserves the start, the two commands, and the decision thresholds. Only the transient Newton relative tolerance changes from 10⁻⁸ to 10⁻¹². The continuity tolerance remains at 10⁻¹². In the disposable copy, generate the second example from the first.
 
 ```sh
 test ! -e "$examples/decision38_strict.rs" || exit 1
 patch -s -o - "$examples/decision38.rs" < "$lot/newton.patch" > "$examples/decision38_strict.rs"
 ```
 
-Dans le conteneur depuis `/app/back`, employer les mêmes données.
+In the container from `/app/back`, use the same data.
 
 ```sh
 cargo build --locked --release -p gazflow-io --example decision38_strict
@@ -328,7 +179,7 @@ for test_case in hold quarter; do
 done
 ```
 
-Sur l’hôte, les options du lecteur distinguent ce contrôle du précédent.
+On the host, the reader options distinguish this check from the previous one.
 
 ```sh
 python3 -B "$lot/decision582.py" "$evidence/c12-582.jsonl" back/dat \

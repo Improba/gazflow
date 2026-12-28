@@ -1,132 +1,47 @@
-# C11 · Service massique par client et par créneau
+# C11 · Mass service per customer and per time slot
 
-**Revue du 26 décembre 2026.** Le cas à deux erreurs initiales opposées
-est vérifié en stockage isotherme et en [relaxation thermique](../../model/02-pipe.md#stockage-à-relaxation-thermique).
-Les autres cas de cette fiche utilisent la relaxation.
+**Review of December 26, 2026.** The case with two opposite initial errors is verified in isothermal storage and in [thermal relaxation](../../model/02-pipe.md#thermal-relaxation-storage). All other cases in this sheet use thermal relaxation.
 
-Le [rejeu des plans](c11.md) impose des nominations de débit massique
-constantes sur chaque créneau. Le contrôle aux extrémités des pas et le
-bilan global ne permettent pas toujours de connaître la masse reçue par
-un client. Le [contrôle de service](../../../../back/crates/gazflow-study/src/planning/service.rs)
-mesure maintenant les masses par sortie nommée selon les flux de chaque
-étage retenu par le solveur.
+The [replay of plans](c11.md) imposes constant mass flow rate nominations on each time slot. Boundary control and global balance do not always allow determining the mass received by a customer. The [service control](../../../../back/crates/gazflow-study/src/planning/service.rs) now measures masses by named outlet according to the flow of each stage retained by the solver.
 
-## Deux erreurs initiales opposées
+## Two opposite initial errors
 
-Le [test](../../../../back/crates/gazflow-study/tests/planning_service.rs)
-utilise deux conduites de 1 km et de 0,5 m de diamètre, une source à
-2,1 kg/s, deux clients x et y à 1 kg/s, deux créneaux de 60 s et un
-gaz parfait à 300 K. La pression initiale est de 5 MPa absolus. La
-seconde conduite est orientée de y vers la source et présente un débit
-négatif. Les profils fournis à l’instant zéro donnent 0,99 kg/s à x
-et 1,01 kg/s à y. Les débits aux instants de fin de pas peuvent respecter
-exactement les deux nominations.
+The [test](../../../../back/crates/gazflow-study/tests/planning_service.rs) uses two pipes of 1 km and 0.5 m in diameter, a source at 2.1 kg/s, two customers x and y at 1 kg/s, two 60-second time slots, and a perfect gas at 300 K. The initial pressure is 5 MPa absolute. The second pipe is oriented from y to the source and has a negative flow. The profiles provided at time zero give 0.99 kg/s to x and 1.01 kg/s to y. Mass flows at the end of each time step can exactly satisfy both nominations.
 
-L’ancien calcul utilisait le flux initial avec un poids de 1/(2√2) au
-premier pas TR-BDF2 de 10 s. Il donnait donc au premier créneau
-60 − 0,01 × 10/(2√2) kg pour x et 60 + 0,01 × 10/(2√2) kg pour y.
-Les écarts de 35,355 g se compensaient dans le bilan global.
+The previous calculation used the initial flow with a weight of 1/(2√2) at the first TR-BDF2 step of 10 s. It thus assigned to the first time slot 60 − 0.01 × 10/(2√2) kg for x and 60 + 0.01 × 10/(2√2) kg for y. The errors of 35.355 g canceled out in the global balance.
 
-Le [contrôle de départ](../../model/ruptures57.md) détecte maintenant
-les écarts de chaque frontière avant intégration. La reprise en Euler
-applique les deux débits commandés dès le départ. On exige **60 kg pour
-chaque client et chaque minute**, 120 kg par client sur la durée totale
-et 0 € d'écart entre les deux plans identiques. Les deux lois donnent
-ce résultat dans les tolérances.
+The [start check](../../model/ruptures57.md) now detects differences at each boundary before integration. The Euler restart applies both commanded flows from the outset. We require **60 kg per client and per minute**, 120 kg per client over the total duration, and 0 € difference between the two identical plans. Both laws achieve this result within tolerances.
 
-Le [test négatif du registre de livraison](../../../../back/crates/gazflow-study/src/planning/service.rs)
-injecte séparément les anciens écarts de 35,355 g sur le premier des
-six pas, dans les deux sens. La somme de 120 kg au premier créneau
-reste exacte. Le registre signale dans les deux cas l'échec de livraison
-individuelle, ce qui empêche la comparaison économique.
-Le seuil massique de 10⁻⁶ kg de C11 s’applique séparément
-à chaque client et à chaque créneau. Le seuil de débit en fin de pas
-reste 10⁻⁸ kg/s et le rapprochement du calendrier et du stock garde son
-plafond de 1 kg.
+The [delivery register negative test](../../../../back/crates/gazflow-study/src/planning/service.rs) injects separately the previous deviations of 35.355 g on the first of six time steps, in both directions. The sum of 120 kg in the first time interval remains exact. The register signals in both cases the failure of individual delivery, which prevents economic comparison. The mass threshold of 10⁻⁶ kg of C11 applies separately to each customer and each time interval. The flow rate threshold at the end of the time step remains at 10⁻⁸ kg/s, and the alignment between schedule and inventory maintains its upper limit of 1 kg.
 
-Le témoin favorable part à 1 kg/s par client puis passe à 0,75 et
-1,25 kg/s après la première minute. Les deux plans identiques doivent
-donner 60 et 60 kg, puis 45 et 75 kg, et une différence de prix nulle.
-Un autre essai intercale une liaison sans profil de débit initial à la
-sortie x. Une masse de x ne peut alors pas être attribuée avec ce
-contrôle. Le résultat hydraulique reste exploitable, sans montant
-comparatif.
+The favorable reference case starts at 1 kg/s per client and then increases to 0.75 and 1.25 kg/s after the first minute. The two identical scenarios must yield 60 and 60 kg, followed by 45 and 75 kg, with a zero price difference. Another test inserts a connection without an initial flow profile at outlet x. A mass of x cannot then be assigned with this check. The hydraulic result remains usable, without a comparative amount.
 
-## Mesure et décision
+## Measurement and decision
 
-Le [noyau](../../../../back/crates/gazflow-core/src/transient/study.rs)
-mesure un soutirage positif. Le pas d’Euler implicite utilise le dernier
-débit nodal calculé multiplié par la durée. Pour TR-BDF2, les coefficients
-de [quadrature massique](../../../../back/crates/gazflow-core/src/transient/integrator.rs)
-pondèrent le débit initial issu des extrémités orientées des conduites,
-le débit au premier étage et le débit à la fin du pas. Les deux derniers
-proviennent de l’injection nette calculée, changée de signe. Le premier terme utilise les
-profils orientés des conduites et les dérivations vérifiées. Le
-[test de dérivation](../../../../back/crates/gazflow-core/tests/transient_exit_bypass.rs)
-contrôle les deux sens du débit, les deux demi-pas, le redémarrage
-et le refus de compléter une origine manquante par la demande.
-L’état et son rapport doivent s’accorder sur le mode de station, les
-débits aux deux ports et l’absence de combustible. Pour l’état initial,
-la comparaison reproduit la conversion du débit en unités du solveur
-puis son retour en kg/s. Aucun seuil d’accord supplémentaire ne s’applique.
+The [core](../../../../back/crates/gazflow-core/src/transient/study.rs) measures withdrawals as positive. The implicit Euler step uses the last calculated nodal flow multiplied by the step duration. For TR-BDF2, the [mass quadrature](../../../../back/crates/gazflow-core/src/transient/integrator.rs) coefficients weight the initial flow from the oriented pipe endpoints, the flow at the first stage, and the flow at the end of the step. The last two come from the calculated net injection with its sign reversed. The first uses oriented pipe profiles and verified bypasses. The [bypass test](../../../../back/crates/gazflow-core/tests/transient_exit_bypass.rs) checks both flow directions, both half-steps, restart, and refusal to fill a missing initial value with the demand. The state and its report must agree on station mode, flow at both ports, and zero fuel use. For the initial state, the comparison reproduces the conversion of flow to solver units and back to kg/s. There is no additional agreement threshold.
 
-Un organe sans historique vérifiable ou susceptible de prélever du
-combustible à l’extérieur rend la mesure inconnue aux clients concernés.
-Cette réserve s’applique aux pas TR-BDF2. L’observation d’Euler utilise
-directement le débit nodal final.
+A component without verifiable history or capable of drawing fuel from outside renders the measurement unknown for the affected customers. This reserve applies to TR-BDF2 steps. The Euler observation directly uses the final nodal flow.
 
-Lorsque le contrôleur adaptatif retient deux demi-pas, le
-[contrôleur](../../../../back/crates/gazflow-core/src/transient/step_control.rs)
-additionne leurs deux masses uniquement si toutes deux sont connues.
-Le calcul d’essai sur le pas entier et les pas rejetés ne sont jamais
-comptés dans les livraisons. Le coût de l’électricité et la consommation
-de combustible gardent leur intégration antérieure aux pas acceptés.
+When the adaptive controller holds two half-steps, the [controller](../../../../back/crates/gazflow-core/src/transient/step_control.rs) adds their two mass flows only if both are known. The trial calculation on full steps and rejected steps is never counted in deliveries. The electricity cost and fuel consumption retain their previous integration only over accepted steps.
 
-| Situation | Résultat dans le rapport C11 |
+| Current situation | Result in report C11 |
 |---|---|
-| Un écart absolu mesuré dépasse `mass_balance_kg` sur un créneau pour un client | Candidat rejeté et motif dans `reason`, même si les écarts se compensent |
-| Preuve manquante sur un créneau | `measured_kg` absent au sens JSON `null`, explication dans `service_unavailable`, sans rejet hydraulique sur ce seul motif |
-| Thermique ou suivi de composition | Le bilan massique ne qualifie pas le service énergétique et la qualité. Montant comparatif indisponible |
-| Aucun candidat vérifié pour une recherche | `comparison` vaut `null`. Les motifs individuels et la couverture de recherche restent disponibles |
-| Écart entre deux masses mesurées supérieur à `mass_balance_kg`, historique incomplet ou modifié, stock terminal guidé inférieur | `savings_eur` vaut `null` avec `non_comparable_reason` |
-| Deux témoins valides et comparables | Dépense du plan de référence moins dépense du plan guidé |
+| An absolute deviation measured exceeds `mass_balance_kg` over a time interval for a customer | Candidate rejected with reason in `reason`, even if deviations cancel each other |
+| Missing evidence over a time interval | `measured_kg` is absent in the JSON sense of `null`, explanation in `service_unavailable`, no hydraulic rejection on this single reason |
+| Thermal or composition tracking | The mass balance does not qualify the energy service and quality. Comparative amount unavailable |
+| No candidate verified for a search | `comparison` equals `null`. Individual reasons and search coverage remain available |
+| Absolute difference between two measured masses exceeds `mass_balance_kg`, historical data incomplete or modified, terminal inventory guided below | `savings_eur` equals `null` with `non_comparable_reason` |
+| Two valid and comparable references | Reference plan cost is lower than guided plan cost |
 
-Les lignes de `deliveries` donnent le client, le début et la fin en
-secondes ainsi que les masses nominale et hydraulique en kg. Elles
-concernent les créneaux terminés, y compris dans un essai interrompu.
-Le champ historique `delivered_kg` conserve le cumul nominal seulement
-après les contrôles nodaux et massiques. La comparaison entre deux
-candidats porte aussi sur leurs masses respectives. Deux écarts opposés
-de 0,75 × 10⁻⁶ kg peuvent respecter chacun leur nomination et pourtant
-différer de 1,5 × 10⁻⁶ kg. Le test unitaire correspondant conserve
-simultanément les totaux de chaque client et de chaque période.
+The `deliveries` lines provide the customer, start and end times in seconds, as well as nominal and hydraulic masses in kg. They cover completed time intervals, including those in interrupted tests. The historical field `delivered_kg` preserves only the nominal cumulative values after nodal and mass checks. The comparison between two candidates also includes their respective mass flows. Two opposing deviations of 0.75 × 10⁻⁶ kg may each satisfy their respective nominations yet differ by 1.5 × 10⁻⁶ kg. The corresponding unit test simultaneously preserves the totals per customer and per period.
 
-Les deux ordres de recherche continuent à retenir le candidat vérifié
-le moins cher parmi les essais effectués. Aucune autre proposition
-n’est rejouée pour fabriquer une comparaison lorsque ces deux candidats
-ne sont pas comparables. Le contrôle du passé demeure limité aux
-décisions gelées du calendrier commun et à l’empreinte des états acceptés
-jusqu’à la coupure. Le contrôle du stock est global. Il ne garantit
-pas une pression finale identique à chaque nœud ou une valeur résiduelle
-identique par origine du gaz.
+Both search orders continue to retain the cheapest verified candidate among the performed trials. No additional proposal is replayed to enable comparison when these two candidates are not comparable. Past control remains limited to the frozen decisions in the shared schedule and to the fingerprints of accepted states up to the cut-off. Inventory control is global. It does not guarantee identical final pressures at each node or identical residual values by gas origin.
 
-## Portée et ressources
+## Scope and resources
 
-La collecte est activée dans le rejeu C11. Elle est désactivée par
-défaut dans `TransientConfig`. Elle ne change ni les résidus, ni les
-options du solveur, ni les documents de reprise, ni le contrat HTTP.
-Elle ajoute des tableaux associatifs temporaires par sortie, une
-lecture des extrémités de conduite et des dérivations vérifiées par pas
-TR-BDF2 tenté et un cumul
-par client. Le rapport conserve une ligne par client et par créneau
-terminé pour chaque candidat. Ce coût supplémentaire n’est pas mesuré
-ici. La [reprise C12](c12-prefix.md) garde ces masses en mémoire et les
-inclut explicitement dans le contrôle d’intégrité du préfixe version 2.
-La taille JSON des échantillons publics ne mesure pas cette mémoire.
-Les empreintes des rapports antérieurs et leurs mesures de performances
-appartiennent à la version testée à l’époque.
+Data collection is activated in replay C11. It is disabled by default in `TransientConfig`. It does not alter residuals, solver options, recovery documents, or the HTTP contract. It adds temporary associative tables per output, reads pipe endpoints, performs verified derivations using attempted TR-BDF2 steps, and accumulates by customer. The report retains one line per customer and per completed time slot for each candidate. This additional cost is not measured here. The [recovery C12](c12-prefix.md) retains these masses in memory and explicitly includes them in the integrity control of version 2 prefix. The JSON sample size does not measure this memory. The fingerprints of prior reports and their performance metrics belong to the version tested at the time.
 
-Dans le conteneur backend limité, depuis `/app/back`, exécuter
+In the limited backend container, since `/app/back`, execute
 
 ```bash
 cargo test --locked --release -p gazflow-study --lib planning::service -- --test-threads=1

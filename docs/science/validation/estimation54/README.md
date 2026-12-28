@@ -1,153 +1,73 @@
-# D02 · Retrouver plusieurs injections manquantes à partir des pressions
+# D02 · Recover several missing injections from pressures
 
-La méthode optionnelle [`MeshEstimator::estimate_with_pressure_recovery`](../../../../back/crates/gazflow-study/src/state_estimation/mesh/recovery.rs)
-traite un instant du rejeu D01. Elle concerne le
-[réseau horizontal passif](../../model/estimation-d02-mesh.md) à topologie
-et coefficients connus. Si tous les compteurs d’injection sont disponibles,
-elle restitue exactement l’instantané ordinaire. Les appels existants à
-`estimate` conservent leurs critères de refus, y compris en fenêtre.
+The optional method [`MeshEstimator::estimate_with_pressure_recovery`](../../../../back/crates/gazflow-study/src/state_estimation/mesh/recovery.rs) handles a single replay of event D01. It applies to the [horizontal passive network](../../model/estimation-d02-mesh.md) with known topology and coefficients. If all injection meters are available, it exactly reconstructs the ordinary instantaneous state. Existing calls to `estimate` retain their rejection criteria, including within a window.
 
-## Quand peut-on remplacer un compteur par un manomètre ?
+## When can a meter be replaced by a manometer?
 
-La référence et chaque nœud privé de compteur doivent disposer d’une
-pression absolue ponctuelle reçue à temps, de qualité bonne, avec une
-incertitude strictement positive. Les autres injections sont mesurées ou
-nulles par construction. Une injection suspecte reste utilisée avec un
-écart-type triplé. Une mesure mauvaise ou absente, une moyenne ou une
-valeur encore en transit ne peut fournir la donnée courante.
+The reference and each node without a meter must receive a punctual absolute pressure at time, of good quality, with strictly positive uncertainty. All other injections are measured or zero by construction. A suspicious injection remains used with a tripled standard deviation. A poor measurement, absence, average, or value still in transit cannot provide the current data.
 
-On note R l’ensemble des nœuds dont on fixe la pression. Ailleurs, on
-impose le bilan de masse. Cette condition d’observabilité est suffisante.
-Un manomètre situé ailleurs pourrait parfois compléter le système, mais
-cette méthode ne vérifie pas le rang de telles configurations. Elle refuse
-alors le réseau entier et indique les nœuds sans ancrage dans
-`unanchored_nodes`. Le moteur ne remplace jamais une pression manquante
-par une valeur ancienne pour déduire une injection.
+Let R denote the set of nodes at which pressure is fixed. Elsewhere, mass balance is imposed. This observability condition is sufficient. A manometer located elsewhere might occasionally complete the system, but this method does not verify the rank of such configurations. It rejects the entire network and indicates the nodes without anchoring in `unanchored_nodes`. The solver never replaces a missing pressure with an old value to infer an injection.
 
-## Calcul et unicité
+## Calculation and uniqueness
 
-Le [solveur de mailles](../../../../back/crates/gazflow-study/src/state_estimation/mesh.rs)
-construit une forêt par parcours en largeur depuis toutes les racines R.
-Pour N nœuds et M conduites en service, la forêt a N − |R| branches.
-En remontant les injections imposées jusqu’aux racines, on obtient un
-premier débit équilibré aux nœuds hors de R. Chaque conduite hors forêt
-ajoute une direction indépendante de correction, soit M − N + |R| au
-total. Chaque direction conserve tous les bilans imposés. Elle parcourt
-une boucle dans un même arbre ou un chemin entre deux racines.
+The [mesh solver](../../../../back/crates/gazflow-study/src/state_estimation/mesh.rs) builds a forest by breadth-first traversal from all roots R. For N nodes and M pipes in service, the forest has N − |R| branches. By tracing imposed injections back to the roots, we obtain a first balanced flow at nodes outside R. Each pipe outside the forest adds an independent correction direction, for a total of M − N + |R|. Each direction preserves all imposed balances. It traverses a loop within the same tree or a path between two roots.
 
-Pour un débit orienté q, on note bᵣ(q) la somme des débits sortant de
-la racine r moins les entrants. Sur les débits respectant les bilans
-imposés, le potentiel s’écrit
+For an oriented flow rate q, let bᵣ(q) denote the sum of outgoing flows from root r minus incoming flows. On flows satisfying imposed balances, the potential is written as
 
 ```text
 Φ(q) = Σᵢ Kᵢ |qᵢ|³ / 3 − Σᵣ∈R pᵣ² bᵣ(q)
 ```
 
-Le terme linéaire conserve la stricte convexité et la croissance vers
-l’infini du potentiel. Le minimum est unique. Pour une direction orientée
-c allant de a à b, sa dérivée s’annule lorsque
+The linear term preserves the strict convexity and the potential's growth toward infinity. The minimum is unique. For an oriented direction c from a to b, its derivative vanishes when
 
 ```text
 Σᵢ cᵢ Kᵢ qᵢ |qᵢ| = pₐ² − pᵦ² = T
 ```
 
-Pour une boucle on prend T = 0. La correction δ le long de c se cherche
-par dichotomie entre −H et H, avec H = max |qᵢ| + √(|T| / max Kᵢ)
-sur le trajet. Aux deux extrémités, tous les termes orientés sont de même
-signe et celui de plus grand K couvre à lui seul |T|. Aucun calcul ne
-divise par q. La fermeture simultanée conserve le plafond de 256 passages,
-avec pour chaque direction la tolérance 64 ε max(1 Pa², |T| + Σᵢ Kᵢ qᵢ²)
-sur les branches du trajet. Une non-convergence entraîne un refus numérique.
+For a loop, we set T = 0. The correction δ along c is sought by dichotomy between −H and H, with H = max |qᵢ| + √(|T| / max Kᵢ) along the path. At both ends, all oriented terms have the same sign, and the term with largest K alone covers |T|. No calculation divides by q. Simultaneous closure preserves a ceiling of 256 passes, with for each direction a tolerance of 64 ε max(1 Pa², |T| + Σᵢ Kᵢ qᵅ²) on the path branches. Numerical non-convergence leads to a rejection.
 
-Les pertes le long des arbres donnent les pressions intérieures. Toute
-pression non positive ou non finie invalide la résolution. L’injection
-retrouvée à chaque racine vaut bᵣ(q). Le résidu nodal à une racine vérifie
-donc seulement la cohérence du calcul. Le contrôle de précision des
-injections utilise séparément la vérité analytique masquée.
+Pressure losses along the trees yield internal pressures. Any non-positive or non-finite pressure invalidates the solution. The injection recovered at each root equals bᵣ(q). The nodal residual at a root thus verifies only the consistency of the calculation. The precision control of injections separately uses the masked analytical truth.
 
-## Incertitude et contrôle
+## Uncertainty and check
 
-Pour chaque entrée utilisée, pression ou injection, deux nouvelles
-résolutions appliquent ± un écart-type. Pour chaque sortie, on additionne
-les plus grands écarts absolus par entrée. Cette échelle locale tient
-compte du changement possible du sens des débits. La demi-largeur publiée
-vaut 1,96 fois cette somme. Une perturbation impossible bloque le résultat.
-La règle `WideInterval` porte sur le seuil des pressions de l’étude. Il
-n’y a pas de seuil d’acceptation automatique en kg/s.
+For each input used, either pressure or injection, two new resolutions apply ± one standard deviation. For each output, the largest absolute deviations per input are summed. This local scale accounts for the possible reversal of flow directions. The published half-width equals 1.96 times this sum. An impossible perturbation blocks the result. Rule `WideInterval` pertains to the pressure thresholds of the study. There is no automatic acceptance threshold in kg/s.
 
-Les manomètres supplémentaires exploitables restent exclus de l’ajustement.
-Pour chacun, on compare la pression calculée à la lecture. Un écart supérieur
-à quatre fois la racine de la somme des carrés de leurs échelles bloque la
-publication de l’état et de toutes les injections. Le rapport sépare les
-nœuds vérifiés (`checked_nodes`) de ceux en conflit (`conflicting_nodes`).
-Sans témoin supplémentaire, une reconstruction reste possible. Une erreur
-commune aux manomètres ou un biais sur une frontière peuvent alors passer
-inaperçus. Un conflit ne désigne pas le capteur fautif.
+The additional manometers available for use are excluded from the adjustment process. For each, the calculated pressure is compared to the measured value. If the difference exceeds four times the square root of the sum of the squares of their scales, publication of the state and all injections is blocked. The report separates verified nodes (`checked_nodes`) from conflicting nodes (`conflicting_nodes`). Without an additional benchmark, a reconstruction remains possible. A common error among manometers or a bias on a boundary may then go undetected. A conflict does not indicate a faulty sensor.
 
-La liste `excluded_sensors` et le diagnostic `FlowMissing` restent visibles
-même en cas de succès. Le champ `recovered_injections_kg_s` contient
-uniquement les injections reconstituées, indexées par nœud. La référence
-reste dans `estimate.state.slack_injection_kg_s`. Le rejeu reste intact.
+List `excluded_sensors` and diagnosis `FlowMissing` remain visible even in case of success. Field `recovered_injections_kg_s` contains only reconstructed injections, indexed by node. The reference remains in `estimate.state.slack_injection_kg_s`. The replay remains intact.
 
 ## Reproduction
 
-Le [protocole](protocole.md) et les [tests](../../../../back/crates/gazflow-study/tests/multiloop_estimation/recovery.rs)
-utilisent une vérité analytique synthétique, sans donnée GasLib. Depuis la
-racine du dépôt, exécuter dans Docker
+The [protocol](protocole.en.md) and the [tests](../../../../back/crates/gazflow-study/tests/multiloop_estimation/recovery.rs) use a synthetic analytical truth, without GasLib data. Run from the root of the repository within Docker.
 
 ```sh
 docker compose run --rm --no-deps back cargo test --locked -p gazflow-study --test multiloop_estimation --test mesh_estimation --test state_estimation -- --nocapture
 ```
 
-## Résultats du 22 décembre 2026
+## Results from December 22, 2026.
 
-Empreinte SHA-256 du protocole de développement avant implémentation,
-`a832753388bd9d364dbcd5af5df20ae58729372c42e743c754416aeecb424c4b`.
+SHA-256 fingerprint of the development protocol before implementation, `a832753388bd9d364dbcd5af5df20ae58729372c42e743c754416aeecb424c4b`.
 
-Sur la série exacte, les deux injections manquent à chaque instant.
-Les 48 états des trois configurations satisfont les tolérances, y compris
-les reflux et les débits nuls. Sur une conduite unique à pressions égales,
-le débit nul conserve une demi-largeur non nulle, contrôlée par inversion
-analytique. Si la perturbation d’une pression atteint zéro, le calcul
-refuse l’état.
+On the exact series, both injections are missing at every instant. The 48 states of the three configurations satisfy tolerances, including refluxes and zero flows. On a single pipe with equal pressures, a zero flow maintains a non-zero half-width, controlled by analytical inversion. If a pressure perturbation reaches zero, the calculation rejects the state.
 
-Sur la série perturbée de 16 instants, les méthodes ordinaires instantanée
-et en fenêtre refusent les 12 instants sans compteurs B et C. L’option
-récupère 8 de ces 12 instants. Aux quatre instants où les deux compteurs
-sont disponibles, le résultat reste celui de l’instantané ordinaire.
-Les quatre refus restants ont des causes distinctes.
+On the perturbed series of 16 instants, the ordinary instantaneous and window-based methods reject the 12 instants without counters B and C. The option recovers 8 of these 12 instants. At the four instants where both counters are available, the result remains that of the ordinary instantaneous method. The remaining four rejections have distinct causes.
 
-| Indice | Observation | Décision |
+| Index. | Observation | Decision |
 |---:|---|---|
-| 5 | Pression de C reçue une seconde trop tard | Ancrage C absent |
-| 6 | Pression de référence suspecte | Ancrage A refusé |
-| 7 | Pression en B moyennée sur 60 s | Ancrage B refusé |
-| 8 | Manomètre D décalé de +900 Pa | Conflit en D, aucune injection publiée |
+| 5 | Pressure of C received two seconds too late. | Anchor C absent. |
+| 6 | Suspect reference pressure | Anchoring rejected |
+| 7 | Average pressure at B over 60 s | Anchoring at B rejected |
+| 8 | Manometer D shifted by +900 Pa | Conflict at D, no injection published |
 
-Les erreurs et intervalles ci-dessous portent seulement sur les huit
-instants récupérés. Le maintien conserve les dernières mesures disponibles
-en B et C et le dernier instantané ordinaire en E.
+The errors and intervals below pertain only to the eight recovered time instants. The maintenance retains the last available measurements at B and C and the last ordinary instantaneous reading at E.
 
-| Grandeur masquée | Valeurs | Erreur absolue moyenne du maintien | Erreur absolue moyenne reconstruite | Erreur absolue maximale | Demi-largeur moyenne | Couverture observée |
+| Hidden quantity | Values | Mean absolute error of maintenance | Mean absolute error reconstructed | Maximum absolute error | Mean half-width | Observed coverage |
 |---|---:|---:|---:|---:|---:|---:|
-| Injections B et C (kg/s) | 16 | 4,32206 | 0,02031 | 0,13285 | 0,20388 | 16/16 |
-| Pression E (Pa) | 8 | 3 941,62 | 9,40 | 20,12 | 163,75 | 8/8 |
+| Injections at B and C (kg/s) | 16 | 4.32206 | 0.02031 | 0.13285 | 0.20388 | 16/16 |
+| Pressure at E (Pa) | 8 | 3 941.62 | 9.40 | 20.12 | 163.75 | 8/8 |
 
-Sur cette exécution de développement, la moyenne des 16 appels à
-`estimate_with_pressure_recovery` vaut 5,476 ms. Le profil de test Rust
-est non optimisé dans un conteneur limité à deux CPU, avec un seul fil
-d’essai. La mesure inclut les refus, les calculs ordinaires et les reprises,
-et exclut la préparation des données ainsi que l’avancement du rejeu.
-Elle ne fixe aucun budget de cycle.
+On this execution of development, the average of the 16 calls to `estimate_with_pressure_recovery` is 5.476 ms. The Rust test profile is not optimized within a container limited to two CPU cores, with only one test thread. The measurement includes rejections, ordinary computations, and restarts, and excludes data preparation and replay advancement. It does not impose any cycle budget.
 
-Une contre-épreuve complémentaire, ajoutée après le protocole, déplace
-le manomètre de D vers E, rétablit les compteurs B et C et masque
-uniquement celui de E. Les pressions de référence et du terminal sont
-séparées par la jonction D. Les 16 états exacts retrouvent la pression
-en D à moins de 10⁻⁵ Pa et l’injection en E à moins de 10⁻⁸ kg/s.
+A complementary check test, added after the protocol, moves the manometer from D to E, restores the counters at B and C, and masks only that at E. The reference pressure and terminal pressure are separated at junction D. The 16 exact states recover the pressure at D to within less than 10⁻⁵ Pa and the injection at E to within less than 10⁻⁸ kg/s.
 
-Ces effectifs sont insuffisants pour valider une couverture à 95 %.
-Les manomètres d’ancrage restent proches de la vérité sur les instants
-récupérés. Le banc ne mesure ni les erreurs de coefficients et de topologie,
-ni les effets du stock variable, des stations ou d’un régime transitoire.
-La validation sur réseau instrumenté reste ouverte.
+These sample sizes are insufficient to validate a 95% coverage. The anchoring manometers remain close to truth at the recovered time instants. The benchmark does not measure coefficient or topology errors, nor the effects of variable linepacks, stations, or transient operation. Network instrumentation validation remains open.

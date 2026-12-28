@@ -1,104 +1,56 @@
-# R05, la cuve assure-t-elle le service après réduction de la pointe ?
+# R05: Does the tank ensure service after peak reduction?
 
-**Oui, sur les seize secondes du banc.** Avec le retour à 3 kg/s
-à 5 s pour A et à 4 s pour B, les équations continues permettent
-de livrer respectivement 68 et 66 kg. La marge de stock reste au-dessus
-de 471 g pour A et de 515 g pour B, y compris entre les instants de
-calcul. Le [maintien de la pointe](../regulation46/README.md) reste
-refusé dans les deux cas.
+**Yes, over the sixteen seconds of the benchmark.** With the return to 3 kg/s at 5 s for A and at 4 s for B, the continuous equations allow delivering respectively 68 and 66 kg. The linepack margin remains above 471 g for A and above 515 g for B, including between calculation instants. The [peak maintenance](../regulation46/README.md) is rejected in both cases.
 
-La réflexion du signal de repli peut revenir à la cuve dès 13 s pour A
-et 12 s pour B. La deuxième ouverture, en revanche, ne peut contribuer
-à ces livraisons. Son onde arrive au plus tôt à 17,845911 s pour A et
-à 19,379575 s pour B. Ces bornes utilisent les ordres continus calculés
-ici, sans imposer ceux du [banc Rust](../regulation42/README.md).
+The reflection of the reverse signal can return to the tank as early as 13 s for A and 12 s for B. The second opening, however, cannot contribute to these deliveries. Its wave arrives no earlier than 17.845911 s for A and 19.379575 s for B. These bounds use the continuous orders computed here, without imposing those from the [Rust benchmark](../regulation42/README.md).
 
-## Commandes et service
+## Controls and service
 
-Les intervalles ci-dessous proviennent de la grille à 40 subdivisions
-par seconde de coordonnée caractéristique. Les masses sont exprimées
-au-dessus du seuil de 11 238 kg. Le débit est positif vers la cuve.
+The intervals below come from a grid with 40 subdivisions per second in characteristic coordinate. Masses are expressed above the 11 238 kg threshold. Flow is positive toward the tank.
 
-| Grandeur | A, pointe de 7 kg/s | B, pointe de 7,5 kg/s |
+| Quantity | A, peak of 7 kg/s | B, peak of 7.5 kg/s |
 |---|---:|---:|
-| Premier ordre (s) | 1,497257 à 1,497461 | 1,300249 à 1,300416 |
-| Rappel (s) | 7,533535 à 7,534401 | 7,600033 à 7,601185 |
-| Deuxième ouverture (s) | 13,845911 à 13,849004 | 15,379575 à 15,387196 |
-| Marge minimale (kg) | 0,471892 à 0,473394 | 0,515078 à 0,516214 |
-| Marge à 16 s (kg) | 0,986294 à 0,999713 | 5,935102 à 5,949474 |
-| Débit minimal au raccordement (kg/s) | −0,832325 à −0,800435 | 1,150170 à 1,176399 |
+| First order (s) | 1.497257 to 1.497461 | 1.300249 to 1.300416 |
+| Recall (s) | 7.533535 to 7.534401 | 7.600033 to 7.601185 |
+| Second opening (s) | 13.845911 to 13.849004 | 15.379575 to 15.387196 |
+| Minimum margin (kg) | 0.471892 to 0.473394 | 0.515078 to 0.516214 |
+| Margin at 16 s (kg) | 0.986294 to 0.999713 | 5.935102 to 5.949474 |
+| Minimum flow at connection (kg/s) | −0.832325 to −0.800435 | 1.150170 to 1.176399 |
 
-Le débit s'inverse dans A. La cuve doit à la fois servir la demande
-et renvoyer du gaz à la conduite. Ces deux sorties restent ensemble
-sous la limite de 10 kg/s. Dans B, le débit reste strictement positif.
-La deuxième course s'achève entre 15,845911 et 15,849004 s dans A.
-Dans B, elle est encore en cours à 16 s. Sa durée nominale est de
-quatre secondes, une consigne ultérieure pourrait l'interrompre.
+In A, the flow reverses. The tank must both serve demand and return gas to the pipe. These two outputs remain below 10 kg/s. In B, the flow remains strictly positive. The second cycle ends between 15.845911 and 15.849004 s in A. In B, it is still ongoing at 16 s. Its nominal duration is four seconds, a subsequent setpoint could interrupt it.
 
-## Écarts du banc au modèle continu
+## Deviations from the continuous model
 
-On soustrait la valeur continue de la valeur [publiée](../regulation42/README.md).
-Les dates Euler à 256 mailles sont des multiples exacts de 1/64 s.
-Pour les caractéristiques historiques et les stocks, les calculs
-incluent les demi-unités du dernier chiffre affiché.
+The published value is subtracted from the continuous value [published](../regulation42/README.md). Euler times at 256 cells are exact multiples of 1/64 s. For historical characteristics and inventories, calculations include half-units of the last displayed digit.
 
-| Ordre | Euler 256 A (ms) | Euler 256 B (ms) | Caractéristiques 2 048 A (ms) | Caractéristiques 2 048 B (ms) |
+| Order | Euler 256 A (ms) | Euler 256 B (ms) | Characteristics 2 048 A (ms) | Characteristics 2 048 B (ms) |
 |---|---:|---:|---:|---:|
-| Ouverture | 18,164 à 18,368 | 12,084 à 12,251 | 0,586 à 0,791 | 0,365 à 0,533 |
-| Rappel | 12,474 à 13,340 | 8,190 à 9,342 | 0,754 à 1,621 | 0,378 à 1,530 |
-| Deuxième ouverture | 10,371 à 13,464 | 34,679 à 42,300 | 0,605 à 3,699 | −0,477 à 7,145 |
+| Opening | 18.164 to 18.368 | 12.084 to 12.251 | 0.586 to 0.791 | 0.365 to 0.533 |
+| Recall | 12.474 to 13.340 | 8.190 to 9.342 | 0.754 to 1.621 | 0.378 to 1.530 |
+| Second opening | 10.371 to 13.464 | 34.679 to 42.300 | 0.605 to 3.699 | −0.477 to 7.145 |
 
-Dans B, le signe de l'écart de la référence historique reste indécidable
-pour la deuxième ouverture. Les six ordres Euler sont tardifs. Ces
-écarts cumulent les effets de la discrétisation hydraulique et ceux
-de la commande échantillonnée.
+In B, the sign of the deviation from the historical reference remains undetermined for the second opening. The six Euler orders are late. These deviations accumulate both hydraulic discretization effects and sampled control effects.
 
-| Écart de stock final | A (g) | B (g) |
+| Final inventory deviation | A (g) | B (g) |
 |---|---:|---:|
-| Euler 64 | 1 022,787 à 1 037,206 | 482,026 à 497,398 |
-| Euler 128 | 535,787 à 550,206 | 292,026 à 307,398 |
-| Euler 256 | 283,787 à 298,206 | 146,026 à 161,398 |
-| Caractéristiques 2 048 | −2,213 à 12,206 | Valeur finale absente du tableau historique |
+| Euler 64 | 1 022.787 to 1 037.206 | 482.026 to 497.398 |
+| Euler 128 | 535.787 to 550.206 | 292.026 to 307.398 |
+| Euler 256 | 283.787 to 298.206 | 146.026 to 161.398 |
+| Characteristics 2 048 | −2.213 to 12.206 | Final value missing from the historical table |
 
-Les trois grilles Euler surestiment le stock final des deux essais.
-Le signe de l'écart de la référence historique de A reste indécidable.
+The three Euler grids overestimate the final inventory in both tests. The sign of the deviation from the reference historical data in A remains undetermined.
 
-À 256 mailles, le débit minimal publié vaut −0,779 kg/s dans A
-et 1,280 kg/s dans B. Avec un demi-gramme par seconde d'arrondi,
-le minimum de grille dépasse le minimum continu de 20,935 à
-53,825 g/s dans A et de 103,101 à 130,330 g/s dans B. La grille
-retrouve le sens du débit dans les deux cas, mais sous-estime
-l'intensité du retour vers la conduite dans A.
+At 256 cells, the published minimum flow rate is −0.779 kg/s in A and 1.280 kg in B. With a rounding of half a gram per second, the minimum cell value exceeds the continuous minimum by 20.935 to 53.825 g/s in A and by 103.101 to 130.330 g/s in B. The cell recovers the flow direction in both cases, but underestimates the intensity of the return flow into the pipe in A.
 
-## Portée et reproduction
+## Scope and reproduction
 
-Le [protocole](criteres.md) a été fixé avant les calculs, sur deux
-essais dont les résultats historiques étaient connus. Les deux grilles
-se recouvrent pour les trois ordres, la marge minimale, la marge finale
-et le débit minimal. La largeur de l'encadrement de la deuxième ouverture
-passe de 13,042 à 3,093 ms dans A et de 33,444 à 7,621 ms dans B.
-La [preuve](preuve.md) détaille les erreurs d'intégration, les contrôles
-entre nœuds et le témoin analytique sans frottement.
+The [protocol](criteres.en.md) was established prior to the calculations, based on two tests whose historical results were known. The two grids overlap for the three orders, the minimal margin, the final margin, and the minimum flow. The width of the enclosure for the second opening decreases from 13.042 to 3.093 ms in A and from 33.444 to 7.621 ms in B. The [proof](preuve.md) details integration errors, node checks, and the frictionless analytical reference case.
 
-Sans frottement, les trois ordres et les 320 valeurs de perte de masse
-de la solution analytique de B sont inclus dans les intervalles à 20
-subdivisions. Pour A privé de frottement, cette même grille refuse de
-garantir la livraison sur le critère de stock. Ce refus signifie que
-l'intervalle de contrôle touche la limite. À lui seul, il ne prouve
-aucun franchissement physique.
+Without friction, all three orders and the 320 mass loss values from the analytical solution of B are included within intervals at 20 subdivisions. For A without friction, this same grid fails to guarantee delivery on the inventory criterion. This rejection indicates that the control interval touches the limit. Alone, it does not prove any physical breach.
 
-La conclusion concerne la conduite isotherme synthétique sans convection,
-la cuve idéale, le frottement de Darcy constant et les courses linéaires
-du banc. La lecture des seuils est instantanée, le repli aussi. Aucun
-délai de capteur ou de communication, aucune incertitude sur les données
-physiques et aucun service après 16 s ne sont couverts. Le contrôle
-porte sur les équations du banc et réutilise ses sorties publiées.
-Il ne change ni l'intégrateur ni la commande du moteur.
+The conclusion applies to the synthetic isothermal pipe with convection disabled, the ideal tank, constant Darcy friction and the linear actuator travel of the benchmark. Threshold detection and fallback are instantaneous. Sensor and communication delays, uncertainty in the physical data and operation beyond 16 s fall outside the scope of the test. The check covers the benchmark equations and reuses its published outputs. It uses the engine's existing integrator and control logic.
 
-Depuis la racine, dans l'enveloppe du [budget CPU](../../../../testing/cpu-budget.md),
-avec Python 3.11 ou plus récent et sa bibliothèque standard, exécuter
-l'une de ces commandes de vérification. Les tests reproduisent le rapport
-complet en plus des témoins et des refus.
+From the root, within the [CPU budget](../../../../testing/cpu-budget.md), using Python 3.11 or later with its standard library, execute one of these verification commands. The tests reproduce the complete report, including reference cases and rejections.
 
 ~~~sh
 d=docs/science/validation/transient/regulation47
@@ -106,10 +58,4 @@ python3 -B "$d/service.py" | cmp - "$d/resultats.json"
 python3 -B -m unittest discover -s "$d" -v
 ~~~
 
-Les [résultats](resultats.json) sont arrondis vers l'extérieur en
-microsecondes, milligrammes et milligrammes par seconde. Les tableaux
-d'ordres suivent l'ordre chronologique, ceux des stocks Euler les
-résolutions croissantes. Le champ `end_stroke_us` donne l'échéance
-nominale de la deuxième course si elle se poursuit. Le champ
-`first_possible_effect_us` ajoute le temps de trajet à l'ordre,
-sans modéliser la suite du service.
+The [results](resultats.json) are rounded up in microseconds, milligrams, and milligrams per second. Order tables follow chronological order, while Euler inventory tables follow increasing resolution. The field `end_stroke_us` specifies the nominal due date of the second run if it continues. The field `first_possible_effect_us` adds travel time to the order, without modeling the subsequent service.

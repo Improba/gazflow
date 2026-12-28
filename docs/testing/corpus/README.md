@@ -1,6 +1,6 @@
-# Corpus de validation — phases opérationnelles (P6–P13)
+# Validation corpus - operational phases (P6–P13)
 
-Jeux de données stables pour valider le plan `docs/archive/v1/plans/operational-roadmap.md` (archivé) sans dépendre de données opérateur ni de téléchargements ad hoc.
+Stable datasets to validate the `docs/archive/v1/plans/operational-roadmap.md` (archived) plan without relying on operator data or ad hoc downloads.
 
 ## Structure
 
@@ -21,53 +21,42 @@ corpus/
     └── scigrid/fr-snippet/
 ```
 
-Le [banc ODRÉ](synthetic/odre/README.md) combine trois profils de consommation publics et une conduite fictive. Le contrôle rapide est intégré à `scripts/verify_test_corpus.sh`. Le serveur de la campagne longue est jetable.
+The [ODRÉ benchmark](synthetic/odre/README.md) combines three public load profiles and a fictitious pipe. Rapid control is integrated into `scripts/verify_test_corpus.sh`. The long-term campaign server is disposable.
 
 ## Installation
 
-Depuis la racine du dépôt :
+From the repository root:
 
 ```bash
 ./scripts/fetch_test_corpus.sh
 ```
 
-Télécharge :
+Download:
 
-- **GasLib-39** (control valves, 10 scénarios) — P8, P10
-- **TRR154** GasLib-11 transitoire (`.bcd` + `.state`) — P11
-- **SciGRID IGGIELGN** extrait France (~80 tronçons) — P6
+- **GasLib-39** (control valves, 10 scenarios) - P8, P10
+- **TRR154** GasLib-11 transient (`.bcd` + `.state`) - P11
+- **SciGRID IGGIELGN** extracted France (~80 segments) - P6
 
-Les fixtures synthétiques dans `synthetic/` sont déjà versionnées ; aucune action requise.
+The synthetic fixtures in `synthetic/` are already versioned; no action is required.
 
-GasLib classique (11, 582, …) reste dans `back/dat/` via `./scripts/fetch_gaslib.sh`.
+Classic GasLib (11, 582, …) remains in `back/dat/` via `./scripts/fetch_gaslib.sh`.
 
-## Vérifications ciblées
+## Targeted checks
 
-Depuis la racine du dépôt, après installation des données et construction de l’image serveur.
+From the repository root, after installing the data and building the server image.
 
 ```bash
 docker compose run --rm --no-deps back cargo test --locked -p gazflow-io --test cartography
 docker compose run --rm --no-deps back cargo test --locked -p gazflow-core --test elements_l4
 ```
 
-La [matrice v2](../../science/validation/README.md) indique les cas scientifiques qui utilisent des références externes.
+The [v2 matrix](../../science/validation/README.md) lists scientific cases using external references.
 
-### GasLib-39, diagnostic des bornes à zéro
+### GasLib-39: boundary zero diagnosis
 
-Le [ZIB](https://gaslib.zib.de/) a transféré cette instance vers
-[GasLibE-39 sur Zenodo](https://zenodo.org/records/22141135). Les scripts
-de téléchargement contrôlent le SHA-256 de l’archive de 2026. Pour conserver
-les études et les décisions d’import liées au réseau de 2023, le
-[lecteur de compatibilité](../../../scripts/gaslib39.py) rétablit les noms,
-le titre et la date du réseau, les identifiants de scénario, la notation
-implicite des unités de débit et le saut de ligne final du premier scénario.
-Les valeurs numériques, les six minima nuls et les équipements sont
-inchangés. Chaque fichier doit retrouver son [empreinte de 2023](../references/gaslib39.sha256)
-avant installation. Le dossier contient les treize fichiers historiques
-reconstitués. Pour la version native et ses unités explicites, utiliser
-l’archive de Felix Hennings sous licence CC BY 3.0 et citer sa thèse.
+The [ZIB](https://gaslib.zib.de/) has transferred this instance to [GasLibE-39 on Zenodo](https://zenodo.org/records/22141135). Download scripts verify the SHA-256 of the 2026 archive. To preserve 2023 network studies and related import decisions, the [compatibility reader](../../../scripts/gaslib39.py) restores the network's name, title, and date, scenario identifiers, implicit unit notations for flow rates, and the final line break of the first scenario. Numerical values, six zero minima, and equipment remain unchanged. Each file must recover its [2023 fingerprint](../references/gaslib39.sha256) prior to installation. The folder contains the thirteen reconstructed historical files. For the native version and explicit units, use the Felix Hennings archive under CC BY 3.0 and cite his thesis.
 
-Après téléchargement du jeu GasLib-39, exécuter les tests d’unités et les contrôles externes explicites. Les contrôles externes doivent échouer en cas de corpus absent. [Jeu GasLib-39](https://gaslib.zib.de/testData.html)
+After downloading GasLib-39, run unit tests and explicit external checks. External checks must fail if the corpus is missing. [GasLib-39 game](https://gaslib.zib.de/testData.html)
 
 ```sh
 docker compose run --rm --no-deps back cargo test --locked -p gazflow-io --test gaslib39_pressure
@@ -75,17 +64,17 @@ docker compose run --rm --no-deps back cargo test --locked -p gazflow-io --test 
 docker compose run --rm --no-deps back cargo test --locked -p gazflow-server --test api_v2 inlet_pressure_review_keeps_the_bound_and_import_revision_provenance
 ```
 
-Dans la version 20231119, les dix nominations partagent un réseau de 39 nœuds et 41 ouvrages. Les stations `CS_NW` et `CS_SE` et les régulateurs `CV_E`, `CV_W`, `CV_NE_1` et `CV_NE_2` portent tous la valeur explicite `pressureInMin=0.0 bar` et un maximum aval de 100 bar. L’import strict s’arrête à `CV_E.pressureInMin`. L’empreinte de la topologie publiée est `f13a0fcb0454d7a8fdaa94918a2337cc006dba315ed2d23b8423eabf53251e9d`. [Dépôt du jeu et description](https://zenodo.org/records/22141135) · [Thèse de Felix Hennings](https://doi.org/10.14279/depositonce-18303)
+In version 20231119, the ten nominations share a network of 39 nodes and 41 components. The stations `CS_NW` and `CS_SE`, along with the regulators `CV_E`, `CV_W`, `CV_NE_1`, and `CV_NE_2`, all carry the explicit value `pressureInMin=0.0 bar` and a downstream maximum of 100 bar. The strict import stops at `CV_E.pressureInMin`. The topology fingerprint is `f13a0fcb0454d7a8fdaa94918a2337cc006dba315ed2d23b8423eabf53251e9d`. [Deposit and description](https://zenodo.org/records/22141135) · [Felix Hennings' thesis](https://doi.org/10.14279/depositonce-18303)
 
-Le schéma GasLib demande un minimum d’entrée d’au moins 0 barg et utilise barg comme unité par défaut. Dans ces six lignes, l’unité `bar` est explicite. Une interprétation en `0 barg` est une décision de correction possible sous cette convention, à confirmer pour le dossier. Un zéro absolu, un champ omis et un zéro relatif ont des effets différents. L’état physique demeure strictement positif. [Schéma GasLib, minima d’entrée](https://gaslib.zib.de/download/schemaDocumentation.pdf#page=92)
+The GasLib schema requires a minimum inlet of at least 0 barg and uses barg as the default unit. In these six lines, the unit `bar` is explicitly stated. An interpretation in `0 barg` represents a possible correction under this convention, to be confirmed for the dossier. A zero absolute value, an omitted field, and a relative zero have different effects. The physical state remains strictly positive. [GasLib schema, minimum inlet requirements](https://gaslib.zib.de/download/schemaDocumentation.pdf#page=92)
 
-**Minima d’entrée à vérifier** donne les ouvrages, leurs extrémités, la donnée source et l’empreinte de la topologie. Chaque ouvrage doit avoir une source de décision et une borne positive. **Confirmer 0 barg** applique la pression atmosphérique saisie. **Renseigner un minimum absolu confirmé** applique la valeur sourcée en Pa absolus, au moins égale à la pression atmosphérique. Garder la décision ouverte si aucune interprétation n’est confirmée. L’import serveur contrôle la couverture exacte de la revue, sa topologie d’origine et la même pression atmosphérique. La revue conserve les six bornes et le fichier publié reste intact.
+**Minimum inlet values to verify** provides the components, their endpoints, the data source, and the topology fingerprint. Each component must have a decision source and a positive bound. **Confirm 0 barg** applies the entered atmospheric pressure. **Enter a confirmed absolute minimum** applies the sourced value in Pa absolute, at least equal to atmospheric pressure. Keep the decision open if no interpretation is confirmed. The server import check ensures exact coverage of the review, its original topology, and the same atmospheric pressure. The review retains the six bounds and the published file remains unaltered.
 
-Avec le mode `zero_gauge` et 101 325 Pa atmosphériques, chaque minimum importé vaut 101 325 Pa absolus. La recette saisit une densité normale commune de 0,8 kg/m³ pour les points sans valeur locale. C’est la valeur publiée aux deux entrées de ce banc et utilisée ici comme hypothèse d’étude. Le serveur stocke la revue et les décisions appliquées dans le reçu et les métadonnées de la révision. Les scénarios partagent une topologie issue de la même revue. Ce contrôle d’import et de conversion ne valide pas la faisabilité des dix nominations.
+With the `zero_gauge` and 101 325 Pa atmospheric pressure modes, each imported minimum corresponds to 101 325 Pa absolute. The acceptance test adopts a common nominal density of 0.8 kg/m³ for points without local values. This value is published at both entries of this benchmark and is used here as the study assumption. The server stores the review and applied decisions within the receipt and the revision metadata. Scenarios share a topology derived from the same review. This import and conversion control does not validate the feasibility of the ten nominations.
 
-Le format de revue exporté porte `schema_version: gazflow-gaslib-inlet-pressure-review/v1`, `net_sha256`, `atmosphere_pa_abs` et `decisions`. Chaque décision indique l’ouvrage `object`, la `source` et l’`interpretation`. Ce document peut être renvoyé dans la partie JSON `inlet_pressure_review` de l’import multipart. On joint les fichiers originaux `.net`, `.cs`, `.scn` et renseigne les mêmes hypothèses de densité pour reproduire le reçu. Les décisions figurent sous `applied` dans le reçu et dans `import_metadata` de la révision.
+The exported review format carries `schema_version: gazflow-gaslib-inlet-pressure-review/v1`, `net_sha256`, `atmosphere_pa_abs`, and `decisions`. Each decision specifies component `object`, parameter `source`, and value `interpretation`. This document can be returned in the JSON `inlet_pressure_review` section of the multipart import. The original files `.net`, `.cs`, `.scn` are attached, and the same density assumptions are applied to reproduce the receipt. The decisions appear under `applied` in the receipt and under `import_metadata` in the revision.
 
-Sur des services de recette avec une base jetable, la recette navigateur saisit une revue pour les six ouvrages, l’exporte, vérifie le refus d’une mauvaise empreinte et la recharge pour les neuf nominations suivantes.
+On reception tests with a disposable base, the navigator interface submits a review for the six assets, exports it, detects a rejection due to a faulty fingerprint, and re-submits for the following nine nominations.
 
 ```bash
 GAZFLOW_FRONT_URL=http://127.0.0.1:9000 \
@@ -94,21 +83,21 @@ GAZFLOW_FRONT_URL=http://127.0.0.1:9000 \
   node scripts/test-gaslib39-browser.cjs
 ```
 
-## Couverture par phase
+## Phase coverage
 
-| Phase | Jeu principal | Rôle |
+| Phase | Main suite | Role |
 |-------|---------------|------|
-| P6 | `synthetic/minimal-line/`, `topo-errors/`, `external/scigrid/` | Import, mapping, validation topo |
-| P7 | `synthetic/gravity-pipe/`, GasLib-11 (régression) | Gravité, régression physique |
+| P6 | `synthetic/minimal-line/`, `topo-errors/`, `external/scigrid/` | Import, mapping, topological validation |
+| P7 | `synthetic/gravity-pipe/`, GasLib-11 (regression) | Gravity, physical regression |
 | P8 | `external/gaslib-39/`, GasLib-24/582 | Control valves |
-| P9 | `synthetic/demand/`, nominations GasLib | Profils / snapshots |
-| P10 | GasLib-11, GasLib-39 | N-1 vert / rouge |
-| P11 | `external/transient/gaslib-11/` | Smoke PDE TRR154 (stabilité ρ_* / CI ; **pas** oracle trajectoire) |
-| P12 | tout réseau chargé | Édition (pas de données spécifiques) |
-| P13 | `synthetic/scada/` | Calage sur mesures synthétiques |
+| P9 | `synthetic/demand/`, nominations from GasLib | Profiles / snapshots |
+| P10 | GasLib-11, GasLib-39 | N-1 green / red |
+| P11 | `external/transient/gaslib-11/` | Smoke PDE TRR154 (stability ρ_* / CI; **step** oracle trajectory) |
+| P12 | Entire network loaded | Editing (no specific data) |
+| P13 | `synthetic/scada/` | Calibration against synthetic measurements |
 
-## Licence / citation
+## License / citation
 
-- **GasLib** : CC BY 3.0 — citer Schmidt et al. (2017) Data 2(4):40.
-- **SciGRID_gas IGGIELGN** : voir `external/scigrid/fr-snippet/LICENSE` après fetch.
-- **TRR154 transient** : données académiques TRR154 / GasLib ; citer si publication.
+- **GasLib**: CC BY 3.0 - cite Schmidt et al. (2017) Data 2(4):40.
+- **SciGRID_gas IGGIELGN**: see `external/scigrid/fr-snippet/LICENSE` after fetch.
+- **TRR154 transient**: academic data TRR154 / GasLib; cite if published.

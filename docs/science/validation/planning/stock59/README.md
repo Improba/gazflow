@@ -1,16 +1,10 @@
-# Restituer automatiquement le stock initial à l’horizon
+# Automatically restore the initial inventory at the horizon
 
-La commande locale `gazflow-back stock` règle plusieurs rampes aux entrées d’un
-réseau, rejoue la proposition depuis l’origine, puis la vérifie avec un pas de
-temps plus fin **sans changer les consignes**. La cible par défaut est la masse de gaz
-initiale des conduites. Pour imposer un autre stock final, préciser
-`request.target_stock_kg` en kg. Le [modèle de pilotage](../../../model/pilotage59.md)
-décrit la correction et les contrôles hydrauliques.
+The local control `gazflow-back stock` manages several ramps at network entries, replays the proposal from the beginning, then verifies it with a finer time step **without changing the setpoints**. The default target is the initial gas mass in the pipes. To impose a different final inventory, specify `request.target_stock_kg` in kg. The [control model](../../../model/pilotage59.md) describes the correction and hydraulic controls.
 
-## Utilisation
+## Usage
 
-Dans le conteneur backend, sous le [budget CPU](../../../../testing/cpu-budget.md)
-de la campagne, depuis `/app/back` :
+In the backend container, under the [CPU budget](../../../../testing/cpu-budget.md) of the campaign, from `/app/back`:
 
 ```bash
 cargo build --locked --profile validation -p gazflow-server --bin gazflow-back
@@ -19,60 +13,20 @@ b=target/validation/gazflow-back
 "$b" stock "$d/case.json" > /tmp/stock.json
 ```
 
-La commande accepte aussi `"$b" stock - < "$d/case.json"`. Le
-[fichier autonome](case.json) contient le réseau, l’étude transitoire
-`template`, la requête de réglage `request` et le plafond de pas de la
-vérification `verification_max_seconds`. La limite est de 64 Mio par entrée.
-Le calcul se passe du catalogue et de la base du serveur. Le mode protégé
-interdit cette commande.
+The command also accepts `"$b" stock - < "$d/case.json"`. The [autonomous file](case.json) contains the network, the transient study `template`, the tuning request `request`, and the time step upper bound for verification `verification_max_seconds`. The limit is 64 Mio per input. The calculation takes place from the catalog and the server database. The protected mode prohibits this command.
 
-* Dans `template`, fixer l’horizon `duration_s`, le modèle, le maillage, les
-  conditions initiales et les profils. Dans `network`, renseigner les bornes
-  physiques de pression et de débit. Utiliser les clés `min` et `max`.
-  La commande refuse une contrainte chiffrée que le réseau ignorerait,
-  par exemple `mass_flow_bounds_kg_s: {"maximum":1.1}`.
-  Un profil de soutirage porte un signe négatif.
-* Dans `request.controls`, désigner de 1 à 64 points existants de rampes
-  linéaires aux entrées, en pression absolue (`pressure_pa_abs`, Pa) ou en
-  débit injecté (`mass_injection_kg_s`, kg/s). Chaque point doit être précédé
-  d’un point à `frozen_until_s` ou plus tard. Pour que le gel corresponde
-  à un instant accepté, inclure sa date dans les profils ou dans
-  `output_times_s`. La plage `min` à `max` borne la
-  consigne. Augmenter `weight` pénalise le déplacement rapporté à cette plage.
-  Fixer `max_iterations` entre 1 et 64. Les essais de sensibilité et les
-  rejeux s’ajoutent aux itérations.
-* Régler `stock_tolerance_kg` entre 0 exclu et 1 kg inclus. L’écart absolu à
-  l’horizon doit rester **strictement inférieur** à cette valeur. Le défaut de
-  bilan doit respecter `balance_tolerance_kg`, positive et au plus égale à
-  10⁻⁷ kg. Les deux critères sont distincts. Pour les stations concernées,
-  `station_limits` associe à chaque identifiant un plafond de puissance
-  mécanique `maximum_power_w` et éventuellement `maximum_fuel_kg_s`.
-* Choisir `verification_max_seconds` sous le plafond de réglage et au moins
-  égal au plancher du solveur. La vérification conserve le maillage effectif,
-  le modèle et les arrêts imposés. Elle exige l’identité des consignes,
-  du stock initial et de la cible. Le maximum des pas **effectivement
-  acceptés** doit diminuer sur tout l’horizon (`max_step_s`) et sur la
-  partie pilotée après gel (`max_step_after_freeze_s`). Les dates de sortie
-  et le contrôle adaptatif peuvent limiter le raffinement effectif.
+* In `template`, set the horizon `duration_s`, the model, the mesh, the initial conditions, and the profiles. In `network`, specify the physical bounds of pressure and flow rate. Use keys `min` and `max`. The command rejects a numerical constraint that the network would otherwise ignore, for example `mass_flow_bounds_kg_s: {"maximum":1.1}`. A withdrawal profile carries a negative sign.
+* In `request.controls`, designate from 1 to 64 existing linear ramp points at the inputs, either in absolute pressure (`pressure_pa_abs`, Pa) or in injected mass flow rate (`mass_injection_kg_s`, kg/s). Each point must be preceded by a point at `frozen_until_s` or later. For the freezing event to correspond to an accepted instant, include its date in the profiles or in `output_times_s`. The range `min` to `max` bounds the setpoint. Increasing `weight` penalizes the deviation relative to this range. Set `max_iterations` between 1 and 64. Sensitivity tests and rejections are added to the iterations.
+* Set `stock_tolerance_kg` above 0 and up to and including 1 kg. The absolute deviation from the horizon must remain **strictly less** than this value. The balance error must satisfy `balance_tolerance_kg`, positive and at most equal to 10⁻⁷ kg. These two criteria are distinct. For the affected stations, `station_limits` associates with each identifier a mechanical power ceiling `maximum_power_w` and optionally `maximum_fuel_kg_s`.
+* Choose `verification_max_seconds` below the tuning ceiling and at least equal to the solver floor. The verification preserves the effective mesh, the model, and imposed stops. It requires identity of setpoints, initial inventory, and target. The maximum number of **effectively accepted steps** must decrease over the entire horizon (`max_step_s`) and on the controlled portion after freezing (`max_step_after_freeze_s`). Output dates and adaptive control may limit effective refinement.
 
-Dans les essais, `stock_change_kg` donne la variation depuis le départ et
-`stock_error_kg` l’écart signé à la cible. Un accroissement voulu du stock
-peut ainsi être réalisé avec un écart à la cible proche de zéro.
+In the tests, `stock_change_kg` provides the variation since the start and `stock_error_kg` gives the signed deviation from the target. A desired increase in inventory can thus be achieved with a deviation from the target close to zero.
 
-Le code 0 et `accepted: true` indiquent le succès des deux grilles. Le
-programme à réutiliser est alors `planning.program`. Le code 3 donne un
-rapport de refus. `planning.verified` désigne uniquement le rejeu de réglage
-dans `planning.trials`, même si la vérification plus fine échoue. Examiner
-`verification` et `reason` avant tout usage. Un refus ne prouve pas
-l’impossibilité de la restitution. Les erreurs d’entrée (code 2) et les
-erreurs internes ou de disponibilité (code 1) sont signalées sur stderr.
-L’empreinte `input_sha256` porte sur les octets reçus.
+Code 0 and `accepted: true` indicate successful convergence of both meshes. The program to be reused is then `planning.program`. Code 3 indicates a rejection report. `planning.verified` designates only the replay of control settings in `planning.trials`, even if the finer verification fails. `verification` and `reason` must be examined prior to any use. A rejection does not prove impossibility of restoration. Input errors (code 2) and internal or availability errors (code 1) are reported on stderr. The fingerprint `input_sha256` covers the received bytes.
 
-## Réviser une prévision
+## Re-evaluate a forecast
 
-Repartir du programme accepté, en conserver une copie dans `previous_program`
-et ne modifier dans `template` que les soutirages futurs. Cet exemple
-augmente la demande finale de 3 à 3,5 kg/s en gardant la première minute.
+Start from the accepted program, keep a copy in `previous_program`, and modify only future withdrawals in `template`. This example increases the final demand from 3 to 3.5 kg/s while keeping the first minute unchanged.
 
 ```bash
 python3 - "$d/case.json" /tmp/stock.json > /tmp/revision.json <<'PY'
@@ -90,90 +44,45 @@ PY
 "$b" stock /tmp/revision.json > /tmp/stock-revise.json
 ```
 
-Sur ce réseau à deux conduites, chaque essai repart de l’état initial.
-Les empreintes des historiques se comparent à grille constante. Le
-[dispositif expérimental de reprise](../../../model/pilotage59.md) exige
-trois liaisons et ne s’applique pas au fichier fourni. La confirmation du
-programme et le contrôle sur grille fine repartent toujours de l’origine.
+On this two-pipe network, each trial starts from the initial state. The fingerprints of the historical records are compared against a constant mesh. The [recovery experimental device](../../../model/pilotage59.md) requires three connections and does not apply to the provided file. Program confirmation and fine-mesh checks always start from origin.
 
-## Preuves indépendantes et limites
+## Independent validations and limits
 
-Le réseau prédéterminé comprend deux conduites horizontales de 1 km et
-0,5 m de diamètre, une maille par conduite et un soutirage commun. Le gaz
-parfait au repos à 5 MPa et 300 K donne un stock initial analytique de
-`2 × π × 0,25² × 1 000 × 5 000 000 / (500 × 300)` kg. Le pas fixe de 10 s
-sert au réglage, celui de 5 s au seul contrôle.
+The predefined network consists of two horizontal pipes of 1 km and 0.5 m in diameter, one cell per pipe, and a common suction. The perfect gas at rest at 5 MPa and 300 K yields an analytical initial inventory of `2 × π × 0,25² × 1 000 × 5 000 000 / (500 × 300)` kg. A fixed step of 10 s is used for tuning, and a step of 5 s is used only for control.
 
-Jusqu’à 60 s les deux entrées passent de 0 à 1 kg/s et la demande de 0
-à 2 kg/s. Sur les 120 s restantes, la masse nette intégrée vaut `60 q` kg,
-où `q` est le débit net final en kg/s. À plages égales et poids 1 et 3, la
-solution analytique de moindre correction répartit l’écart dans le rapport
-3 à 1. Les deux témoins TR-BDF2 attendus sont fixés avant essai.
+For the first 60 s, both inputs increase from 0 to 1 kg/s and demand increases from 0 to 2 kg/s. Over the remaining 120 s, the integrated net mass amounts to `60 q` kg, where `q` is the final net flow rate in kg/s. For equal time intervals and weights 1 and 3, the solution with minimal correction distributes the error in the ratio 3:1. The two expected TR-BDF2 benchmarks are fixed prior to the trial.
 
-| Cas | Défaut avant correction (kg) | A finale (kg/s) | B finale (kg/s) | Décision attendue |
+| Case | Defect before correction (kg) | Final value (kg/s) | Final value B (kg/s) | Expected decision |
 |---|---:|---:|---:|---|
-| Demande finale 3 kg/s | −60 | 1,75 | 1,25 | Accepter |
-| Révision à 3,5 kg/s depuis la proposition précédente | ≈ −30 | 2,125 | 1,375 | Accepter |
+| Final demand of 3 kg/s | −60 | 1.75 | 1.25 | Accept |
+| Revision to 3.5 kg/s from the previous proposal | ≈ −30 | 2.125 | 1.375 | Accept |
 
-Un [test d’usage](../../../../../back/crates/gazflow-server/tests/stock_cli.rs)
-demande aussi un stock initial augmenté de 12 kg, à 1 g près. L’entrée A est
-plafonnée à 1,5 kg/s et le poids B passe à 12 pour garder le rapport 3 à 1
-avant saturation. Le bilan impose alors 1,7 kg/s en B. Un autre test
-plafonne les deux entrées à 1,1 kg/s, capacité insuffisante pour atteindre
-la cible de départ.
+A [usage test](../../../../../back/crates/gazflow-server/tests/stock_cli.rs) also requests an increase of 12 kg over the initial linepack, to within 1 g. Inlet A is capped at 1.5 kg/s and weight B increases to 12 to maintain the ratio of 3 to 1 before saturation. The balance then requires 1.7 kg/s at B. Another test caps both inlets at 1.1 kg/s, providing insufficient capacity to reach the original target.
 
-Deux contre-épreuves testent le refus sur la seconde grille.
+Two counter-tests evaluate rejection on the second mesh.
 
-1. Avec des plafonds de 20 puis 10 s et des sorties tous les 10 s après
-   le gel à 60 s, seul le passé est raffiné. Le maximum global diminue mais
-   le maximum futur reste à 10 s. Le test exige le code 3 même si le stock
-   est conforme sur les deux grilles.
-2. Le témoin suivant reprend l’étude initiale avec Euler implicite et
-   2,5 kg/s demandés à 60 s. Les rectangles à droite donnent une variation de
-   stock de `−45 + 65 q` kg à 10 s et de `−45 + 62,5 q` kg à 5 s. Une
-   correction exacte à 10 s donne `q = 45/65`. Elle laisse **−45/26 kg** sur
-   la grille réservée. La commande doit refuser ce programme malgré un bilan
-   numérique conforme et une restitution à 10 s.
+1. With time step limits of 20 s and then 10 s, and outputs every 10 s after freezing at 60 s, only the past is refined. The global maximum decreases, but the future maximum remains at 10 s. The test requires code 3 even though the inventory is compliant on both meshes.
+2. The next reference case restarts the initial study with implicit Euler and requests 2.5 kg/s at 60 s. The rectangles on the right show an inventory variation of `−45 + 65 q` kg at 10 s and of `−45 + 62,5 q` kg at 5 s. An exact correction at 10 s yields `q = 45/65`. It leaves **−45/26 kg** on the reserved mesh. The control must reject this program despite a numerically compliant balance and a correct restitution at 10 s.
 
-## Résultats du 27 décembre 2026
+## Results as of December 27, 2026
 
-Les huit tests de la commande passent. Le [rapport des trois simulations](resultats.json)
-donne les empreintes des données et du binaire compilé avec le profil
-`validation`. Chaque réglage compte sept essais, dont la confirmation à
-10 s. Le contrôle à 5 s et, en replanification, le rejeu du programme
-précédent s’ajoutent à ces essais. Le stock de départ vaut 13 089,969390 kg.
+All eight command tests pass. The [report of the three simulations](resultats.json) provides data and compiled binary fingerprints with profile `validation`. Each setting includes seven trials, including confirmation at 10 s. A check at 5 s and, in replanning, the replay of the previous program are added to these trials. The initial inventory is 13,089.969390 kg.
 
-| Cas | Débits finaux A et B (kg/s) | Écart à 10 s (kg) | Écart à 5 s (kg) | Verdict |
+| Case | Final flow rates at A and B (kg/s) | Deviation at 10 s (kg) | Deviation at 5 s (kg) | Verdict |
 |---|---|---:|---:|---|
-| Demande finale 3 kg/s | 1,75 et 1,25 | −7,11 × 10⁻¹⁰ | −7,22 × 10⁻¹⁰ | Accepté |
-| Demande révisée à 3,5 kg/s | 2,125 et 1,375 | +2,49 × 10⁻¹⁰ | +2,51 × 10⁻¹⁰ | Accepté |
-| Contre-épreuve Euler | 2,269231 et 1,423077 | +1,29 × 10⁻¹⁰ | −1,730769 | Refusé |
+| Final demand of 3 kg/s | 1.75 and 1.25 | −7.11 × 10⁻¹⁰ | −7.22 × 10⁻¹⁰ | Accepted |
+| Revised demand of 3.5 kg/s | 2.125 and 1.375 | +2.49 × 10⁻¹⁰ | +2.51 × 10⁻¹⁰ | Accepted |
+| Euler counter-test | 2.269231 and 1.423077 | +1.29 × 10⁻¹⁰ | −1.730769 | Rejected |
 
-Pour chaque grille, les empreintes des 60 premières secondes coïncident
-avant et après révision. Sur les six rejeux du tableau, le défaut maximal
-de bilan reste inférieur à 3,35 × 10⁻¹⁰ kg. La plus petite marge de pression
-observée est de 489 436 Pa, arrondie par défaut. La marge de débit vaut
-zéro au départ puisque les deux sources sont à leur borne basse.
+For each mesh, the fingerprints of the first 60 seconds before and after revision coincide. On the six rejections in the table, the maximum balance error remains below 3.35 × 10⁻¹⁰ kg. The smallest observed pressure margin is 489,436 Pa, rounded down. The flow rate margin is zero at the start since both sources are at their lower bounds.
 
-### Reproduire les mesures
+### Reproduce the measurements
 
-Avec les variables `d` et `b` définies plus haut, exécuter les tests et
-produire un nouveau rapport.
+With the variables `d` and `b` defined above, run the tests and produce a new report.
 
 ```bash
 cargo test --locked --profile validation -p gazflow-server --test stock_cli
 python3 -B "$d/verify.py" "$b" > /tmp/stock59.json
 ```
 
-Le [vérificateur](verify.py) recalcule les bilans attendus, vérifie les
-consignes à 0,0002 kg/s près, le gel du passé, les marges, le nombre de pas,
-les empreintes et le veto sur la grille réservée. Il consigne les SHA-256
-du binaire et des entrées. Le contrôle analytique porte sur l’inventaire et
-la répartition des débits. La seconde grille utilise le même moteur et les
-mêmes équations. Ce banc ne mesure ni les pressions sur un réseau instrumenté,
-ni la disponibilité des sources, ni la précision spatiale. Les
-[réglages de GasLib-4197](../../transient/c05/stock58/README.md)
-restent une campagne distincte.
-Le [contrôle à deux grilles de la 1590](../../transient/c05/pilotage60/README.md)
-emploie la même correction que ce pilote avec un adaptateur de simulations
-externes pour le départ et les instruments du banc.
+The [validator](verify.py) recomputes the expected balances, checks the setpoints within 0.0002 kg/s accuracy, the past freeze, margins, step count, fingerprints, and veto on the reserved mesh. It records the SHA-256 of the binary and input files. The analytical check focuses on inventory and flow distribution. The second mesh uses the same solver and equations. This bench does not measure pressures on an instrumented network, source availability, or spatial accuracy. The [GasLib-4197 calibration](../../transient/c05/stock58/README.md) remains a separate campaign. The [two-mesh control of 1590](../../transient/c05/pilotage60/README.md) employs the same correction as this pilot, together with an external simulation adapter for the initial conditions and bench instruments.

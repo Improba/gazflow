@@ -1,20 +1,20 @@
-# Recette B08 de l’éditeur réseau
+# Network editor recipe B08
 
-La page Études propose l’onglet **Éditer** pour modifier un brouillon du réseau sélectionné. Les commandes de création, de branchement, de séparation et d’annulation s’appliquent à ce brouillon. Une révision rouverte devient un brouillon. Le réseau courant change à l’enregistrement, avec l’empreinte `base_sha256` de la version de départ.
+The Studies page provides the **Edit** tab to modify a selected network draft. Creation, connection, separation, and cancellation commands apply to this draft. An open revision becomes a draft. The current network changes upon saving, with the starting version fingerprint `base_sha256`.
 
-Dans l’éditeur, **Schéma** dispose les nœuds selon leur topologie et **Coordonnées** place les nœuds renseignés sur une grille longitude/latitude. Le fond Cesium est disponible dans l’onglet **Carte**. Les nœuds sans coordonnées restent accessibles dans le schéma et l’inspecteur. La séparation d’une conduite conserve l’identifiant amont, distribue la longueur entre les tronçons et conserve les données de calcul des deux côtés. Les coordonnées du nouveau nœud sont interpolées lorsque les deux extrémités en possèdent.
+In the editor, **Schema** arranges nodes according to their topology and **Coordinates** places specified nodes on a longitude/latitude grid. The Cesium background is available in the **Map** tab. Nodes without coordinates remain accessible in the schema and inspector. Splitting a pipe preserves the upstream identifier, distributes the length across segments, and retains calculation data on both sides. The new node's coordinates are interpolated when both ends have coordinates.
 
-Le diagnostic repère les composantes, les extrémités manquantes et l’absence de nœud choisi comme référence de pression. Le choix de référence graphique sert au contrôle topologique du brouillon. Les conditions aux limites des calculs sont saisies dans leur formulaire. Pour les pressions du réseau, le passage entre bar absolus et Pascals absolus conserve les valeurs en SI lors de l’enregistrement.
+The diagnosis identifies components, missing endpoints, and the absence of a selected node as pressure reference. The graphical reference choice serves for topological validation of the draft. Boundary conditions are entered in their respective forms. For network pressures, the conversion between bar absolute and Pa absolutes preserves SI values during saving.
 
-## Révisions et reprise
+## Revisions and restart
 
-SQLite conserve les documents complets et leurs métadonnées d’import pour chaque révision créée. Les réseaux installés et rejoués conservent leur état initial dans l’historique à partir de leur premier enregistrement. L’API expose l’historique par pages de 100 et le document associé à chaque identifiant de révision. Deux imports avec la même topologie et des métadonnées différentes peuvent avoir la même empreinte réseau et des identifiants de révision distincts. Un import de la topologie initiale d’un réseau édité reçoit un autre identifiant de réseau et préserve le réseau édité.
+SQLite stores complete documents and their import metadata for each created revision. Installed and replayed networks preserve their initial state in the history from their first save. The API exposes the history in pages of 100, providing the associated document for each revision identifier. Two imports with the same topology and different metadata may share the same network fingerprint and have distinct revision identifiers. An import of the initial topology of an edited network receives a new network identifier and preserves the edited network.
 
-L’éditeur démarre avec la révision courante et permet de comparer le brouillon à une révision serveur. Les métadonnées d’import restent consultables sur la révision d’origine. La réouverture charge la topologie et les attributs de cette révision. Les nominations sont consultables par l’identifiant avec lequel elles ont été importées. Le navigateur conserve aussi jusqu’à huit copies observées, avec un budget partagé d’un million de caractères.
+The editor starts with the current revision and allows comparing the draft against a server revision. Import metadata remains accessible on the original revision. Reopening loads the topology and attributes of that revision. Nominations are accessible by the identifier with which they were imported. The browser also retains up to eight observed copies, sharing a character budget of one million characters.
 
-## Exécution
+## Execution
 
-Lancer un front et une API v2 de recette avec une base SQLite jetable, puis utiliser la commande ci-dessous.
+Launch a front-end and an API v2 acceptance test with a disposable SQLite database, then use the command below.
 
 ```bash
 GAZFLOW_FRONT_URL=http://127.0.0.1:9000 \
@@ -23,8 +23,8 @@ GAZFLOW_FRONT_URL=http://127.0.0.1:9000 \
   node scripts/test-b08-browser.cjs
 ```
 
-Le script importe un réseau de deux nœuds, ajoute un troisième nœud et branche une conduite et une station. Il vérifie le diagnostic avant raccordement, deux rejets de borne, la conversion bar absolu / Pa absolu, la séparation annulée, les coordonnées et attributs enregistrés, puis la comparaison et la réouverture de la révision d’import. Il efface ensuite les copies locales et répète la comparaison et la réouverture depuis SQLite. Il contrôle l’empreinte du réseau courant après les deux réouvertures.
+The script imports a two-node network, adds a third node, and connects a pipe and a station. It performs a diagnostic check before connection, two boundary rejections, converts from absolute bar to Pa absolute, handles a null separation, records coordinates and attributes, then compares and reopens the import revision. It then deletes local copies and repeats the comparison and reopening from SQLite. It checks the fingerprint of the current network after both reopenings.
 
-Avec `GAZFLOW_R01=1`, ce même parcours commence dans **Importer un réseau → Tables CSV**. Deux imports distincts signalent une borne minimale sans unité et une borne maximale en barg. Après correction des en-têtes, le navigateur importe le témoin synthétique et poursuit dans **Carte et révisions**. La conduite ajoutée est ensuite modifiée avec un aller-retour entre bar absolus et Pascals absolus. La recette rouvre les révisions d’origine et modifiée, exporte les tables SI et réimporte leur contenu par le même formulaire pour vérifier les objets et attributs. En mode protégé, fournir une identité Édition de recette dans `GAZFLOW_D06_EDITOR_TOKEN`. La recette GasLib-39 des six minima reste distincte.
+With `GAZFLOW_R01=1`, this same workflow begins in **Import a Network → CSV Tables**. Two distinct imports signal a minimum boundary without unit and a maximum boundary in barg. After correcting headers, the browser imports the synthetic benchmark and proceeds to **Map and Revisions**. The added pipe is then modified with a back-and-forth between absolute bar and Pascal units. The acceptance test reopens both original and modified revisions, exports SI tables, and reimports their content via the same form to verify objects and attributes. In protected mode, provide an Edition identity for the acceptance test in `GAZFLOW_D06_EDITOR_TOKEN`. The GasLib-39 benchmark for the six minima remains distinct.
 
-Les tests Rust du serveur couvrent en plus la migration d’une base avec archives d’études, le rollback d’un import dont la nomination échoue, la pagination, les conflits entre deux instances SQLite, la réouverture après redémarrage du dépôt et la conservation d’un réseau installé après son premier enregistrement.
+The Rust server tests additionally cover migration of a database with study archives, rollback of an import whose naming fails, pagination, conflicts between two SQLite instances, reopening after repository restart, and preservation of a network after its first save.

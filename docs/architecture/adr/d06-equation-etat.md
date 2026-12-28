@@ -1,13 +1,13 @@
-# D6. Adopter GERG-2008
+# D6. Adopt GERG-2008
 
-## Contexte
+## Context
 
-Le moteur historique change d’équation d’état selon la teneur en hydrogène, avec des résultats discontinus ou difficiles à reproduire.
+The legacy engine switches equations of state based on hydrogen content, producing discontinuous or hard-to-reproduce results.
 
-## Décision
+## Decision
 
-GERG-2008 est le choix par défaut. Les modèles idéal et pseudo-critique restent des options explicites pour les cas analytiques et les comparaisons.
+GERG-2008 is the default. Ideal and pseudocritical models remain explicit options for analytical cases and comparisons.
 
-## Conséquences
+## Consequences
 
-L1 sérialise le choix. L2 calcule et vérifie les propriétés avec une référence externe.
+L1 serializes the choice. L2 calculates and checks properties against an external reference.

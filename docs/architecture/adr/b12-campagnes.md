@@ -1,13 +1,13 @@
-# B12 · Piloter les campagnes en ligne de commande
+# B12 · Run campaigns from the command line
 
-Décision du 16 décembre 2026, prise après la [recette B11](../../testing/campaigns-b11.md). Retenir un client de campagne de l’API v2 et conserver le service Rust utilisable dans un processus sans HTTP. Différer l’exécutable de calcul autonome.
+Decision of 16 December 2026 following the [B11 acceptance test](../../testing/campaigns-b11.md). Use an API v2 campaign client and keep the Rust service available in-process without HTTP. Defer the standalone calculation executable.
 
-## Besoin vérifié
+## Verified need
 
-Les deux campagnes s’exécutent sur une machine isolée du réseau, sans navigateur. Les deux nominations GasLib-11 à commandes fixées demandent six pas chacune. Le profil de demande public ODRÉ en demande 1 463 et ne publie que 24 sorties. Le serveur local gère la base et la version des réseaux, les clés d’idempotence, la relance et les blocs. Les trois résultats coïncident avec les appels synchrones. Une interruption de processus impose une attente de bail et un nouveau parcours des pas. Un deuxième point d’entrée pour le calcul ne résout pas ce coût.
+Both campaigns run on a network-isolated machine without a browser. The two fixed-control GasLib-11 nominations require six steps each. The public ODRÉ demand profile requires 1,463 steps and publishes only 24 outputs. The local server manages the database, network versioning, idempotency keys, retries and blocks. All three results match the synchronous calls. Interrupting a process requires waiting for the lease and running through the steps again. A second calculation entry point would leave this cost unchanged.
 
-Le cas utilisateur établi est de préparer des fichiers, lancer plusieurs calculs, quitter le terminal puis retrouver les résultats. Un client léger peut déposer les requêtes et lire les pages sans ouvrir le front. Le service `gazflow-study` permet de tester le calcul directement en Rust, y compris les refus de recherche sans IPOPT. La conservation de la file reste une fonction du serveur. L’échange inter-installations d’un dossier d’étude reste le parcours ZIP de l’API.
+The established workflow is to prepare files, start several calculations, close the terminal and retrieve the results later. A lightweight client can submit requests and read pages without opening the frontend. The `gazflow-study` service supports testing calculations directly in Rust, including search rejections without IPOPT. The server remains responsible for queue persistence. Study packages continue to move between installations via the API's ZIP workflow.
 
-## Quand réexaminer
+## When to reconsider
 
-Réexaminer l’exécutable si un environnement de calcul interdit les sockets locales, si un ordonnanceur impose un seul processus sans service, ou si des mesures attribuent une part bloquante du coût à HTTP. Comparer alors les mêmes entrées avec le même moteur et les mêmes artefacts, sur succès, interruption et recherche sans témoin. Une mesure de temps à froid comprenant le calcul de l’empreinte du binaire ne permet pas de déduire le coût propre du réseau.
+Reconsider the executable if a computing environment prohibits local sockets, a scheduler requires a single process without a service, or measurements show that HTTP overhead is prohibitive. In that case, compare identical inputs using the same engine and artifacts for successful runs, interruptions and searches without a witness. A cold-start measurement that includes binary fingerprinting cannot isolate network overhead.

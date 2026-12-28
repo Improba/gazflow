@@ -1,12 +1,12 @@
-# GasLib-24 passif avec pandapipes
+# GasLib-24 passive with pandapipes
 
-Le calcul de référence conserve les débits de `GasLib_24_scenario` sauf à `entry01`, où la pression est fixée à 40 bar absolus et le débit est calculé. Le modèle complet utilise des compresseurs idéaux à rapport 1,03 et le régulateur `CV01` à pression aval de 35 bar absolus. Le datum commun de 200 m est ramené à zéro pour les deux solveurs. [Fichiers publics GasLib](https://gaslib.zib.de/testData.html) · [Méthode et régénération](../../../../../back/oracles/pandapipes/README.md)
+The reference calculation retains the flows of `GasLib_24_scenario` except at `entry01`, where pressure is fixed at 40 bar absolute and flow is computed. The full model uses ideal compressors with a ratio of 1.03 and the regulator `CV01` with a downstream pressure of 35 bar absolute. The common datum of 200 m is shifted to zero for both solvers. [Public GasLib Files](https://gaslib.zib.de/testData.html) · [Method and Regeneration](../../../../../back/oracles/pandapipes/README.md)
 
-| Organe retiré | Retrait ajouté en amont (kg/s) | Pression imposée en aval (bar abs.) |
+| Component removed | Withdrawal added upstream (kg/s) | Outlet pressure imposed (bar abs.) |
 | --- | ---: | ---: |
-| `CS1` | 118,69287 | 41,02259 |
-| `CS2` | 75,08176 | 37,99452 |
-| `CS3` | 53,27621 | 38,23064 |
-| `CV01` | 21,80556 | 35,00000 |
+| `CS1` | 118.69287 | 41.02259 |
+| `CS2` | 75.08176 | 37.99452 |
+| `CS3` | 53.27621 | 38.23064 |
+| `CV01` | 21.80556 | 35.00000 |
 
-Le modèle réduit conserve 24 nœuds, 19 conduites, le raccord sans perte `Conn01` et la résistance `re01` avec `ζ = 5,40999984741211` et `D = 0,9 m`. Les valeurs de coupe de pleine précision sont dans [`reduction.json`](reduction.json). GazFlow et pandapipes satisfont les 45 comparaisons, avec des écarts absolus maximaux de 0,039073 Pa et `1,57e-13 kg/s`.
+The reduced model retains 24 nodes, 19 pipes, the lossless connection `Conn01` and the resistance `re01` with `ζ = 5,40999984741211` and `D = 0,9 m`. The full-precision cut values are in [`reduction.json`](reduction.json). GazFlow and pandapipes satisfy the 45 comparisons, with maximum absolute differences of 0.039073 Pa and `1,57e-13 kg/s`.

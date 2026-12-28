@@ -1,127 +1,68 @@
-# Estimation hors ligne en conduite quasi stationnaire
+# Offline estimation in quasi-steady-state pipe
 
-**Mesures absentes et perte du site de collecte.** Pour une perte
-de débitmètres sur un maillage passif, voir la [reconstruction de
-plusieurs injections](../validation/estimation54/README.md). Pour une
-perte du support, voir la [reprise après confirmation distante](../../testing/reprise54/README.md).
-Le secours relit les actions enregistrées et n’invente aucune mesure.
+**Missing measurements and loss of data collection site.** For a flow meter loss on a passive mesh, see the [reconstruction of multiple injections](../validation/estimation54/README.md). For a loss of support, see the [restart after distant confirmation](../../testing/reprise54/README.md). The recovery re-reads recorded actions and does not invent any measurement.
 
-[Reprise transitoire sur GasLib-582](../validation/planning/replan49/README.md) · Ce banc distinct reconstitue deux consignes et un débit. L’heure de réception limite les données utilisables. La précision des pressions cachées et celle du stock sont évaluées séparément.
+[Transient restart on GasLib-582](../validation/planning/replan49/README.md) · This distinct benchmark reconstructs two setpoints and one flow rate. The reception time limits usable data. The accuracy of hidden pressures and inventory is evaluated separately.
 
-[Bilan secondaire sur les débits locaux](../../testing/surveillance47/methode.md) · Deux intervalles consécutifs, contrôle global tenant compte des stocks et diagnostic séparé du verdict.
+[Secondary flow balance on local flows](../../testing/surveillance47/methode.md) · Two consecutive intervals, global check accounting for inventories and separate diagnostic of the verdict.
 
-[Option de protection en cas de conflit entre sondes](d02-fenetre-conflit.md) · [Recette sur trois journées](../../testing/observation-prevision-r12.md)
+[Protection option in case of conflict between sensors](d02-fenetre-conflit.md) · [Acceptance test over three days](../../testing/observation-prevision-r12.md)
 
-Le module `gazflow_study::state_estimation` prend un [rejeu D01](../../testing/replay-d01.md), la position des manomètres sur une conduite horizontale et son coefficient de perte `K` connu. Le débit `q` est signé de l’amont vers l’aval et supposé uniforme. Pour un point d’abscisse relative `f`, la relation analytique est `p(f)² = p(0)² − f K q |q|`, avec les pressions absolues en Pa et `q` en kg/s. [Modèle de conduite](02-pipe.md) · [Recette R12](../../testing/estimation-d02.md)
+The module `gazflow_study::state_estimation` performs a [replay of D01](../../testing/replay-d01.md), the manometer positions on a horizontal pipe and its known pressure loss coefficient `K`. The flow rate `q` is signed from upstream to downstream and assumed uniform. For a relative abscissa position `f`, the analytical relation is `p(f)² = p(0)² − f K q |q|`, with absolute pressures in Pa and `q` in kg/s. [Pipe model](02-pipe.md) · [Acceptance test R12](../../testing/estimation-d02.en.md)
 
-## Observabilité et estimation
+## Observability and estimation
 
-À l’instant de décision, une mesure de débit et une mesure de pression absolue ponctuelles suffisent à identifier la pression amont et la pression aval. Des débits seuls laissent une constante indéterminée en pression au carré. Sans débit, une pression directement mesurée à l’amont demeure identifiable. Une pression située dans la conduite ne suffit plus à reconstruire l’aval. Les quantités indéterminées sont absentes du résultat. Un radicand non positif est signalé, sans correction de la géométrie ni du débit.
+At the decision time, a single point measurement of flow rate and a single point measurement of absolute pressure are sufficient to identify upstream and downstream pressures. Flow rate measurements alone leave an undetermined constant in pressure squared. Without flow rate, a directly measured upstream pressure remains identifiable. A pressure measurement located within the pipe is no longer sufficient to reconstruct the downstream pressure. The undetermined quantities are absent from the result. A non-positive radicand is signaled, without correction of geometry or flow rate.
 
-Chaque pression disponible est ramenée à l’entrée par la loi de conduite. La méthode instantanée résout la condition de stationnarité de la somme des pertes de Huber, dont les résidus sont normalisés par l’incertitude de mesure propagée. Une mesure `suspect` reçoit trois fois l’écart-type après application du plancher du manomètre. Les mesures manquantes, mauvaises ou agrégées sont exclues. La discordance entre deux manomètres, au-delà de quatre écarts-types combinés, déclenche un diagnostic de conflit. À qualité et incertitude identiques, ce test ne permet pas de désigner l’instrument fautif.
+Each available pressure is brought back to the inlet via the pipe model equation. The instantaneous method solves the stationarity condition of the Huber losses sum, with residuals normalized by the propagated measurement uncertainty. A measurement `suspect` receives three times the standard deviation after applying the manometer floor. Missing, faulty, or aggregated measurements are excluded. A discrepancy between two manometers, exceeding four combined standard deviations, triggers a conflict diagnosis. At identical quality and uncertainty, this test does not allow identification of the faulty instrument.
 
-Ce seuil de 4σ s’applique à chaque paire et à chaque ancrage, sans correction pour le nombre de comparaisons. En méthode fenêtre, un seul ancrage en conflit suffit à signaler l’état courant. Sans aucun défaut, la probabilité d’au moins un conflit croît donc avec le nombre d’ancrages de la fenêtre. Une simulation Monte-Carlo de l’audit des études, avec trois sondes de même écart-type et sans biais, donne environ 1,6 × 10⁻⁴ par ancrage. Pour toute la fenêtre, elle donne environ 0,1 % pour 5 ancrages (recette actuelle, 240 s à 60 s), 1,1 % pour 60, 16 % pour 900 (15 min à 1 s) et 50 % pour 3 600 (1 h à 1 s). Ces chiffres sont simulés et non mesurés sur données réelles. Pour une cadence d’une seconde, un seuil corrigé de Šidák par fenêtre conviendrait mieux : `z* = Φ⁻¹(1 − α / (2k))` pour k comparaisons, soit environ 4,9 pour k = 2 700 et α = 10⁻³. Il n’est pas implémenté, car il modifierait les diagnostics des recettes publiées.
+This 4σ threshold applies to each pair and each anchoring point, without correction for the number of comparisons. In the window method, a single conflicting anchoring point is sufficient to indicate the current state. Without any defect, the probability of at least one conflict increases with the number of anchoring points in the window. A Monte Carlo simulation of the study audit, using three probes with the same standard deviation and no bias, yields approximately 1.6 × 10⁻⁴ per anchoring point. For the entire window, it yields approximately 0.1% for 5 anchoring points (current acceptance criterion, 240 s to 60 s), 1.1% for 60, 16% for 900 (15 min to 1 s), and 50% for 3,600 (1 h to 1 s). These figures are simulated and not measured on real data. For a one-second cadence, a window-adjusted Šidák threshold would be more appropriate: `z* = Φ⁻¹(1 − α / (2k))` for k comparisons, approximately 4.9 for k = 2,700 and α = 10⁻³. It is not implemented because it would alter the published acceptance test diagnostics.
 
-La méthode en fenêtre ajuste une droite pondérée aux pressions amont reconstruites par le même ajustement robuste à chaque instant admissible. Elle extrapole au temps de décision avec une limite d’âge explicite sur le dernier ancrage. La fenêtre gère les mesures irrégulières et ne prend que des échantillons déjà reçus à l’heure de décision. En l’absence de débit au temps de décision, elle peut publier la pression amont, avec son statut, et laisse la pression aval indéterminée. Le débit passé n’est jamais substitué au débit courant.
+The window method adjusts a weighted line to the upstream pressures reconstructed by the same robust adjustment at each allowable time instant. It extrapolates to the decision time with an explicit age limit on the most recent anchoring point. The window handles irregular measurements and only considers samples already received at the decision time. In the absence of flow at the decision time, it can publish the upstream pressure along with its status, and leaves the downstream pressure indeterminate. Past flow rates are never substituted for current flow rates.
 
-## Calibration et incertitude
+## Calibration and uncertainty
 
-La calibration du décalage d’un manomètre est la médiane des différences entre sa pression et celle attendue à partir du débit et de la sonde amont de référence. Elle utilise un intervalle antérieur disjoint, au moins dix coïncidences ponctuelles par sonde et des mesures `good`. L’échelle de l’incertitude de calibration vaut `1,253 × 1,4826 × MAD / √n`, l’erreur-type asymptotique de la médiane pour des écarts indépendants et gaussiens. À petit échantillon, cette formule sous-estime l’incertitude. Une simulation gaussienne de l’audit des études donne une couverture de ±1,96σ̂ de 65 % à n = 3, 78 % à n = 5, 89 % à n = 10 et 93 % à n = 30. Le minimum est passé de trois à dix coïncidences pour écarter les cas les plus défavorables. Les écarts autocorrélés, par exemple une dérive lente de transmetteur, réduisent encore l’information. Avec des écarts AR(1) de coefficient 0,9 sur 120 coïncidences, σ̂ est en moyenne 3,8 fois trop petit. Un effectif effectif `n (1 − ρ₁)/(1 + ρ₁)` ou un bootstrap par blocs corrigerait ce point. Il n’est pas implémenté, car il modifierait les incertitudes publiées. Sur le banc R12, à bruit indépendant, n = 118 donne σ̂ = 5,8 Pa, ajouté en quadrature au plancher de la sonde. La fin de l’intervalle est aussi l’instant de rejeu auquel la calibration est calculée. Les lectures de calibration sont exclues de la fenêtre d’estimation courante. L’offset reste fixe pendant le rejeu, même si une discordance survient ensuite.
+The calibration of a manometer's lag is the median of the differences between its measured pressure and the expected pressure derived from flow rate and upstream reference sensor readings. It uses a separate prior interval, at least ten point coincidences per sensor, and `good` measurements. The scale of calibration uncertainty is `1,253 × 1,4826 × MAD / √n`, the asymptotic standard error of the median for independent and Gaussian deviations. At small sample sizes, this formula underestimates uncertainty. A Gaussian simulation of study audits yields coverage of ±1.96σ̂ at 65% for n = 3, 78% for n = 5, 89% for n = 10, and 93% for n = 30. The minimum number of coincidences has been increased from three to ten to exclude the most unfavorable cases. Autocorrelated deviations, such as a slow transmitter drift, further reduce the available information. With AR(1) deviations having a coefficient of 0.9 over 120 coincidences, σ̂ is on average 3.8 times too small. An effective sample size of `n (1 − ρ₁)/(1 + ρ₁)` or block bootstrap would correct this issue. It is not implemented because it would alter published uncertainties. On benchmark R12, with independent noise, n = 118 yields σ̂ = 5.8 Pa, added in quadrature to the sensor's lower limit. The end of the interval also corresponds to the replay instant at which calibration is computed. Calibration readings are excluded from the current estimation window. The offset remains fixed during replay, even if a discrepancy occurs afterward.
 
-Le calcul propage les échelles d’incertitude de mesure, de calibration et de débit par dérivation locale. Pour les termes partagés, les échelles s’additionnent au lieu de supposer leur indépendance. Le conflit entre sondes élargit l’intervalle au minimum à la dispersion des pressions ramenées à l’amont. La fenêtre tient compte de l’influence de chaque instant dans la régression, du résidu d’ajustement et de la durée depuis le dernier ancrage. Le carré moyen pondéré des résidus est multiplié par `n/(n − 2)`, car la droite consomme deux degrés de liberté. Avec des poids inverses des variances, `E[Σ wᵢ rᵢ²] = (n − 2) σ₀²`. Deux ancrages s’ajustent exactement et ne laissent aucun résidu. Cette correction élargit le terme résiduel d’un facteur `√(n/(n − 2))`, soit 1,41 à n = 4 et 1,29 à n = 5. L’effet mesuré par rejeu est de +0,5 à +0,7 % sur la demi-largeur p95 des recettes R12 : de 2 720,805 à 2 739,846 Pa sur la recette D02, de 2 707,374 à 2 723,144 Pa sur le profil R12 périodique, et de +0,53 à +0,78 % sur ses cinq réserves. Il est plus fort quand la fenêtre compte peu d’ancrages. Sur la série D02 dynamique, la hausse médiane par trame vaut +0,8 % et atteint +8,4 % sur une trame ; sept trames y franchissent le seuil du diagnostic `wide_interval`. Ces sources sont épinglées par empreinte dans la [série D02 dynamique](../validation/series/d02-dynamic/README.md) ; son protocole a été révisé le 24 décembre 2026 pour ces corrections, sans changer ses critères. La demi-largeur publiée vaut 1,96 fois l’échelle ainsi obtenue. Il s’agit d’un intervalle nominal, sans garantie statistique de couverture.
+The calculation propagates measurement, calibration, and flow uncertainty scales via local differentiation. For shared terms, uncertainty scales are summed rather than assuming independence. Sensor conflicts widen the interval at least to the dispersion of upstream pressures. The window accounts for the influence of each time instant in regression, the adjustment residual, and the duration since the last anchoring. The weighted mean square of residuals is multiplied by `n/(n − 2)`, as the line consumes two degrees of freedom. With inverse variance weights, `E[Σ wᵢ rᵢ²] = (n − 2) σ₀²`. Two anchors are adjusted exactly and leave no residual. This correction widens the residual term by a factor of `√(n/(n − 2))`, namely 1.41 at n = 4 and 1.29 at n = 5. The effect measured by replay is +0.5 to +0.7% on the p95 half-width of acceptance tests R12: from 2,720.805 to 2,739.846 Pa for test D02, from 2,707.374 to 2,723.144 Pa for periodic profile R12, and +0.53 to +0.78% for its five reserves. This effect is stronger when the window contains few anchors. On the dynamic series D02, the median increase per frame is +0.8%, reaching +8.4% per frame; seven frames exceed the diagnostic threshold `wide_interval`. These sources are pinned by fingerprint in the [dynamic series D02](../validation/series/d02-dynamic/README.md); its protocol was revised on December 24, 2026, for these corrections, without altering its criteria. The published half-width is 1.96 times the obtained scale. This is a nominal interval, without statistical coverage guarantee.
 
-Cet intervalle est très conservateur. L’échelle d’un ancrage est la moyenne pondérée des σᵢ des sondes, non l’erreur-type `(Σ σᵢ⁻²)^−½` : elle ne diminue pas avec le nombre de sondes. Pour deux sondes à 20 et 50 Pa, elle vaut 24,1 Pa au lieu de 18,6 Pa. Pour trois sondes à 20 Pa, elle vaut 20 Pa au lieu de 11,5 Pa. Les termes s’additionnent ensuite linéairement. Sur la recette R12, la couverture atteint 100 % avec une demi-largeur p95 proche de 1 900 à 2 700 Pa, pour une erreur absolue moyenne d’environ 35 Pa. Le critère de recette, une couverture d’au moins 90 %, est unilatéral. Il détecte des intervalles trop étroits, jamais des intervalles trop larges. Il ne valide donc pas l’incertitude publiée, seulement qu’elle n’est pas sous-estimée sur ce banc. Une recette future pourrait publier aussi la demi-largeur médiane, le rapport demi-largeur sur erreur et le score d’intervalle de Winkler, sans modifier les protocoles gelés.
+This interval is very conservative. The scale of an anchoring is the weighted average of the σᵢ from the probes, not the standard deviation `(Σ σᵢ⁻²)^−½`: it does not decrease with the number of probes. For two probes at 20 and 50 Pa, it amounts to 24.1 Pa instead of 18.6 Pa. For three probes at 20 Pa, it amounts to 20 Pa instead of 11.5 Pa. The terms are then added linearly. On acceptance test R12, coverage reaches 100 % with a half-width p95 close to 1 900 to 2 700 Pa, for an average absolute error of approximately 35 Pa. The acceptance criterion, a coverage of at least 90 %, is unilateral. It detects too narrow intervals, never too wide ones. Thus, it only validates that the published uncertainty is not underestimated on this benchmark. A future acceptance test could also publish the median half-width, the ratio of half-width to error, and the Winkler interval score, without modifying the frozen protocols.
 
-Un débit sans écart-type déclaré, `uncertainty_stddev = 0`, est pris comme exact par l’estimateur de conduite. Le terme `K |q| σ_q / p` disparaît alors de l’intervalle aval. Sur la conduite R12, `K = 2,2 × 10⁸ Pa²/(kg/s)²`, `q ≈ 11 kg/s` et `p ≈ 6 MPa` : un écart-type réel de 0,05 kg/s ajouterait environ 20 Pa à l’échelle aval. Le générateur synthétique de la recette R12 déclare ce débit exact, et son archive est figée par empreinte. Un refus ou un plancher changerait cette recette. Il reste donc à l’appelant de déclarer l’incertitude de ses débits. Le [maillage](estimation-d02-mesh.md), lui, exclut une injection sans écart-type déclaré. Les motifs de faible confiance sont publiés avec les grandeurs numériques disponibles.
+A flow rate with no declared standard deviation, `uncertainty_stddev = 0`, is treated as exact by the pipe estimator. The term `K |q| σ_q / p` then disappears from the downstream interval. On pipe R12, `K = 2,2 × 10⁸ Pa²/(kg/s)²`, `q ≈ 11 kg/s`, and `p ≈ 6 MPa`: a real standard deviation of 0.05 kg/s would add approximately 20 Pa to the downstream scale. The synthetic generator of acceptance test R12 declares this flow rate as exact, and its archive is frozen by fingerprint. A rejection or a floor would alter this acceptance test. It remains therefore for the caller to declare the uncertainty of their flow rates. The [mesh](estimation-d02-mesh.md), however, excludes an injection with no declared standard deviation. Reasons for low confidence are published alongside the available numerical values.
 
-Le modèle porte sur un tronçon de coefficient connu, avec une seule variable de débit et un degré de liberté en pression. La [reconstruction en réseau passif maillé](estimation-d02-mesh.md) possède son propre modèle d’observation. Les mesures agrégées, les commandes d’ouvrages et les régimes compressibles transitoires demandent encore une analyse d’observabilité et une covariance adaptées. L’étude reste en rejeu isolé. [Résultats et durée de calcul](../../testing/estimation-d02-results.md)
+The model applies to a section with a known coefficient, featuring a single flow variable and one pressure degree of freedom. The [passive meshed network reconstruction](estimation-d02-mesh.md) has its own observation model. Aggregated measurements, valve commands, and transient compressible regimes still require an observability analysis and adapted covariance. The study remains in isolated replay mode. [Results and computation duration](../../testing/estimation-d02-results.md)
 
-## Vérifier une livraison avec un volume tampon
+## Verify a delivery with a buffer volume
 
-Sur le [banc de deux tronçons](../../testing/surveillance42/README.md),
-le [contrôle de bilan](../../../back/crates/gazflow-study/src/surveillance.rs)
-porte sur une moyenne de 60 s. Une mesure de pression à l’instant final
-ne remplace pas un inventaire de masse. La difficulté d’estimer le stock
-variable et les incertitudes de comptage en conduite de gaz est discutée
-dans l’[étude de la PHMSA, pages 189 et 205](https://www.phmsa.dot.gov/sites/phmsa.dot.gov/files/docs/technical-resources/pipeline/16691/leak-detection-study.pdf#page=189).
-Les bornes ci-dessous sont celles du banc.
+On the [two-pipe benchmark](../../testing/surveillance42/README.md), the [mass balance control](../../../back/crates/gazflow-study/src/surveillance.rs) is based on a 60-second average. A pressure measurement at the final time step does not replace a mass inventory. The difficulty of estimating variable inventory and counting uncertainties in gas pipelines is discussed in the [PHMSA study, pages 189 and 205](https://www.phmsa.dot.gov/sites/phmsa.dot.gov/files/docs/technical-resources/pipeline/16691/leak-detection-study.pdf#page=189). The bounds below refer to the benchmark.
 
-Supposons un volume récepteur sans autre apport ni perte. Sa masse mesurée
-est M en kg. Le débit moyen livré doit être compatible avec
+Assume a receiver with no other inflow or outflow. Its measured mass is M in kg. The average delivered flow rate must be consistent with
 
 ```text
 q_livré = q_consommé + [M(t) − M(t − 60 s)] / 60 s
 ```
 
-Avec une erreur absolue maximale de 0,5 kg par stock et de 0,025 kg/s
-sur la consommation, l’erreur maximale propagée sur ce bilan est
-0,025 + 2 × 0,5 / 60 = 0,04167 kg/s arrondie par excès. Pour le comparer
-à un compteur à ±0,025 kg/s, additionner encore sa borne. Aucune hypothèse
-d’indépendance statistique n’intervient. Un stock absent, négatif ou arrivé
-plus de cinq secondes après sa propre clôture empêche ce contrôle. Il faut
-une moyenne sur le bon intervalle et au moins un compteur local. Si une
-mesure disponible contredit le bilan, la section aval reste indéterminée.
-Le bilan indépendant ne corrige jamais le débit local.
+With a maximum absolute error of 0.5 kg per inventory and 0.025 kg/s on consumption, the maximum propagated error on this balance is 0.025 + 2 × 0.5 / 60 = 0.04167 kg/s, rounded up. To compare with a meter having ±0.025 kg/s, add its tolerance. No statistical independence assumption is made. A missing, negative, or arriving inventory more than five seconds after its own closure invalidates this control. A mean over the correct interval and at least one local meter is required. If an available measurement contradicts the balance, the downstream section remains undetermined. The independent balance never corrects the local flow rate.
 
-Séparément, une seconde mesure de stock par tronçon peut suppléer la voie
-principale manquante. Deux voies qui diffèrent de plus de 1 kg invalident
-le stock du tronçon. Une cause commune peut biaiser toutes les mesures dans
-le même sens. Seule la diversité effective des observations permet de lever
-certaines ambiguïtés. Les seuils de confirmation du détecteur restent ceux
-du [banc initial](../../testing/surveillance40.md).
+Independently, a second inventory measurement per pipe segment can compensate for a missing primary path. Two paths differing by more than 1 kg invalidate the pipe inventory. A common cause may bias all measurements in the same direction. Only effective diversity in observations allows resolving certain ambiguities. The detector confirmation thresholds remain those of the [initial benchmark](../../testing/surveillance40.md).
 
-## Index de masse
+## Mass index
 
-Le [banc de deux tronçons](../../testing/surveillance45/README.md) accepte
-les voies facultatives `total_entry`, `total_middle` et `total_exit`.
-Chaque voie est un index de masse cumulé croissant, exprimé en kg,
-indépendant du débit mesuré. Les intervalles d’écoulement inverse sortent
-du domaine de cette hypothèse. Pour une minute de 60 s, on calcule
+The [two-pipe benchmark](../../testing/surveillance45/README.md) accepts optional paths `total_entry`, `total_middle`, and `total_exit`. Each path is a monotonically increasing cumulative mass index, expressed in kg, independent of measured flow. Reverse flow intervals fall outside this assumption. For a 60-second period, we compute
 
 ```text
 q_index = [I(t) − I(t − 60 s)] / 60 s
 borne_index = (0,5 kg + 0,5 kg) / 60 s
 ```
 
-La compatibilité de deux débits exige que l’écart absolu ne dépasse pas
-la somme de leurs bornes. Le débit local reste la grandeur retenue pour
-le bilan. Une voie déclarée exige deux index ponctuels de bonne qualité,
-disponibles chacun au plus tard 5 s après sa propre date, positifs ou
-nuls et inférieurs ou égaux à 2⁵⁰ kg. Cette limite numérique garde un
-espacement binaire d’au plus 0,25 kg. La borne indiquée suppose que la
-quantification est déjà incluse dans l’erreur de lecture. Une baisse
-rend l’intervalle inexploitable. Une remise à zéro entre deux relevés qui
-laisserait néanmoins un index croissant pourrait échapper à ce contrôle.
+The compatibility of two flow rates requires that the absolute difference does not exceed the sum of their bounds. The local flow rate remains the quantity retained for the balance. A declared path requires two high-quality discrete indices, each available at most 5 s after its own date, non-negative and less than or equal to 2⁵⁰ kg. This numerical limit maintains a binary spacing of at most 0.25 kg. The indicated bound assumes that quantization is already included in the reading error. A drop renders the interval unexploitable. A reset between two readings that still results in an increasing index could escape this control.
 
-Au point intermédiaire, le même contrôle vaut pour les deux tronçons.
-À la sortie, l’index peut corroborer un compteur local même si la mesure
-du volume tampon manque. Tout témoin disponible doit rester compatible
-avec l’index et avec les autres mesures. Une contradiction bloque le
-bilan du tronçon concerné. Sans index déclaré, les critères précédents
-s’appliquent. L’index ne remplace jamais le débit local.
+At the intermediate point, the same control applies to both pipe sections. At the outlet, the index can corroborate a local meter even if the linepack volume measurement is missing. Every available reference case must remain compatible with the index and with all other measurements. A contradiction blocks the balance of the affected section. In the absence of a declared index, the previous criteria apply. The index never replaces the local flow rate.
 
-Le [moteur](../../../back/crates/gazflow-study/src/surveillance.rs) inclut
-`register_checks` dans le reçu uniquement en présence d’index. Pour chaque
-point déclaré, `consistent` indique l’accord avec l’index, `conflict`
-une contradiction, `unavailable` une variation inexploitable et
-`missing_meter` l’absence de débit local malgré deux index utilisables.
-Une compatibilité ne prouve ni l’indépendance des instruments ni l’absence
-de perte. Les lectures qui partagent une même erreur peuvent s’accorder.
+The [motor](../../../back/crates/gazflow-study/src/surveillance.rs) includes `register_checks` in the receipt only in the presence of indices. For each declared point, `consistent` indicates agreement with the index, `conflict` a contradiction, `unavailable` an unexploitable variation, and `missing_meter` the absence of local flow despite two usable indices. Compatibility neither proves instrument independence nor the absence of losses. Readings sharing the same error may still agree.
 
-## Disponibilité des bilans par tronçon
+## Availability of section-wise balances
 
-Chaque reçu de `replay-shift` sépare les tronçons pour lesquels le moteur
-a calculé un bilan (`balances`) de ceux sans bilan (`unobservable_sections`).
-Les deux groupes sont disjoints et couvrent exactement l’amont et l’aval.
-La première clôture est l’amorçage. Pour les autres, la durée sans bilan
-sur un tronçon est la somme des intervalles de 60 s dont le bilan manque.
-Le total du réseau compte une seule fois les minutes communes. Un verdict
-indéterminé peut aussi provenir d’un bilan disponible dont l’incertitude
-ne permet pas de trancher. Les stocks indépendants peuvent rester utilisables
-lorsqu’il manque une prévision de pression.
+Each receipt from `replay-shift` separates the pipe sections for which the motor has computed a balance (`balances`) from those without a balance (`unobservable_sections`). The two groups are disjoint and exactly cover the upstream and downstream portions. The first closure is the initial guess. For the others, the duration without a balance on a pipe section is the sum of the 60-s intervals during which the balance is missing. The total network counts common minutes only once. An indeterminate verdict may also arise from a balance available but with uncertainty that prevents a clear decision. Independent inventories may remain usable even when a pressure forecast is missing.
 
-Le [lecteur de disponibilité](../../testing/surveillance46/README.md)
-regroupe les clôtures consécutives du même tronçon. Pour une série k à j
-inclus, la durée est (j − k + 1) × 60 s. Une réception plus de 60 s après
-la clôture ne modifie pas cette durée. Les cycles engagés sans reçu sont
-comptés séparément. Un reçu déjà livré peut rester sans acquittement.
+The [availability reader](../../testing/surveillance46/README.md) groups consecutive closures of the same pipe segment. For a series from k to j inclusive, the duration is (j − k) + 1 × 60 s. A reception occurring more than 60 s after closure does not modify this duration. Engaged cycles without reception are counted separately. A previously delivered reception may remain unacknowledged.

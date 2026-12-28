@@ -1,13 +1,13 @@
-# D13. Contracter les éléments idéaux
+# D13. Contract ideal elements
 
-## Contexte
+## Context
 
-Une boucle de liaisons sans perte peut laisser une circulation indéterminée.
+A loop of lossless links can leave circulation undetermined.
 
-## Décision
+## Decision
 
-La future analyse structurelle contracte les égalités de pression et vérifie rang et conditions aux limites avant le calcul.
+The planned structural analysis contracts equal-pressure nodes and checks rank and boundary conditions before calculation.
 
-## Conséquences
+## Consequences
 
-L4 doit conserver la correspondance avec les identifiants d’origine pour restituer les diagnostics.
+L4 must preserve the mapping to original IDs for diagnostics.

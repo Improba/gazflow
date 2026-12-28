@@ -1,45 +1,16 @@
-# R05, une journée avec reprise au minimum d’inventaire
+# R05, a day with restart at minimum inventory
 
-Cette expérience complète le [banc arrêté au premier contact](../README.md).
-Le réservoir, la conduite distribuée, le gaz idéal, le frottement nul,
-les commandes de départ et les trois grilles restent identiques. Le
-[protocole](criteria.md) indique les équations, le choix de réalimentation,
-un contre-exemple et les seuils fixés avant l’intégration.
+This experiment completes the [bench stopped at first contact](../README.md). The reservoir, distributed pipe, ideal gas, zero friction, initial controls, and three grids remain identical. The [protocol](criteria.en.md) specifies the equations, the feedback choice, a counterexample, and the thresholds set prior to integration.
 
-Le contact à 5 400 s ne signifie pas que le stock est nul. Le réservoir
-contient alors 7 200 kg et la conduite 3 600 kg. Poursuivre la commande
-de déstockage est interdit. L’essai passe à 8 kg/s d’alimentation au
-contact, puis à 5 kg/s à 10 800 s. L’objectif est de maintenir le retrait
-aval de 5 kg/s sur les 86 400 s, soit 432 000 kg livrés, et de retrouver
-27 000 kg dans les deux ouvrages réunis. Un simple équilibrage de la masse
-journalière avec 5,2 kg/s après contact serait insuffisant pendant le
-premier écho de pression.
+The contact at 5 400 s does not imply that the inventory is zero. The reservoir then contains 7 200 kg and the pipe contains 3 600 kg. Further execution of the discharge command is prohibited. The test is set to 8 kg/s feed at contact, then to 5 kg/s at 10 800 s. The objective is to maintain a downstream withdrawal of 5 kg/s over the 86 400 s period, delivering a total of 432 000 kg, and to recover 27 000 kg in the two facilities combined. A simple daily mass balance with 5.2 kg/s after contact would be insufficient during the first pressure wave.
 
-Le [test Rust](../../../../../../../back/crates/gazflow-study/examples/reservoir_pipe_r05/day24.rs)
-repart de l’état accepté complet. Il vérifie l’identité du profil et
-des stocks avec le relevé précédent, l’instant et la nature du premier
-contact. La phase de reprise doit déclarer précisément le même contact
-à l’origine locale de B07. Le stock doit ensuite augmenter strictement
-et la borne haute rester inaccessible sur ce pas même si tout le débit
-injecté restait dans le réservoir. Cette dérogation ne concerne que le
-départ déjà vérifié au minimum. Un contact intérieur reste interdit.
-L’exécution usuelle de `reservoir_pipe_r05` conserve ses sept chroniques
-initiales. Aucune route serveur ne change.
+The [test Rust](../../../../../../../back/crates/gazflow-study/examples/reservoir_pipe_r05/day24.rs) starts from the fully accepted initial state. It verifies the identity of the profile and inventories with the previous recording, the instant and nature of the first contact. The restart phase must explicitly declare the same contact as the origin local to B07. The inventory must then strictly increase, and the upper bound must remain inaccessible on this step, even if all injected flow remained in the reservoir. This exception applies only to the already verified minimum departure. Internal contacts are still prohibited. The usual execution of `reservoir_pipe_r05` preserves its seven initial chronicles. No server route changes.
 
-Le [lecteur](verify24.py) appelle le contrôle du banc initial sur tout le
-préfixe de déstockage. Il reconstruit ensuite, pour chaque grille, les
-pressions et débits de tous les points de la conduite à partir de la
-solution analytique du contact et de la commande prévue. Aucune valeur
-mesurée dans la sortie du calcul ne sert d’entrée à la récurrence.
-Le lecteur contrôle le calendrier, le contact, la reprise, les deux
-stocks, les masses de chaque port, les bilans par pas et en cumul.
-La fermeture du stock total seule ne suffit pas pour l’acceptation.
+The [reader](verify24.py) calls the initial benchmark check over the entire discharge prefix. It then reconstructs, for each cell, the pressures and flow rates at all points along the pipe based on the analytical solution of the contact and the planned command. No measured value from the calculation output is used as input for recurrence. The reader checks the schedule, the contact, the restart, the two inventories, the mass at each port, the per-step and cumulative balances. Closure of the total inventory alone is insufficient for acceptance.
 
 ## Reproduction
 
-Depuis `/app/back` dans le conteneur limité, monter un répertoire vide
-sur `/evidence`. Les fichiers sont créés sans droit d’écrasement. Aucun
-corpus externe ni solveur IPOPT n’est requis.
+From `/app/back` within the limited container, create an empty directory on `/evidence`. Files are created without overwrite permissions. No external corpus or IPOPT solver is required.
 
 ```sh
 cargo test --locked --release -p gazflow-study --example reservoir_pipe_r05 -- --test-threads=1
@@ -47,8 +18,7 @@ GAZFLOW_R05_DAY_OUTPUT=/evidence/day24.json cargo test --locked --release -p gaz
 GAZFLOW_R05_DAY_OUTPUT=/evidence/day24-replay.json cargo test --locked --release -p gazflow-study --example reservoir_pipe_r05 day24::export_24h -- --ignored --exact --nocapture --test-threads=1
 ```
 
-Depuis la racine du dépôt, avec les fichiers de sortie accessibles
-aux mêmes chemins, lancer les vérifications indépendantes.
+From the root of the repository, with output files accessible via the same paths, launch independent verification tests.
 
 ```sh
 A=docs/science/validation/transient/r05/pipe/day24
@@ -56,22 +26,8 @@ python3 -B "$A/test_verify24.py"
 python3 -B "$A/verify24.py" /evidence/day24.json --replay /evidence/day24-replay.json
 ```
 
-Une erreur de calcul, un contrôle refusé ou des octets différents au
-rejeu empêchent de conclure. La réussite concerne uniquement cette
-commande et ce modèle. Après une discontinuité de débit, les pas de
-75 à 300 s ne résolvent pas le premier aller-retour acoustique de
-51,64 s. Le calcul en caractéristiques discrètes vérifie le schéma.
-L’analyse continue séparée justifie la commande entre les sorties.
-Aucun résultat n’est extrapolable tel quel à un stockage souterrain
-ou à la dynamique d’une installation réelle.
+A calculation error, a failed check, or differing bytes during replay prevents conclusion. Success applies only to this control and this model. After a flow discontinuity, time steps from 75 to 300 s do not resolve the first acoustic round-trip of 51.64 s. The discrete characteristics calculation verifies the scheme. The separate continuous analysis justifies the control between outputs. No result is directly extrapolatable to an underground storage facility or to the dynamics of a real installation.
 
-## Résultats sur le banc de décembre 2026
+## Results on the December 2026 benchmark
 
-Les deux sorties sont identiques octet par octet. Leur empreinte SHA-256
-est `4d112ddc5e7c9d77e2d37e1ff1cbaaef3a527907aec22210fd1b3a1c58c1e455`. Le contrôle indépendant
-retrouve les 288, 576 et 1 152 pas sur les trois grilles. Au contact
-à 5 400 s, le réservoir contient 7 200 kg et la conduite 3 600 kg.
-Sur chacune des trois grilles, 432 000 kg entrent et 432 000 kg sont
-livrés sur la journée. Les stocks à 86 400 s retrouvent respectivement
-18 000 et 9 000 kg à moins de 10⁻⁸ kg près. Le contre-exemple à apport
-constant après le contact reste écarté par l’analyse continue.
+The two outputs are identical byte by byte. Their SHA-256 fingerprint is `4d112ddc5e7c9d77e2d37e1ff1cbaaef3a527907aec22210fd1b3a1c58c1e455`. The independent check recovers the 288, 576, and 1,152 steps on the three meshes. At contact at 5,400 s, the reservoir contains 7,200 kg and the pipe 3,600 kg. On each of the three meshes, 432,000 kg enters and 432,000 kg is delivered over the day. At 86,400 s, the inventories recover respectively 18,000 and 9,000 kg within less than 10⁻⁸ kg. The counterexample of constant supply after contact remains excluded by the continuous analysis.

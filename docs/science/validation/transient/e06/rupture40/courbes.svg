@@ -1,23 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 348" role="img">
-<title>Pressions aux deux lèvres de la rupture simulée à 512 cellules par L</title>
-<desc>Sur les quatre dernières dizaines de millisecondes la pression est plus basse
-sur la lèvre du tube droit sans frottement, plus haute avec frottement.</desc>
+<title>Pressure at both ends of a simulated rupture with 512 cells per L</title>
+<desc>Over the final four 10 ms intervals, pressure at the straight tube end is lower
+without friction and higher with friction.</desc>
 <rect width="920" height="348" fill="#ffffff"/>
 <g fill="#163341" font-family="sans-serif" font-size="14">
-<text x="20" y="24">Pression absolue (MPa)</text>
-<text x="244" y="54" text-anchor="middle" font-weight="bold">Sans frottement</text>
+<text x="20" y="24">Absolute pressure (MPa)</text>
+<text x="244" y="54" text-anchor="middle" font-weight="bold">Frictionless</text>
 <path d="M56 266h385" stroke="#cddbe0"/>
-<text x="48" y="271" text-anchor="end">0,4</text>
+<text x="48" y="271" text-anchor="end">0.4</text>
 <path d="M56 230h385" stroke="#cddbe0"/>
-<text x="48" y="235" text-anchor="end">0,6</text>
+<text x="48" y="235" text-anchor="end">0.6</text>
 <path d="M56 194h385" stroke="#cddbe0"/>
-<text x="48" y="199" text-anchor="end">0,8</text>
+<text x="48" y="199" text-anchor="end">0.8</text>
 <path d="M56 158h385" stroke="#cddbe0"/>
-<text x="48" y="163" text-anchor="end">1,0</text>
+<text x="48" y="163" text-anchor="end">1.0</text>
 <path d="M56 122h385" stroke="#cddbe0"/>
-<text x="48" y="127" text-anchor="end">1,2</text>
+<text x="48" y="127" text-anchor="end">1.2</text>
 <path d="M56 86h385" stroke="#cddbe0"/>
-<text x="48" y="91" text-anchor="end">1,4</text>
+<text x="48" y="91" text-anchor="end">1.4</text>
 <text x="56.0" y="286" text-anchor="middle">0</text>
 <text x="141.0" y="286" text-anchor="middle">100</text>
 <text x="226.0" y="286" text-anchor="middle">200</text>
@@ -26,23 +26,23 @@ sur la lèvre du tube droit sans frottement, plus haute avec frottement.</desc>
 <text x="440" y="286" text-anchor="end">ms</text>
 <polyline points="65.55,80.49 75.10,80.35 84.65,80.32 94.20,80.30 103.74,80.30 113.29,80.30 122.84,80.30 132.39,80.30 141.94,80.30 151.49,80.30 161.04,80.30 170.59,80.30 180.14,80.30 189.68,80.30 199.23,80.30 208.78,80.30 218.33,80.30 227.88,80.30 237.43,80.30 246.98,80.30 256.53,80.30 266.08,80.30 275.62,80.30 285.17,80.30 294.72,80.30 304.27,80.30 313.82,80.31 323.37,91.50 332.92,114.06 342.47,134.46 352.02,152.33 361.57,168.01 371.11,181.82 380.66,194.04 390.21,204.89 399.76,214.56 409.31,223.23 418.86,231.01 428.41,238.04 437.96,244.39" stroke="#005e82" stroke-dasharray="none" stroke-width="2.8" fill="none"/>
 <path d="M245 321h42" stroke="#005e82" stroke-dasharray="none" stroke-width="2.8" fill="none"/>
-<text x="295" y="326">G · tube droit</text>
+<text x="295" y="326">G · straight tube</text>
 <polyline points="65.55,80.49 75.10,80.35 84.65,80.32 94.20,80.30 103.74,80.30 113.29,80.30 122.84,80.30 132.39,80.30 141.94,80.30 151.49,80.30 161.04,80.30 170.59,80.30 180.14,80.30 189.68,80.30 199.23,80.30 208.78,80.30 218.33,80.30 227.88,80.30 237.43,80.30 246.98,80.30 256.53,86.75 266.08,102.76 275.62,116.25 285.17,127.21 294.72,136.16 304.27,143.51 313.82,149.59 323.37,154.66 332.92,158.88 342.47,162.51 352.02,165.71 361.57,168.64 371.11,171.31 380.66,173.74 390.21,177.75 399.76,189.06 409.31,200.31 418.86,210.40 428.41,219.44 437.96,227.54" stroke="#ae4012" stroke-dasharray="7 4" stroke-width="2.8" fill="none"/>
 <path d="M465 321h42" stroke="#ae4012" stroke-dasharray="7 4" stroke-width="2.8" fill="none"/>
-<text x="515" y="326">D · deux branches</text>
-<text x="699" y="54" text-anchor="middle" font-weight="bold">Darcy 0,010</text>
+<text x="515" y="326">D · two branches</text>
+<text x="699" y="54" text-anchor="middle" font-weight="bold">Darcy 0.010</text>
 <path d="M511 266h385" stroke="#cddbe0"/>
-<text x="503" y="271" text-anchor="end">0,4</text>
+<text x="503" y="271" text-anchor="end">0.4</text>
 <path d="M511 230h385" stroke="#cddbe0"/>
-<text x="503" y="235" text-anchor="end">0,6</text>
+<text x="503" y="235" text-anchor="end">0.6</text>
 <path d="M511 194h385" stroke="#cddbe0"/>
-<text x="503" y="199" text-anchor="end">0,8</text>
+<text x="503" y="199" text-anchor="end">0.8</text>
 <path d="M511 158h385" stroke="#cddbe0"/>
-<text x="503" y="163" text-anchor="end">1,0</text>
+<text x="503" y="163" text-anchor="end">1.0</text>
 <path d="M511 122h385" stroke="#cddbe0"/>
-<text x="503" y="127" text-anchor="end">1,2</text>
+<text x="503" y="127" text-anchor="end">1.2</text>
 <path d="M511 86h385" stroke="#cddbe0"/>
-<text x="503" y="91" text-anchor="end">1,4</text>
+<text x="503" y="91" text-anchor="end">1.4</text>
 <text x="511.0" y="286" text-anchor="middle">0</text>
 <text x="596.0" y="286" text-anchor="middle">100</text>
 <text x="681.0" y="286" text-anchor="middle">200</text>

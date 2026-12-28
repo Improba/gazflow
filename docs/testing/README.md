@@ -1,46 +1,32 @@
-# Vérifier GazFlow
+# Verify GazFlow
 
-[Rétablir les 62 actions transférées](reprise50/README.md) · [Vérifier la continuité sur plusieurs réseaux](../science/validation/planning/newton50/README.md) · [Tester une autre nomination](../science/validation/transient/c05/nomination50/README.md)
+[Restore the 62 transferred actions](reprise50/README.md) · [Check continuity across multiple networks](../science/validation/planning/newton50/README.md) · [Test another nomination](../science/validation/transient/c05/nomination50/README.md)
 
-[Restaurer un journal GFS2](reprise49/README.md) · [Contrôler la détente d’azote depuis la CLI](../science/validation/transient/e06/tube49/mesures/README.md) · [Mesurer l’effet des retards sur le stock](../science/validation/transient/regulation49/README.md)
+[Restore a GFS2 log](reprise49/README.md) · [Control nitrogen expansion from CLI](../science/validation/transient/e06/tube49/mesures/README.md) · [Measure the effect of delays on linepack](../science/validation/transient/regulation49/README.md)
 
-[Écart persistant en l’absence d’index](surveillance47/README.md) · [Recalage horaire](prevoir47.md) · [Repli sur retard observé](prevoir47b.md) · [Cuve en CLI et dans l’interface](../science/validation/transient/e06/cuve/etude/README.md)
+[Identify a persistent balance discrepancy without indexing](surveillance47/README.md) · [Adjust hourly timing](prevoir47.md) · [Replay observed delay](prevoir47b.md) · [Cylinder in CLI and in the interface](../science/validation/transient/e06/cuve/etude/README.md)
 
-[Repérer une interruption de bilan par tronçon](surveillance46/README.md) · [Secours pendant une coupure de mesures](prevoir46.md)
+[Detect a segment-wise balance interruption](surveillance46/README.md) · [Provide backup during a measurement outage](prevoir46.md)
 
-[Interpréter les index de masse](surveillance45/README.md) · [Comparer les prévisions en cas de panne](prevoir45.md)
+[Interpret mass indices](surveillance45/README.md) · [Compare predictions in case of failure](prevoir45.md)
 
-[Reprendre une surveillance après interruption](surveillance42/README.md) · [Tester une prévision horaire sur ODRÉ](prevoir42.md)
+[Resume monitoring after an interruption](surveillance42/README.md) · [Test a hourly forecast on ODRÉ](prevoir42.md)
 
-[Suivre estimation, prévision, pertes et publication minute par minute](surveillance40.md) · [Rejouer les six chantiers](../plans/six-chantiers.md)
+[Track estimation, prediction, losses, and minute-by-minute publication continuously](surveillance40.md) · [Replay the six projects](../plans/six-chantiers.md)
 
-[Relire trois dossiers sur un serveur vierge](passation40/rejeu.md) · [Tester les alarmes sans prévision de pression](r14-inventaires.md) · [Suivre les 23 usages](../plans/parite-donnees-publiques.md)
+[Re-read three folders on a clean server](passation40/rejeu.md) · [Test alarms without pressure forecast](r14-inventaires.md) · [Monitor the 23 use cases](../plans/parite-donnees-publiques.md)
 
-Les tests s’exécutent dans Docker. La [suite automatique](../../scripts/ci.sh)
-contrôle aussi les bilans de compression, les calendriers de stock, les tests
-d’hydrates sans archives et le prototype ramifié. Les essais exigeant des
-mesures ou un corpus local se rejouent selon chaque fiche scientifique.
-La [matrice scientifique](../science/validation/README.md) indique la donnée d’entrée, la référence indépendante et la tolérance de chaque cas.
+The tests run in Docker. The [automatic suite](../../scripts/ci.sh) also controls compression balances, inventory scheduling calendars, hydrate tests without archives, and the branched prototype. Tests requiring measurements or a local corpus are replayed according to each scientific document. The [scientific matrix](../science/validation/README.md) specifies the input data, independent reference, and tolerance for each case.
 
-La commande `./scripts/ci.sh` exécute les deux configurations en série.
-Sur GitHub, [le workflow](../../.github/workflows/ci.yml) les répartit
-sur deux machines avec le même corpus et une limite de 60 minutes chacune.
-Pour cibler un job, `./scripts/ci.sh --standard` exécute les contrôles
-scientifiques, Clippy, la suite standard Rust, le pilotage C12 et le
-frontend. `./scripts/ci.sh --ipopt` exécute la suite Rust avec IPOPT,
-les nominations, les rejeux de connecteurs et le contrat HTTP. Les deux
-commandes supposent que le corpus est déjà préparé.
+The command `./scripts/ci.sh` executes both configurations in sequence. On GitHub, the [workflow](../../.github/workflows/ci.yml) distributes them across two machines with the same corpus and a 60-minute limit each. To target a job, `./scripts/ci.sh --standard` executes scientific checks, Clippy, the standard Rust suite, C12 control, and the frontend. `./scripts/ci.sh --ipopt` executes the Rust suite with IPOPT, nominations, connector replays, and the HTTP contract. Both commands assume that the corpus is already prepared.
 
-Pour rejouer une tâche précise, partir des [écarts par usage](../plans/ecarts-simone.md).
-La [recette R12](observation-prevision-r12.md) suit une pression cachée et
-une prévision horaire. La [recette C10](transport-plan-c10.md) vérifie que
-deux plans rendent le même service avant de comparer leurs coûts.
+To replay a specific task, start from the [usage deviations](../plans/ecarts-simone.md). The [acceptance test R12](observation-prevision-r12.md) follows a hidden pressure and a hourly forecast. The [acceptance test C10](transport-plan-c10.md) verifies that two plans provide the same service before comparing their costs.
 
-## Vérifier le formulaire et le calcul local
+## Check the form and local calculation
 
-Les [trois exemples](../quickstart.md#calculer-en-ligne-de-commande) utilisent GasLib-11. La suite `cargo test --locked -p gazflow-server --features nlp-ipopt --test stationary_service --test offline_transient` dans le conteneur `back` vérifie notamment que le rejeu d’une nomination correspond à l’archive HTTP après normalisation des identifiants d’exécution.
+The [three examples](../quickstart.md#run-calculations-from-the-command-line) use GasLib-11. The `cargo test --locked -p gazflow-server --features nlp-ipopt --test stationary_service --test offline_transient` suite within the `back` container verifies, in particular, that a nomination replay matches the HTTP archive after normalizing execution identifier values.
 
-Sur un serveur jetable local sans authentification avec IPOPT, GasLib-11, le front relié à cette API et Chromium installé pour Playwright, exécuter `node scripts/test-calculation-browser.cjs DOSSIER_NEUF` depuis la racine. Créer le dossier au préalable. `GAZFLOW_FRONT_URL` désigne l’adresse locale sur `127.0.0.1` et `PLAYWRIGHT_MODULE` permet de préciser le chemin de Playwright. Le test écrit les entrées, les réponses, les CSV et les captures. Il contrôle les six points, le changement de demande, l’absence de commande implicite, le formulaire stationnaire et la concordance des entrées avec les requêtes HTTP. Deux contre-exemples vérifient aussi la présence des diagnostics bruts derrière l’explication en français. Depuis `back/`, avec le moteur installé et `DOSSIER` désignant le chemin absolu du dossier de mesures, exécuter les sept études, dont le creux de pression transitoire et la variante avec table GERG.
+On a local disposable server without authentication using IPOPT, GasLib-11, the frontend connected to this API, and Chromium installed for Playwright, execute `node scripts/test-calculation-browser.cjs DOSSIER_NEUF` from the root. Create the directory beforehand. `GAZFLOW_FRONT_URL` designates the local address on `127.0.0.1`, and `PLAYWRIGHT_MODULE` specifies the Playwright path. The test writes inputs, responses, CSV files, and screenshots. It checks six points, demand changes, absence of implicit commands, form stability, and input consistency with HTTP requests. Two counterexamples also verify the presence of raw diagnostics behind the French explanation. From `back/`, with the engine installed and `DOSSIER` designating the absolute path to the measurements folder, execute the seven studies, including the transient pressure dip and the GERG table variant.
 
 ```bash
 for nom in jour pointe steady not_found infeasible transient table; do
@@ -55,11 +41,11 @@ for nom in jour pointe steady not_found infeasible transient table; do
 done
 ```
 
-Revenir à la racine du dépôt. Lancer `node scripts/test-calculation-browser.cjs DOSSIER_NEUF --compare` pour comparer chaque résultat à sa réponse HTTP, hors `run_id` et `outcome.replay_run_id`.
+Return to the repository root. Launch `node scripts/test-calculation-browser.cjs DOSSIER_NEUF --compare` to compare each result against its HTTP response, excluding `run_id` and `outcome.replay_run_id`.
 
-Puis lancer `node scripts/test-calculation-browser.cjs DOSSIER_NEUF --reopen`. La relecture du transitoire local vérifie le résultat complet et affiche le premier dépassement. La recette `node scripts/test-b10-browser.cjs` ajoute un retour en pression dans les limites à 400 s. Elle vérifie la navigation vers un instant non publié et le creux de stock. Pour enregistrer la capture, définir `GAZFLOW_UX_CAPTURES` vers un répertoire existant.
+Then launch `node scripts/test-calculation-browser.cjs DOSSIER_NEUF --reopen`. The transient local re-read verifies the complete result and displays the first overshoot. The `node scripts/test-b10-browser.cjs` acceptance test adds a pressure recovery within limits of 400 s. It checks navigation to an unpublished time instance and the linepack dip. To save the capture, define `GAZFLOW_UX_CAPTURES` to an existing directory.
 
-## Préparer les données
+## Prepare the data
 
 ```bash
 ./scripts/fetch-import-corpus.sh
@@ -67,15 +53,11 @@ Puis lancer `node scripts/test-calculation-browser.cjs DOSSIER_NEUF --reopen`. L
 ./scripts/verify_test_corpus.sh
 ```
 
-Le téléchargement du corpus réessaie jusqu’à trois fois les erreurs
-transitoires. Si une source obligatoire reste indisponible, la commande
-échoue avant de remplacer les fichiers existants. Un [test HTTP local](../../scripts/test_fetch_test_corpus.py)
-simule une réponse 504 suivie d’une réussite, puis une réponse 404.
-La vérification sémantique et celle des empreintes restent nécessaires.
+The corpus download retries up to three times for transient errors. If a mandatory source remains unavailable, the command fails before replacing existing files. A [local HTTP test](../../scripts/test_fetch_test_corpus.py) simulates a 504 response followed by success, then a 404 response. Semantic and fingerprint checks remain necessary.
 
-Le [corpus opérationnel](corpus/README.md) rassemble les cas synthétiques versionnés et les jeux externes vérifiés par empreinte. Les données GasLib téléchargées dans `back/dat/` restent locales. Compose monte `docs` dans les deux conteneurs et définit `OMP_NUM_THREADS=1` pour le backend.
+The [operational corpus](corpus/README.md) aggregates versioned synthetic cases and externally verified datasets checked by fingerprint. The GasLib data downloaded into `back/dat/` remains local. Compose mounts `docs` into both containers and defines `OMP_NUM_THREADS=1` for the backend.
 
-## Backend et API
+## Backend and API
 
 ```bash
 docker compose build back
@@ -86,9 +68,9 @@ docker compose run --rm --no-deps back cargo clippy --workspace --locked \
   --features gazflow-server/nlp-ipopt,gazflow-io/nlp-ipopt -- -D warnings
 ```
 
-Pour isoler le contrat de production, cibler `cargo test -p gazflow-server --test api_v2` dans le même conteneur. Le jeu avec `nlp-ipopt` couvre NoVa, la capacité et N-1. Le jeu sans cette fonctionnalité vérifie aussi le diagnostic de fonctionnalité indisponible.
+To isolate the production contract, target `cargo test -p gazflow-server --test api_v2` within the same container. The `nlp-ipopt` suite covers NoVa, capacity, and N-1. The suite without this feature also verifies the diagnosis of unavailable functionality.
 
-## Validation scientifique et performances
+## Scientific validation and performance
 
 ```bash
 ./scripts/validation.sh rapide
@@ -97,9 +79,9 @@ Pour isoler le contrat de production, cibler `cargo test -p gazflow-server --tes
 ./scripts/bench-ci.sh bench-results
 ```
 
-Le profil rapide couvre le noyau. Le profil de validation confronte les résultats aux oracles de la matrice. Le profil nocturne exécute les essais transitoires en release et le banc du solveur creux. Les comparaisons de performance doivent conserver le même cas, la fermeture physique et les conditions de mesure. [Conventions des bancs](../science/model/07-numerics.md)
+The quick profile covers the kernel. The validation profile compares results against matrix oracles. The night profile runs transient tests in release and the solver's empty benchmark. Performance comparisons must preserve the same case, physical closure, and measurement conditions. [Benchmark conventions](../science/model/07-numerics.md)
 
-## Frontend et contrôle complet
+## Frontend and full control
 
 ```bash
 ./scripts/front-test.sh
@@ -107,55 +89,19 @@ docker compose run --rm --no-deps front npm run typecheck
 ./scripts/ci.sh
 ```
 
-La CI vérifie aussi la [cohérence de la documentation scientifique](../science/validation/coherence.md), les réglages Rust et les exemples TransHyDE. Les rejeux sur classeurs externes sont séparés.
+CI also verifies the [scientific documentation consistency](../science/validation/coherence.md), Rust settings, and TransHyDE examples. External spreadsheet replays are separated.
 
-La [campagne n° 152](../science/validation/benchmarks/performances-22-decembre.md)
-documente les deux révisions comparées, le périmètre des douze essais
-stationnaires GasLib et l’arrondi des 54 médianes de chaque révision, avec
-l’ancien protocole (une mesure par révision, seuil de 20 % par médiane).
+The [Campaign #152](../science/validation/benchmarks/performances-22-decembre.md) documents the two revisions compared, the scope of twelve steady-state GasLib tests, and the rounding of the 54 medians from each revision, with the old protocol (one measurement per revision, 20% threshold per median).
 
-Pour comparer deux révisions comme la CI, extraire la base dans un dossier
-à part (par exemple `git worktree add ../gazflow-base <commit>`), puis lancer
-depuis la racine de la révision candidate
+To compare two revisions like CI, extract the database into a separate folder (for example, `git worktree add ../gazflow-base <commit>`), then launch from the root of the candidate revision.
 
 ```bash
 ./scripts/bench-ci.sh ab ../gazflow-base bench-results
 python3 scripts/compare-bench.py bench-results/tete --base bench-results/base
 ```
 
-Le script compile d’abord les deux révisions, puis les mesure en tours
-alternés (A B, B A, A B, B A ; `BENCH_ROUNDS`, 4 par défaut) dans
-`bench-results/base/tour-N` et `bench-results/tete/tour-N`. Les deux révisions
-suivent le protocole du script de la candidate : mêmes bancs, Rayon limité à
-deux fils (`BENCH_THREADS`), Criterion à 1 s de chauffe, 2 s de mesure et
-50 échantillons (`BENCH_CRITERION_ARGS`). `./scripts/bench-ci.sh bench-results`
-mesure une seule fois la révision courante ; deux tels répertoires restent
-comparables avec la même commande `compare-bench.py … --base …`.
+The script first compiles the two revisions, then measures them in alternating cycles (A B, B A, A B, B A; `BENCH_ROUNDS`, 4 by default) within `bench-results/base/tour-N` and `bench-results/tete/tour-N`. Both revisions follow the candidate script's protocol: same benchmarks, maximum of two wires (`BENCH_THREADS`), Criterion with 1 s heating, 2 s measurement, and 50 samples (`BENCH_CRITERION_ARGS`). `./scripts/bench-ci.sh bench-results` measures the current revision once; two such directories remain comparable under the same command `compare-bench.py … --base …`.
 
-Le [comparateur Criterion](../../scripts/compare-bench.py) apparie les tours
-de même numéro et calcule, pour chaque banc, le rapport candidat/base de
-chaque tour. Un banc régresse si la médiane de ces rapports dépasse 1,25,
-si au moins trois tours sur quatre dépassent 1,10 et si l’écart médian
-dépasse 10 ns : un banc de quelques nanosecondes, sensible à la fréquence
-du processeur, ne décide pas seul. Une garde globale échoue aussi si la
-moyenne géométrique des rapports médians dépasse 1,10. Un banc mesuré d’un
-seul côté (ajouté, renommé ou retiré) et une base absente donnent un
-avertissement, pas un échec. Les seuils se règlent par options (`--help`).
-Les [tests de la règle](../../scripts/test_compare_bench.py) se lancent avec
-`python3 -B scripts/test_compare_bench.py`. Ces seuils relatifs sont
-indépendants des objectifs de durée pour une simulation transitoire de 24 h.
-Le [bilan de la vérification n° 135](../science/validation/benchmarks/d14-full-networks/bilan-20-decembre.md)
-conserve les deux passages et les contrôles locaux à binaire constant.
+The [Criterion Comparator](../../scripts/compare-bench.py) pairs cycles of the same number and computes, for each benchmark, the candidate/base ratio per cycle. A benchmark regresses if the median of these ratios exceeds 1.25, if at least three out of four cycles exceed 1.10, and if the median deviation exceeds 10 ns: a benchmark of a few nanoseconds, sensitive to processor frequency, does not decide alone. A global guard also fails if the geometric mean of the median ratios exceeds 1.10. A measured benchmark on only one side (added, renamed, or removed) and an absent base trigger a warning, not a failure. Thresholds are set via options (`--help`). The [Rule Tests](../../scripts/test_compare_bench.py) are launched with `python3 -B scripts/test_compare_bench.py`. These relative thresholds are independent of the duration objectives for a 24-hour transient simulation. The [Verification #135 Balance](../science/validation/benchmarks/d14-full-networks/bilan-20-decembre.md) retains both passes and binary constant local checks.
 
-La CI contrôle les types générés depuis OpenAPI puis vérifie les fichiers
-TypeScript et les composants Vue avec `vue-tsc`. Elle s’exécute pour chaque
-mise à jour de `main` et chaque pull request. Le banc Criterion compare la
-pull request à sa base, ou le push sur `main` au commit qui le précédait.
-Il est **bloquant sur les pull requests** ; sur `main`, il publie le même
-tableau dans le résumé de la tâche et un avertissement, sans échouer. Si la
-base ne compile pas avec les bancs actuels, ou en lancement manuel, la CI
-enregistre seulement les mesures de la tête. Quatre tours tiennent dans la
-limite de 90 min de la tâche : deux compilations release d’environ 20 à
-25 min au total, puis huit mesures de 4 à 5 min ; un cinquième tour
-laisserait trop peu de marge.
-Les [archives du noyau 0.2.x](../archive/v1/README.md) conservent le protocole et les résultats antérieurs à la bascule.
+CI checks the generated types from OpenAPI and then validates TypeScript files and Vue components with `vue-tsc`. It runs on every update to `main` and every pull request. The Criterion benchmark compares the pull request against its base, or the push to `main` at the commit preceding it. It is **blocking for pull requests**; on `main`, it publishes the same table in the task summary and a warning, without failing. If the base fails to compile with current benchmarks, or during manual launch, CI records only the head measurements. Four cycles fit within the 90-minute task limit: two release compilations totaling approximately 20 to 25 minutes, followed by eight 4- to 5-minute measurements; a fifth cycle would leave insufficient margin. The [0.2.x Kernel Archives](../archive/v1/README.en.md) preserve the protocol and prior results prior to the switch.

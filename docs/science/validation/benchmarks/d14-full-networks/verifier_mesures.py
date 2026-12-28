@@ -1,4 +1,4 @@
-"""Recalcule les chiffres publiés à partir des relevés réduits du 20 décembre."""
+"""Recompute published figures from the condensed 20 December records."""
 
 import json
 from math import ceil, isfinite
@@ -15,16 +15,16 @@ def require(condition, message):
 
 
 def number(value, decimals=3):
-    return f"{value:.{decimals}f}".replace(".", ",")
+    return f"{value:.{decimals}f}"
 
 
 def require_duration(value):
     require(type(value) in (float, int) and isfinite(value) and value > 0,
-            f"Durée invalide ({value!r})")
+            f"Invalid duration ({value!r})")
 
 
 def read_rows(proof, columns):
-    require(proof["rows_columns"] == list(columns), "Colonnes du relevé inattendues")
+    require(proof["rows_columns"] == list(columns), "Unexpected measurement columns")
     return [dict(zip(columns, row, strict=True)) for row in proof["rows"]]
 
 
@@ -32,7 +32,7 @@ def paired_rows(rows, arms, first):
     order = [(pair, arm) for pair in range(21)
              for arm in (first if pair % 2 == 0 else first[::-1])]
     require([(r["pair"], r["arm"]) for r in rows] == order
-            and set(arms) == set(first), "Chauffe ou ordre des 20 paires incorrect")
+            and set(arms) == set(first), "Incorrect warmup or sequence of 20 pairs")
     return {arm: [r for r in rows if r["pair"] and r["arm"] == arm] for arm in arms}
 
 
@@ -49,39 +49,39 @@ def verify_d14(proof, readme, assembly_calls=6672, *, binary_id=False):
     rows = read_rows(proof, columns)
     for row in rows:
         require(tuple(row[key] for key in counters) == (288, 0, 1728, 2),
-                "Compteurs D14 divergents")
+                "D14 counters differ")
         for field in columns[2:-len(counters)]:
             require_duration(row[field])
-        require(row["simulate_ms"] < row["elapsed_s"] * 1000, "Temps D14 incohérents")
+        require(row["simulate_ms"] < row["elapsed_s"] * 1000, "Inconsistent D14 timings")
     require((proof["shared_cpu_quota"], proof["rayon_threads"], proof["max_step_s"],
              proof["simulated_s"], proof["cells"]) == (2, 2, 300, 86400, 3533),
-            "Configuration D14 inattendue")
+            "Unexpected D14 configuration")
     require(proof["phase_calls"] == {
         "assembly": assembly_calls, "factorization": 2, "history": 1728, "linear_solve": 3456,
         "newton_total": 1728, "preparation": 1728, "results": 1728, "state": 1728,
         "symbolic": 2,
-    }, "Compteurs d'appels D14 divergents")
-    require(len(set(proof["build_sha256"].values())) == 2, "Binaires D14 indistincts")
+    }, "D14 call counters differ")
+    require(len(set(proof["build_sha256"].values())) == 2, "Identical D14 binaries")
 
     pairs = paired_rows(rows, ("base", "candidate"), ("base", "candidate"))
     arms = tuple(pairs.values())
     fields = [
-        ("Médiane de simulation en s", "simulate_ms", 1000, 0),
-        ("95e centile de simulation en s", "simulate_ms", 1000, 1),
-        ("Maximum de simulation en s", "simulate_ms", 1000, 2),
-        ("Médiane du processus en s", "elapsed_s", 1, 0),
-        ("Temps CPU médian en s", "cpu_s", 1, 0),
-        ("Pic résident médian en Kio", "rss_kib", 1, 0),
-        ("Assemblage médian en s", "assembly_ns", 1e9, 0),
-        ("Historique médian en s", "history_ns", 1e9, 0),
-        ("Newton médian en s", "newton_total_ns", 1e9, 0),
-        ("Préparation médiane en s", "preparation_ns", 1e9, 0),
-        ("Résultats médians en s", "results_ns", 1e9, 0),
+        ("Median simulation time (s)", "simulate_ms", 1000, 0),
+        ("95th percentile simulation time (s)", "simulate_ms", 1000, 1),
+        ("Maximum simulation time (s)", "simulate_ms", 1000, 2),
+        ("Median process time (s)", "elapsed_s", 1, 0),
+        ("Median CPU time (s)", "cpu_s", 1, 0),
+        ("Median peak RSS (KiB)", "rss_kib", 1, 0),
+        ("Median assembly time (s)", "assembly_ns", 1e9, 0),
+        ("Median history time (s)", "history_ns", 1e9, 0),
+        ("Median Newton time (s)", "newton_total_ns", 1e9, 0),
+        ("Median preparation time (s)", "preparation_ns", 1e9, 0),
+        ("Median results time (s)", "results_ns", 1e9, 0),
     ]
     for label, field, scale, index in fields:
         decimals = 0 if field == "rss_kib" else 3
         expected = [number(stats(arm, field, scale)[index], decimals) for arm in arms]
-        require(f"| {label} | {' | '.join(expected)} |" in readme, f"Ligne D14 divergente ({label})")
+        require(f"| {label} | {' | '.join(expected)} |" in readme, f"D14 row mismatch ({label})")
     base, candidate = [stats(arm, "simulate_ms")[0] for arm in arms]
     wins = sum(after["simulate_ms"] < before["simulate_ms"]
                for before, after in zip(*arms, strict=True))
@@ -92,14 +92,14 @@ def verify_d14(proof, readme, assembly_calls=6672, *, binary_id=False):
                    for x, y in zip(*arms, strict=True)]
         require(proof["faster_candidate_pairs"] == wins
                 and abs(proof["median_paired_change_pct"] - median(changes)) < 1e-10
-                and number(median(changes), 2).replace("-", "−") + " %" in readme,
-                "Écarts appariés D14 divergents")
+                and number(median(changes), 2).replace("-", "−") + "%" in readme,
+                "D14 paired differences disagree")
     identifier = proof["build_sha256"]["candidate"] if binary_id else proof["candidate_revision"]
-    for fragment in (f"{wins}/20 paires", f"{number(100 * (1 - candidate / base), 1)} %",
-                     f"{number(base / candidate)} fois", f"{number(peak_delta, 0)} Kio",
-                     f"{below[0]}/20 et {below[1]}/20",
+    for fragment in (f"{wins}/20 pairs", f"{number(100 * (1 - candidate / base), 1)}%",
+                     f"{number(base / candidate)}×", f"{number(peak_delta, 0)} KiB",
+                     f"{below[0]}/20 and {below[1]}/20",
                      proof["base_revision"][:7], identifier[:7]):
-        require(fragment in readme, f"Synthèse D14 divergente ({fragment})")
+        require(fragment in readme, f"D14 summary mismatch ({fragment})")
 
 
 def verify_hourly(proof, readme):
@@ -108,46 +108,46 @@ def verify_hourly(proof, readme):
         require_duration(row["simulate_ms"])
         require_duration(row["elapsed_s"])
         require(row["simulate_ms"] < row["elapsed_s"] * 1000 and abs(row["balance_kg"]) <= .001,
-                "Temps ou bilan horaire incohérent")
+                "Inconsistent hourly timing or balance")
     expected = (2, 1, 86400, 24, [150, 75], ["pressure_pa_abs", "mass_flow_kg_s", "linepack_kg"])
     fields = ("shared_cpu_quota", "rayon_threads", "simulated_s", "comparison_times",
               "reference_steps_s", "maxima_columns")
-    require(tuple(proof[key] for key in fields) == expected, "Configuration horaire inattendue")
+    require(tuple(proof[key] for key in fields) == expected, "Unexpected hourly configuration")
     controls = proof["controls"]
     for arm in ("coarse", "fine"):
         require(controls["300"]["runs"][arm]["samples_sha256"]
-                == controls["3600"]["runs"][arm]["samples_sha256"], "Références horaires divergentes")
-    labels = {"default": "Doublement", "embedded": "Embarqué"}
+                == controls["3600"]["runs"][arm]["samples_sha256"], "Hourly references differ")
+    labels = {"default": "Step doubling", "embedded": "Embedded"}
     limits = (100, .01, 10)
     for ceiling in (300, 3600):
         control = controls[str(ceiling)]
         require(all(0 <= value <= limit / 4 for value, limit in
                     zip(control["reference_refinement_maxima"], limits, strict=True)),
-                "Raffinement temporel insuffisant")
+                "Insufficient temporal refinement")
         for index, (arm, label) in enumerate(labels.items()):
             run = control["runs"][arm]
             count = 86400 // ceiling
             expected_stages = (1728, 580) if ceiling == 300 else (144, 52)
             require((run["accepted_steps"], run["rejected_steps"], run["implicit_stages"])
-                    == (count, 0, expected_stages[index]), "Compteurs horaires divergents")
+                    == (count, 0, expected_stages[index]), "Hourly counters differ")
             require_duration(run["duration_ms"])
-            require(0 <= run["absolute_balance_kg"] <= .001, "Bilan horaire invalide")
+            require(0 <= run["absolute_balance_kg"] <= .001, "Invalid hourly balance")
             maxima = control["maxima_against_fine"][arm]
             require(all(0 <= value <= limit for value, limit in zip(maxima, limits, strict=True)),
-                    "Écart à la référence horaire trop grand")
+                    "Excessive deviation from the hourly reference")
             values = [number(value, decimals) for value, decimals in zip(maxima, (6, 10, 7), strict=True)]
             line = (f"| {ceiling} | {label} | {count} | {expected_stages[index]} | "
                     f"{number(run['duration_ms'] / 1000)} | {' | '.join(values)} |")
-            require(line in readme, f"Contrôle horaire non conforme au tableau ({ceiling}, {label})")
+            require(line in readme, f"Hourly check differs from table ({ceiling}, {label})")
 
     pairs = paired_rows(rows, tuple(labels), ("embedded", "default"))
     for arm, label in labels.items():
         for field, measured, scale in (("simulate_ms", "simulation", 1000),
-                                       ("elapsed_s", "processus complet", 1)):
+                                       ("elapsed_s", "full process", 1)):
             values = [number(value) for value in stats(pairs[arm], field, scale)]
             below = sum(row[field] / scale < 2 for row in pairs[arm])
             line = f"| {label} | {measured} | {' | '.join(values)} | {below}/20 |"
-            require(line in readme, f"Répétitions horaires divergentes ({label}, {measured})")
+            require(line in readme, f"Hourly repeats differ ({label}, {measured})")
 
 
 def verify_582(proof, readme):
@@ -156,33 +156,33 @@ def verify_582(proof, readme):
                "nodes_outside_bounds", "branch_limits_ok", "terminal_limits_ok")
     rows = read_rows(proof, columns)
     require((proof["mode"], proof["rayon_threads"], proof["simulated_s"]) == ("directed", 2, 43200),
-            "Configuration du témoin 582 inattendue")
+            "Unexpected 582 reference case configuration")
     expected = [(300, 2000), (150, 2000), (75, 2000), (150, 1000), (300, 2000), (300, 2000)]
-    require([(r["step_s"], r["mesh_m"]) for r in rows] == expected, "Passages 582 manquants")
+    require([(r["step_s"], r["mesh_m"]) for r in rows] == expected, "Missing 582 runs")
     for row in rows:
         require_duration(row["simulate_ms"])
         count = 43200 // row["step_s"]
         require((row["accepted_steps"], row["rejected_steps"], row["implicit_stages"]) == (count, 0, 2 * count)
                 and row["cells"] == (896 if row["mesh_m"] == 2000 else 1605),
-                "Compteurs du témoin 582 divergents")
+                "582 reference case counters differ")
         require((row["branches_checked"], row["terminals_checked"], row["nodes_outside_bounds"])
                 == (609, 160, 0) and row["branch_limits_ok"] is True and row["terminal_limits_ok"] is True
-                and 0 <= row["max_mass_residual_kg"] <= .001, "Contrôles du témoin 582 non satisfaits")
+                and 0 <= row["max_mass_residual_kg"] <= .001, "582 reference case failed checks")
     durations = [row["simulate_ms"] / 1000 for row in rows if row["step_s"] == 300]
-    require(median(durations) < 5, "Budget exploratoire du témoin 582 dépassé")
+    require(median(durations) < 5, "582 reference case exceeds the exploratory budget")
     values = [number(value) for value in (*durations, median(durations))]
-    require(f"| 300 s, 2 km | {' | '.join(values)} |" in readme, "Chronos 582 divergents")
+    require(f"| 300 s, 2 km | {' | '.join(values)} |" in readme, "582 timings differ")
 
-    labels = {"300_150": "300 et 150 s", "150_75": "150 et 75 s", "300_75": "300 et 75 s",
-              "2000_1000": "2 km et 1 km à 150 s"}
-    require(set(proof["refinements"]) == labels.keys(), "Raffinements 582 manquants")
+    labels = {"300_150": "300 and 150 s", "150_75": "150 and 75 s", "300_75": "300 and 75 s",
+              "2000_1000": "2 km and 1 km at 150 s"}
+    require(set(proof["refinements"]) == labels.keys(), "Missing 582 refinements")
     for key, label in labels.items():
         pressure, flow, stock, energy = proof["refinements"][key]
         require(0 <= pressure <= 1000 and 0 <= flow <= .25 and 0 <= stock <= 100 and 0 <= energy <= .005,
-                "Écart de raffinement 582 trop grand")
+                "Excessive 582 refinement difference")
         cells = [number(pressure), number(flow, 6), number(stock),
                  number(100 * energy, 9 if key == "2000_1000" else 6)]
-        require(f"| {label} | {' | '.join(cells)} |" in readme, f"Raffinement 582 divergent ({label})")
+        require(f"| {label} | {' | '.join(cells)} |" in readme, f"582 refinement mismatch ({label})")
 
 
 def main():
@@ -196,28 +196,28 @@ def main():
     require(reuse["base_revision"] == "b0644056b49adb60d1c4651de82a4724cd6549a1"
             and reuse["build_sha256"]["base"] == refined["binary_sha256"]
             and all(reuse[k] == refined[k] for k in ("samples_sha256", "terminal_state_sha256")),
-            "Origine ou trajectoires du banc de réemploi modifiées")
+            "Reuse benchmark provenance or trajectories changed")
     compact = json.loads((HERE / "residus-compacts-mesures.json").read_text(encoding="utf-8"))
     verify_d14(compact, (HERE / "residus-compacts-mesures.md").read_text(encoding="utf-8"),
                assembly_calls=6673, binary_id=True)
     require(compact["base_revision"] == "ff836784b240682028f76383aacd19c89479cad5"
             and compact["forced_bypass_stations"] == 29
             and all(compact[k] == reuse[k] for k in ("samples_sha256", "terminal_state_sha256")),
-            "Origine ou trajectoires du banc de résidus modifiées")
+            "Residual benchmark provenance or trajectories changed")
     previous = proof["d14"]
     require(latest["base_revision"] == previous["candidate_revision"]
             and latest["build_sha256"]["base"] == previous["build_sha256"]["candidate"]
             and latest["candidate_revision"] == "600bb6efa3e1930fdbbef7dfb57f5e74a0b3cd85",
-            "Révisions ou binaire de référence D14 divergents")
+            "D14 revisions or reference binary differ")
     for key in ("samples_sha256", "terminal_state_sha256"):
-        require(latest[key] == previous[key], f"Empreinte de trajectoire D14 différente ({key})")
+        require(latest[key] == previous[key], f"D14 trajectory hash mismatch ({key})")
     verify_hourly(proof["hourly"], (VALIDATION / "transient/b13/README.md").read_text(encoding="utf-8"))
     verify_582(proof["witness_582"], (HERE.parent / "temoin-582/README.md").read_text(encoding="utf-8"))
-    print("Mesures publiées vérifiées pour D14, B13 et le témoin 582.")
+    print("Published measurements verified for D14, B13 and the 582 reference case.")
 
 
 if __name__ == "__main__":
     try:
         main()
     except (OSError, KeyError, TypeError, ValueError) as error:
-        raise SystemExit(f"Contrôle des mesures en échec. {error}") from None
+        raise SystemExit(f"Measurement check failed. {error}") from None

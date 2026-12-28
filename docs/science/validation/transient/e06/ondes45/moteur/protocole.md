@@ -1,43 +1,13 @@
-# Protocole moteur avant calcul
+# Engine protocol before calculation
 
-La lecture des [deux oscillogrammes](../methode.md) est connue. Comparer
-les deux configurations avec GazFlow sans modifier le modèle à la lumière
-des écarts. Aucun seuil d’acceptation physique.
+The reading of the [two oscillograms](../methode.md) is known. Compare the two configurations with GazFlow without modifying the model based on the differences. No physical acceptance threshold.
 
-- Tronc et bras 3 de longueur L = 0,15 m. Bras 2 de longueur mL pour
-  m = 1 et 2. Diamètre 0,005 m. Débits nuls aux fonds, jonction intérieure
-  sans perte. Équilibre à 101 325 + 980,665 Pa absolus puis pression
-  imposée de 101 325 Pa dès le premier étage. L’échelon de −100 mmCE
-  est conditionnel et sa durée réelle inconnue.
-- Même gaz parfait isotherme de substitution sur les deux réseaux.
-  T = 293,15 K et R = 343²/T pour imposer c_T = 343 m/s, indépendamment
-  de la masse molaire. Inertie, sans terme convectif, sans frottement ni
-  thermique. Aucune correction de paroi. TR-BDF2, N = 8, 16, 32 cellules
-  par L et Δt = 2L/(343 N), horizon 56L/343. En cas d’arrêt, conserver
-  le diagnostic et ne pas compléter les signaux.
-- Contrôler le maximum de |u|/343 aux points acceptés et l’écart de masse
-  cumulé rapporté au stock initial. Comparer chaque fond à la grille
-  suivante aux instants communs par moyenne des écarts absolus de pression.
-- Repérer les extrema des pressions brutes aux deux fonds, sur trois cycles
-  autour des crêtes nT et des creux (n+½)T, dans une fenêtre de ±T/4.
-  T est la [période fondamentale sans pertes](../fonds.py). Pour retrouver
-  les trois derniers creux lisibles de la figure 9, supposer n = 2, 3, 4
-  sur I et n = 1, 2, 3 sur II, d’après le nombre d’oscillations visibles.
-  L’origine temporelle n’est pas donnée. Vérifier la sensibilité en avançant
-  la sélection d’un cycle. Signaler les extrema de bord. Aucun recalage
-  sur les pressions calculées.
-- Reprendre la même période moyenne, les trois excursions crête-creux
-  et le rapport de la troisième à la première que pour les lectures.
-  Garder les échecs de convergence ou les désaccords, y compris si un
-  maillage grossier mime mieux la décroissance mesurée.
+- Trunk and branch 3 of length L = 0.15 m. Branch 2 of length mL for m = 1 and 2. Diameter 0.005 m. Zero flows at the ends, internal junction without loss. Balance at 101 325 + 980.665 Pa absolute, then imposed pressure of 101 325 Pa from the first stage. The −100 mmCE step is conditional and its actual duration is unknown.
+- Same ideal gas isothermal substitution on both networks. T = 293.15 K and R = 343²/T to impose c_T = 343 m/s, independently of the molar mass. Inertial, without convective term, without friction or thermal effects. No wall correction. TR-BDF2, N = 8, 16, 32 cells per L and Δt = 2L/(343 N), horizon 56L/343. In case of termination, preserve the diagnosis and do not complete the signals.
+- Monitor the maximum of |u|/343 at the accepted points and the accumulated mass deviation relative to the initial inventory. Compare each end to the following grid at common instants by averaging the absolute pressure differences.
+- Identify the extrema of the raw pressures at the two ends, over three cycles around the peaks at nT and the troughs at (n+½)T, within a window of ±T/4. T is the [fundamental period without losses](../fonds.py). To recover the three last readable troughs from Figure 9, assume n = 2, 3, 4 on I and n = 1, 2, 3 on II, based on the number of visible oscillations. The temporal origin is not given. Check sensitivity by advancing the cycle selection. Flag boundary extrema. No re-alignment of calculated pressures.
+- Reuse the same average period, the three peak-to-trough excursions, and the ratio of the third to the first one as observed in the measurements. Retain convergence failures or discrepancies, including if a coarse mesh better mimics the measured decay.
 
-## Complément exploratoire avec frottement
+## Exploratory complement with friction
 
-Après examen des six calculs sans pertes, rejouer les mêmes cas en
-rétablissant le frottement de Darcy par défaut et en prescrivant
-μ = 15 × 10⁻⁶ × 101325 / 343² Pa·s. Cette viscosité dynamique assure
-une viscosité cinématique de référence identique à celle du
-[témoin acoustique](../methode.md) à la pression ambiante supposée.
-Conserver les mêmes fenêtres, bilans et comparaisons entre grilles.
-La température reste imposée et la loi de Darcy est quasi stationnaire.
-Aucun réglage sur les oscillogrammes.
+After reviewing the six lossless calculations, replay the same cases by reactivating the default Darcy friction and prescribing μ = 15 × 10⁻⁶ × 101325 / 343² Pa·s. This dynamic viscosity ensures a reference kinematic viscosity identical to that of the [acoustic reference case](../methode.md) at ambient pressure. Maintain the same windows, balances, and grid comparisons. Temperature remains fixed and the Darcy law is quasi-steady state. No adjustments are made to the oscillograms.

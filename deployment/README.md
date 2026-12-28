@@ -1,40 +1,42 @@
-# Déployer GazFlow
+# Deploying GazFlow
 
-| Besoin | Dossier | Résultat |
+| Need | Directory | Delivery |
 |---|---|---|
-| Un poste d'ingénieur, sans Docker ni serveur | [desktop](desktop/) | Installateur Windows, paquet `.deb` ou AppImage |
-| Un serveur partagé | [web](web/) | Une image Docker qui sert le moteur et l'interface |
-| Développer | [docker-compose.yml](../docker-compose.yml) à la racine | Rechargement à chaud, voir le [démarrage](../docs/quickstart.md) |
+| An engineer's workstation without Docker or a separate server | [desktop](desktop/) | Windows installer, `.deb` package or AppImage |
+| A shared server | [web](web/) | One Docker image serving the engine and UI |
+| Development | [docker-compose.yml](../docker-compose.yml) at the repository root | Hot reload, see [getting started](../docs/quickstart.md) |
 
-Les trois utilisent le même moteur, avec IPOPT, et la même interface.
+All three use the same engine with IPOPT and the same UI.
 
-## Nombre de threads
+## Thread count
 
-Par défaut, GazFlow utilise tous les threads de la machine **sauf deux**. Une
-machine à un, deux ou trois threads garde un thread de calcul.
+By default, GazFlow uses **all but two** of the machine's threads. Machines
+with one, two or three threads retain one computation thread.
 
-- **Bureau** : menu Réglages, « Puissance de calcul ». Le moteur redémarre.
-- **Web** : `GAZFLOW_MAX_THREADS` dans `.env`, puis `docker compose up -d`.
-  Une valeur vide suit la règle par défaut. Une valeur supérieure à la machine
-  est ramenée à ses threads. Une valeur invalide suspend les calculs et
-  l'explique dans le journal.
+- **Desktop**. Select “Puissance de calcul” (computing power) in the Réglages
+  (Settings) menu. The engine restarts.
+- **Web**. Set `GAZFLOW_MAX_THREADS` in `.env`, then run `docker compose up -d`.
+  An empty value follows the default rule. Values above the machine's thread
+  count are capped at that count. An invalid value suspends calculations
+  and logs the reason.
 
-Un quota Docker (`--cpus`) compte comme la taille de la machine. Le maximum
-porte sur les calculs. Quelques threads d'attente réseau s'y ajoutent sans
-charge notable. IPOPT et l'algèbre linéaire restent à un thread, pour des
-résultats reproductibles. Voir le [budget CPU](../docs/testing/cpu-budget.md).
+A Docker quota (`--cpus`) determines the effective machine size. The maximum
+applies to calculations. A few extra threads wait for network traffic with
+negligible load. IPOPT and linear algebra stay single-threaded for reproducible
+results. See the [CPU budget](../docs/testing/cpu-budget.md).
 
-Un maximum plus élevé accélère peu une étude isolée. Le moteur exécute les
-appels à IPOPT l'un après l'autre, et seules certaines parties, comme les
-indisponibilités N-1, se répartissent. Mesure du 23 décembre 2026, réseau maillé
-synthétique de 144 nœuds, machine de 22 threads partagée avec d'autres calculs :
+A higher maximum offers little speedup for an individual study. The engine
+runs IPOPT calls sequentially and distributes only some tasks, such as N-1
+outages. The following measurements were taken on 23 December 2026 on a
+synthetic 144-node meshed network, using a 22-thread machine shared with
+other calculations.
 
-| Étude N-1 | 1 thread | 4 threads | 20 threads |
+| N-1 study | 1 thread | 4 threads | 20 threads |
 |---|---|---|---|
-| 200 cas, commandes figées | 7,5 s | 5,6 s | 5,0 s |
-| 24 cas, commandes réajustées par IPOPT | 20,8 s | 20,9 s | 16,0 s |
+| 200 cases, fixed controls | 7.5 s | 5.6 s | 5.0 s |
+| 24 cases, controls readjusted by IPOPT | 20.8 s | 20.9 s | 16.0 s |
 
-## Serveur web
+## Web server
 
 ```bash
 cd deployment/web
@@ -42,145 +44,142 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-L'interface répond sur <http://127.0.0.1:3001>. Les réseaux et les études sont
-dans le volume `data`, monté sur `/data`. Pour ouvrir le service à d'autres
-postes, le placer derrière un proxy HTTPS et activer le
-[contrôle d'accès](../docs/testing/access-and-restore-d06.md). Sans lui, toute
-personne qui atteint le port lit et modifie les études.
+The UI is available at <http://127.0.0.1:3001>. Networks and studies reside
+in the `data` volume mounted at `/data`. To provide access from other
+workstations, place the service behind an HTTPS proxy and enable
+[access control](../docs/testing/access-and-restore-d06.md). Without it, anyone who reaches the port can read and
+modify studies.
 
-### Origines et noms d'hôte
+### Origins and hostnames
 
-L'interface appelle l'API depuis sa propre origine. Le serveur n'accorde aucune
-permission CORS par défaut. Sans contrôle d'accès, il refuse aussi, en 403 :
+The UI calls the API from its own origin. By default, the server grants
+no CORS permissions. Without access control, it also returns 403 in the
+following cases.
 
-- un en-tête `Host` autre que `localhost`, `127.0.0.1`, `[::1]` ou un nom de
-  `GAZFLOW_ALLOWED_HOSTS`. Une page hostile ne peut donc pas viser le port local
-  sous son propre nom de domaine (rebinding DNS) ;
-- une requête dont l'en-tête `Origin` désigne un autre site, y compris un
-  formulaire d'import ou un WebSocket. Le navigateur de l'ingénieur ne peut plus
-  servir de relais à une page ouverte en même temps.
+- The `Host` header specifies a name other than `localhost`, `127.0.0.1`,
+  `[::1]` or a name listed in `GAZFLOW_ALLOWED_HOSTS`. This prevents a hostile
+  page from targeting the local port under its own domain name (DNS rebinding).
+- The request's `Origin` header identifies another site, including for an
+  import form or WebSocket. This prevents another open page from using
+  the engineer's browser as a relay.
 
-Les scripts et `curl` n'envoient pas `Origin` et restent admis. En mode protégé,
-le jeton suffit et ces deux contrôles ne s'appliquent pas.
+Scripts and `curl` omit `Origin` and remain allowed. In protected mode, the
+token suffices and neither check applies.
 
-| Variable | Défaut | Rôle |
+| Variable | Default | Purpose |
 |---|---|---|
-| `GAZFLOW_ALLOWED_HOSTS` | vide | Noms d'hôte admis en plus de la boucle locale, séparés par des virgules, sans schéma ni port. Nécessaire pour une instance sans contrôle d'accès atteinte sous un autre nom, par exemple via un proxy qui conserve `Host` |
-| `GAZFLOW_CORS_ORIGINS` | vide | Origines exactes (`https://outil.exemple.fr`) autorisées à appeler l'API depuis une autre page. `*` est refusé |
+| `GAZFLOW_ALLOWED_HOSTS` | empty | Additional hostnames allowed beyond loopback, comma-separated without scheme or port. Required when an instance without access control is reached under another name, for example via a proxy that preserves `Host` |
+| `GAZFLOW_CORS_ORIGINS` | empty | Exact origins (`https://outil.exemple.fr`) allowed to call the API from another page. `*` is rejected |
 
-Le [compose de développement](../docker-compose.yml) publie les ports 3001 et
-9000 sur `127.0.0.1` et règle `GAZFLOW_ALLOWED_HOSTS=back`, car le proxy du
-front réécrit `Host` en `back:3001`. `GAZFLOW_BACK_LISTEN` et
-`GAZFLOW_FRONT_LISTEN` dans un `.env` à la racine ouvrent ces ports au réseau,
-par exemple `0.0.0.0:9000`. Ouvrir alors l'interface sous l'adresse du poste
-demande aussi `GAZFLOW_ALLOWED_HOSTS=back,192.168.1.10` (adresse à adapter).
+The [development Compose file](../docker-compose.yml) publishes ports 3001 and 9000 on
+`127.0.0.1` and sets `GAZFLOW_ALLOWED_HOSTS=back` because the frontend proxy
+rewrites `Host` to `back:3001`. Set `GAZFLOW_BACK_LISTEN` and
+`GAZFLOW_FRONT_LISTEN` in a root-level `.env` file to expose these ports to
+the network, for example `0.0.0.0:9000`. Opening the UI using the workstation
+address then also requires `GAZFLOW_ALLOWED_HOSTS=back,192.168.1.10`
+(adjust the address).
 
-### Taille des calculs
+### Calculation size
 
-Une étude est refusée en 400, avant toute allocation, au-delà de 2 000 000
-mailles (`GAZFLOW_MAX_CELLS`), de 31 jours simulés (`GAZFLOW_MAX_DURATION_S`, en
-secondes) ou de 2 000 000 pas d'au plus `step_control.max_seconds`
-(`GAZFLOW_MAX_STEPS`). Le plus gros cas du dépôt, GasLib-4197, reste à moins de
-400 000 mailles. Ces limites protègent la mémoire du serveur et ses créneaux de
-calcul. Une valeur vide garde le défaut, une valeur invalide empêche le
-démarrage. Le corps d'une requête de calcul ou d'une révision de réseau est
-limité à 32 Mio, celui d'un import ou d'un dossier à 64 Mio. Voir
-l'[API v2](../docs/architecture/api-v2.md#origines-limites-et-erreurs).
+The server rejects a study with 400 before allocating resources if it exceeds
+2,000,000 cells (`GAZFLOW_MAX_CELLS`), 31 simulated days
+(`GAZFLOW_MAX_DURATION_S`, in seconds) or 2,000,000 steps of at most
+`step_control.max_seconds` (`GAZFLOW_MAX_STEPS`). The largest case in the
+repository, GasLib-4197, stays below 400,000 cells. These limits protect
+server memory and computation slots. An empty value retains the default.
+An invalid value prevents startup. Request bodies are limited to 32 MiB for
+calculations or network revisions and 64 MiB for imports or study packages.
+See [API v2](../docs/architecture/api-v2.md#origins-limits-and-errors).
 
-### Base SQLite
+### SQLite database
 
-La migration 6 ajoute à `v2_runs` le statut, la version du modèle et l'empreinte
-du réseau de chaque calcul, remplis à l'enregistrement. La liste des calculs ne
-relit plus les résultats complets. Les calculs antérieurs ne sont pas réécrits :
-leur liste reste lue dans le résultat, et la migration est immédiate quelle que
-soit la taille de la base. Un binaire antérieur refuse une base migrée ; garder
-une [sauvegarde](../docs/testing/access-and-restore-d06.md) avant la mise à jour
-pour pouvoir revenir en arrière. Le serveur reste utilisable si une requête
-échoue brutalement pendant un accès à la base : la transaction interrompue est
-annulée et le verrou récupéré.
+Migration 6 adds the status, model version and network fingerprint of each
+calculation to `v2_runs`, populated when saving. Listing runs no longer reads
+full results for new calculations. Earlier calculations remain unchanged
+and their list entries are still read from the results. Migration is immediate
+regardless of database size. Older binaries reject a migrated database.
+Keep a [backup](../docs/testing/access-and-restore-d06.md) before upgrading to allow rollback. The server remains
+usable if a request fails abruptly during database access. It rolls back
+the interrupted transaction and recovers the lock.
 
-## Application de bureau
+## Desktop application
 
-Une fenêtre [Tauri](../desktop/) lance le moteur du serveur sur l'interface
-locale et affiche l'interface web. Le code propre au bureau se limite à
-[desktop](../desktop/), à
-[desktop.ts](../front/src/services/desktop.ts) et à la page
-[Réglages](../front/src/pages/DesktopSettingsPage.vue).
+A [Tauri](../desktop/) window starts the server engine on the local interface and
+displays the web UI. Desktop-specific code is confined to
+[desktop](../desktop/), [desktop.ts](../front/src/services/desktop.ts) and the [Settings page](../front/src/pages/DesktopSettingsPage.vue).
 
-- Le moteur écoute uniquement sur `127.0.0.1` et refuse toute requête sans le
-  secret tiré au hasard à chaque ouverture. Les autres comptes du poste et les
-  pages d'un navigateur n'accèdent pas aux études. Les contrôles de `Host` et
-  d'`Origin` du serveur web s'appliquent aussi : la fenêtre utilise
-  `127.0.0.1` et sa propre origine.
-- Il s'arrête avec la fenêtre. Un calcul de la file reprend à la réouverture.
-- Le fond de carte OpenStreetMap vient d'Internet : les coordonnées de la zone
-  affichée partent alors vers ce service. Le reste fonctionne hors ligne.
+- The engine listens only on `127.0.0.1` and rejects requests without the
+  random secret generated at each launch. Other accounts on the workstation
+  and browser pages cannot access studies. The web server's `Host` and
+  `Origin` checks also apply. The window uses `127.0.0.1` and its own origin.
+- The engine stops when the window closes. A queued calculation resumes
+  when the application reopens.
+- The OpenStreetMap basemap comes from the internet, sending the coordinates
+  of the displayed area to that service. Everything else works offline.
 
 | | Linux | Windows |
 |---|---|---|
-| Études et réseaux | `~/.local/share/fr.improba.gazflow/donnees` | `%LOCALAPPDATA%\fr.improba.gazflow\donnees` |
-| Journal du moteur | `~/.local/share/fr.improba.gazflow/logs` | `%LOCALAPPDATA%\fr.improba.gazflow\logs` |
+| Studies and networks | `~/.local/share/fr.improba.gazflow/donnees` | `%LOCALAPPDATA%\fr.improba.gazflow\donnees` |
+| Engine log | `~/.local/share/fr.improba.gazflow/logs` | `%LOCALAPPDATA%\fr.improba.gazflow\logs` |
 
-La désinstallation conserve ces dossiers.
+Uninstalling preserves these directories.
 
-### Construire
+### Building
 
-Linux, avec Docker seulement :
+Linux requires only Docker.
 
 ```bash
 ./deployment/desktop/build-linux.sh
 ./deployment/desktop/test-linux.sh
 ```
 
-Le résultat est dans `desktop/dist/`. Il demande Ubuntu 22.04, Debian 12 ou une
-version plus récente. Le second script installe le `.deb` sur trois systèmes
-vierges et pilote l'application.
+The output is in `desktop/dist/`. It requires Ubuntu 22.04, Debian 12 or
+later. The second script installs the `.deb` on three clean systems and
+drives the application.
 
-Windows demande deux étapes. IPOPT se compile sous Linux avec Docker, à partir
-des sources de la version web :
+Windows requires two steps. First, build IPOPT on Linux with Docker using
+the same sources as the web version.
 
 ```bash
 docker build -f deployment/desktop/ipopt-windows.Dockerfile -o desktop/work/ipopt deployment/desktop
 ```
 
-L'installateur se construit ensuite sous Windows, avec Python, Node 20, rustup
-et les outils MSVC : `python deployment/desktop/build.py`. Le
-[workflow](../.github/workflows/desktop.yml) le fait sur une machine de GitHub,
-installe l'application et la pilote.
+Then build the installer on Windows with Python, Node 20, rustup and the
+MSVC tools by running `python deployment/desktop/build.py`. The [workflow](../.github/workflows/desktop.yml)
+does this on a GitHub runner, installs the application and drives it.
 
-### IPOPT et licences
+### IPOPT and licensing
 
-| | IPOPT | Solveur linéaire | Algèbre |
+| | IPOPT | Linear solver | Linear algebra |
 |---|---|---|---|
-| Web | 3.11.9 | MUMPS 5.5.1, Scotch | BLAS et LAPACK de référence |
-| Linux | 3.11.9 | MUMPS 5.4.1, Scotch | BLAS et LAPACK de référence |
-| Windows | 3.11.9, [compilé pour Windows](desktop/ipopt-windows.Dockerfile) | MUMPS 5.4.1, PORD | BLAS et LAPACK de référence |
+| Web | 3.11.9 | MUMPS 5.5.1, Scotch | Reference BLAS and LAPACK |
+| Linux | 3.11.9 | MUMPS 5.4.1, Scotch | Reference BLAS and LAPACK |
+| Windows | 3.11.9, [built for Windows](desktop/ipopt-windows.Dockerfile) | MUMPS 5.4.1, PORD | Reference BLAS and LAPACK |
 
-La version d'IPOPT est la même partout. Avec la 3.14.20, la recherche ne trouve
-pas un point que la 3.11.9 trouve
-(`passing_check_valve_has_a_relaxed_nlp_path_and_an_exact_replay`). La bibliothèque
-Windows reprend aussi des fonctions `exp`, `log` et `pow` équivalentes à celles
-de Linux : celles du compilateur, différentes au dernier chiffre, déplaçaient un
-point à débit nul. Rejouer
-`nova_nlp`, `nova_search` et `nova_verify` avant tout changement de version. Les
-dernières décimales peuvent varier d'un système à l'autre. Tout point trouvé
-par IPOPT est rejoué par le moteur hydraulique avant d'être déclaré vérifié.
+All platforms use the same IPOPT version. With 3.14.20 the search misses
+a point found with 3.11.9
+(`passing_check_valve_has_a_relaxed_nlp_path_and_an_exact_replay`).
+The Windows library also uses `exp`, `log` and `pow` functions equivalent to
+those on Linux. The compiler's versions differed in the last digit and
+shifted a zero-flow point. Rerun `nova_nlp`, `nova_search` and `nova_verify`
+before any version change. The last decimal places may vary across systems.
+The hydraulic engine replays every point found by IPOPT before declaring
+it verified.
 
-L'import de shapefiles, GeoJSON et CSV utilise Python et pyproj. Le `.deb` les
-demande au système. L'installateur Windows contient ses
-[versions épinglées](desktop/python-windows.json). L'AppImage utilise le Python
-du système et demande `python3-pyproj` pour ce seul import.
+Shapefile, GeoJSON and CSV imports use Python and pyproj. The `.deb` requires
+system packages for both. The Windows installer includes [pinned versions](desktop/python-windows.json).
+The AppImage uses system Python and requires `python3-pyproj` only for this import.
 
-IPOPT (EPL) et MUMPS (CeCILL-C) autorisent la redistribution dans un produit
-commercial, à condition de joindre leur licence et d'indiquer où trouver leur
-code source. Les solveurs HSL et Intel MKL, soumis à d'autres conditions, sont
-absents. L'installateur place tous les textes dans `licences/`, ouvert depuis
-Réglages. Ce relevé technique ne remplace pas une relecture juridique avant
-une vente.
+IPOPT (EPL) and MUMPS (CeCILL-C) permit redistribution in a commercial
+product provided that their licenses are included and the source code
+location is specified. HSL solvers and Intel MKL are subject to other terms
+and are absent. The installer places all license texts in `licences/`,
+accessible from Settings. This technical summary does not replace a legal
+review before a sale.
 
-### Signature Windows
+### Windows signing
 
-L'installateur n'est pas signé. Windows affiche donc « Éditeur inconnu » et le
-service informatique d'une entreprise peut le bloquer. Il faut un certificat de
-signature de code au nom d'Improba, à déclarer ensuite dans la section
-`bundle.windows` de [tauri.conf.json](../desktop/tauri.conf.json).
+The installer is unsigned. Windows therefore displays “Unknown publisher”
+and corporate IT may block it. A code-signing certificate issued to Improba
+is required and must then be configured in the `bundle.windows` section of
+[tauri.conf.json](../desktop/tauri.conf.json).

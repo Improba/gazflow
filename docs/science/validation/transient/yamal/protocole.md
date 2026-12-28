@@ -1,32 +1,8 @@
-# Comparaison numérique sur une conduite de 122 km
+# Numerical comparison on a 122 km pipe
 
-Protocole fixé avant le premier calcul GazFlow, après examen du code, des
-entrées et des premières sorties publiques. Comparaison de développement
-entre solveurs, sans mesure de terrain. Le [cas GasTranSim](https://github.com/kaarthiksundar/GasTranSim.jl/tree/3b638762e4b43992e4df5ce744aaa87f14221080/examples/data/yamal-europe)
-porte le nom de Yamal. Ne pas l’interpréter comme un réseau opérationnel.
-L’entrée à 8,4 MPa dépasse elle-même la borne descriptive de 6 MPa.
+The protocol was established before the first GazFlow calculation, after reviewing the code, inputs, and initial public outputs. Solver development comparison, without field measurements. The [GasTranSim case](https://github.com/kaarthiksundar/GasTranSim.jl/tree/3b638762e4b43992e4df5ce744aaa87f14221080/examples/data/yamal-europe) is named Yamal. It should not be interpreted as an operational network. The inlet pressure of 8.4 MPa exceeds its own descriptive upper bound of 6 MPa.
 
-* Repartir de l’instantané 0 à 1 440 s, après la mise en charge. Conserver
-  les 122 couples pression et débit, orientés de 1 vers 2. Ne pas lisser
-  les écarts initiaux. Pour le raffinement spatial, insérer la moyenne
-  arithmétique entre chaque couple de points consécutifs.
-* Gaz parfait isotherme, 285,11 K, constante spécifique
-  8,314 / (0,02896 × 0,6) J/(kg K). Conduite horizontale, diamètre 1,422 m,
-  facteur de Darcy constant 0,03, inertie sans convection. Les paramètres
-  exécutables priment sur les commentaires du lanceur. Rampe linéaire de
-  400 à 600 kg/s de 6 h à 7 h, retour de 15 h à 16 h. Aucun étalonnage.
-* Intégrer par TR-BDF2 à 121 mailles et pas imposés de 20, 10 et 5 s,
-  puis à 242 mailles et 5 s. Observer les 59 instantanés suivants sans
-  interpolation, y compris les conditions imposées. Les instants publiés
-  sont ramenés au multiple de 1 440 s si l’écart est inférieur à 1 ms.
-  Le débit de sortie publié au milieu de la seconde peut différer de
-  la valeur de fin de pas de 0,028 kg/s en rampe. Ne pas le décaler.
-* Comparer séparément les 7 198 pressions absolues et 7 198 débits signés
-  par essai, sans remplacer les grandes erreurs par des moyennes. Rapporter
-  la moyenne absolue, le maximum, sa date et son emplacement.
-  Exiger des écarts maximaux au plus de 10 kPa (0,1 bar) et 2 kg/s
-  (0,5 % du débit de base) pour ce témoin. Exiger un bilan cumulé inférieur
-  à 0,001 kg en valeur absolue à tous les pas, aucun rejet et aucune
-  réduction. Limiter l’écart entre les deux derniers pas temporels à
-  2,5 kPa et 0,5 kg/s, de même entre les deux maillages à pas fin.
-  Aucun de ces seuils n’est une tolérance d’exploitation.
+* Start from snapshot 0 at 1,440 s, after charging. Preserve the 122 pressure-flow rate couples, oriented from 1 to 2. Do not smooth initial discrepancies. For spatial refinement, insert the arithmetic mean between each consecutive pair of points.
+* Ideal isothermal gas, 285.11 K, specific constant 8.314 / (0.02896 × 0.6) J/(kg K). Horizontal pipe, diameter 1.422 m, constant Darcy factor 0.03, no convection inertia. Executable parameters take precedence over launcher comments. Linear ramp from 400 to 600 kg/s between 6 h and 7 h, return from 15 h to 16 h. No calibration.
+* Integrate using TR-BDF2 over 121 cells and fixed time steps of 20, 10 and 5 s, then over 242 cells and 5 s. Observe the 59 instantaneous snapshots without interpolation, including imposed conditions. The published instants are rounded to multiples of 1 440 s if the deviation is less than 1 ms. The outlet flow rate published at the midpoint of the second time step may differ from the end-of-step value of 0.028 kg/s in ramp. Do not shift it.
+* Compare separately the 7,198 absolute pressures and 7,198 signed flows per test, without replacing large errors with averages. Report the mean absolute error, the maximum error, its date, and its location. Require maximum deviations of no more than 10 kPa (0.1 bar) and 2 kg/s (0.5% of base flow) for this reference case. Require a cumulative balance below 0.001 kg in absolute value at all time steps, no rejection, and no reduction. Limit the error between the two last time steps to 2.5 kPa and 0.5 kg/s, and similarly between the two mesh resolutions with fine time steps. None of these thresholds is an operational tolerance.

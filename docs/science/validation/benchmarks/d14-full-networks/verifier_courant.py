@@ -1,4 +1,4 @@
-"""Relecture hors ligne des paires publiées, chauffe exclue."""
+"""Verify the published pairs offline, excluding warmup."""
 import json
 from math import isfinite
 from pathlib import Path
@@ -11,7 +11,7 @@ DOC = (HERE / "courant.md").read_text(encoding="utf-8")
 
 
 def display(value, digits=3):
-    return f"{value:.{digits}f}".replace(".", ",").replace("-", "−")
+    return f"{value:.{digits}f}".replace("-", "−")
 
 
 class Courant(unittest.TestCase):
@@ -48,10 +48,10 @@ class Courant(unittest.TestCase):
         self.assertEqual(sum(wins[:6]), 6)
         self.assertLess(median(changes[:6]), 0)
         self.assertIn(f"{sum(wins[6:])}/14", DOC)
-        self.assertIn(f"+{display(median(changes[6:]), 2)} %", DOC)
-        self.assertIn(f"**{display(median(changes), 2)} %**", DOC)
-        self.assertIn(f"{sum(wins)}/20 paires, dont {sum(wins[::2])}/10", DOC)
-        self.assertIn(f"{sum(wins[1::2])}/10 quand il passe en second", DOC)
+        self.assertIn(f"+{display(median(changes[6:]), 2)}%", DOC)
+        self.assertIn(f"**{display(median(changes), 2)}%**", DOC)
+        self.assertIn(f"{sum(wins)}/20 pairs, including {sum(wins[::2])}/10", DOC)
+        self.assertIn(f"{sum(wins[1::2])}/10 when it runs second", DOC)
         for column, (unit, digits) in enumerate(((1000, 3), (1, 3), (1, 3), (1, 0)), 2):
             old, new = (display(median(row[column] for row in series) / unit, digits)
                         for series in values.values())

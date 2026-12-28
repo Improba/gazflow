@@ -1,28 +1,19 @@
-# Stockage idéal à volume fixe
+# Ideal storage in a fixed-volume vessel
 
-Pour tester un délai de réduction du soutirage, voir le [banc avec
-conduite et régulation](../validation/transient/regulation49/README.md).
-La mesure retardée commande la vanne. Le soutirage suit son propre
-calendrier. Atteindre la masse minimale entre deux instants de lecture
-suffit à interrompre la livraison sur ce banc.
+To test a delay in suction reduction, see the [bench with pipe and regulation](../validation/transient/regulation49/README.md). The delayed measurement controls the valve. Suction follows its own schedule. Reaching the minimum mass between two reading instants is sufficient to interrupt delivery on this bench.
 
-Le modèle de [réservoir indépendant](../../../back/crates/gazflow-core/src/reservoir.rs) relie une pression absolue à une masse positive. Dans une enceinte rigide contenant un gaz parfait à température uniforme constante, `p = m R T / V`. L’exploitabilité est limitée à l’intervalle de masses fourni par l’utilisateur. Le modèle suppose que l’échange de chaleur nécessaire au maintien de T est possible à tout instant.
+The [independent reservoir model](../../../back/crates/gazflow-core/src/reservoir.rs) links an absolute pressure to a positive mass. In a rigid enclosure containing an ideal gas at constant uniform temperature, `p = m R T / V`. Usability is limited to the mass range provided by the user. The model assumes that the heat exchange required to maintain T is possible at all times.
 
-Les demandes d’entrée et de sortie, en kg/s et positives ou nulles, restent constantes pendant une phase. Les capacités des deux ports sont interpolées linéairement en fonction du stock. Les débits admis sont les minima des demandes et des capacités. Sur chaque segment de l’enveloppe, on insère les intersections avec la demande pour que les deux débits admis soient affines en masse.
+Input and output demands, in kg/s and non-negative, remain constant during a phase. The capacities of both ports are linearly interpolated as a function of the inventory. Allowed flows are the minimum of demands and capacities. On each segment of the envelope, intersections with demand are inserted so that the two allowed flows are linear in mass.
 
-Sur un tel segment, `dm/dt = q_entrée − q_sortie = v₀ + b(m−m₀)`. Pour une durée Δt, l’incrément de masse vaut `v₀ Δt` si b est nul et `v₀ expm1(b Δt) / b` sinon. Les deux transferts bruts sont intégrés à partir de la masse moyenne sur le segment. Lorsque le débit net s’annule avant la prochaine borne, la solution tend vers son équilibre sans le franchir. À la limite basse, le soutirage maximal est limité au débit admis en entrée. À la limite haute, l’injection est limitée au soutirage admis. Une phase suivante peut inverser le mouvement.
+On such a segment, `dm/dt = q_entrée − q_sortie = v₀ + b(m−m₀)`. For a duration Δt, the mass increment equals `v₀ Δt` if b is zero and `v₀ expm1(b Δt) / b` otherwise. Both raw transfers are integrated from the average mass over the segment. When the net flow vanishes before the next time step, the solution approaches equilibrium without crossing it. At the lower limit, the maximum suction is limited to the inlet allowed flow. At the upper limit, injection is limited to the allowed suction. A subsequent phase may reverse the motion.
 
-À chaque phase, le moteur vérifie que la différence des deux masses transférées décrit la variation de stock. Pour des flux simultanés très grands, les arrondis des transferts peuvent rendre cette différence inexploitable. Au-delà de 64 fois l’epsilon machine multiplié par le plus grand stock aux deux extrémités et par le nombre de points de rupture augmenté de un, le moteur signale une erreur numérique. Cette garde concerne la représentation en double précision.
+At each time step, the solver checks that the difference between the two transferred masses describes the inventory variation. For very large simultaneous flows, rounding errors in the transfers may render this difference unexploitable. Beyond 64 times the machine epsilon multiplied by the maximum inventory at both ends and by the number of rupture points incremented by one, the solver signals a numerical error. This guard applies to double-precision representation.
 
-Les [références analytiques et limites de qualification](../validation/transient/b07-reservoir.md) distinguent le premier contact avec une contrainte du premier manque de livraison. L’intervalle autour du contact représente la résolution de restitution. Il ne couvre ni l’incertitude des capacités ni l’erreur de modèle. Ce calcul ne représente pas les volumes poreux, la détente réelle, la stratification, la thermique d’une enceinte isolée ou la rétroaction du réseau.
+The [analytical references and qualification limits](../validation/transient/b07-reservoir.md) distinguish the first contact with a constraint from the first delivery failure. The interval around the contact represents the restitution resolution. It neither covers capacity uncertainties nor model errors. This calculation does not account for pore volumes, actual expansion, stratification, thermal behavior of an isolated enclosure, or network feedback.
 
-## Banc de couplage distinct
+## Separate coupling benchmark
 
-Le [banc R05](../validation/transient/r05/README.md) relie ce réservoir à une résistance stationnaire sans volume. La pression du stock pilote le débit de soutirage lorsque la pression aval est imposée. L’exemple demeure extérieur au calcul transitoire général et à la route HTTP autonome.
+The [R05 benchmark](../validation/transient/r05/README.md) connects this reservoir to a steady-state resistance with no volume. The inventory pressure controls the suction flow rate when the downstream pressure is imposed. This example remains outside the general transient calculation and the autonomous HTTP route.
 
-Le [banc à conduite avec accumulation](../validation/transient/r05/pipe/README.md)
-ajoute la conservation du stock réparti. Le débit soutiré au réservoir est
-recherché par égalité entre le transfert intégré de B07 et le flux amont
-intégré de la conduite à pression commune. Le débit livré à l’aval peut
-être différent. Le banc vérifie une solution affine et un mode acoustique
-jusqu’au premier contact du réservoir, hors API.
+The [pipe with accumulation benchmark](../validation/transient/r05/pipe/README.md) adds the conservation of distributed inventory. The suction flow rate to the reservoir is determined by equating the integrated transfer from B07 to the upstream integrated flow of the common-pressure pipe. The flow delivered downstream may differ. The benchmark checks an affine solution and an acoustic mode up to the reservoir's first contact, outside API.

@@ -1,17 +1,10 @@
-# Reproduction sur le réseau de 4 197 nœuds
+# Reproduction on the 4,197-node network
 
-Les deux séries comparent la révision `ac75ff5` à deux évolutions.
-La première ne réutilise que les mélanges inchangés. La seconde ajoute
-les raccourcis sur les parcelles. Les mesures utilisent les deux versions
-sur le même poste, sous Docker, avec un quota de deux CPU partagés et
-sans affinité. Les autres travaux peuvent affecter les temps. Aucun
-passage n’est retiré des séries.
+The two series compare revision `ac75ff5` against two evolutions. The first reuses only unchanged mixtures. The second adds shortcuts on parcels. The measurements use both versions on the same machine, under Docker, with a two-CPU shared quota and no affinity. Other workloads may affect execution times. No passage is removed from the series.
 
-## Construire les trois versions
+## Build the three versions
 
-Depuis la racine de la révision contenant ce dossier, créer des copies
-temporaires. Pour la variante intermédiaire, conserver `batches.rs` du
-témoin et enlever le seul saut des entrées nulles de `transport.rs`.
+From the root of the revision containing this folder, create temporary copies. For the intermediate variant, keep `batches.rs` from the reference case and remove the single zero-input jump in `transport.rs`.
 
 ```sh
 set -eu
@@ -35,61 +28,33 @@ p.write_text(s.replace(skip, ""))
 PY
 ```
 
-## Fronts de mélange à débits imposés
+## Mixing fronts with imposed flows
 
-Reprendre les [commandes du banc LU](../lu42/reproduction.md) avec le
-témoin sous `/ref` et à tour de rôle les variantes sous `/app`.
-Omettre le contrôle des anciennes empreintes de sources. Garder celui
-du fichier `case.json`. Dans la boucle de copie des unités Rust,
-remplacer `for unit in mixing transport` par
-`for unit in mixing transport batches`. Utiliser un dossier de résultats
-neuf pour chaque variante. Le banc compare les deux états et les bilans
-sérialisés puis contrôle leurs empreintes sur dix paires alternées
-après échauffement. Le [lecteur](../colonnes45/comparer.py) vérifie les
-empreintes des deux cas et calcule les gains sur les médianes et par paire.
-Les rapports [mélange seul](melange.json) et [version complète](transport.json)
-conservent les microsecondes. Le profil de compilation est `validation`.
+Reuse the [LU benchmark commands](../lu42/reproduction.md) with the reference case under `/ref` and, in turn, the variants under `/app`. Omit checking the old source fingerprints. Retain checking the `case.json` file. In the unit copy loop of Rust, replace `for unit in mixing transport` with `for unit in mixing transport batches`. Use a new results folder for each variant. The benchmark compares the two states and the serialized balances, then checks their fingerprints on ten alternating pairs after warming-up. The [reader](../colonnes45/comparer.py) verifies the fingerprints of both cases and computes gains on medians and per pair. The reports [mixing only](melange.json) and [full version](transport.json) preserve microseconds. The compilation profile is `validation`.
 
-## Intégration de 24 heures avec pilotage
+## Integration of 24 hours with control
 
-Suivre la [préparation de la journée](../pilotage42/README.md#reproduction-du-calcul).
-Avec les trois exécutables `echelle40` compilés en profil `release`, les
-mêmes fichiers d’entrée et les mêmes commandes du pilotage, conserver
-les exports complets, journaux séparés par exécution. Le témoin est le
-binaire de la [comparaison précédente](../colonnes45/README.md#journée-pilotée)
-après parcours ordonné. Son empreinte SHA-256 est
-`44b21067f4fe414f980b4bcd91ca5fac53b52b0b6657e962fcdf4778ca6c8e96`.
+Follow the [daily preparation](../pilotage42/README.md#calculation-reproduction). With the three executables `echelle40` compiled in profile `release`, the same input files and the same control commands, preserve complete exports, execution-separated logs. The reference case is the binary from the [previous comparison](../colonnes45/README.md#pilot-day) after ordered traversal. Its SHA-256 fingerprint is `44b21067f4fe414f980b4bcd91ca5fac53b52b0b6657e962fcdf4778ca6c8e96`.
 
-Pour chaque dossier, `before` désigne le témoin et `after` la variante.
-Nommer les quatre fichiers avec l’extension `.json` dans cet ordre.
+For each folder, `before` designates the reference case and `after` the variant. Name the four files with extension `.json` in this order.
 
-| Dossier | 1 | 2 | 3 | 4 |
+| Folder | 1 | 2 | 3 | 4 |
 |---|---|---|---|---|
 | melange | 1-after | 1-before | 2-before | 2-after |
 | transport | 1-before | 1-after | 2-after | 2-before |
 
-Depuis la racine, avec Python 3.11 ou supérieur, lancer le contrôle suivant.
+From the root, using Python 3.11 or higher, launch the following check.
 
 ```sh
 lot=docs/science/validation/transient/c05/stabilite46
 python3 -B "$lot/verifier.py" /resultats/melange /resultats/transport
 ```
 
-Le script relit aussi les deux rapports des fronts archivés. Pour vérifier
-de nouveaux chronométrages courts, passer chaque `rapport.json` au
-lecteur de `colonnes45`. Le contrôle des journées exige la même empreinte
-que la référence avec somme compensée. Il neutralise les deux durées et
-le pic de mémoire. La réduction vaut 100 × (1 − après / avant) dans chaque
-paire. Le contrôle par rapport aux limites d’origine et à celles de l’étude
-est détaillé dans le [bilan des stocks](../pilotage42/README.md#stock-publié).
+The script also re-reads the two archived front reports. To verify new short timings, pass each `rapport.json` to the `colonnes45` reader. Daily control requires the same fingerprint as the reference with compensated sum. It neutralizes both durations and peak memory. The reduction is 100 × (1 − after / before) for each pair. The control against original and study limits is detailed in the [inventory balance](../pilotage42/README.md#inventory-published).
 
-## Deux puis quatre threads
+## Two then four threads
 
-Depuis `back`, sous Linux, utiliser le même binaire en profil `release`
-pour les quatre essais. Monter le dépôt, y compris `scripts/r08-4197`, le
-corpus dans `back/dat` et la même amorce préparée pour le pilotage. Utiliser
-un quota Docker de quatre CPU sans affinité et sans autre campagne GazFlow
-en parallèle. Le dossier de sortie doit être neuf.
+From `back`, under Linux, use the same binary in profile `release` for the four tests. Set up the repository, including `scripts/r08-4197`, the corpus in `back/dat`, and the same initial guess prepared for control. Use a Docker quota of four CPU cores without affinity and without any other concurrent GazFlow campaign. The output directory must be fresh.
 
 ```sh
 lot=../docs/science/validation/transient/c05/stabilite46
@@ -98,21 +63,6 @@ python3 -B "$lot/threads.py" target/release/examples/echelle40 /amorce /resultat
 cmp /resultats/threads.json /resultats/relecture.json
 ```
 
-[Le script](threads.py) fixe `RAYON_NUM_THREADS` à 2, 4, 4 puis 2. Les
-bibliothèques OpenMP, MKL et OpenBLAS sont limitées à un thread. Chaque
-commande lance un processus neuf. Toutes les 500 ms, le lecteur compte
-les tâches Linux de ce processus dans `/proc`. Le maximum attendu est le
-nombre demandé plus le fil principal. Ce comptage ne dit pas combien de
-fils travaillent simultanément. Seules certaines opérations, dont
-l’assemblage hydraulique, utilisent le groupe Rayon.
+[The script](threads.py) sets `RAYON_NUM_THREADS` to 2, 4, 4, and then 2. The OpenMP, MKL, and OpenBLAS libraries are limited to one thread. Each command launches a new process. Every 500 ms, the reader counts the Linux tasks of this process in `/proc`. The expected maximum is the requested number plus the main thread. This counting does not indicate how many threads are working simultaneously. Only certain operations, such as hydraulic assembly, use the Rayon group.
 
-Le chronomètre monotone va du lancement à la fin du processus, lecture,
-état initial, intégration et écriture compris. La compilation, la
-préparation de l’amorce et les contrôles Python ultérieurs sont exclus.
-Le temps CPU cumule utilisateur et système du processus fils. Les
-indicateurs de durée sont indépendants du verdict sur la trajectoire.
-La relecture reprend les durées enregistrées et vérifie de nouveau les
-données brutes, les limites, le bilan de masse et les empreintes du
-binaire et de l’amorce. Les [tests du rapport](test_threads.py) en
-intégration continue contrôlent les chiffres archivés sans relancer
-quatre simulations.
+The monotonic timer runs from launch to end of the process, including reading, initial state, integration, and writing. Compilation, initial guess preparation, and subsequent Python checks are excluded. The total CPU time accumulates user and system time of the child processes. Duration indicators are independent of the verdict on the trajectory. A re-read resumes the recorded durations and rechecks the raw data, limits, mass balance, and fingerprints of the binary and the initial guess. The [integration tests](test_threads.py) in continuous integration verify archived figures without re-running four simulations.

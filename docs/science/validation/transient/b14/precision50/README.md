@@ -1,73 +1,38 @@
-# GasLib-11 à service fixé, sensibilité aux tolérances de Newton
+# GasLib-11 with fixed service, sensitivity to Newton tolerances
 
-**Le nominal et la pointe avec soutien de pression et de vitesse passent les
-contrôles B14 aux deux précisions. La pointe avec le seul soutien de pression
-reste refusée.** Aux sorties 02 et 03, le défaut apparaît à 4 h 55 et atteint
-26 544,30 Pa à 7 h 05. Resserrer les tolérances ne résout pas ce manque de
-pression.
+**The nominal and peak cases with pressure and velocity support pass the B14 checks at both precision levels. The peak case with pressure support only is rejected.** At outputs 02 and 03, the defect appears at 4:55 and reaches 26,544.30 Pa at 7:05. Tightening the tolerances does not resolve this pressure deficit.
 
-Le [protocole](protocole.md) compare deux réglages sur chacun des trois
-calendriers déjà publiés. Le nominal et la pointe ont des demandes différentes.
-L’égalité du service est vérifiée **entre réglages du même calendrier**.
-Le [banc de maillage](../maillage11.md) faisait varier la discrétisation.
-Ici, on garde les 28 cellules par conduite et les 288 pas TR-BDF2 de 300 s.
+The [protocol](protocole.en.md) compares two settings on each of the three already published schedules. The nominal and peak cases have different demands. Service equality is verified **between settings of the same schedule**. The [mesh benchmark](../maillage11.md) varied the discretization. Here, 28 cells per pipe and 288 TR-BDF2 time steps of 300 s are kept.
 
-## Les bilans ne s’améliorent pas tous de la même façon
+## The balances do not improve uniformly
 
-Le réglage de [service](../service11.md) utilise les tolérances relative
-et de continuité de 10⁻¹⁰ et 10⁻¹². Le réglage resserré reprend celles
-de la [variante C](../../../planning/replan49/README.md), 2 × 10⁻¹³ et
-10⁻¹⁴. Sur le [moteur généralisé](../../../planning/newton50/README.md),
-le second réglage autorise une correction finale avec organes actifs.
-Les deux tolérances changent ensemble, dès le calcul stationnaire.
-Ces mesures ne permettent donc pas d’isoler l’effet de cette correction.
+The [in-service configuration](../service11.md) uses relative and continuity tolerances of 10⁻¹⁰ and 10⁻¹². The tighter configuration uses the values from [variant C](../../../planning/replan49/README.md), 2 × 10⁻¹³ and 10⁻¹⁴. On the [generalized engine](../../../planning/newton50/README.md), the second configuration allows a final correction with active devices. Both tolerances change together, starting with the steady-state calculation. These measurements therefore cannot isolate the effect of this correction.
 
-| Calendrier | Marge minimale de pression aux deux réglages (Pa) | Bilan signé de service (kg) | Bilan signé resserré (kg) |
+| Schedule | Minimum pressure margin at both settings (Pa) | Signed service balance (kg) | Tightened signed balance (kg) |
 |---|---:|---:|---:|
-| Nominal | +13 951,86 | +5,340 × 10⁻⁸ | −2,177 × 10⁻⁹ |
-| Pointe avec les deux soutiens | +11 110,60 | +6,973 × 10⁻¹⁰ | −8,841 × 10⁻¹⁰ |
-| [Pointe avec pression seule](../pointe11-bis.md) | −26 544,30 | −9,071 × 10⁻¹⁰ | +7,389 × 10⁻¹¹ |
+| Nominal | +13 951.86 | +5.340 × 10⁻⁸ | −2.177 × 10⁻⁹ |
+| Peak with both supports | +11 110.60 | +6.973 × 10⁻¹⁰ | −8.841 × 10⁻¹⁰ |
+| [Peak with pressure only](../pointe11-bis.md) | −26 544.30 | −9.071 × 10⁻¹⁰ | +7.389 × 10⁻¹¹ |
 
-Les six bilans à 24 h respectent le seuil de 10⁻⁷ kg. Sur la pointe avec
-les deux soutiens, le défaut final augmente légèrement en valeur absolue.
-La somme des valeurs absolues des défauts par pas diminue de 7,810 × 10⁻⁹
-à 7,632 × 10⁻⁹ kg. Le bilan signé dépend aussi des compensations entre pas.
+The six 24-hour balances respect the 10⁻⁷ kg threshold. For the peak case with both supports, the final defect slightly increases in absolute value. The sum of absolute defect values per time step decreases from 7.810 × 10⁻⁹ to 7.632 × 10⁻⁹ kg. The signed balance also depends on inter-step compensations.
 
-## Vérification du service
+## Service verification
 
-Les [deux exécutions](resultats.json) concordent sur les six lignes complètes
-de résultats. Les trois parcours au réglage de service retrouvent les
-empreintes de trajectoire historiques. Le [lecteur](compare.py) reprend
-les [contrôles B14](../journee.md) et reconstitue par interpolation des
-valeurs horaires les trois demandes, la pression d’entrée et les vitesses
-des deux stations. Sur les 289 états de chaque journée, état initial inclus,
-l’erreur maximale atteint 1,43 × 10⁻¹⁴ kg/s au plus sur les demandes,
-2,85 × 10⁻¹⁴ tr/s sur les vitesses et 1,87 × 10⁻⁹ Pa sur la pression
-prescrite. Les trois paires conservent les mêmes modes et limites actives.
+The [two executions](resultats.json) agree on all six full result lines. The three service adjustment paths recover historical trajectory fingerprints. The [reader](compare.py) restarts the [B14 controls](../journee.md) and interpolates hourly values to reconstruct the three demands, inlet pressure, and velocities at the two stations. Over the 289 states of each day, including the initial state, the maximum error reaches 1.43 × 10⁻¹⁴ kg/s for demands, 2.85 × 10⁻¹⁴ tr/s for velocities, and 1.87 × 10⁻⁹ Pa for prescribed pressure. The three pairs maintain the same active modes and limits.
 
-Écarts maximaux entre les deux réglages aux 288 fins de pas communes,
-sur les 11 pressions nodales, les 11 débits d’entrée d’arc, les deux
-consommations instantanées de combustible et le stock des huit conduites.
+Maximum deviations between the two service adjustments at the 288 common time steps, across the 11 nodal pressures, the 11 arc inlet flows, the two instantaneous fuel consumptions, and the inventory levels of the eight pipes.
 
-| Calendrier | Pression (Pa) | Débit (kg/s) | Combustible (kg/s) | Stock (kg) |
+| Schedule | Pressure (Pa) | Flow rate (kg/s) | Fuel (kg/s) | Inventory (kg) |
 |---|---:|---:|---:|---:|
-| Nominal | 4,63 × 10⁻⁵ | 5,03 × 10⁻⁹ | 2,46 × 10⁻¹¹ | 1,82 × 10⁻⁶ |
-| Pointe avec les deux soutiens | 6,05 × 10⁻⁹ | 2,56 × 10⁻¹³ | 9,99 × 10⁻¹⁶ | 4,19 × 10⁻⁹ |
-| Pointe avec pression seule | 2,79 × 10⁻⁹ | 2,27 × 10⁻¹³ | 7,77 × 10⁻¹⁶ | 2,33 × 10⁻⁹ |
+| Nominal | 4.63 × 10⁻⁵ | 5.03 × 10⁻⁹ | 2.46 × 10⁻¹¹ | 1.82 × 10⁻⁶ |
+| Peak with both supports | 6.05 × 10⁻⁹ | 2.56 × 10⁻¹³ | 9.99 × 10⁻¹⁶ | 4.19 × 10⁻⁹ |
+| Peak with pressure only. | 2.79 × 10⁻⁹ | 2.27 × 10⁻¹³ | 7.77 × 10⁻¹⁶ | 2.33 × 10⁻⁹ |
 
-Le contrôle porte sur les états observés. Il ne garantit rien entre deux
-pas. Les journées et les commandes sont synthétiques. Leurs écarts ne
-mesurent ni une erreur par rapport au terrain ni une économie.
+The control applies to observed states. It does not guarantee consistency between time steps. The days and commands are synthetic. Their deviations neither measure error relative to reality nor quantify economic savings.
 
 ## Reproduction
 
-Avec le corpus local de [B14](../journee.md), monter un répertoire neuf
-en écriture sous `/out` dans le conteneur backend limité à deux CPU.
-Depuis `/app/back`, lancer la [sonde](../../../../../../back/crates/gazflow-io/tests/support/pointe11.rs)
-dans deux processus distincts. La sonde conserve chaque refus. Le lecteur
-exige les deux refus de pression du témoin et la réussite des autres cas.
-Comparer aussi le rapport à l’archive. Les empreintes exactes dépendent de
-la plateforme.
+With the local corpus of [B14](../journee.md), create a new writable directory under `/out` within the backend container limited to two CPU cores. From `/app/back`, launch the [probe](../../../../../../back/crates/gazflow-io/tests/support/pointe11.rs) in two separate processes. The probe preserves each rejection. The reader requires the two pressure rejections from the reference case and success in all other cases. Also compare the ratio to the archive. Exact fingerprints depend on the platform.
 
 ```sh
 set -eu

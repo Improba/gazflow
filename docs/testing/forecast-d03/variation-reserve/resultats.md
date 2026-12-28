@@ -1,48 +1,24 @@
-# D03 · Résultats de la réserve sur les variations de demande
+# D03 · Results of the reserve on demand variations
 
-Le candidat satisfait les **182 critères gelés** sur 15 cas, chacun évalué
-avec un délai fixe de 2 h et des délais variables de 2 à 7 h. Les deux
-méthodes produisent une prévision sur les 5 040 créneaux réservés. Les
-140 rejeux de préfixe donnent exactement les mêmes émissions, intervalles
-compris, lorsque les observations trop tardives sont retirées.
+The candidate satisfies the **182 frozen criteria** out of 15 cases, each evaluated with a fixed delay of 2 hours and variable delays between 2 and 7 hours. Both methods produce a forecast for the 5,040 reserved time slots. The 140 prefix rejections yield exactly the same emissions, intervals included, when late observations are removed.
 
-Sur les six changements abrupts de niveau, la MAE sur sept jours baisse de
-84 % avec le délai fixe et de 79 % avec les délais variables. La MAE aux
-pointes baisse respectivement de 84 % et 77 %. Les seuils de pointe sont
-calculés à partir des 14 jours déjà observables à l’ouverture de chaque cas.
+For the six abrupt level changes, the MAE over seven days decreases by 84% with fixed delays and by 79% with variable delays. The peak MAE decreases respectively by 84% and 77%. The peak thresholds are computed from the 14 days already observable at the start of each case.
 
-| Fenêtre des changements abrupts | Créneaux par mode | Persistance à 24 h | Candidat, délai fixe | Candidat, délais variables |
+| Window of abrupt changes | Peaks per mode | 24-hour persistence | Candidate, fixed delay | Candidate, variable delays |
 | --- | ---: | ---: | ---: | ---: |
-| Sept jours | 1 008 | 0,620 | 0,101 | 0,133 |
-| Pointes | 303 | 0,706 | 0,115 | 0,165 |
-| Premières 24 h du changement | 144 | 2,421 | 0,335 | 0,447 |
+| Seven days | 1 008 | 0.620 | 0.101 | 0.133 |
+| Points | 303 | 0.706 | 0.115 | 0.165 |
+| First 24 hours of the change | 144 | 2.421 | 0.335 | 0.447 |
 
-Les erreurs absolues moyennes du tableau sont en kg/s. Sur les 15 cas, la
-MAE des sept jours passe de 0,465 kg/s à 0,092 kg/s avec le délai fixe et
-à 0,117 kg/s avec les délais variables. Les trois témoins satisfont les
-marges fixées pour chaque journée. Les seuils portant sur le retour au
-niveau initial et le biais de volume cumulé passent pour chaque cas.
+The absolute average errors in the table are in kg/s. Over the 15 cases, the seven-day MAE drops from 0.465 kg/s to 0.092 kg/s with fixed delays and to 0.117 kg/s with variable delays. The three reference cases satisfy the predefined margins for each day. The thresholds related to return to initial level and cumulative volume bias are assessed for each case.
 
-Avec les réceptions variables, le cas R12 comporte une hausse de deux heures.
-Pendant la hausse, le candidat présente une MAE de 2,879 kg/s, contre
-2,927 kg/s pour la persistance. Sur les 24 h suivant le retour, le candidat
-atteint 0,390 kg/s contre 0,335 kg/s. Cette hausse de 0,055 kg/s reste
-dans la marge de 0,10 kg/s fixée avant ouverture. Le cas illustre le retard
-de correction lorsqu’une perturbation se termine avant sa première mesure.
+With variable receptions, case R12 shows a two-hour increase. During the rise, the candidate has a MAE of 2.879 kg/s, compared to 2.927 kg/s for persistence. Over the 24 hours following the return, the candidate reaches 0.390 kg/s compared to 0.335 kg/s. This increase of 0.055 kg/s remains within the fixed margin of 0.10 kg/s set before the opening. The case illustrates the correction lag when a disturbance ends before its first measurement.
 
-La couverture observée de l’intervalle nominal à 90 % atteint 86,5 % avec le
-délai fixe et 85,9 % avec les délais variables, contre 78,3 % et 78,4 %
-pour la persistance. La largeur moyenne du candidat est respectivement
-de 0,102 et 0,147 kg/s, contre 0,725 kg/s dans les deux modes. Ces chiffres
-décrivent les intervalles sur cette réserve synthétique. Le verdict porte
-sur la précision des prévisions ponctuelles et les contrôles de causalité.
+The observed coverage of the nominal interval at 90% reaches 86.5% with fixed delays and 85.9% with variable delays, compared to 78.3% and 78.4% for persistence. The average width of the candidate is respectively 0.102 and 0.147 kg/s, compared to 0.725 kg/s in both modes. These figures describe the intervals on this synthetic reserve. The verdict concerns the accuracy of point forecasts and causal checks.
 
-## Reproduction depuis la racine du dépôt
+## Reproduction from the deposit root
 
-Le [protocole gelé](protocole.md), les [scénarios ouverts](reserve.json) et le
-[rapport exhaustif](resultats.json) sont distribués ensemble. Le rapport
-d’origine a été écrit lors du seul essai. Utiliser un chemin de sortie neuf
-pour reproduire le calcul.
+The [frozen protocol](protocole.en.md), the [open scenarios](reserve.json), and the [detailed report](resultats.json) are distributed together. The original report was written during the sole run. Use a new output path to reproduce the calculation.
 
 ```sh
 python3 -B docs/testing/forecast-d03/variation-reserve/evaluate.py \
@@ -51,8 +27,8 @@ python3 -B docs/testing/forecast-d03/variation-reserve/evaluate.py \
   --output /tmp/gazflow-d03-variation-reserve.json
 ```
 
-| Fichier | SHA-256 |
+| File | SHA-256 |
 | --- | --- |
-| `gel.sha256`, communiqué avant l’essai | `6a35d177dec6e54bcb0686f9defcf9c69dc561b0426d6c82246c89d3fa1bf059` |
+| `gel.sha256`, communicated before the run | `6a35d177dec6e54bcb0686f9defcf9c69dc561b0426d6c82246c89d3fa1bf059` |
 | `reserve.json` | `d99f5dec3da3de7d1d020c61b356cc85c9febdddd7d03a58d120562e0a317a31` |
 | `resultats.json` | `93b10b049be062573a6e80c713bca6877e830c8591b681ba04253ff7dc60a612` |

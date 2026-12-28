@@ -2,136 +2,135 @@ openapi: 3.0.3
 info:
   title: GazFlow API
   version: 0.2.0
-  description: Stub OpenAPI — routes principales post-MVP. Génération complète via utoipa prévue.
+  description: OpenAPI stub for the main post-MVP routes. Full generation with utoipa is planned.
 paths:
   /api/network:
     get:
-      summary: Réseau actif (nœuds, pipes, gaz)
+      summary: Get the active network (nodes, pipes, gas)
   /api/networks:
     get:
-      summary: Liste des réseaux disponibles et réseau actif
+      summary: List available networks and identify the active network
       description: |
-        Réponse JSON :
-        - `active` (string) : id du dataset actif
-        - `networks` (array) : métadonnées par réseau
+        The JSON response contains
+        - `active` (string), the active dataset ID
+        - `networks` (array), metadata for each network
           - `id` (string)
-          - `tier` (string) : `demo` | `standard` | `large` | `x_large`
+          - `tier` (string), `demo` | `standard` | `large` | `x_large`
           - `node_count` (integer)
           - `recommended_demo` (boolean)
   /api/network/gas-composition:
     patch:
-      summary: Met à jour la composition gaz
+      summary: Update gas composition
   /api/import:
     post:
-      summary: Import réseau (GeoJSON, CSV, Shapefile)
+      summary: Import a network (GeoJSON, CSV, Shapefile)
   /api/simulate:
     post:
-      summary: Simulation steady-state
+      summary: Run a steady-state simulation
       description: |
-        `converged` indique si le solveur a convergé au palier atteint.
-        Vérifier aussi `demand_scale_achieved == 1` pour exploiter le résultat à la charge demandée.
+        `converged` indicates whether the solver converged at the load level reached.
+        Also check `demand_scale_achieved == 1` before using the result at the requested load.
   /api/simulate/timeseries:
     post:
-      summary: Série temporelle 24h
+      summary: Run a 24-hour time series
   /api/simulate/transient:
     post:
-      summary: Transitoire (mode quasi_steady ou pde)
+      summary: Run a transient simulation (quasi_steady or pde mode)
       description: |
-        Chaque pas (`TransientStepResult`) inclut :
-        - `flows` : débit aval par conduite (affichage carte / Cesium)
-        - `flows_in` : débit amont [Nm³/s] (PDE : flows[0] ; quasi-steady : = flows)
-        - `flows_out` : débit aval [Nm³/s] (PDE : flows[n] ; quasi-steady : = flows)
-        - `converged` : false si le pas Picard PDE n'a pas convergé (défaut true en QS)
-        - requête : `mode` (`quasi_steady`|`pde`), `adaptive_dt`, `n_cells_per_pipe`,
-          `initial_demands`, `initial_pressures` (CI nodale optionnelle, bar),
-          `picard_relax` (optionnel, (0, 1], défaut solveur 0,35), `events`
-          (CI spatiale conduites : pas sur ce contrat, Rust/corpus seulement)
+        Each step (`TransientStepResult`) includes
+        - `flows`, downstream flow per pipe (map / Cesium display)
+        - `flows_in`, upstream flow [Nm³/s] (PDE uses flows[0], quasi-steady uses flows)
+        - `flows_out`, downstream flow [Nm³/s] (PDE uses flows[n], quasi-steady uses flows)
+        - `converged`, false if the PDE Picard step failed to converge (defaults to true in QS)
+        - Request fields include `mode` (`quasi_steady`|`pde`), `adaptive_dt`, `n_cells_per_pipe`,
+          `initial_demands`, `initial_pressures` (optional initial nodal conditions in bar),
+          `picard_relax` (optional, (0, 1], solver default 0.35), `events`.
+          Spatial initial conditions for pipes are available only in Rust and the corpus, outside this contract.
   /api/simulate/compare:
     post:
-      summary: Compare deux scénarios topologiques (ΔP, ΔQ)
+      summary: Compare two topology scenarios (ΔP, ΔQ)
   /api/scenarios:
     get:
-      summary: Liste scénarios du dataset actif
+      summary: List scenarios for the active dataset
     post:
-      summary: Crée un scénario (diff vs baseline)
+      summary: Create a scenario (changes from the baseline)
   /api/scenarios/{id}/apply:
     post:
-      summary: Applique un scénario → réseau modifié
+      summary: Apply a scenario to obtain the modified network
   /api/contingency:
     post:
-      summary: Analyse N-1
-      description: Les listes green_cases, red_cases et unresolved_cases distinguent les cas tenus, en violation et non résolus.
+      summary: Run an N-1 analysis
+      description: The green_cases, red_cases and unresolved_cases lists distinguish cases that meet limits, violate limits or remain unresolved.
   /api/contingency/export:
     post:
-      summary: Export rapport N-1
+      summary: Export the N-1 report
   /api/calibrate:
     post:
-      summary: Calage SCADA
+      summary: Calibrate against SCADA data
   /api/exports:
     get:
-      summary: Historique des exports
+      summary: Get the export history
   /api/exports/{id}/download:
     get:
-      summary: Télécharge un export archivé
+      summary: Download an archived export
   /api/ws/sim:
     get:
-      summary: WebSocket simulation steady / timeseries / contingency
+      summary: Run a steady-state, time series or contingency simulation over WebSocket
       description: |
-        Messages client (tag `type`, snake_case) :
-        - `start_simulation` : `options.robust_mode` (bool), `options.continuation_scales` (number[])
-        - `start_timeseries_simulation` : `options.robust_mode` (bool)
+        Client messages use the `type` tag in snake_case.
+        - `start_simulation` takes `options.robust_mode` (bool), `options.continuation_scales` (number[])
+        - `start_timeseries_simulation` takes `options.robust_mode` (bool)
         - `start_contingency_simulation`, `cancel_simulation`
-        - `start_transient_simulation` : `mode`, `adaptive_dt`, `n_cells_per_pipe`,
+        - `start_transient_simulation` takes `mode`, `adaptive_dt`, `n_cells_per_pipe`,
           `events`, `initial_demands`, `initial_pressures`, `picard_relax`
 
-        Messages serveur :
-        - Le message historique `converged` termine le calcul. Son objet `result` porte les mêmes champs de convergence et de charge que la réponse HTTP.
+        Server messages include the following.
+        - The legacy `converged` message ends the calculation. Its `result` object has the same convergence and load fields as the HTTP response.
         - `started`, `iteration`, `snapshot`, `converged`, `cancelled`, `error`, …
-        - `continuation_step` : `{ run_id, seq, step, total_steps, scale }` — palier de continuation de charge
-        - `transient_started` / `transient_step` / `transient_finished` — streaming transitoire
+        - `continuation_step` carries `{ run_id, seq, step, total_steps, scale }` for a load continuation step.
+        - `transient_started` / `transient_step` / `transient_finished` stream transient results.
   /api/nova/scenarios:
     get:
-      summary: Liste des nominations `.scn` (bundlées + importées)
-      description: Query optionnel `dataset_id` (défaut : dataset actif). Ne mute pas l'état global.
+      summary: List bundled and imported `.scn` nominations
+      description: The optional query parameter `dataset_id` defaults to the active dataset. Global state is unchanged.
   /api/nova/validate:
     post:
-      summary: Valide une nomination NoVa (verdict compact HTTP)
+      summary: Validate a NoVa nomination (compact HTTP verdict)
       description: |
-        Charge le `.scn` (`scenario_id`), fusionne les overrides de soutirage
-        (un `0` explicite coupe le sink) et renvoie un verdict Camille sans
-        cartes nodales P/Q. `dataset_id` optionnel : résout ce réseau **sans**
-        changer le dataset actif de l'UI. Réponse : `run_id` pour relire le run
-        (`GET /api/nova/runs/{id}`) ou hydrater la carte (`GET .../state`,
-        `POST .../apply`, query UI `?run=`).
+        Loads the `.scn` (`scenario_id`), merges withdrawal overrides
+        (an explicit `0` shuts off the sink) and returns a Camille verdict without
+        nodal P/Q maps. The optional `dataset_id` selects the network to solve
+        **without** changing the active dataset in the UI. Use the returned `run_id`
+        to retrieve the run (`GET /api/nova/runs/{id}`) or populate the map
+        (`GET .../state`, `POST .../apply`, UI query `?run=`).
 
-        `pressure_reference` optionnel `{ node_id, pressure_bar }` (bar absolus) :
-        condition aux limites explicite sur une entrée ou sortie de la
-        nomination, qui devient l'unique nœud à pression imposée (débit
-        calculé, ancrages automatiques retirés). `report_boundaries: true`
-        ajoute `boundaries` (pression, injection, bornes et marges aux
-        entrées/sorties) et `compressors` (aspiration, refoulement, rapport,
-        débit). Toujours renvoyés : `iterations`, `residual_m3s`,
-        `balancing_nodes`, `mass_balance` et le tampon `model` (version,
-        SHA-256 réseau/fichier/nomination, unités, gaz, loi de frottement,
-        réglages solveur).
+        The optional `pressure_reference` field `{ node_id, pressure_bar }` (absolute bar)
+        specifies a boundary condition at a nomination entry or exit. This becomes
+        the only node with prescribed pressure. The solver computes its flow and
+        removes automatic anchors. Setting `report_boundaries: true` adds
+        `boundaries` (pressure, injection, bounds and margins at entries and exits)
+        and `compressors` (suction, discharge, ratio, flow). The response always includes
+        `iterations`, `residual_m3s`, `balancing_nodes`, `mass_balance` and the `model` stamp
+        (version, network/file/nomination SHA-256, units, gas, friction law,
+        solver settings).
   /api/nova/runs:
     get:
-      summary: Liste des runs NoVa récents (verdicts compacts, sans P/Q)
+      summary: List recent NoVa runs (compact verdicts without P/Q)
   /api/nova/runs/{id}:
     get:
-      summary: Verdict compact d'un run (Workproba)
+      summary: Get a compact run verdict (Workproba)
   /api/nova/runs/{id}/state:
     get:
-      summary: État nodal P/Q d'un run (UI / carte)
+      summary: Get the nodal P/Q state of a run (UI / map)
   /api/nova/runs/{id}/apply:
     post:
-      summary: Active le dataset du run si besoin et pose last_simulation (UI)
+      summary: Activate the run dataset if necessary and set last_simulation (UI)
   /api/nova/capacity:
     post:
-      summary: Étude capacité par sink (dichotomie)
+      summary: Assess capacity per sink by bisection
       description: |
-        `status` vaut `resolved` ou `unresolved`. Dans le second cas,
-        `feasible_fraction`, `max_feasible_q_m3s` et les mesures de capacité valent null.
+        `status` is either `resolved` or `unresolved`. In the latter case,
+        `feasible_fraction`, `max_feasible_q_m3s` and capacity metrics are null.
   /api/nova/compare:
     post:
-      summary: Compare deux nominations NoVa (ΔP, ΔQ, verdicts)
+      summary: Compare two NoVa nominations (ΔP, ΔQ, verdicts)

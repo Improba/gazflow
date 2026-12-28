@@ -1,35 +1,35 @@
-# Entraînements GasLib et bilan carburant
+# Training GasLib and fuel balance
 
-## Puissance à l’arbre
+## Shaft power
 
-Pour un entraînement en marche, la marge est la puissance maximale à sa vitesse et à son ambiance, diminuée de la somme des puissances à l’arbre des machines reliées à cet entraînement. Les machines qui partagent le même arbre tournent à une vitesse commune. Le calcul rapporte la marge signée en W. Une valeur négative indique un dépassement de capacité. [Humpola, §3.2, équations (3.37) à (3.39)](https://edocs.tib.eu/files/e01dh14/791337804.pdf#page=59)
+For a running training, the margin is the maximum power at its speed and ambient conditions, minus the sum of the shaft powers of the machines connected to this training. Machines sharing the same shaft rotate at a common speed. The calculation returns the signed margin in W. A negative value indicates an overload. [Humpola, §3.2, equations (3.37) to (3.39)](https://edocs.tib.eu/files/e01dh14/791337804.pdf#page=59)
 
-| Type du catalogue `.cs` | Abscisses du polynôme de puissance maximale | Forme et résultat du catalogue |
+| Catalog type `.cs` | Abscissas of the maximum power polynomial | Form and result of the catalog |
 | --- | --- | --- |
-| `gasTurbine` | Vitesse `n` en tr/min et température ambiante `T` en °C | Neuf coefficients, avec trois termes en `n` par puissance de `T`. Résultat en kW. |
-| `gasDrivenMotor` | Vitesse `n` en tr/min | Trois coefficients pour `1, n, n²`. Résultat en kW. |
-| `electricMotor` | Vitesse `n` en tr/min et, pour la forme à neuf termes, température ambiante `T` en °C | Les deux formes précédentes sont admises. Une série à neuf termes incomplète provoque une erreur d’import. |
+| `gasTurbine` | Speed `n` in tr/min and ambient temperature `T` in °C | Nine coefficients, with three terms in `n` per power of `T`. Result in kW. |
+| `gasDrivenMotor` | Speed `n` in rpm | Three coefficients for `1, n, n²`. Result in kW. |
+| `electricMotor` | Speed `n` in tr/min and, for the nine-term form, ambient temperature `T` in °C | The two previous forms are accepted. An incomplete nine-term series triggers an import error. |
 
-Pour la forme à neuf termes, on évalue `(a1 + a2·n + a3·n²) + (a4 + a5·n + a6·n²)·T + (a7 + a8·n + a9·n²)·T²`. Le code convertit les tr/s en tr/min et la température absolue de l’appelant en °C au moment d’évaluer la courbe. Il multiplie ensuite le résultat par 1 000 pour livrer des W. Le schéma déclare les coefficients sous un type XML générique et précise les unités des arguments et de la réponse dans les annotations. Une température d’ambiance est requise pour la forme à neuf termes. Il faut une courbe de puissance calibrée pour obtenir une marge. Les fichiers de mesure restent disponibles pour contrôler cette courbe. [Schéma GasLib, CompressorStations.xsd](https://gaslib.zib.de/documentation.html)
+For the nine-term form, `(a1 + a2·n + a3·n²) + (a4 + a5·n + a6·n²)·T + (a7 + a8·n + a9·n²)·T²` is evaluated. The code converts tr/s to tr/min and the caller's absolute temperature to °C at the time of curve evaluation. It then multiplies the result by 1,000 to deliver values in W. The schema declares coefficients under a generic XML type and specifies units for arguments and response in annotations. An ambient temperature is required for the nine-term form. A calibrated power curve is needed to obtain a margin. Measurement files remain available for verifying this curve. [Schema GasLib, CompressorStations.xsd](https://gaslib.zib.de/documentation.html)
 
-## Apport d’énergie et retrait de gaz
+## Energy input and gas withdrawal
 
-Pour un entraînement à gaz, le polynôme `b1 + b2·P + b3·P²` prend la puissance mécanique `P` en kW et renvoie la puissance chimique d’alimentation en kW. Le débit massique de combustible vaut cette puissance, convertie en W, divisée par le PCI massique du mélange à la prise de gaz. Le cas fournit la composition pour le calcul ISO 6976, ou un PCI massique déclaré et traçable en J/kg. La température de combustion de référence n’est pas fournie par le cas : le code la fixe à 0 °C (`CombustionTemperature::C0`) pour le PCI du gaz carburant d’une station (`law.rs`). Le calcul distingue l’arrêt, où la consommation vaut zéro, de la marche à puissance nulle, où l’ordonnée à l’origine du polynôme peut représenter une consommation de ralenti. La loi de station applique l’arrêt à tout entraînement dont la puissance d’arbre est nulle, notamment à débit nul : la courbe de puissance maximale n’est alors pas évaluée, ce qui évite l’erreur de vitesse nulle d’un compresseur à piston. [Schéma GasLib, type driveType](https://gaslib.zib.de/documentation.html) · [Humpola, équation (3.39)](https://edocs.tib.eu/files/e01dh14/791337804.pdf#page=59)
+For a gas drive, the polynomial `b1 + b2·P + b3·P²` takes the mechanical power `P` in kW and returns the chemical input power in kW. The mass flow rate of the fuel equals this power converted to W, divided by the mass-based heating value of the mixture at the inlet. The case provides the composition for ISO 6976 calculation, or a declared and traceable mass-based heating value in J/kg. The reference combustion temperature is not provided by the case: the code sets it to 0 °C (`CombustionTemperature::C0`) for the fuel heating value of a station (`law.rs`). The calculation distinguishes between shutdown, where consumption is zero, and idle operation, where the y-intercept of the polynomial may represent a retard consumption. The station law applies shutdown to any drive with zero shaft power, especially at zero flow: the maximum power curve is then not evaluated, avoiding the error of a piston compressor running at zero speed. [GasLib schema, driveType](https://gaslib.zib.de/documentation.html) · [Humpola, equation (3.39)](https://edocs.tib.eu/files/e01dh14/791337804.pdf#page=59)
 
-Pour un moteur électrique, le cas doit déclarer que sa courbe de consommation représente une puissance d’entrée électrique ou fournir un rendement dans `]0, 1]`. Avec un rendement déclaré, la puissance électrique vaut la puissance mécanique divisée par ce rendement. Le débit de gaz combustible est nul. Dans tous les cas en marche, le calcul refuse une puissance d’entrée inférieure à la puissance mécanique demandée.
+For an electric motor, the case must declare whether its consumption curve represents electrical input power or provide an efficiency in `]0, 1]`. With a declared efficiency, the electrical power equals the mechanical power divided by this efficiency. The fuel flow rate is zero. In all operating cases, the calculation rejects an input power below the requested mechanical power.
 
-Le prélèvement à l’aspiration donne `débit refoulé = débit entrant − débit combustible`. Avec une alimentation sur un nœud distinct désigné par `fuelGasVertex`, la masse de gaz de compression est conservée entre entrée et sortie et le combustible est un retrait à ce nœud. Le bilan applique chaque débit combustible une seule fois après agrégation par entraînement. [Schéma GasLib, Gas.xsd](https://gaslib.zib.de/documentation.html) · [Humpola, §3.2](https://edocs.tib.eu/files/e01dh14/791337804.pdf#page=59)
+The suction intake gives `débit refoulé = débit entrant − débit combustible`. With a supply on a distinct node designated by `fuelGasVertex`, the mass of compressed gas is conserved between inlet and outlet, and the fuel is a withdrawal at this node. The balance applies each fuel flow only once after aggregation by drive. [GasLib schema, Gas.xsd](https://gaslib.zib.de/documentation.html) · [Humpola, §3.2](https://edocs.tib.eu/files/e01dh14/791337804.pdf#page=59)
 
-## Points de contrôle
+## Control points
 
-| Jeu public et entraînement | Point publié | Valeur publiée | Valeur du polynôme |
+| Public interface and drive | Published point | Published value | Polynomial value |
 | --- | --- | ---: | ---: |
-| GasLib-4197, `compressorStation_8/drive_1`, turbine | 4 778 tr/min, −5 °C | 11 260 kW à l’arbre | 11 260,222 kW |
-| Même turbine | 6 825 tr/min, 25 °C | 10 325 kW à l’arbre | 10 324,859 kW |
-| Même turbine | 10 500 kW à l’arbre | 46 215 kW de combustible | 46 215 kW |
-| GasLib-582, `compressorStation_5/drive_2`, moteur à gaz | 250 tr/min | 6 600 kW à l’arbre | 6 600 kW |
-| Même moteur | 7 000 kW à l’arbre | 20 621 kW de combustible | 20 621 kW |
+| GasLib-4197, `compressorStation_8/drive_1`, turbine | 4 778 tr/min, −5 °C | 11 260 kW at the shaft | 11 260.222 kW |
+| Same turbine | 6 825 tr/min, 25 °C | 10 325 kW at the shaft | 10 324.859 kW |
+| Same turbine | 10 500 kW at the shaft | 46 215 kW of fuel | 46 215 kW |
+| GasLib-582, `compressorStation_5/drive_2`, gas engine | 250 tr/min | 6 600 kW at the shaft | 6 600 kW |
+| Same engine | 7 000 kW at the shaft | 20 621 kW of fuel | 20 621 kW |
 
-Pour les seize mesures de puissance maximale de la turbine GasLib-4197, l’écart absolu maximal de l’ajustement est de 0,865 kW. Le point à −5 °C distingue aussi les conventions d’unité et de classement des coefficients. Pour l’entraînement historique `P_CS2_M4` de GasLib-11, les coefficients publiés donnent 25 000 kW de combustible à 8 000 kW mécaniques et 5 000 kW au ralenti. Ce fichier ne contient pas les mesures associées. Les catalogues examinés de GasLib-11, 24, 40, 135, 582 et 4197 contiennent 73 turbines et un moteur à gaz. Les deux formes du moteur électrique et son bilan sont contrôlés par des essais synthétiques. [Jeux de test GasLib](https://gaslib.zib.de/testData.html) · [Archives GasLib](https://gaslib.zib.de/data.html)
+For the sixteen maximum power measurements of the GasLib-4197 turbine, the maximum absolute fitting error is 0.865 kW. The point at −5 °C also distinguishes unit and coefficient ordering conventions. For the legacy `P_CS2_M4` drive in GasLib-11, the published coefficients give 25 000 kW of fuel input at 8 000 kW of mechanical power and 5 000 kW at idle. This file contains no corresponding measurements. The GasLib-11, 24, 40, 135, 582 and 4197 catalogs reviewed contain 73 turbines and one gas engine. Synthetic tests check both electric motor formulations and the motor balance. [GasLib test sets](https://gaslib.zib.de/testData.html) · [GasLib archives](https://gaslib.zib.de/data.html)
 
-Données de stations GasLib, CC BY 3.0. [GasLib-4197-v1-20211129.cs](https://gaslib.zib.de/download/data/GasLib-4197-v1-20211129.cs) · [GasLib-582-v2-20211129.cs](https://gaslib.zib.de/download/data/GasLib-582-v2-20211129.cs) · [Pfetsch et al., ZIB-Report 12-41](https://optimization-online.org/wp-content/uploads/2012/11/3694.pdf)
+GasLib Station Data, CC BY 3.0. [GasLib-4197-v1-20211129.cs](https://gaslib.zib.de/download/data/GasLib-4197-v1-20211129.cs) · [GasLib-582-v2-20211129.cs](https://gaslib.zib.de/download/data/GasLib-582-v2-20211129.cs) · [Pfetsch et al., ZIB-Report 12-41](https://optimization-online.org/wp-content/uploads/2012/11/3694.pdf)

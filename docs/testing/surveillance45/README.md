@@ -1,70 +1,38 @@
-# Une seconde mesure protège-t-elle contre une fausse alerte ?
+# Does a second measurement protect against a false alarm?
 
-**Le contrôle des index est facultatif.** Sur huit essais où le débit est
-biaisé et l’index indépendant, les fausses alertes passent de 16 minutes à
-zéro. En revanche, lorsque l’index est indisponible ou réinitialisé aux
-instants critiques, le contrôle manque les 12 pertes des six essais concernés.
-C’est pourquoi les archives sans index conservent le comportement précédent.
+**Index control is optional.** In eight tests where flow is biased and the index is independent, false alarms drop from 16 minutes to zero. Conversely, when the index is unavailable or reset at critical instants, the control misses the 12 losses in the six affected tests. This is why archives without index retain the previous behavior.
 
-[Hypothèses physiques](../../science/model/12-offline-estimation.md#index-de-masse) · [Critères avant calcul](protocole.md) · [Détail des décisions](resultats.json)
+[Physical assumptions](../../science/model/12-offline-estimation.md#mass-index) · [Pre-calculation criteria](protocole.md) · [Detail of decisions](resultats.json)
 
-## Lire une relève
+## Read a reading
 
-Dans **Transitoire**, ouvrir avec **Lire les résultats** les fichiers de
-`essais` qui se terminent par `.result.json`. Les autres fichiers JSON
-sont des entrées CLI. Garder la base SQLite locale.
+In **Transient**, open with **Read results** the `essais` files ending with `.result.json`. The other JSON files are CLI inputs. Keep the local SQLite database.
 
-- Dans `0-multiple-registers.result.json`, aller à 00 h 15 UTC.
-  Les trois index contredisent les débits pendant trois minutes.
-  Comparer à `0-multiple-meters.result.json` qui signale deux minutes
-  de perte sans les index. La simulation ne contient aucune perte à cet instant.
-- Dans `0-late-registers.result.json`, l’index intermédiaire arrive
-  une milliseconde trop tard à 00 h 04. Deux intervalles sont touchés.
-  L’absence d’alerte ne permet plus d’écarter une perte.
-- Dans `0-shared-registers.result.json`, le biais touche aussi l’index
-  de sortie. Les trois contrôles sont compatibles avec les débits,
-  pourtant les deux alertes aux minutes 16 et 17 sont fausses.
+- In `0-multiple-registers.result.json`, go to 00:15 UTC. The three indices contradict flow rates for three minutes. Compare to `0-multiple-meters.result.json`, which reports two minutes of loss without the indices. The simulation contains no loss at this instant.
+- In `0-late-registers.result.json`, the intermediate index arrives one millisecond too late at 00:04. Two time intervals are affected. The absence of an alert no longer allows dismissing a loss.
+- In `0-shared-registers.result.json`, the bias also affects the outlet index. The three controls are consistent with flow rates, yet the two false alerts at minutes 16 and 17 occur.
 
-**Points à examiner uniquement** conserve les contradictions, les index
-inexploitables et les mesures locales manquantes. La vue ne transmet
-aucune commande. L’heure de départ est fictive, le 2 janvier 1970 à 00 h UTC.
+**Items to examine only** preserves contradictions, unexploited indices, and missing local measurements. The view transmits no command. The start time is fictitious: 2 January 1970 at 00 h UTC.
 
-![Trois mesures contradictoires dans la relève](../../assets/index-compteurs.png)
+![Three contradictory measurements in the reading](../../assets/index-compteurs.png)
 
-## Résultats appariés
+## Paired results
 
-Chaque ligne compare le même scénario avant et après ajout des index
-aux trois points. Les mêmes deux trajectoires physiques servent à plusieurs
-défauts. Les répétitions ne sont pas des événements indépendants.
+Each line compares the same scenario before and after adding indices at the three points. The same two physical trajectories serve multiple defects. Repetitions are not independent events.
 
-| Défaut | Pertes localisées | Minutes en fausse alerte | Minutes indéterminées |
+| Default | Localized losses | False alarm minutes | Indeterminate minutes |
 | --- | ---: | ---: | ---: |
-| Débits biaisés, index indépendants | 16 → 16 sur 16 | 16 → 0 sur 112 sans perte | 32 → 56 sur 160 |
-| Biais étendu à l’index de sortie | 4 → 4 sur 4 | 4 → 4 sur 28 sans perte | 8 → 8 sur 40 |
-| Index tardif, remis à zéro ou absent | 12 → 0 sur 12 | 0 → 0 sur 84 sans perte | 18 → 48 sur 120 |
+| Biased flows, independent indices | 16 → 16 on 16 | 16 → 0 on 112 without loss | 32 → 56 on 160 |
+| Bias extended to the outlet index | 4 → 4 on 4 | 4 → 4 on 28 without loss | 8 → 8 on 40 |
+| Late index, reset to zero or absent | 12 → 0 on 12 | 0 → 0 on 84 without loss | 18 → 48 on 120 |
 
-Les pertes durent trois minutes à 0,55 ou 0,65 kg/s, d’abord en amont
-puis en aval. Les débits locaux sont construits par conservation en
-tenant compte des variations des deux stocks. Il s’agit d’un banc de
-comptage. La pression de référence est inchangée et ces signaux ne
-constituent pas une simulation hydraulique couplée de la perte. Les deux
-fermetures nécessaires conduisent à une première réception à 127 s du
-début de chaque perte détectée, soit 67 s après la première clôture.
-Aucune des localisations reçues n’est ambiguë. La remise à zéro et la
-perte de mesure ciblent délibérément les périodes de confirmation.
+The losses last for three minutes at 0.55 or 0.65 kg/s, first upstream and then downstream. Local flows are computed based on conservation, taking into account variations in both inventory levels. This constitutes a metering benchmark. The reference pressure remains unchanged, and these signals do not represent a coupled hydraulic simulation of the loss. The two required closures lead to the first reception at 127 s from the start of each detected loss, i.e., 67 s after the first closure. None of the received locations are ambiguous. The reset and measurement loss deliberately target confirmation periods.
 
-Trois essais complémentaires reprennent les [contre-exemples de vingt
-minutes](../surveillance42/README.md). Avec un index indépendant exploitable,
-`late`, `missing` et `common` retrouvent chacun les deux épisodes aval sans
-fausse alerte, avec onze minutes indéterminées. La première réception
-arrive 187 s puis 127 s après les débuts physiques. Le premier épisode
-subit le retard de la file de publication. Les sept scénarios sans index
-restent conformes aux résultats historiques.
+Three complementary tests re-run the [twenty-minute counterexamples](../surveillance42/README.md). Using an independent index, `late`, `missing` and `common` each recover the two downstream episodes without false alarms, with eleven minutes of indeterminate duration. The first reception occurs 187 s and then 127 s after the physical start. The first episode suffers the delay of the publication queue. The seven scenarios without index remain consistent with historical results.
 
 ## Reproduction
 
-Depuis la racine du dépôt, après la [préparation de Docker](../../quickstart.md),
-utiliser un dossier neuf. Les calculs et les reprises du journal sont locaux.
+Starting from the root of the depot, after the [Docker preparation](../../quickstart.md), use a new folder. Computations and journal restarts are local.
 
 ```bash
 sortie=$(mktemp -d)
@@ -72,11 +40,4 @@ docker compose run --rm --no-deps -T -v "$sortie:/out" back sh ../docs/testing/s
 echo "$sortie/campagne/essais"
 ```
 
-Le [générateur](index.py) lance deux processus par requête. Le premier
-s’arrête après 24 actions et le second reprend le journal. Les douze
-premières réceptions doivent rester identiques. Le [contrôle](controle.py)
-vérifie l’identité des entrées hors index, les motifs minute par minute
-sur les seize paires, les fausses alertes, les délais et les dénominateurs.
-Le [script](rejouer.sh) inclut les sept scénarios historiques puis les 35
-nouveaux journaux. Les fenêtres de perte ne sont fournies qu’au lecteur
-de résultats.
+The [generator](index.py) launches two processes per request. The first terminates after 24 actions and the second resumes the journal. The first twelve receptions must remain identical. The [control](controle.py) verifies the identity of out-of-index inputs, minute-by-minute reasons across sixteen pairs, false alarms, delays, and denominators. The [script](rejouer.sh) includes the seven historical scenarios followed by 35 new journals. The loss windows are provided only to the results reader.

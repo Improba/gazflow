@@ -1,15 +1,15 @@
-# R08 · Rejeu indépendant sans sonde de Newton
+# R08 · Independent replay without Newton probe
 
-Deux contrôles répondent à des questions distinctes.
+Two checks respond to distinct questions.
 
-- Les [lecteurs historiques](radial.md#reproduction) vérifient la chaîne d’archives et exigent les empreintes des témoins, dont le journal E instrumenté. Les valeurs d’itération au départ 28 et la stagnation de Newton relèvent uniquement de cette preuve.
-- Le [lecteur de rejeu](reproduce.py) exige explicitement `--fresh`. Il contrôle une nouvelle campagne A à G sur les mêmes XML, le même réseau, les mêmes commandes et les mêmes critères physiques. Il refuse toute trace de sonde. Il indique `archived_logs_verified=false` et `newton_diagnostics="not_measured"`, y compris si un refus du solveur mentionne les mêmes objets.
+- The [historical readers](radial.md#reproduction) verify the archive chain and require the fingerprints of the reference cases, including instrumented journal E. The iteration start value at step 28 and the stagnation of Newton are valid only based on this evidence.
+- The [replay reader](reproduce.py) explicitly requires `--fresh`. It performs a new campaign A to G on the same XML files, the same network, the same controls, and the same physical criteria. It rejects any trace of a probe. It indicates `archived_logs_verified=false` and `newton_diagnostics="not_measured"`, including if a solver rejection mentions the same objects.
 
-Le mode de rejeu n’exige aucun journal préexistant. Les seuls fichiers externes en entrée sont les trois fichiers GasLib cités dans la [fiche A/B](README.md). Utiliser un dossier neuf hors dépôt. Chaque paire `.log` et `.status` conserve les deux flux réunis et le code du processus Rust. Un refus numérique explicite reste distinct d’une erreur de compilation ou d’un test interrompu.
+The replay mode does not require any existing journal. The only external files in input are the three GasLib files cited in the [A/B sheet](README.md). Use a fresh directory outside the repository. Each pair `.log` and `.status` preserves the two merged flows and the Rust process code. An explicit numerical rejection remains distinct from a compilation error or an interrupted test.
 
-## Exécution
+## Execution
 
-Depuis la racine du dépôt, définir `DAT` sur le corpus réel monté par le service backend. Le répertoire de sortie doit avoir un chemin absolu accessible à Docker. Les six commandes suivantes exécutent seulement des études stationnaires. La commande E enchaîne E17, E62 et E120.
+From the root of the repository, set `DAT` to the real corpus mounted by the backend service. The output directory must have an absolute path accessible to Docker. The six following commands perform only steady-state studies. Command E chains E17, E62, and E120.
 
 ```bash
 set -eu
@@ -41,25 +41,25 @@ run_sector g r08_4197_radial g_radial_sectors -- --ignored --exact --nocapture
 python3 -B "$a/reproduce.py" --fresh "$DAT" "$OUT" > "$OUT/replay.json"
 ```
 
-D, F et G vérifient le SHA-256 des octets du nouveau journal A/B monté en lecture seule et déclarent `fresh_ab=true`. Sans la variable `R08_FRESH_AB_SHA256`, ces tests exigent toujours l’empreinte A/B d’origine. Le lecteur de rejeu recalcule l’empreinte A/B et les deux amorces adaptées de F et G. Une modification de ce journal après calcul invalide la chaîne.
+D, F, and G verify the SHA-256 of the bytes of the newly mounted A/B journal read-only and declare `fresh_ab=true`. Without the variable `R08_FRESH_AB_SHA256`, these tests always require the original A/B fingerprint. The replay reader recalculates the A/B fingerprint and the two adapted initial guesses from F and G. Any modification of this journal after computation invalidates the chain.
 
-## Lecture du verdict
+## Reading the verdict
 
-Le rapport conserve séparément les refus du solveur et les résultats des résolutions abouties. Il vérifie les bilans, les nominations, la référence imposée, les îlots, les modes et les marges. Pour G, il reconstruit les douze secteurs et leurs intervalles depuis les XML, puis compare les identifiants des 28 nœuds et 62 conduites attendus. Les sorties `effect` décrivent le résultat de chaque essai. `matches_outcome` indique si ce résultat correspond au verdict observé lors de la campagne initiale.
+The report separately preserves solver rejections and successful resolution results. It checks balances, nominations, imposed references, islands, operating modes, and margins. For G, it reconstructs the twelve sectors and their intervals from the XML files, then compares the identifiers of the 28 nodes and 62 pipes expected. The output `effect` describes the result of each trial. `matches_outcome` indicates whether this result matches the verdict observed during the initial campaign.
 
-La série de référence inclut les refus explicites de C, D et E120 sur le 28 et `sink_178`, le changement d’ancrage de l’îlot 83 en E17 et les effets locaux validés en E62, F120 et G. Le code 0 exige la reproduction de ces verdicts et de l’effet A/B. Un verdict différent rend le code 2 et reste visible dans le rapport. Le code 1 signale une preuve absente, invalide ou incompatible. `radial_effect` donne séparément le résultat de G. La faisabilité globale reste hors du périmètre.
+The reference series includes the explicit rejections of C, D, and E120 on the 28th and `sink_178`, the change of anchoring of island 83 in E17, and the locally validated effects in E62, F120, and G. A return code of 0 requires reproduction of these verdicts and the A/B effect. A different verdict results in a return code of 2 and remains visible in the report. A return code of 1 signals the absence, invalidity, or incompatibility of a proof. `radial_effect` separately provides the result of G. Global feasibility remains outside the scope.
 
-Pour les contre-tests avec les six journaux neufs, lancer `python3 -B scripts/r08-4197/test_reproduce.py "$DAT" "$OUT"`. Les fichiers publiés et l’attribution de GasLib sont référencés dans la [fiche A/B](README.md). Conserver le corpus, les journaux et les rapports de calcul hors dépôt.
+For the six new journal tests, launch `python3 -B scripts/r08-4197/test_reproduce.py "$DAT" "$OUT"`. The published files and GasLib attribution are referenced in the [A/B sheet](README.md). Keep the corpus, journals, and calculation reports outside the repository.
 
-## Rejeu sans sonde du 18 décembre 2026
+## Replay without 18 December 2026 sonde
 
-Les six processus ont rendu 0. Le lecteur a reproduit les neuf verdicts A, B, C, D, E17, E62, E120, F120 et G. Les trois refus du solveur et le changement de référence de E17 sont conservés. Le contrôle des six états convergés retrouve les mêmes valeurs numériques dans les tables de pressions, débits, injections, densités, modes et pressions intérieures que dans la campagne initiale. G laisse 669 nœuds et 1 967 conduites hors limites.
+The six processes have led to 0. The reader has reproduced the nine verdicts A, B, C, D, E17, E62, E120, F120, and G. The three solver rejections and the change in reference of E17 are preserved. The check of the six converged states retrieves the same numerical values in the pressure, flow rate, injection, density, operating mode, and internal pressure tables as in the initial campaign. G leaves 669 nodes and 1 967 pipes outside limits.
 
-La comparaison complémentaire a classé les entrées de chaque champ par identifiant après décodage JSON. Les enregistrements de fin, y compris les refus, coïncident également. Les journaux complets diffèrent. La nouvelle campagne ne mesure aucun état interne de Newton. Les trois contre-tests du lecteur sont passés.
+The complementary comparison has sorted each field's entries by identifier after JSON decoding. The end records, including rejections, also match. The full logs differ. The new campaign measures no Newton internal state. The reader's three counter-tests have passed.
 
-| Élément | SHA-256 du rejeu |
+| Element | SHA-256 of the rejection replay |
 | --- | --- |
-| Lecteur `reproduce.py` | `ca91d3269b72995545f6f053eda336fa3a3a1fc0e8e76d89fb8e3b2eac1c1831` |
+| Reader `reproduce.py` | `ca91d3269b72995545f6f053eda336fa3a3a1fc0e8e76d89fb8e3b2eac1c1831` |
 | `r08.log` | `2911ec39b345e4f6133480be761e67843ed1e367ffdc12054c500b8ba822940f` |
 | `c.log` | `2f19b143dad7c82a9fbbb21587024b2ad3ad5560d4f75c4e94d20a220f6dcd80` |
 | `d.log` | `097a32f18f05c2e6efa7ce0c85a290fd2a0aa13abeadd839dbe1877615554dd1` |

@@ -1,92 +1,44 @@
-# La réflexion idéale décrit-elle les pressions mesurées ?
+# Does the ideal reflection describe the measured pressures?
 
-**Après le retour théorique au capteur, le modèle idéal surestime la
-baisse de pression jusqu’à 15,43 bar.** À PT215, à 49,970 m de l’ouverture,
-le dernier échantillon à 310,60 ms donne une baisse de 35,56 bar dans le
-calcul et de 20,13 bar au laboratoire. Cette erreur dépasse l’effet du
-décalage de l’horloge testé ici.
+**After the theoretical return to the sensor, the ideal model overestimates the pressure drop up to 15.43 bar.** At PT215, 49.970 m from the opening, the last sample at 310.60 ms yields a pressure drop of 35.56 bar in the calculation and 20.13 bar in the laboratory. This error exceeds the effect of the clock offset tested here.
 
-[Protocole avant extraction](protocole.md) · [Observations dérivées](mesures.json) · [Résultats de la CLI](resultats.json) · [Équations du tube](../README.md)
+[Protocol before extraction](protocole.en.md) · [Derived observations](mesures.json) · [CLI results](resultats.json) · [Pipe equations](../README.md)
 
-## Essai et comparaison
+## Test and comparison
 
-Le [classeur SINTEF, essai 11](https://zenodo.org/records/3928227) provient de
-S. T. Munkejord, A. Austegard, H. Deng, M. Hammer, H. G. J. Stang et
-S. W. Løvseth (2020), DOI 10.5281/zenodo.3928227,
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Les auteurs
-attribuent à la réflexion sur le fond fermé un changement de pente vers
-0,18 s dans les [courbes de pression, § 4.1, figure 7](https://www.pvv.ntnu.no/~stm/dring/depress-co2-exp.pdf#page=12).
-Cette indication ne donne pas une date de passage indépendante pour chacun
-des capteurs.
+The [SINTEF spreadsheet, test 11](https://zenodo.org/records/3928227) originates from S. T. Munkejord, A. Austegard, H. Deng, M. Hammer, H. G. J. Stang and S. W. Løvseth (2020), DOI 10.5281/zenodo.3928227, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The authors attribute to reflection at the closed end a slope change toward 0.18 s in the [pressure curves, § 4.1, figure 7](https://www.pvv.ntnu.no/~stm/dring/depress-co2-exp.pdf#page=12). This indication does not provide an independent passage time for each sensor.
 
-Le [lecteur](extraire.py) réutilise le [contrôle de provenance](../../azote/README.md).
-Il lit 36 355 dates communes aux 16 pressions entre −51,830 et +311,705 ms.
-Pour chaque voie, il soustrait la médiane locale à ±100 µs de la médiane
-de départ entre −45 et −5 ms. Cette baisse ne dépend pas d’un décalage
-constant du zéro du capteur. Aucun recalage temporel individuel n’est effectué.
+The [reader](extraire.py) reuses the [origin check](../../azote/README.md). It identifies 36,355 common time points across the 16 pressure signals between −51.830 and +311.705 ms. For each channel, it subtracts the local median within ±100 µs of the starting median between −45 and −5 ms. This drop does not depend on a constant zero offset of the sensor. No individual temporal recalibration is performed.
 
-Le [comparateur](comparer.py) interroge `gazflow-back tube -` en deux lots.
-L’ouverture est au milieu de deux moitiés de 61,654 m. La moitié droite
-représente le tube expérimental. Les pressions des deux moitiés sont
-indépendantes et le débit à chaque lèvre est sonique dans le modèle.
-L’expérience ne mesure pas le rejet simultané des deux côtés.
+The [comparator](comparer.py) queries `gazflow-back tube -` in two lots. The opening is at the midpoint of two halves of 61.654 m. The right half represents the experimental pipe. The pressures of the two halves are independent and the flow rate at each throat is sonic in the model. The experiment does not measure the simultaneous rejection of both sides.
 
-Chaque voie fournit 51 baisses, de 181,18 à 310,60 ms environ. On
-répartit les 816 couples voie et date selon l’arrivée calculée de l’écho.
-Un second calcul prolonge volontairement l’éventail initial au-delà de
-sa validité physique, pour isoler l’effet de la réflexion dans le modèle.
+Each path provides 51 drops, ranging from 181.18 to 310.60 ms approximately. The 816 path-date pairs are distributed according to the calculated arrival time of the echo. A second calculation deliberately extends the initial spread beyond its physical validity to isolate the effect of reflection in the model.
 
-| Couples comparés | Nombre | Erreur absolue moyenne avec fond (bar) | Sans retour (bar) |
+| Compared pairs | Count | Absolute error mean with bottom (bar) | Without return (bar) |
 |---|---:|---:|---:|
-| Avant l’écho local | 627 | 4,696 | 4,696 |
-| À partir de l’écho local | 189 | 10,129 | 5,587 |
-| Ensemble | 816 | 5,955 | 4,902 |
+| Before local echo | 627 | 4.696 | 4.696 |
+| From local echo | 189 | 10.129 | 5.587 |
+| Set | 816 | 5.955 | 4.902 |
 
-Sur les 189 couples après retour, 19 écarts absolus diminuent et 170
-augmentent quand on tient compte du fond. Décaler l’observation de −1 ms
-ou +1 ms donne respectivement 10,199 et 10,063 bar avec le fond.
-L’accord apparent du prolongement simple ne justifie pas de supprimer
-la réflexion. Les erreurs sont déjà importantes avant son arrivée.
-Les capteurs proches du fond contribuent davantage aux 189 couples.
-Ces résultats portent sur **un essai**, à réservoir de gaz, paroi,
-instrumentation et ouverture communs.
+On the 189 couples after return, the 19 absolute deviations decrease and the 170 increases when accounting for the bottom. Shifting the observation by −1 ms or +1 ms yields respectively 10.199 and 10.063 bar with the bottom. The apparent agreement of simple extension does not justify removing the reflection. Errors are already significant before its arrival. Sensors close to the bottom contribute more to the 189 couples. These results pertain to **a test**, involving common gas reservoir, wall, instrumentation, and opening.
 
-## Relecture dans GazFlow
+## Re-reading in GazFlow
 
-Dans [le volet du tube](../../../../../../quickstart.md#suivre-une-onde-de-détente-en-tube-isolé),
-charger les capteurs SINTEF. Les quatre voies PT201, PT212, PT215 et PT216
-illustrent les abords de l’ouverture, une distance intermédiaire et le fond.
-Leur abscisse globale est 61,654 m plus la distance à la coupure.
-Les observations restent masquées si les entrées ou l’ordre des capteurs
-changent. Le rapport du navigateur joint les baisses et leur provenance
-au calcul. La CLI renvoie seulement les grandeurs calculées.
+In [the pipe panel](../../../../../../quickstart.md#track-an-expansion-wave-in-an-isolated-tube), load the SINTEF sensors. The four paths PT201, PT212, PT215, and PT216 illustrate the openings, an intermediate distance, and the bottom. Their global abscissa is 61.654 m plus the distance to the cut. Observations remain masked if the inputs or sensor order changes. The navigator links the drops and their origin in the calculation. The CLI returns only the calculated quantities.
 
-La série `steel_drops_bar` vient du [banc de paroi en azote réel](../paroi/README.md).
-Le navigateur l’affiche uniquement pour les mêmes quatre capteurs et les
-mêmes instants que les mesures. Sa lecture ne lance aucun calcul Euler.
+The `steel_drops_bar` series comes from [the real nitrogen wall benchmark](../paroi/README.md). The navigator displays it only for the same four sensors and at the same instants as the measurements. Its reading triggers no Euler calculation.
 
-## Influence du nombre de points par capteur
+## Influence of the number of points per sensor
 
-![Erreur absolue moyenne par capteur et nombre de points après réflexion](../capteurs.svg)
+![Absolute error mean per sensor and number of points after reflection](../capteurs.svg)
 
-L’essai compte 51 points à PT216 contre un seul à PT201 après le
-retour théorique. Le [graphique](../figure.py) reprend les erreurs
-absolues moyennes de chaque capteur, arrondies au millionième de bar
-dans les rapports, puis donne le même poids à chaque capteur.
-L’écart moyen tombe de 6,33 bar pour le modèle idéal à 1,59 bar pour
-le modèle avec frottement, puis 0,33 bar avec l’acier. Ce calcul de
-sensibilité utilise les mêmes données et conserve les mêmes dates.
+The test has 51 points at PT216 compared to a single point at PT201 after theoretical return. The [graph](../figure.py) shows the average absolute errors of each sensor, rounded to the millionth of bar in reports, and assigns equal weight to each sensor. The mean error drops from 6.33 bar for the ideal model to 1.59 bar for the model with friction, then to 0.33 bar with steel. This sensitivity calculation uses the same data and preserves the same dates.
 
-La moyenne avec acier reste inférieure à celle du calcul idéal pour
-15 capteurs sur 16. À PT206, avec deux points, le calcul idéal est
-plus proche. Le passage du frottement seul à l’acier aggrave les
-écarts à PT201 et PT202, chacun représenté par un seul point.
-Ces observations successives sur le même essai sont corrélées.
+The average with steel remains below that of the ideal calculation for 15 out of 16 sensors. At PT206, with two points, the ideal calculation is closer. Transitioning from friction alone to steel worsens the errors at PT201 and PT202, each represented by a single point. These successive observations on the same test are correlated.
 
-## Ouvrir le rapport hors ligne
+## Open the offline report
 
-Depuis la racine du dépôt, après avoir construit l’image du moteur,
-produire un fichier HTML autonome avec la [commande de rapport](rapport.py).
+From the repository root, after building the engine image, generate an autonomous HTML file using the [report command](rapport.py).
 
 ```bash
 docker compose run --rm --no-deps -T back sh -ec '
@@ -95,20 +47,11 @@ docker compose run --rm --no-deps -T back sh -ec '
 ' > azote.html
 ```
 
-Ouvrir `azote.html` dans le navigateur. Sélectionner un capteur puis
-déplacer le curseur. Le fond grisé repère le retour du modèle idéal.
-Le fichier contient les 16 séries mesurées, le calcul idéal refait par la
-CLI et les résultats enregistrés du modèle avec acier. Les données restent
-sur le poste. L’export CSV donne les baisses en bar avec virgule décimale
-et séparateur point-virgule. La dernière colonne vaut 1 dès le retour
-théorique idéal. Le script recalcule les erreurs de chaque capteur et
-les compare aux rapports avant de produire le document.
+Open `azote.html` in the browser. Select a sensor and move the cursor. The gray background highlights the ideal model return. The file contains the 16 measured series, the ideal calculation recomputed by CLI, and the recorded results from the steel model. The data remains on the local machine. The exported CSV provides pressure drops in bar with decimal separator and semicolon delimiter. The last column equals 1 at the theoretical ideal return. The script recalculates the error for each sensor and compares it to the reports before generating the document.
 
-## Reproduire les résultats
+## Reproduce the results
 
-Depuis la racine du dépôt, après avoir construit l’image du moteur.
-La comparaison et la vérification des valeurs de l’interface utilisent
-les observations dérivées déjà fournies.
+From the repository root, after building the engine image. The comparison and verification of interface values use the already provided derived observations.
 
 ```bash
 docker compose run --rm --no-deps -T -v "$PWD/front/src/fixtures/nitrogen11.json:/tmp/observations.json:ro" back sh -ec '
@@ -120,9 +63,7 @@ docker compose run --rm --no-deps -T -v "$PWD/front/src/fixtures/nitrogen11.json
 '
 ```
 
-Pour refaire seulement l’extraction du classeur, définir `AZOTE_XLSX`
-sur le [fichier original](https://zenodo.org/records/3928227/files/Exp11_N2_51.3bar_10.0C.xlsx?download=1).
-Python 3.10 ou plus récent et sa bibliothèque standard suffisent.
+To re-extract only the classifier, define `AZOTE_XLSX` on the [original file](https://zenodo.org/records/3928227/files/Exp11_N2_51.3bar_10.0C.xlsx?download=1). Python 3.10 or later and its standard library are sufficient.
 
 ```bash
 p=docs/science/validation/transient/e06/tube49/mesures

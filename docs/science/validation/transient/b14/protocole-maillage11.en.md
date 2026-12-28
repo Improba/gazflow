@@ -1,0 +1,11 @@
+> English translation. [Original evidence file](protocole-maillage11.md) preserved verbatim.
+
+# B14 · Sensitivity of the three days from 11 to mesh and time step
+
+This protocol is established prior to the calculation of refined variants. The [service reference](service11.md) at 300 s and 28 cells per pipe is known. Restart its three control sets: TR-BDF2 with imposed time step, resolution tolerances of 10⁻¹⁰ and 10⁻¹², each initial equilibrium recalculated cold, and [controls B14](journee.md), including a cumulative mass defect of 10⁻⁷ kg. Historical cases v1 and v2 remain distinct.
+
+Each pipe is 55 km long. Mesh limits of 2,000, 990, and 495 m yield respectively 28, 56, and 112 cells. Verify these numbers across all eight pipes at every time step. The (time step in seconds, cells per pipe) pairs are (300, 28), (150, 28), (75, 28), (150, 56), (75, 56), and (75, 112). Replay each case in a separate process. Only days satisfying the [B14 reader](check_active_day.py) are considered verified, with the expected time steps unaltered, controls unchanged, and trajectories reproduced. Also report numerical deviations for a full day in cases of physical rejection.
+
+Compare each successive time pair at 28 cells and 75 s in space. Also examine (150, 56) against (75, 56) and (300, 28) against (75, 112). At every common instant after start, without interpolation, measure the absolute maxima over the 11 nodal pressures, the 11 arc inlet flow rates, the two fuel flows, and the inventory. Separate the initial inventory difference from the variation since start. Publish the minimal pressure margins of each trajectory across all its points, to verify that adherence to coarse-step bounds does not mask a detectable violation at fine-step resolution.
+
+For the refinement study, also compare the three levels on the same observation grid, consisting of 288 fine time steps and 1,152 spatial steps. Indicate whether the maximum deviations decrease. The reasoning is inspired by the [NASA verification principles](https://www.grc.nasa.gov/www/wind/valid/tutorial/spatconv.html). Two decreasing deviations neither establish asymptotic behavior nor provide an error bound. No new precision objective nor Richardson extrapolation is introduced. The minima between two time steps and the actual control commands remain unknown.

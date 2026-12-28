@@ -1,26 +1,26 @@
-# Charger et rejouer les journées B14
+# Load and replay days B14
 
-Avant la [correction du contrôle initial](equilibre-initial.md), la [première campagne](journee.md) refusait les neuf scénarios. Cinq atteignaient 24 h avec un diagnostic d’équilibre initial négatif et quatre échouaient dès la recherche du stationnaire. Vérifier les résultats sur la révision utilisée. Aucun résultat de cette campagne ne constitue une référence validée physiquement.
+Before [initial control correction](equilibre-initial.md), the [first campaign](journee.md) rejected nine scenarios. Five reached 24 hours with a negative initial balance diagnosis, and four failed during the steady-state search. Verify the results on the revision used. None of the results from this campaign constitutes a physically validated reference case.
 
-## Étude dans GazFlow
+## Study in GazFlow
 
-Ouvrir **Étude transitoire** en HTTPS ou sur localhost. Sélectionner la révision GasLib-11, 40 ou 135 installée avec les équipements `.cs`. Déplier **Journées avec compression** et choisir le fichier `journees.b14` fourni avec l’essai. Il reste sur le poste. Le navigateur vérifie son empreinte SHA-256 et la correspondance avec le réseau lu depuis le serveur.
+Open **Transient Study** via HTTPS or on localhost. Select revision GasLib-11, 40, or 135 installed with equipment `.cs`. Expand **Days with compression** and choose the file `journees.b14` provided with the test. It remains on the local machine. The browser verifies its SHA-256 fingerprint and matches it against the network read from the server.
 
-1. Choisir **Nominal**. Vérifier la station commandée, la pression, la courbe de soutirage et les hypothèses du [banc de 24 h](journee.md). Le chargement remplace les réglages du formulaire, sans lancer de calcul.
-2. Choisir **Calculer la journée**. Lire l’état de convergence, les marges, le bilan signé et le stock final. En cas d’arrêt, seul le dernier stock connu peut être affiché. Une rubrique absente reste à vérifier. Si le serveur n’accepte aucun pas, l’interface affiche le motif transmis sans proposer de stock ni de comparaison. Si le service conserve le refus, exporter et rejouer le dossier correspondant.
-3. Si le nominal dispose d’états, choisir **Retenir comme référence**, puis **Pointe** et **Calculer la variante**. Sinon, choisir **Pointe** puis **Calculer la journée**. Répéter avec **Indisponibilité**. L’indisponibilité dure toute la journée et modifie l’équilibre initial. Ne pas déduire d’économie de combustible en comparant des quantités livrées ou des stocks différents.
-4. Télécharger le **Dossier d’étude ZIP** après chaque calcul enregistré, y compris les refus persistés. Après réouverture de la page, choisir l’archive dans le champ de résultats et cliquer sur **Rejouer le ZIP**. La nouvelle exécution reçoit son propre identifiant.
-5. Pour reprendre la saisie manuelle, choisir **Quitter B14 et réinitialiser le formulaire**. Changer de réseau efface aussi les commandes en cours, tout en conservant le fichier sélectionné pour les autres réseaux.
+1. Choose **Nominal**. Verify the commanded station, pressure, drawdown curve, and assumptions of the [24-hour benchmark](journee.md). Loading replaces form settings without triggering a calculation.
+2. Choose **Calculate day**. Read the convergence status, margins, signed balance, and final inventory. In case of termination, only the last known inventory can be displayed. A missing section remains to be verified. If the server accepts no step, the interface displays the transmitted reason without offering an inventory or comparison. If the service retains rejection, export and replay the corresponding dossier.
+3. If the nominal has states, select **Keep as reference**, then **Point** and **Calculate variant**. Otherwise, select **Point** then **Calculate day**. Repeat with **Unavailability**. Unavailability lasts the entire day and modifies the initial balance. Do not deduct fuel savings by comparing delivered quantities or different inventories.
+4. Download the **Study Folder ZIP** after each saved calculation, including persistent rejections. After reopening the page, select the archive in the results field and click **Replay ZIP**. The new execution receives its own identifier.
+5. To resume manual input, select **Exit B14 and reset the form**. Switching networks also clears ongoing commands, while preserving the selected file for other networks.
 
-Le formulaire B14 conserve tous les pas acceptés pour disposer des rapports de machines et des pressions nodales publiées. L’interface signale une couverture incomplète, une marge nodale inférieure à −1 Pa, un bilan signé supérieur à 10⁻⁷ kg en valeur absolue ou une station commandée dont la compression et les marges ne sont pas confirmées. La révision est relue avant l’envoi puis confrontée à celle du calcul. Le service désigne le réseau par identifiant lors de l’envoi. Une modification concurrente entre lecture et démarrage peut donc être détectée après le calcul.
+The B14 form retains all accepted time steps to enable machine reports and nodal pressure publications. The interface signals an incomplete coverage, a nodal margin below −1 Pa, a signed balance exceeding 10⁻⁷ kg in absolute value, or a controlled station whose compression and margins are not confirmed. The review is rechecked before submission and then compared to the calculation result. The service designates the network by identifier during submission. A concurrent modification between read and start can thus be detected after calculation.
 
-Le résumé affiche le stock initial lorsqu’il est disponible. Les intégrations complètes exposent le diagnostic de départ du moteur et ses quatre écarts sans dimension. Le statut d’un calcul interrompu ou d’une archive antérieure peut ne pas contenir ce diagnostic. Conserver le rapport du [contrôle Rust](journee.md) pour les limites de débit, les pressions internes et les contrôles d’ensemble. La signature des frontières HTTP intègre le modèle de gaz et les conditions initiales en plus du calendrier. La comparer entre exécutions HTTP d’une même étude. Le banc Rust direct emploie une autre convention de signature. Les contrôles de rejeu vérifient la reproductibilité, sans établir l’accord avec des mesures.
+The summary displays the initial inventory when available. Complete integrations expose the engine's starting diagnosis and its four dimensionless deviations. The status of an interrupted calculation or an earlier archive may not contain this diagnosis. Keep the [Rust check](journee.md) report for flow limits, internal pressures, and overall controls. The HTTP boundary signature integrates the gas model and initial conditions in addition to the schedule. Compare it between HTTP executions of the same study. The direct Rust benchmark uses a different signature convention. Replay controls verify reproducibility, without establishing agreement with measurements.
 
-## Préparer le fichier local
+## Prepare the local file
 
-Le fichier contient les commandes et profils des neuf scénarios. Il est généré par le contrôle des entrées du banc. Aucun calcul de gaz ni de demande n’est reproduit dans le navigateur. Les trois jeux de données publics sont requis uniquement pour la génération et le chargement du réseau sur le serveur. Conserver les fichiers produits hors du dépôt.
+The file contains the commands and profiles of the nine scenarios. It is generated by the control of input entries to the benchmark. No gas calculation or demand is reproduced in the browser. The three public datasets are required solely for network generation and loading on the server. Keep the generated files outside the repository.
 
-Avec les [limites CPU de la session](../../../../plans/plan-implementation-simone.md#calcul-multicœur-et-vectorisation) vérifiées, monter dans le conteneur backend le corpus en lecture seule et un **dossier neuf** en écriture sous `/resultats`. Depuis `/app/back`, lancer la commande suivante. Elle refuse d’écraser un fichier existant.
+With the [CPU limits of the session](../../../../plans/plan-implementation-simone.md#multi-core-computing-and-vectorization) verified, mount the corpus in read-only mode inside the backend container and a new **directory** in write mode under `/resultats`. From `/app/back`, launch the following command. It refuses to overwrite an existing file.
 
 ```sh
 GAZFLOW_B14_OUTPUT=/resultats/journees.b14 cargo test --locked --release -p gazflow-io \
@@ -28,22 +28,22 @@ GAZFLOW_B14_OUTPUT=/resultats/journees.b14 cargo test --locked --release -p gazf
   -- --exact --nocapture
 ```
 
-L’empreinte SHA-256 de la première campagne vaut `f15912a3e934b39454fb33df8ed84be3dd886866efdc91c87a4572e4c20ca512`. L’empreinte affichée par le test doit correspondre à celle du lecteur de [fichiers B14](../../../../../front/src/utils/activeDay.ts). Un changement de version ou de plateforme qui modifie les octets impose une revue des valeurs exportées. Une version différente est refusée par le navigateur.
+The SHA-256 fingerprint of the first campaign is `f15912a3e934b39454fb33df8ed84be3dd886866efdc91c87a4572e4c20ca512`. The fingerprint displayed by the test must match that of the file reader [files B14](../../../../../front/src/utils/activeDay.ts). Any version or platform change that alters bytes requires a review of exported values. A different version is rejected by the browser.
 
-Pour la seconde campagne, utiliser le même corpus de contrôle et un nouveau fichier de destination.
+For the second campaign, use the same control corpus and a new destination file.
 
 ```sh
 GAZFLOW_B14_BIS_OUTPUT=/resultats/journees-bis.b14 cargo test --locked --release -p gazflow-io   --test transient_day_active b14_profiles::export_active_studies -- --exact --nocapture --test-threads=1
 ```
 
-Le SHA-256 attendu pour B14-BIS est `668cdc69dd11a72942cf856fd0a5f9176594f2babbf06fc23928e15a0ff50e71`. Deux générations indépendantes doivent donner les mêmes octets. L’accord porte sur les entrées. Le [contrôle hydraulique](calibrage.md) reste distinct.
+The expected SHA-256 for B14-BIS is `668cdc69dd11a72942cf856fd0a5f9176594f2babbf06fc23928e15a0ff50e71`. Two independent generations must produce identical bytes. Agreement applies to inputs. The [hydraulic control](calibrage.md) remains distinct.
 
-## Recette de l’interface
+## Interface acceptance test
 
-Utiliser un serveur et une base jetables avec les trois topologies installées. Lancer les [tests Vitest](../../../../../front/src/utils/activeDay.spec.ts) dans le conteneur front. Pour la [recette Playwright](../../../../../scripts/test-b14-browser.cjs), employer les mêmes paramètres de connexion que pour A09, avec Chromium et une API locale sans authentification. Définir `GAZFLOW_B14_FILE` avec le chemin du fichier généré. La variable facultative `GAZFLOW_B14_ONLY` restreint le parcours à 11, 40 ou 135. Par défaut, le script demande les neuf calculs et le rejeu sur le même serveur de chaque calcul ayant publié des états. Ces exécutions persistent dans la base.
+Use a disposable server and a disposable database with the three topologies installed. Run the [Vitest tests](../../../../../front/src/utils/activeDay.spec.ts) inside the front-end container. For the [Playwright acceptance test](../../../../../scripts/test-b14-browser.cjs), use the same connection parameters as for A09, with Chromium and a local API without authentication. Set `GAZFLOW_B14_FILE` to the path of the generated file. The optional variable `GAZFLOW_B14_ONLY` restricts the traversal to 11, 40, or 135. By default, the script requests all nine calculations and replay on the same server for each calculation that has published states. These executions persist in the database.
 
 ```sh
 node scripts/test-b14-browser.cjs
 ```
 
-Le script vérifie le rejet d’un fichier altéré, les données réellement envoyées, la révision calculée et l’identité des sorties, du résumé et de l’estampille entre calcul et rejeu. Il publie les refus observés. Son succès atteste le fonctionnement de ce parcours, y compris si un scénario refusé est rejoué à l’identique. Un rejeu après redémarrage du serveur relève d’un essai supplémentaire.
+The script verifies the rejection of a corrupted file, the actual data sent, the calculated revision, and the identity of the outputs, summary, and stamp between calculation and replay. It publishes the rejections observed. Its success confirms the operation of this workflow, including if a rejected scenario is replayed identically. A replay after server restart is considered an additional test.

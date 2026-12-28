@@ -1,151 +1,64 @@
-# B14-BIS. Recherche stationnaire distincte sur 11 et 40 nœuds
+# B14-BIS. Distinct steady-state search on 11 and 40 nodes
 
-La [première campagne](journee.md) reste refusée. Le présent crible conserve
-sa topologie, ses orientations d'arcs, ses bornes, ses cartes, son gaz et sa
-modulation horaire. Il examine des commandes sur des états stationnaires à
-froid avant de fixer une nouvelle journée. Ces points ne sont ni des valeurs
-cibles de la trajectoire ni des mesures.
+The [first campaign](journee.md) is rejected. The current filter preserves its topology, arc orientations, terminals, maps, gas composition, and hourly modulation. It examines control commands on cold steady states before fixing a new day. These points are neither trajectory target values nor measurements.
 
-## Domaine fixé avant la recherche de 24 h
+## Domain fixed before the 24-h search
 
-- Sur le 11, CS01 comprime depuis `entry03` vers `N01`, et CS02 depuis
-  `N04` vers `N05`. En indisponibilité, CS01 reste en dérivation et CS02
-  en compression. La première pointe atteignait la borne de pression en
-  amont de CS02 et violait les minima de `exit02` et `exit03`. La pression
-  d'alimentation peut être relevée pendant l'indisponibilité pour compenser
-  la perte de CS01. Une réduction proportionnelle des retraits et de
-  l'injection `entry03` allège le transfert sans réduire `entry02`, proche
-  de son débit minimal de 21,80556 kg/s. La source `entry01` à pression
-  prescrite équilibre le réseau, combustible compris.
-- Sur le 40, la station 4 alimente `innode_4` depuis `source_3`. La station 5
-  reste en dérivation à la sortie de `source_2`, même si cette injection
-  devient nulle. L'orientation des conduites reste celle du fichier. Un
-  débit négatif dans une conduite réversible ne rend pas une compression
-  inversée admissible. L'étude conserve les cinq autres stations en
-  dérivation et relève les débits signés de chaque station.
+- On day 11, CS01 compresses from `entry03` to `N01`, and CS02 from `N04` to `N05`. During unavailability, CS01 remains in bypass and CS02 in compression. The initial peak reached the upstream pressure boundary of CS02 and violated the minimum values at `exit02` and `exit03`. The supply pressure can be increased during unavailability to compensate for the loss of CS01. A proportional reduction of withdrawals and injections at `entry03` lightens the transfer without reducing `entry02`, which remains close to its minimum flow rate of 21.80556 kg/s. The source `entry01` at prescribed pressure balances the network, including fuel.
+- On day 40, station 4 feeds `innode_4` from `source_3`. Station 5 remains in bypass at the outlet of `source_2`, even though this injection becomes zero. The pipe orientations remain as in the file. A negative flow in a reversible pipe does not make reversed compression admissible. The study preserves the five other stations in bypass and records signed flows for each station.
 
-| Réseau et variante | Pression absolue d'ancrage en bar | Facteur appliqué aux débits de base | Vitesses en tr/min | Réglages |
+| Network and variant | Absolute pressure anchoring in bar | Factor applied to base flows | Speeds in tr/min | Settings |
 |---|---|---|---|---:|
-| 11, service | 59 / 60 / 61,5 | 1 / 0,98 / 0,96 / 0,94 | CS01 à 3 900 ou 4 100, CS02 à 5 500, 5 200 ou 4 900 | 72 |
-| 11, indisponibilité | 60 / 63 / 65 / 67 / 69 | mêmes facteurs | CS02 à 5 500, 5 200 ou 4 900 | 60 |
-| 40, service | 60 | 1 / 0,95 sur les 40 % initiaux | Station 4 à 7 000, 6 500 ou 7 500 | 6 |
-| 40, indisponibilité | 60 | mêmes facteurs, sauf `source_2` nulle | mêmes vitesses | 6 |
+| Day 11, service | 59 / 60 / 61.5 | 1 / 0.98 / 0.96 / 0.94 | CS01 at 3,900 or 4,100, CS02 at 5,500, 5,200 or 4,900 | 72 |
+| Day 11, unavailability | 60 / 63 / 65 / 67 / 69 | Same factors | CS02 at 5,500, 5,200 or 4,900 | 60 |
+| Day 40, service | 60 | 1 / 0.95 on the initial 40% | Station 4 at 7,000, 6,500 or 7,500 | 6 |
+| Day 40, unavailability | 60 | Same factors, except `source_2` is zero | Same speeds | 6 |
 
-Les combinaisons de la première campagne figurent dans chaque série à titre
-de témoins. Le crible examine 0 h, 6 h puis 18 h, avec arrêt au premier
-refus. La pointe couvre 1, 1,03 et 0,99 fois les retraits de base.
-L'indisponibilité couvre 1, 1,01 et 0,99. Le nominal est une sollicitation
-distincte sur 24 h. Le crible aux trois valeurs de pointe ne prouve pas sa
-tenue entre les points.
+The combinations from the first campaign are included in each series as reference cases. The sieve checks 0 h, 6 h, then 18 h, with termination at the first rejection. The tip covers 1, 1.03, and 0.99 times the base withdrawals. Unavailability covers 1, 1.01, and 0.99. The nominal is a distinct loading on 24 h. The sieve at the three tip values does not prove its stability between points.
 
-La [lecture du crible](screen.py) distingue les commandes qui passent les
-contrôles B14 de celles qui présentent aussi une marge de pression
-strictement positive, un débit positif aux deux ports des stations actives,
-une consigne de vitesse effectivement tenue et des marges strictement
-positives de pompage, d'étouffement et de puissance. L'appariement impose
-le même facteur de débit dans les deux configurations et, pour le 40,
-la même vitesse. Les couples sont classés par minimum de marge de pression
-décroissant, puis par minimum de marge au pompage décroissant. Les indices
-les plus bas départagent les égalités. Une absence de couple strict demande
-une nouvelle recherche déclarée séparément.
+The [screening reader](screen.py) distinguishes commands that pass controls B14 from those that also exhibit a strictly positive pressure margin, a positive flow rate at both ports of active stations, an effectively maintained speed setpoint, and strictly positive margins for pumping, throttling, and power. The pairing enforces the same flow factor in both configurations and, for the 40, the same speed. Pairs are ranked by decreasing pressure margin, then by decreasing pumping margin. The lowest indices break ties. A strict absence of a pair triggers a separate declared search.
 
-## Reproduction du crible
+## Reproduction of the screening
 
-Dans le backend Docker limité, avec le même corpus que pour la première
-campagne, conserver les deux flux et le code retour du test.
+In the limited Docker backend, with the same corpus as for the first campaign, preserve both flows and the test return code.
 
 ```sh
 cargo test --locked --release -p gazflow-io --test transient_day_active \
   calibration::stationary_candidates -- --ignored --exact --nocapture --test-threads=1
 ```
 
-Depuis la racine, lire le journal avec
-`python3 -B docs/science/validation/transient/b14/screen.py "$CRIBLE"`.
-Le succès du processus de recherche atteste sa couverture. Il ne garantit
-pas qu'une commande satisfasse les contraintes.
+Starting from the root, read the log with `python3 -B docs/science/validation/transient/b14/screen.py "$CRIBLE"`. The success of the search process confirms its coverage. It does not guarantee that a command satisfies the constraints.
 
-## Premier crible à pression constante
+## First screening at constant pressure
 
-Le 17 décembre 2026, 144 réglages ont été examinés. Au premier rejet,
-les contrôles suivants sont omis et le candidat reste rejeté. Le
-[lecteur du journal](screen.py) confirme qu'aucun couple ne passe.
+On December 17, 2026, 144 settings were examined. At the first rejection, the following controls are skipped and the candidate remains rejected. The [log reader](screen.py) confirms that no pair passes.
 
-| Groupe | Réglages | Départs conformes | Trois instantanés conformes |
+| Group | Settings | Valid departures | Three valid snapshots |
 |---|---:|---:|---:|
-| 11, service | 72 | 4 | 0 |
-| 11, indisponibilité | 60 | 4 | 0 |
-| 40, service | 6 | 6 | 3 |
-| 40, indisponibilité | 6 | 6 | 0 |
+| Day 11, service | 72 | 4 | 0 |
+| Day 11, unavailability | 60 | 4 | 0 |
+| Day 40, service | 6 | 6 | 3 |
+| Day 40, unavailability | 6 | 6 | 0 |
 
-Sur le 11, les quatre réglages de service acceptés à 0 h échouent à
-résoudre l'état de pointe à 6 h. En dérivation, l'indice 56 (69 bar,
-facteur 0,96, CS02 à 4 900 tr/min) franchit la borne de pompage à 18 h
-avec une marge de −1 358,69 J/kg. Sur le 40 en indisponibilité, les six
-conditions à 18 h échouent à froid sur le rendement adiabatique du groupe
-4. Ce constat est compatible avec une intégration qui atteint 24 h
-depuis l'état initial. Un échec de la résolution stationnaire isolée ne
-démontre pas une infaisabilité de la trajectoire.
+On the 11th, the four service settings accepted at 0 h fail to resolve the peak state at 6 h. In derivation, index 56 (69 bar, factor 0.96, CS02 at 4,900 rpm) exceeds the pumping limit at 18 h with a margin of −1,358.69 J/kg. On the 40 under unavailability, the six conditions at 18 h fail cold on the adiabatic efficiency of the group.
+4. This finding is consistent with an integration reaching 24 h from the initial state. A failure in isolated steady-state resolution does not prove the infeasibility of the trajectory.
 
-## Deuxième crible, pression de soutien
+## Second screening, support pressure
 
-Ce crible conserve les bornes, le profil de demande et le domaine de
-compression du premier. Les tolérances de Newton du 11 passent à 10⁻¹⁰
-pour le résidu relatif et 10⁻¹³ pour la continuité afin d'examiner le
-bilan cumulé avec une résolution plus précise. Le seuil d'acceptation du
-bilan reste à 10⁻⁷ kg. Les réglages du solveur du 40 restent inchangés.
+This sieve retains the bounds, the load profile, and the compression domain from the first. The Newton tolerances from step 11 are reduced to 10⁻¹⁰ for the relative residual and 10⁻¹³ for continuity in order to examine the cumulative balance with higher precision. The balance acceptance threshold remains at 10⁻⁷ kg. The solver settings from step 40 remain unchanged.
 
-- Sur le 11, l'étude porte sur 550 réglages en service et 250 en dérivation.
-  Les cinq facteurs vont de 0,94 à 0,98 par pas de 0,01. Les dix couples de
-  vitesses en service et les cinq vitesses restantes en dérivation sont
-  énumérés dans [le crible](../../../../../back/crates/gazflow-io/tests/support/b14_calibration.rs).
-  L'ancre au départ varie par pas de 0,5 bar de 56 à 61 bar en service et
-  de 65 à 69,5 bar en dérivation. Ensuite, par pas de 0,25 bar, la pression
-  peut diminuer de 0 à 1,5 bar à −1 % de demande, augmenter de 0 à 1,5 bar
-  à +1 % et de 0 à 4 bar à +3 %. Les valeurs à 70 bar ou plus sont exclues.
-- Sur le 40, 33 réglages par configuration combinent onze pressions fixes
-  de 55 à 65 bar par pas de 1 bar et trois vitesses de la station 4,
-  6 500, 7 000 ou 7 500 tr/min. Le facteur reste à 1 sur les 40 % initiaux.
+- On step 11, the study covers 550 in-service settings and 250 in-derivation settings. The five factors range from 0.94 to 0.98 in steps of 0.01. The ten service speed pairs and five remaining derivation speeds are listed in [the sieve](../../../../../back/crates/gazflow-io/tests/support/b14_calibration.rs). The initial anchor varies in steps of 0.5 bar from 56 to 61 bar in-service and from 65 to 69.5 bar in derivation. Subsequently, in steps of 0.25 bar, pressure can decrease from 0 to 1.5 bar at −1% load demand, increase from 0 to 1.5 bar at +1%, and from 0 to 4 bar at +3%. Values at 70 bar or above are excluded.
+- On 40, 33 configuration settings combine eleven fixed pressures from 55 to 65 bar per 1 bar step and three speeds of the station 4, 6 500, 7 000 or 7 500 tr/min. The factor remains at 1 for the initial 40 %.
 
-Lancer le filtre `calibration::pressure_controls` à la place de
-`calibration::stationary_candidates`, puis lire le nouveau journal avec
-`python3 -B docs/science/validation/transient/b14/pressure_screen.py "$SOUTIEN"`.
-Les trois ou quatre niveaux de demande doivent tous disposer d'une pression
-compatible. Le lecteur impose une pression croissante ou constante avec la
-demande et les mêmes règles de classement que pour le premier crible.
-Le 40 conserve explicitement la même pression dans les deux configurations.
-Les horaires intermédiaires sont calculés par interpolation linéaire de la
-pression en fonction du facteur de demande, puis les nœuds horaires sont
-interpolés linéairement dans le temps. Ces consignes anticipées n'impliquent
-aucune commande en boucle fermée. L'indisponibilité ne sollicite jamais le
-niveau +3 %.
+Launch filter `calibration::pressure_controls` instead of `calibration::stationary_candidates`, then read the new log with `python3 -B docs/science/validation/transient/b14/pressure_screen.py "$SOUTIEN"`. The three or four demand levels must all have compatible pressure. The reader imposes a pressure that increases or remains constant with demand and follows the same classification rules as for the first sieve. Step 40 explicitly maintains the same pressure in both configurations. Intermediate time horizons are calculated by linear interpolation of pressure as a function of demand factor, followed by linear interpolation of nodes in time. These anticipated setpoints do not imply any closed-loop control. The unavailability never triggers the +3% level.
 
-### Contrôles de sélection et lecture des deux campagnes
+### Selection and reading controls for both campaigns
 
-Le lecteur du second crible exige les 866 indices et refuse les combinaisons
-répétées. Il reconstruit les pas de pression attendus à chaque niveau, y
-compris l'exclusion de 70 bar. Il refuse un arrêt prématuré, une omission
-après une première réussite ou une poursuite après un niveau entièrement
-refusé. La présence d'un point stationnaire admissible à chaque niveau ne
-suffit pas si aucune série de pressions croissantes ou constantes ne les
-relie.
+The reader of the second sieve requires the 866 indices and rejects repeated combinations. It reconstructs the expected pressure steps at each level, including the exclusion of 70 bar. It rejects premature shutdown, omission after a first success, or continuation after a fully rejected level. The presence of an admissible steady-state point at each level is insufficient if no sequence of increasing or constant pressures connects them.
 
-Les journaux de la [première campagne](journee.md) conservent le préfixe
-`B14`. Les journées distinctes portent le préfixe `B14-BIS`. Les journaux
-stationnaires seuls ne constituent jamais une journée. Le
-[lecteur des journées distinctes](check_calibrated.py) reprend les critères
-numériques de la première campagne et contrôle la liste des groupes
-commandés et l'identifiant du réglage. Sur le 11 et le 40, les commandes
-du nominal et de la pointe coïncident à modulation de demande donnée.
-Le 11 en dérivation permet un changement de pression et de vitesse, à
-facteur de débit inchangé. Sur le 40, seule l'injection de la source 2
-est coupée en indisponibilité, à modulation de demande nominale.
+The logs from the [first campaign](journee.md) retain the prefix `B14`. Separate day logs carry the prefix `B14-BIS`. Steady-state logs alone never constitute a day. The [distinct days reader](check_calibrated.py) adopts the numerical criteria from the first campaign and checks the list of commanded groups and the control identifier. On days 11 and 40, nominal and peak commands coincide under given demand modulation. On day 11, a bypass allows pressure and velocity changes while maintaining constant flow rate factor. On day 40, only source 2 injection is shut down due to unavailability, under nominal demand modulation.
 
-Le journal des six études du 11 et du 40 se lit avec `--scope pair`.
-Celui des trois études du 135 se lit avec `--scope 135`. Par défaut, les
-neuf essais sont exigés. Un rejeu à froid demande de nouveaux processus
-et de nouveaux journaux. La comparaison porte sur les lignes complètes
-après exclusion du temps de calcul. Depuis la racine du dépôt, exécuter
-les contrôles suivants en remplaçant les variables par les chemins locaux.
+The logs from the six studies of 11 and 40 are read with `--scope pair`. Those from the three studies of 135 are read with `--scope 135`. By default, nine tests are required. A cold replay requires new processes and new logs. The comparison is performed on complete lines after excluding computation time. From the repository root, execute the following checks by replacing the variables with local paths.
 
 ```sh
 A=docs/science/validation/transient/b14
@@ -155,25 +68,13 @@ python3 -B "$A/check_calibrated.py" "$GRAND" --scope 135
 python3 -B "$A/check_calibrated.py" "$PETITS" "$GRAND" --replay "$REPETITS" "$REGRAND"
 ```
 
-Le code 1 du lecteur indique au moins un refus. Le code 2 signale un
-journal incomplet, incohérent, illisible ou un rejeu différent. Toute
-conclusion positive sur la matrice exige les neuf cas, les deux exécutions
-Rust réussies par groupe et le lecteur complet avec rejeu à zéro.
+Reader code 1 indicates at least one rejection. Code 2 signals an incomplete, inconsistent, unreadable log or a different replay. Any positive conclusion on the matrix requires all nine cases, two successful Rust executions per group, and a complete reader with zero replay.
 
-## Fichier local des neuf études distinctes
+## Local file of the nine distinct studies
 
-Le [générateur V2](../../../../../back/crates/gazflow-io/tests/support/b14_profiles.rs)
-matérialise les mêmes conditions initiales et consignes que le banc. Il
-reconstruit l'horaire à partir des 25 valeurs de pression et de chaque
-profil de soutirage. Il refuse une commande non représentée, y compris
-une injection variable, un événement ou une transition incompatible.
-Chaque étude porte son propre modèle, ses tolérances, la révision du
-réseau, les groupes attendus en compression et l'identifiant du candidat.
-Le libellé décrit les consignes et ne préjuge pas du résultat du moteur.
+The [V2 Generator](../../../../../back/crates/gazflow-io/tests/support/b14_profiles.rs) implements the same initial conditions and setpoints as the benchmark. It reconstructs the schedule from the 25 pressure values and each withdrawal profile. It rejects any unrepresented command, including variable injection, event, or incompatible transition. Each study carries its own model, tolerances, network revision, expected compression groups, and candidate identifier. The description specifies the setpoints and does not pre-judge the engine outcome.
 
-Pour générer le fichier dans le conteneur backend limité, monter en
-écriture un répertoire local sur `/resultats`. Le fichier de destination
-doit être neuf. Conserver le fichier et son empreinte en dehors du dépôt.
+To generate the file within the limited backend container, mount a local directory for writing on `/resultats`. The destination file must be nine in number. Preserve the file and its fingerprint outside the repository.
 
 ```sh
 GAZFLOW_B14_BIS_OUTPUT=/resultats/journees-bis.b14 cargo test --locked --release \
@@ -181,70 +82,33 @@ GAZFLOW_B14_BIS_OUTPUT=/resultats/journees-bis.b14 cargo test --locked --release
   -- --exact --nocapture --test-threads=1
 ```
 
-Le format `gazflow-active-day/v2` est distinct de la première campagne.
-Un fichier préparé avec succès atteste les entrées contrôlées. La tenue de
-la journée, les marges et le rejeu nécessitent toujours les calculs décrits
-ci-dessus.
+Format `gazflow-active-day/v2` is distinct from the first campaign. A successfully prepared file confirms controlled inputs. Daily operation, margins, and replay always require the computations described above.
 
-La V2 est réservée aux trois réseaux issus des sources publiques dont
-les empreintes sont contrôlées à l'import. Un refus de préparation du
-135 est un résultat du banc et reste dans la matrice. Une hypothèse
-d'entraînement différente modifierait le réseau, sa révision et le
-statut de la preuve. Un éventuel essai dérivé exige une désignation
-distincte, une empreinte et un rapport propres. Il ne peut remplacer
-un témoin refusé dans le fichier V2 ni dans le décompte des neuf études.
+V2 is reserved for the three networks derived from public sources whose fingerprints are verified at import. A rejection of preparation for case 135 arises from the benchmark and remains in the matrix. A different training hypothesis would alter the network, its revision, and the proof status. A potential derived test requires a distinct designation, a unique fingerprint, and a separate report. It cannot replace a rejected reference case either in the V2 file or in the count of the nine studies.
 
-## Choix figés avant les nouvelles journées
+## Fixed choices prior to new days
 
-Le 17 décembre 2026, le second crible stationnaire a donné les résultats
-suivants. Le classement du 11 précède tout calcul transitoire de ces
-nouvelles commandes.
+On December 17, 2026, the second steady-state sieve yielded the following results. The ranking of case 11 precedes any transient calculation for these new orders.
 
-| Réseau | Configuration | Essais | Départs conformes | Réglages stricts |
+| Network | Configuration | Tests | Valid departures | Strict settings |
 |---|---|---:|---:|---:|
 | 11 | service | 550 | 39 | 28 |
-| 11 | dérivation de CS01 | 250 | 41 | 38 |
+| 11 | Derivation of CS01 | 250 | 41 | 38 |
 | 40 | service | 33 | 30 | 24 |
-| 40 | indisponibilité de la source 2 | 33 | 33 | 0 |
+| 40 | Unavailability of source 2 | 33 | 33 | 0 |
 
-**Réseau 11.** Parmi 211 paires admissibles, la première du classement
-est 237 en service et 66 en dérivation. La paire 237 et 67 a les mêmes
-deux minima. La règle des indices la place en deuxième position. Les
-pressions ci-dessous sont absolues en bar et les débits de base sont
-multipliés par 0,95, sauf à `entry02`. Les valeurs des deux marges sont
-des minima sur les seuls états stationnaires sélectionnés.
+**Network 11.** Among 211 acceptable pairs, the first in ranking is pair 237 in service and 66 in derivation. Pair 237 and 67 share the same two minima. The index rule places it in second position. The pressures below are absolute in bar, and the base flows are multiplied by 0.95, except at `entry02`. The values of the two margins are minima over only the selected steady-state states.
 
-| Indice | CS01 en tr/min | CS02 en tr/min | −1 % | Base | +1 % | +3 % | Pression (Pa) | Pompage (J/kg) |
+| Index. | CS01 in tr/min | CS02 in tr/min | −1 % | Base case | +1 % | +3 % | Pressure (Pa) | Pumping (J/kg) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| 237 | 4 000 | 5 100 | 58,25 | 59 | 59,5 | 61 | 108 507,90 | 133,91 |
-| 66 | dérivation | 4 900 | 67,25 | 68 | 68,75 | sans objet | 125 000,00 | 1 710,42 |
+| 237 | 4 000 | 5 100 | 58.25 | 59 | 59.5 | 61 | 108 507.90 | 133.91 |
+| 66 | Derivation | 4 900 | 67.25 | 68 | 68.75 | Not applicable | 125 000.00 | 1 710.42 |
 
-**Réseau 40.** Le second crible ne produit aucune paire stricte. Les
-33 essais en indisponibilité échouent à −1 % lors de l'évaluation du
-rendement adiabatique de la station 4 à froid. Ils n'ont donc pas de
-marge de pression calculée à ce niveau. L'injection nulle à `source_2`
-est à sa borne inférieure admissible et les 33 départs la respectent.
-Le crible exige des marges strictement positives pour les pressions et
-les régimes des groupes actifs. Il maintient la tolérance de 10⁻⁶ kg/s
-sur les bornes de débit, y compris à la source indisponible.
+**Network 40.** The second steady-state sieve produces no strict pair. The 33 tests under source unavailability fail at −1% during evaluation of the adiabatic efficiency of station 4 at cold. Thus, they have no calculated pressure margin at this level. The zero injection at `source_2` is at its allowable lower bound, and the 33 departures respect this bound. The sieve requires strictly positive margins for pressure and operating regimes of active groups. It maintains a tolerance of 10⁻⁶ kg/s on flow bounds, including at the unavailable source.
 
-L'indice 16, à 60 bar et 7 000 tr/min avec 40 % des débits de la
-nomination, est reconduit en tant que témoin de la première campagne.
-Un test compare exactement les conditions, l'horaire sérialisé et les
-options des deux versions. Ce témoin n'ajoute aucune paire au crible.
-Le diagnostic distinct `calibration::outage_40_from_initial` part de
-l'équilibre à 0 h pour amorcer séparément les résolutions à 6 h et
-18 h, sans changer les contrôles ni amorcer les journées avec un état
-ultérieur. Sur la première campagne transitoire, les 864 pas du 40
-tenaient la vitesse demandée, avec des minima de 63,09216 kg/s en
-sortie et de 0,141863 kg/s de combustible. Les réserves minimales
-valaient 32 912,95 J/kg au pompage, 7 818,11 J/kg à l'étouffement et
-1 497 432,61 W sur la puissance. Le refus de l'équilibre initial
-reste consigné pour cette première version.
+The index 16, at 60 bar and 7,000 tr/min with 40% of the nominal flow rates, is carried forward as a reference case from the first campaign. A test exactly compares the conditions, the serialized schedule, and the options between the two versions. This reference case adds no pair to the sieve. The distinct diagnostic `calibration::outage_40_from_initial` starts from equilibrium at 0 h to separately initiate resolutions at 6 h and 18 h, without altering controls or initializing days with a subsequent state. During the first transient campaign, the 864 steps of the 40 case maintained the required speed, with minimum outlet flow rates of 63.09216 kg/s and fuel flow of 0.141863 kg/s. Minimum reserves were 32,912.95 J/kg during pumping, 7,818.11 J/kg at throttling, and 1,497,432.61 W in power output. The rejection of the initial equilibrium remains recorded for this first version.
 
-Dans le backend Docker limité, lancer les tests ordinaires, puis chaque
-filtre séparément avec un journal neuf. Un refus est attendu sur le
-témoin public 135 et doit être lu dans son rapport.
+In the limited Docker backend, run the standard tests, then each filter separately with a new log. A rejection is expected on the public reference case 135 and must be read in its report.
 
 ```sh
 cargo test --locked --release -p gazflow-io --test transient_day_active

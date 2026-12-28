@@ -1,53 +1,53 @@
-# Plan d'amélioration GazFlow, décembre 2026
+# Improvement plan for GazFlow, December 2026
 
-> **État au 6 décembre 2026.** Ce plan a été exécuté le 6 décembre 2026. Le résultat lot par lot figure dans la [section 5 du suivi des lots](plan-noyau-v2-lots.md#5-campagne-damélioration-du-6-décembre-2026). Restent ouverts :
+> **Status as of December 6, 2026.** This plan was executed on December 6, 2026. The lot-by-lot result is listed in the [Section 5 of the lot tracking](plan-noyau-v2-lots.md#5-improvement-campaign-on-december-6-2026). Remaining open issues:
 >
-> - B1, estimateur embarqué robuste : prototype de filtre de raideur essayé puis retiré, le doublement de pas reste le défaut ; B3 n'est pas commencé.
-> - Cible de 2 s sur 24 h de GasLib-135 au pas maximal de 300 s : non tenue (environ 11,5 s après B2).
-> - C1 : GasLib-4197 n'est toujours pas calculable de bout en bout, faute de composition publiée.
-> - Premier étage mixte (MILP) : décision d'architecture non prise.
-> - GasLib-582 (`mild_618`) et GasLib-135 restent `not_found`.
+> - B1, robust on-board estimator: a stiffness filter prototype was tested and then withdrawn; doubling the step remains the defect; B3 has not started.
+> - Target of 2 s over 24 h for GasLib-135 at maximum step of 300 s: not met (approximately 11.5 s after B2).
+> - C1: GasLib-4197 is still not computable end-to-end, due to lack of published composition.
+> - First mixed stage (MILP): architectural decision not taken.
+> - GasLib-582 (`mild_618`) and GasLib-135 remain `not_found`.
 >
-> Le corps du plan ci-dessous est conservé dans son état d'avant exécution.
+> The body of the plan below is preserved in its pre-execution state.
 
-Ce document est un rail d'exécution pour un agent de développement. Il part de l'état du dépôt au commit `5cb79a9` (branche `main`, version `1.0.0-rc`) et décrit, lot par lot, l'objectif, la démarche, les fichiers concernés et les tests qui prouvent que le lot est terminé.
+This document serves as an execution rail for a developer. It starts from the repository state at commit `5cb79a9` (branch `main`, version `1.0.0-rc`) and describes, lot by lot, the objective, the approach, the files involved, and the tests that prove the lot is complete.
 
-Le plan n'a pas été exécuté à blanc. Les chemins et les symboles cités ont été relevés dans le code ; les démarches sont des recommandations, pas des certitudes. Quand une démarche est marquée « à vérifier d'abord », l'agent lit le code avant de s'engager et s'écarte du plan si le code le contredit, en le disant dans son rapport.
+The plan was not executed in a blank state. The paths and symbols cited have been recorded in the code; the approaches are recommendations, not certainties. When an approach is marked "to verify first", the developer reads the code before committing and deviates from the plan if the code contradicts it, documenting this in their report.
 
-## 1. But et priorités
+## 1. Objective and priorities
 
-GazFlow vise à être une alternative à SIMONE. Trois manques empêchent aujourd'hui de traiter les grands réseaux publics :
+GazFlow aims to be an alternative to SIMONE. Three shortcomings currently prevent handling large public networks:
 
-1. **Nominations sur grands réseaux.** Sur GasLib-582 (`mild_618`) et GasLib-135, NoVa rend `not_found`. Sur 582, seules 4 des 76 combinaisons de décisions publiées s'assemblent. La cause est connue : régulateurs actifs à perte fixe non assemblables, composantes isolées refusées, aucun tri préalable des décisions discrètes.
-2. **Vitesse du transitoire.** 24 h sur GasLib-135 prennent 11,2 s pour un objectif de 2 s. Un estimateur d'erreur embarqué donne 3,5 s mais reste en option faute de robustesse.
-3. **GasLib-4197.** Le jeu n'est pas utilisable : pas de masse volumique normale aux sorties, 113 pertes fixes de régulateur sans débit de référence.
+1. **Nomination on large networks.** On GasLib-582 (`mild_618`) and GasLib-135, NoVa performs `not_found`. On 582, only 4 out of 76 published decision combinations are feasible. The cause is known: active regulators with fixed pressure losses are not combinable, isolated components are rejected, and no prior filtering of discrete decisions is applied.
+2. **Transient speed.** On GasLib-135, 24 hours take 11.2 s to reach a 2 s objective. An embedded error estimator gives 3.5 s but remains optional due to lack of robustness.
+3. **GasLib-4197.** The dataset is not usable: no normal density at outputs, 113 fixed pressure losses for regulators without reference flow.
 
-Les lots sont rangés par chantier. L'ordre conseillé figure en section 8. Le chantier A est celui qui fait le plus avancer le produit.
+Work packages are grouped by construction phase. The recommended order is listed in section 8. Phase A is the one that advances the product the most.
 
-| Lot | Titre | Taille | Dépend de |
+| Lot | Title | Size | Depends on |
 |---|---|---|---|
-| A1 | Régulateur actif à perte de charge fixe | quelques jours | — |
-| A2 | Composante isolée dans NoVa | 2 à 3 jours | — |
-| A3 | Partage de charge des stations en parallèle | 2 à 3 jours | — |
-| A4 | Modes des régulateurs et configurations de station comme alternatives | 2 jours | A1, A3 |
-| A5 | Filtre de bilan avant le NLP | 3 à 4 jours | A2 |
-| A6 | Ordre d'exploration par relaxation | 1 à 2 semaines | A5 |
-| A7 | Exposition serveur et front | 2 jours | A4 |
-| A8 | Diagnostic de zone sans référence de pression | 1 à 2 jours | — |
-| A9 | Fermeture d'une station dont la consigne exige p₂ < p₁ | 3 jours | — |
-| B1 | Estimateur embarqué robuste, puis par défaut | 3 à 5 jours | — |
-| B2 | Coût de Newton par étage | 3 à 5 jours | — |
-| B3 | Remontée d'ordre après une discontinuité | 2 jours | B1 |
-| C1 | GasLib-4197 : débits de sortie en volume normal | 3 à 5 jours | A1 |
-| C2 | Terme cinétique optionnel en stationnaire | 2 jours | — |
+| A1 | Active regulator with fixed pressure loss | several days | — |
+| A2 | Isolated component in NoVa | 2 to 3 days | — |
+| A3 | Load sharing among parallel stations | 2 to 3 days | — |
+| A4 | Regulator modes and station configurations as alternatives | 2 days | A1, A3 |
+| A5 | Balance filter before the NLP | 3 to 4 days | A2 |
+| A6 | Exploration order by relaxation | 1 to 2 weeks | A5 |
+| A7 | Server and front-end exposure | 2 days | A4 |
+| A8 | Diagnosis of pressure-unreferenced zones | 1 to 2 days | — |
+| A9 | Closure of a station whose setpoint requires p₂ < p₁ | 3 days | — |
+| B1 | Robust embedded estimator, then default | 3 to 5 days | — |
+| B2 | Newton cost per stage | 3 to 5 days | — |
+| B3 | Order recovery after a discontinuity | 2 days | B1 |
+| C1 | GasLib-4197: outlet flows in normal volume | 3 to 5 days | A1 |
+| C2 | Optional kinetic term in steady state | 2 days | — |
 
-## 2. Règles communes à tous les lots
+## 2. Common rules for all lots
 
-Lire `AGENTS.md` à la racine avant de commencer. Les règles ci-dessous le complètent.
+Read `AGENTS.md` at the root before starting. The rules below complete it.
 
-### 2.1 Environnement
+### 2.1 Environment
 
-Ni `cargo` ni `npm` sur l'hôte : tout passe par Docker. Sur le poste de développement, `docker compose run` échoue ; utiliser `docker run --rm --network host`. Commande type pour le back, depuis la racine du dépôt :
+Neither `cargo` nor `npm` on the host: everything goes through Docker. On the development machine, `docker compose run` fails; use `docker run --rm --network host`. Typical command for the back, from the root of the repository:
 
 ```bash
 docker run --rm --network host -e CARGO_HOME=/usr/local/cargo -e OMP_NUM_THREADS=1 \
@@ -58,348 +58,343 @@ docker run --rm --network host -e CARGO_HOME=/usr/local/cargo -e OMP_NUM_THREADS
   cargo test -p gazflow-core --test nova_search
 ```
 
-- Les fonctions NoVa demandent IPOPT : ajouter `--features gazflow-server/nlp-ipopt,gazflow-io/nlp-ipopt`.
-- `back/dat` (jeux GasLib) n'est pas versionné ; `scripts/fetch_gaslib.sh` les installe.
-- `cargo fmt` n'est pas installé dans l'image : respecter le style à la main.
-- Front : image `gazsim-front:latest`, volume `gazsim_front-node-modules`.
+- NoVa functions require IPOPT: add `--features gazflow-server/nlp-ipopt,gazflow-io/nlp-ipopt`.
+- `back/dat` (GasLib suite) is not versioned; `scripts/fetch_gaslib.sh` installs it.
+- `cargo fmt` is not installed in the image: follow manual style.
+- Front: image `gazsim-front:latest`, volume `gazsim_front-node-modules`.
 
 ### 2.2 Discipline
 
-- Un lot = une branche = une suite de commits atomiques. Messages en français, à l'infinitif (« Assembler le régulateur actif… »), sans ligne d'attribution.
-- Ne jamais relâcher une assertion ni une tolérance pour faire passer un test. Si un test existant échoue, c'est une information : comprendre pourquoi avant de toucher au test.
-- Toute modification de loi physique ou numérique s'accompagne d'un test et de la mise à jour de la fiche `docs/science/model/` correspondante, de `docs/science/limitations.md` si l'écart y figure, et de la liste des écarts ouverts à la fin de `docs/plans/plan-noyau-v2-lots.md`.
-- Toute modification de l'API modifie `docs/contracts/openapi-v2.yaml`, puis les types du front sont régénérés. `scripts/check-openapi-v2.py` doit passer.
-- Aucune donnée inventée dans le dépôt. Une valeur absente d'un jeu public reste absente ; une hypothèse de l'utilisateur se déclare dans l'étude, avec sa source.
-- Si un lot s'avère plus gros que prévu ou touche une loi d'une façon non décrite ici : s'arrêter et rapporter, ne pas improviser.
-- Les calculs de plus de deux minutes tournent en arrière-plan, sortie vers un fichier ; ne lire que la fin du fichier.
+- A lot = a branch = a sequence of atomic commits. Messages in French, infinitive form ("Assemble the active regulator..."), no attribution line.
+- Never relax an assertion or a tolerance to pass a test. If an existing test fails, it is information: understand why before touching the test.
+- Any modification of physical or numerical laws is accompanied by a test and an update of the corresponding `docs/science/model/` entry, `docs/science/limitations.md` if the error appears there, and the list of open errors at the end of `docs/plans/plan-noyau-v2-lots.md`.
+- Any modification of the API modifies `docs/contracts/openapi-v2.yaml`, then the front types are regenerated. `scripts/check-openapi-v2.py` must pass.
+- No invented data in the repository. A missing value in a public dataset remains missing; user assumptions are declared in the study with their source.
+- If a lot turns out larger than expected or touches a law in a way not described here: stop and report, do not improvise.
+- Calculations exceeding two minutes run in the background, output directed to a file; read only the end of the file.
 
-### 2.3 Garde-fous de non-régression
+### 2.3 Regression safeguards
 
-À faire passer à la fin de chaque lot. Ce sont les résultats acquis qu'aucun lot ne doit dégrader.
+To be passed at the end of each lot. These are the acquired results that no lot must degrade.
 
-| Garde-fou | Commande ou fichier | Résultat attendu |
+| Safeguard | Control or file | Expected result |
 |---|---|---|
-| Lint | `cargo clippy --workspace --all-targets` (avec et sans IPOPT) | aucun avertissement |
-| Tests back | `cargo test --workspace` | 332 tests ou plus sans IPOPT, 353 ou plus avec, 0 échec |
-| Référence transitoire | `gazflow-core/tests/transient_reference.rs` | empreinte identique au bit près tant que le lot ne dit pas explicitement la changer |
-| Démos GasLib-11 | `scripts/validate-nominations.py` | démo du jour vérifiée en by-pass, démo de pointe vérifiée stations en service |
-| Matrice de validation | `scripts/validation.sh`, `docs/science/validation/README.md` | 25 comparaisons, 24 réussies, aucune nouvelle en échec |
-| Contrat d'API | `scripts/check-openapi-v2.py`, `gazflow-server/tests/api_v2.rs` | valide, réponses réelles conformes |
-| Front | tests et build du front | 250 tests ou plus, build sans erreur |
+| Lint | `cargo clippy --workspace --all-targets` (with and without IPOPT) | No warning |
+| Back tests | `cargo test --workspace` | 332 tests or more without IPOPT, 353 or more with IPOPT, 0 failure |
+| Reference transient | `gazflow-core/tests/transient_reference.rs` | Fingerprint identical bit by bit as long as the lot does not explicitly state otherwise |
+| GasLib-11 demo | `scripts/validate-nominations.py` | Daily demo verified by bypass, peak demo verified with stations in service |
+| Validation matrix | `scripts/validation.sh`, `docs/science/validation/README.md` | 25 comparisons, 24 successful, no new failure |
+| API contract | `scripts/check-openapi-v2.py`, `gazflow-server/tests/api_v2.rs` | Valid, real responses conform |
+| Front | Tests and build of the front | 250 tests or more, build without error |
 
-Un lot qui change volontairement un résultat de référence le dit dans son commit et dans la fiche de modèle, avec l'ancienne et la nouvelle valeur.
+A lot that intentionally changes a reference result explicitly states this in its commit and in the model sheet, with both old and new values
 
-### 2.4 Mesure
+### 2.4 Measurement
 
-Deux bancs servent de juge. Les noter avant et après chaque lot qui les concerne.
+Two benches serve as judges. Note them before and after each lot that affects them
 
-- **NoVa** : `cargo run --release -p gazflow-io --example nominated_study --features gazflow-io/nlp-ipopt` sur GasLib-582 `mild_618` et GasLib-135. Relever : nombre de combinaisons assemblées, meilleure somme normalisée des violations, statut. Valeurs de départ : 582 → 4 sur 76, somme 1,348, `not_found` ; 135 → somme 0,0794, `not_found`.
-- **Transitoire** : `cargo bench -p gazflow-io --bench d14_full_networks` (variables `GAZFLOW_D14_ESTIMATOR`, `GAZFLOW_D14_MAX_STEP`, `GAZFLOW_D14_DUMP`). Valeurs de départ sur GasLib-135, 24 h, pas maximal 300 s, 8 fils : 11,2 à 11,7 s par défaut (1 728 étages), 3,5 s avec l'estimateur embarqué (580 étages). Mesurer sur un poste au calme, trois passes, garder la médiane.
+- **NoVa**: `cargo run --release -p gazflow-io --example nominated_study --features gazflow-io/nlp-ipopt` on GasLib-582 `mild_618` and GasLib-135. Record: number of assembled combinations, normalized sum of violations, status. Initial values: 582 → 4 out of 76, sum 1.348, `not_found`; 135 → sum 0.0794, `not_found`.
+- **Transient**: `cargo bench -p gazflow-io --bench d14_full_networks` (variables `GAZFLOW_D14_ESTIMATOR`, `GAZFLOW_D14_MAX_STEP`, `GAZFLOW_D14_DUMP`). Initial values on GasLib-135, 24 h, maximum step 300 s, 8 threads: 11.2 to 11.7 s by default (1,728 stages), 3.5 s with embedded estimator (580 stages). Measure on a quiet machine, three passes, keep the median.
 
-Une somme de violations qui baisse n'est pas un succès en soi : sur 135, 0,103 → 0,079 était un autre point local, pas un gain physique. Le seul succès d'un lot NoVa est un point **vérifié par le rejeu** ou un diagnostic plus exact.
+A decreasing sum of violations is not a success in itself: on 135, 0.103 → 0.079 was another local point, not a physical gain. The only success of a NoVa lot is a point **verified by replay** or a more accurate diagnosis.
 
-## 3. Chantier A : nominations sur grands réseaux
+## 3. Project A: nominations on large networks
 
-Lecture préalable obligatoire : `docs/science/validation/diagnostics/gaslib582-nomination-feasibility/README.md` (étude sourcée, tableau de confrontation et essais E1 à E10) et `docs/science/model/08-nova.md`.
+Mandatory preliminary reading: `docs/science/validation/diagnostics/gaslib582-nomination-feasibility/README.md` (source study, confrontation table and tests E1 to E10) and `docs/science/model/08-nova.md`.
 
-Architecture en place :
+Current architecture:
 
-- `gazflow-core/src/nova/enumerate.rs` : `Alternative { id, switches }`, groupes d'alternatives, budget de configurations.
-- `gazflow-core/src/nova/search.rs` : `search(...)`, `StudyOptions`, journal `ConfigurationAttempt { label, choices, verified, reason, scaled_violation_sum }`.
-- `gazflow-core/src/nova/nlp.rs` et `assembly/system/nlp.rs` : NLP (IPOPT), phase 1 de minimisation des violations.
-- `gazflow-core/src/nova/verify.rs` : rejeu hydraulique indépendant, `FuelAllowance`, `Tolerance`.
-- `gazflow-io/src/v2/gaslib/decisions.rs` : `decision_alternatives(...)` transforme les groupes du `.cdf` en alternatives.
-- `gazflow-io/examples/nominated_study.rs` : étude de bout en bout sur les jeux GasLib.
+- `gazflow-core/src/nova/enumerate.rs`: `Alternative { id, switches }`, alternative groups, configuration budget.
+- `gazflow-core/src/nova/search.rs`: `search(...)`, `StudyOptions`, journal `ConfigurationAttempt { label, choices, verified, reason, scaled_violation_sum }`.
+- `gazflow-core/src/nova/nlp.rs` and `assembly/system/nlp.rs`: NLP (IPOPT), phase 1 of violation minimization.
+- `gazflow-core/src/nova/verify.rs`: hydraulic replay independent, `FuelAllowance`, `Tolerance`.
+- `gazflow-io/src/v2/gaslib/decisions.rs`: `decision_alternatives(...)` transforms the groups of `.cdf` into alternatives.
+- `gazflow-io/examples/nominated_study.rs`: end-to-end study on GasLib cases.
 
-### A1. Régulateur actif à perte de charge fixe
+### A1. Active regulator with fixed pressure drop
 
-**Objectif.** Assembler, en stationnaire, en transitoire et dans le NLP, un régulateur (`controlValve` GasLib) en mode actif dont les pertes d'entrée et de sortie sont des Δp constants, sans débit de référence.
+**Objective.** Assemble a regulator (`controlValve` GasLib) in active mode, in steady state, transient, and in NLP, with constant inlet and outlet losses of Δp, without reference flow.
 
-**Pourquoi.** GasLib publie `pressureLossIn` et `pressureLossOut` comme des pertes constantes en mode actif. Le moteur les convertit en coefficient quadratique, ce qui exige un débit de référence (`OpenLoss::from_fixed_loss` dans `elements/regulator.rs`, fonction `terminal` dans `elements/active.rs`, erreur « positive fixed regulator loss requires a reference flow and source »). Faute de ce débit, 21 des 23 régulateurs de 582 sont forcés en by-pass et 12 combinaisons échouent à l'assemblage. L'essai E10 de l'étude, avec un débit de référence d'essai, fait tomber la somme à 0,36 : c'est le verrou le plus rentable. Le même verrou bloque 113 régulateurs de GasLib-4197.
+**Why.** GasLib publishes `pressureLossIn` and `pressureLossOut` as fixed losses in active mode. The solver converts them into quadratic coefficients, requiring a reference flow (`OpenLoss::from_fixed_loss` in `elements/regulator.rs`, function `terminal` in `elements/active.rs`, error "positive fixed regulator loss requires a reference flow and source"). Without this flow, 21 of 23 regulators among 582 are forced into bypass and 12 combinations fail to assemble. Test E10 of the study, with a test reference flow, reduces the sum to 0.36: this is the most cost-effective constraint. The same constraint blocks 113 regulators in GasLib-4197.
 
-**Démarche.**
+**Procedure.**
 
-1. Lire `elements/regulator.rs` (loi, `OpenLoss`), `elements/active.rs` (construction, `terminal`), la fiche `docs/science/model/03-elements.md` et le diagnostic `docs/science/validation/diagnostics/gaslib4197-fixed-loss-branches/`.
-2. Introduire une seconde forme de perte terminale, par exemple `TerminalLossModel::Constant { pressure_loss_pa }` à côté de la forme quadratique. La loi du régulateur actif devient : pression régulée appliquée entre `p_amont − Δp_entrée` et `p_aval + Δp_sortie`. La condition d'ouverture devient `p_amont − p_aval ≥ Δp_entrée + Δp_sortie`.
-3. Réutiliser la régularisation déjà validée de la résistance à perte fixe (`PassiveElement::residual`, branche `Resistance::FixedLoss` dans `elements/passive.rs`) : le signe suit le débit par `ṁ/√(ṁ² + ε²)`, la perte s'annule à débit nul. Ne pas écrire une seconde régularisation.
-4. Sémantique des modes, à écrire dans la fiche : en by-pass la perte fixe ne s'applique pas (convention GasLib) ; fermé, débit nul ; actif, perte constante. Quand la consigne ne peut pas être tenue (régulateur grand ouvert), la perte constante reste appliquée.
-5. Vérifier le traitement à débit nul dans `assembly/system.rs` (`is_fixed_loss`, `zero_flow_residual`, test `initializer_has_no_arbitrary_fixed_loss_at_equal_reference_pressures`) et l'étendre au régulateur : l'initialisation à pressions égales ne doit pas créer de perte arbitraire.
-6. Brancher la forme constante dans le NLP (`assembly/system/nlp.rs`) : le nombre de lignes d'un régulateur ne doit pas dépendre de son état, sous peine de retrouver le dépassement d'indice corrigé en décembre.
-7. Import GasLib (`gazflow-io/src/v2/gaslib/network.rs`) : `pressureLossIn/Out` d'un `controlValve` deviennent la forme constante. `internalBypassRequired=1` signifie « by-pass à représenter », pas « by-pass imposé » : retirer le forçage en by-pass dans `nominated_study.rs` (il sera remplacé par des alternatives au lot A4).
-8. La forme quadratique avec débit de référence reste disponible pour les jeux qui la déclarent.
+1. Read `elements/regulator.rs` (law, `OpenLoss`), `elements/active.rs` (construction, `terminal`), the entry `docs/science/model/03-elements.md` and the diagnosis `docs/science/validation/diagnostics/gaslib4197-fixed-loss-branches/`.
+2. Introduce a second terminal loss form, for example `TerminalLossModel::Constant { pressure_loss_pa }` alongside the quadratic form. The active regulator law becomes: regulated pressure applied between `p_amont − Δp_entrée` and `p_aval + Δp_sortie`. The opening condition becomes `p_amont − p_aval ≥ Δp_entrée + Δp_sortie`.
+3. Reuse the already validated regularization of fixed loss resistance (`PassiveElement::residual`, branch `Resistance::FixedLoss` in `elements/passive.rs`): the sign follows the flow via `ṁ/√(ṁ² + ε²)`, and the loss vanishes at zero flow. Do not write a second regularization.
+4. Semantics of modes, to be written in the entry: in bypass, the fixed loss does not apply (GasLib convention); closed, zero flow; active, fixed loss. When the setpoint cannot be maintained (regulator fully open), the fixed loss remains applied.
+5. Check the treatment of zero flow in `assembly/system.rs` (`is_fixed_loss`, `zero_flow_residual`, test `initializer_has_no_arbitrary_fixed_loss_at_equal_reference_pressures`) and extend it to the regulator: initialization with equal pressures must not introduce arbitrary pressure losses.
+6. Link the constant form into the NLP (`assembly/system/nlp.rs`): the number of lines of a regulator must not depend on its state, otherwise the index overflow correction observed in December will reappear.
+7. Import GasLib (`gazflow-io/src/v2/gaslib/network.rs`): `pressureLossIn/Out` from a `controlValve` become the constant form. `internalBypassRequired=1` means "bypass to represent", not "bypass imposed": remove the forced bypass in `nominated_study.rs` (it will be replaced by alternatives in lot A4).
+8. The quadratic form with reference flow remains available for sets that declare it.
 
-**Tests d'acceptation.**
+**Acceptance tests.**
 
-- `gazflow-core/tests/regulation_contract.rs` (ou un nouveau `regulator_fixed_loss.rs`) : un tronçon source – régulateur actif – puits avec Δp_entrée = 0,5 bar, Δp_sortie = 0,3 bar ; la pression aval tient la consigne, la chute totale vaut la détente plus 0,8 bar à 1 Pa près, pour trois débits dont un proche de zéro.
-- Même cas en sens inverse du lien : résultat identique (indépendance à l'orientation).
-- Débit nul : pas de perte, pas d'échec de factorisation.
-- Dérivées : comparaison de la jacobienne AD à une différence finie complexe ou centrée, écart relatif < 1e-7 (suivre le modèle des tests existants de `elements_l4.rs`).
-- `gazflow-io/tests/l3_contract.rs` : le test `gaslib4197_needs_declared_densities_and_lacks_loss_reference_flows` doit changer : la partie « pertes sans débit de référence » n'est plus un manque. Le réécrire pour ne garder que la partie masses volumiques, et le dire dans le commit.
-- Banc NoVa 582 : les 12 combinaisons qui échouaient par « régulateur actif à perte fixe » s'assemblent. Relever la nouvelle meilleure somme.
+- `gazflow-core/tests/regulation_contract.rs` (or a new `regulator_fixed_loss.rs`): a source segment – active regulator – sink with Δp_entrée = 0.5 bar, Δp_sortie = 0.3 bar; the downstream pressure holds the setpoint, the total pressure drop equals the expansion plus 0.8 bar to within 1 Pa, for three flow rates including one close to zero.
+- Same case in reverse direction of the link: identical result (independence to orientation).
+- Zero flow: no loss, no factorization failure.
+- Derivatives: comparison of the AD Jacobian to a complex or central finite difference, relative error < 1e-7 (follow the existing `elements_l4.rs` test model).
+- `gazflow-io/tests/l3_contract.rs`: the test `gaslib4197_needs_declared_densities_and_lacks_loss_reference_flows` must be revised: the part "losses without reference flow" is no longer a deficiency. Rewrite to retain only the density parts, and state this in the commit.
+- NoVa benchmark 582: the 12 combinations that previously failed due to "active regulator with fixed loss" now pass. Record the new best sum.
 
-**Documentation.** `03-elements.md`, `limitations.md`, diagnostic `gaslib4197-fixed-loss-branches`, liste des écarts ouverts.
+**Documentation.** `03-elements.md`, `limitations.md`, diagnostic `gaslib4197-fixed-loss-branches`, list of open discrepancies.
 
-**Pièges.** La perte constante rend le résidu non différentiable en ṁ = 0 sans régularisation ; elle crée aussi un saut de pression quand un régulateur passe d'actif à by-pass, ce qui est voulu mais peut gêner une continuation : garder les modes discrets, ne pas lisser entre modes.
+**Traps.** Constant loss makes the residual non-differentiable at ṁ = 0 without regularization; it also creates a pressure jump when a regulator transitions from active to bypass, which is intended but may hinder continuation: keep discrete modes, do not smooth between modes.
 
-### A2. Composante isolée dans NoVa
+### A2. Isolated component in NoVa
 
-**Objectif.** Qu'une configuration où une station arrêtée ou des vannes fermées isolent une partie du réseau soit assemblée et jugée, au lieu d'être rejetée par « active component requires an explicit fixed pressure ». 60 des 76 combinaisons de 582 tombent sur ce refus.
+**Objective.** A configuration in which a station is stopped or valves are closed to isolate a part of the network should be assembled and accepted, rather than being rejected by "active component requires an explicit fixed pressure". 60 out of 76 combinations among 582 cases trigger this rejection.
 
-**Démarche.**
+**Procedure.**
 
-1. Le refus vient de `Network::validate` (`network/validate.rs`, vers la ligne 225) : chaque composante connexe, une fois les éléments fermés retirés, doit contenir une pression fixée. C'est correct pour le calcul direct. Pour le NLP, la pression est une variable bornée : aucune référence n'est nécessaire.
-2. À vérifier d'abord : par où NoVa appelle cette validation (probablement à la construction des conditions de chaque configuration dans `nova/search.rs` ou `nova/nlp.rs`), et si `require_pressure` peut déjà être désactivé.
-3. Classer chaque composante sans référence de pression :
-   - **morte** : toutes ses frontières sont nominées à débit nul. Elle est exclue du NLP et du rejeu, et publiée comme « hors service » dans le rapport.
-   - **vivante** : elle porte des débits non nuls. Son bilan de masse est alors une condition nécessaire, à tester avant tout calcul : si la somme des débits nominés de la composante (bornes comprises) ne peut pas s'annuler, la configuration est infaisable par bilan ; l'inscrire au journal avec une raison explicite et ne pas lancer IPOPT.
-   - **vivante et équilibrable** : assembler le NLP sans référence de pression pour cette composante.
-4. Pour le rejeu d'une composante vivante, il faut une référence : prendre la pression du point NLP en un nœud de la composante (choix déterministe : le nœud de frontière de plus fort débit entrant, à défaut le premier par ordre d'identifiant), la fixer, et libérer le débit de cette frontière. Le rejeu vérifie ensuite que ce débit libéré retombe sur sa nomination à la tolérance. Publier ce choix dans le rapport (`replay_references`).
-5. Ne pas toucher à la validation du calcul direct : un stationnaire sans référence de pression reste `ill_posed`.
+1. The rejection originates from `Network::validate` (`network/validate.rs`, around line 225): each connected component, after removing closed elements, must contain a fixed pressure. This is correct for direct calculation. For the NLP, pressure is a bounded variable: no reference is required.
+2. First verify: where NoVa calls this validation (likely during the construction of conditions for each configuration in `nova/search.rs` or `nova/nlp.rs`), and whether `require_pressure` can already be disabled.
+3. Classify each component without a pressure reference:
+   - **Dead**: all its boundaries are assigned zero flow. It is excluded from the NLP and from replay, and reported as "out of service" in the report.
+   - **Alive**: it carries non-zero flows. Its mass balance is then a necessary condition to test before any calculation: if the sum of the assigned flows within the component (including bounds) cannot cancel out, the configuration is infeasible by mass balance; record this with an explicit reason and do not launch IPOPT.
+   - **Alive and balanceable**: assemble the NLP without pressure reference for this component.
+4. For replaying a live component, a reference is required: take the pressure at the NLP node in a node of the component (deterministic choice: the node with the highest incoming flow rate, or, in absence, the first one by identifier order), fix it, and release the flow at this boundary. The replay then checks that the released flow returns to its nominal value within tolerance. Publish this choice in the report (`replay_references`).
+5. Do not modify the validation of direct calculation: a steady-state configuration without pressure reference remains valid in `ill_posed`.
 
-**Tests d'acceptation.**
+**Acceptance tests.**
 
-- `gazflow-core/tests/nova_search.rs` : réseau à deux zones reliées par une station ; station arrêtée, chaque zone équilibrée → point vérifié, deux références de rejeu publiées.
-- Même réseau, zones non équilibrées → tentative rejetée avec la raison « bilan de la composante », sans appel à IPOPT (le vérifier par l'absence de rapport de phase 1).
-- Zone à débits nuls → exclue, point vérifié sur le reste.
-- Démos GasLib-11 : les alternatives « arrêt » doivent maintenant s'assembler ; les réintroduire dans `demoNominations.ts` seulement si elles sont vérifiées.
-- Banc NoVa 582 : compter les combinaisons qui passent de « non assemblée » à « jugée ».
+- `gazflow-core/tests/nova_search.rs`: network with two zones connected by a station; station stopped, each zone balanced → case verified, two replay references published.
+- Same network, zones not balanced → replay attempt rejected with reason "mass balance of component", without calling IPOPT (verify by absence of phase 1 report).
+- Zone with zero flows → excluded, case verified for the remainder.
+- GasLib-11 Demo: The "stop" alternatives must now be assembled; they should only be reintroduced in `demoNominations.ts` if verified.
+- NoVa Benchmark 582: Count the combinations that transition from "not assembled" to "judged".
 
-**Pièges.** Un NLP sans référence de pression a un degré de liberté de pression par composante si rien ne le borne : s'assurer que les bornes de pression existent sur ces composantes, sinon ajouter au critère une préférence faible et documentée (par exemple la pression la plus basse admissible) pour que le point soit déterminé.
+**Traps.** An NLP without a pressure reference has one pressure degree of freedom per component if no bounds are imposed: ensure that pressure bounds exist on these components, otherwise add a weak, documented preference (e.g., the lowest allowable pressure) to the criterion so that the point is determined.
 
-### A3. Partage de charge des stations en parallèle
+### A3. Load sharing among parallel stations
 
-**Objectif.** Que des stations en parallèle avec la même consigne de pression donnent un calcul direct bien posé, au lieu du statut `ill_posed` actuel.
+**Objective.** Parallel stations with the same pressure setpoint should yield a well-posed direct calculation, instead of the current `ill_posed` status.
 
-**État.** Le diagnostic existe (`assembly/structure.rs`, `steady/mod.rs`, test `gazflow-core/tests/steady_station_parallel.rs`). Le rejeu de NoVa sait déjà émettre des commandes à partage de débit. Il manque la règle dans le calcul direct.
+**Status.** The diagnostic exists (`assembly/structure.rs`, `steady/mod.rs`, test `gazflow-core/tests/steady_station_parallel.rs`). NoVa's reexecution already issues commands for flow splitting. The rule is missing in the direct calculation.
 
-**Démarche.**
+**Procedure.**
 
-1. Choix de modèle à écrire dans `docs/science/model/` (fiche des stations) : dans un groupe de stations en parallèle (mêmes nœuds d'aspiration et de refoulement après contraction) portant la même consigne, une station garde la consigne de pression, les autres reçoivent une équation de partage `ṁ_i = w_i · Σ ṁ`. Poids par défaut : égaux. Poids déclarables par l'étude (`load_sharing`), par exemple au prorata du débit nominal.
-2. Détecter les groupes dans `assembly/structure.rs`, là où le diagnostic actuel les nomme. Remplacer, pour les stations « suiveuses », la ligne de commande par la ligne de partage. Le nombre de lignes par station ne change pas.
-3. Une station du groupe qui sort de service (arrêt, by-pass, limite d'enveloppe) quitte le partage : les poids se renormalisent sur les stations restantes. À vérifier d'abord : comment la loi de station (`elements/station/law.rs`) signale un changement d'état, pour que le partage suive.
-4. Publier dans le résultat le groupe, le meneur et les poids.
-5. Aligner les commandes de rejeu de NoVa sur cette même règle, pour qu'il n'y ait qu'une seule définition du partage dans le code.
+1. Model choice to be written in `docs/science/model/` (station list): in a group of parallel stations (same suction and discharge nodes after contraction) sharing the same setpoint, one station retains the pressure setpoint, the others receive a flow-splitting equation (`ṁ_i = w_i · Σ ṁ`). Default weight: equal. Weights declarable by the study (`load_sharing`), e.g., proportional to nominal flow rate.
+2. Detect groups in `assembly/structure.rs`, where the current diagnostic names them. Replace, for "follower" stations, the control line with the splitting line. The number of lines per station remains unchanged.
+3. When a station in the group is taken out of service (stop, bypass, envelope limit), it exits the sharing: weights are renormalized over the remaining stations. First check: how the station rule (`elements/station/law.rs`) signals a state change, so that the sharing follows accordingly.
+4. Publish in the result the group, the leader, and the weights.
+5. Align NoVa reexecution commands with this same rule, to ensure only one definition of splitting exists in the code.
 
-**Tests d'acceptation.**
+**Acceptance tests.**
 
-- `steady_station_parallel.rs` : le cas aujourd'hui `ill_posed` converge ; deux stations identiques portent chacune la moitié du débit à 1e-9 près ; trois stations avec poids 2/1/1 portent 50 %, 25 %, 25 %.
-- Une station du groupe arrêtée : les autres se partagent le débit, le calcul converge.
-- Consignes différentes dans le groupe : comportement inchangé (pas de partage imposé).
-- Le test actuel `parallel_stations_with_one_pressure_setpoint_are_reported_as_ill_posed` est remplacé, pas supprimé en silence : le dire dans le commit.
+- `steady_station_parallel.rs`: the current case `ill_posed` converges; two identical stations each carry half the flow rate within 1e-9; three stations with weights 2/1/1 carry 50%, 25%, 25% respectively.
+- When a station in the group is stopped: the others share the flow, and the calculation converges.
+- Different setpoints within the group: unchanged behavior (no imposed sharing).
+- The current test `parallel_stations_with_one_pressure_setpoint_are_reported_as_ill_posed` is replaced, not silently removed: state this in the commit.
 
-### A4. Modes des régulateurs et configurations de station comme alternatives
+### A4. Regulator operating modes and station configurations as alternatives
 
-**Objectif.** Laisser NoVa choisir le mode de chaque régulateur (actif, by-pass, fermé) et la configuration de chaque station (`config_n` du `.cs` GasLib), dans les limites que publie le `.cdf`.
+**Objective.** Allow NoVa to select the operating mode of each regulator (active, bypass, closed) and the configuration of each station (`config_n` from `.cs` GasLib), within the limits published by `.cdf`.
 
-**Démarche.**
+**Procedure.**
 
-1. `gaslib/decisions.rs` : vérifier ce que `decision_alternatives` lit déjà pour les `controlValve` et les stations dans le `.cdf` (modes et configurations y sont publiés par décision). Compléter les `switches` des alternatives pour porter le mode du régulateur et l'identifiant de configuration de la station.
-2. Pour un régulateur absent de tout groupe du `.cdf` : groupe propre à deux alternatives (actif, by-pass) si `internalBypassRequired=1`, une seule (actif) sinon.
-3. Le nombre de combinaisons explose : ne pas augmenter le budget par défaut. Les lots A5 et A6 servent à choisir quelles combinaisons essayer. En attendant, ordonner : d'abord les combinaisons du `.cdf` avec régulateurs actifs, puis les variantes.
-4. La configuration parallèle de la station 5 (« undetermined load sharing ») doit s'assembler grâce à A3.
+1. `gaslib/decisions.rs`: verify what `decision_alternatives` already reads for the `controlValve` and stations within `.cdf` (modes and configurations are published by decision). Complete the `switches` of alternatives to specify the regulator mode and the station configuration identifier.
+2. For a regulator absent from all groups in `.cdf`: a dedicated group with two alternatives (active, bypass) if `internalBypassRequired=1`, one alternative (active) otherwise.
+3. The number of combinations explodes: do not increase the default budget. Lots A5 and A6 are used to select which combinations to try. In the meantime, order: first combinations of `.cdf` with active regulators, then variants.
+4. The parallel configuration of station 5 ("undetermined load sharing") must be assembled via A3.
 
-**Tests d'acceptation.**
+**Acceptance tests.**
 
-- `gazflow-io/tests/l9_nomination.rs` : sur GasLib-582, le nombre d'alternatives par groupe et la présence des modes de régulateur ; une combinaison donnée du `.cdf` produit exactement les commandes attendues (comparer à une liste écrite à la main pour un groupe).
-- Banc NoVa 582 : nombre de combinaisons assemblées, meilleure somme. L'essai E10 de l'étude (0,36) doit être retrouvé ou amélioré sans débit de référence d'essai.
+- `gazflow-io/tests/l9_nomination.rs`: on GasLib-582, the number of alternatives per group and the presence of regulator modes; a given combination from `.cdf` produces exactly the expected commands (compare to a manually written list for a group).
+- NoVa benchmark 582: total number of combinations assembled, best objective function value. Test E10 from the study (0.36) must be recovered or improved without reference flow.
 
-### A5. Filtre de bilan avant le NLP
+### A5. Mass balance filter before the NLP
 
-**Objectif.** Écarter sans calcul non linéaire les combinaisons infaisables par simple conservation de la masse, et expliquer pourquoi. L'étude montre que l'impasse de la décision `d2_2_1` se détecte par le seul bilan.
+**Objective.** Eliminate infeasible combinations without nonlinear calculations, based solely on mass conservation, and explain why. The study shows that the decision deadlock in `d2_2_1` is detected solely by the mass balance.
 
-**Démarche.**
+**Procedure.**
 
-1. Nouveau module `gazflow-core/src/nova/screen.rs`. Entrée : réseau, configuration (éléments fermés, sens imposés des clapets, des régulateurs actifs et des stations), nomination avec bornes de débit. Sortie : faisable ou non, et si non, la coupe qui le prouve.
-2. Formulation : problème de flot réalisable avec bornes. Chaque arc ouvert a une capacité (bornes de débit de l'élément, sens unique pour un clapet, un régulateur actif ou une station) ; chaque frontière a ses bornes nominées. Résoudre par un flot maximal avec bornes inférieures (transformation classique en circulation). Aucune dépendance nouvelle : un algorithme de Dinic sur quelques milliers d'arcs suffit et tient en moins de 200 lignes.
-3. En cas d'échec, la coupe minimale donne l'ensemble de nœuds en excès ou en défaut et les arcs saturés : c'est la raison à inscrire dans `ConfigurationAttempt.reason` (« la zone {…} doit évacuer X kg/s et n'a que Y kg/s de capacité sortante par {…} »).
-4. Appeler le filtre dans `search` avant l'assemblage du NLP. Une combinaison écartée compte dans le journal mais pas dans le budget de configurations.
-5. Le gaz combustible : avec `AnchorCoversFuel`, élargir la borne de l'ancre de la consommation maximale possible des stations en service.
+1. New module `gazflow-core/src/nova/screen.rs`. Input: network, configuration (closed elements, imposed flow directions for valves, active regulators, and stations), nomination with flow rate bounds. Output: feasible or not, and if not, the cut that proves infeasibility.
+2. Formulation: a feasible flow problem with bounds. Each open arc has a capacity (flow bounds of the element, one-way direction for a valve, an active regulator, or a station); each boundary has its named bounds. Solve using a maximum flow with lower bounds (classical transformation into circulation). No new dependencies: a Dinic's algorithm on a few thousand arcs is sufficient and fits in less than 200 lines.
+3. In case of failure, the minimal cut provides the set of nodes in surplus or deficit and the saturated arcs: this is the reason to record in `ConfigurationAttempt.reason` ("the zone {…} must evacuate X kg/s and has only Y kg/s of outgoing capacity via {…}").
+4. Call the filter in `search` before assembling the NLP. A rejected combination is logged but not counted in the configuration budget.
+5. The combustible gas: with `AnchorCoversFuel`, extend the bound of the anchor for the maximum possible consumption of operational stations.
 
-**Tests d'acceptation.**
+**Acceptance tests.**
 
-- Tests unitaires du flot : cas faisable, cas infaisable par coupe, bornes inférieures, sens unique.
-- `nova_search.rs` : une configuration qui laisse une zone productrice en impasse est écartée avec la coupe nommée, sans appel à IPOPT.
-- Propriété : toute configuration aujourd'hui vérifiée (démos GasLib-11) passe le filtre. Le filtre ne doit jamais écarter un point faisable : il ne teste qu'une condition nécessaire.
-- Banc NoVa 582 : temps total de l'étude, nombre de combinaisons écartées par le filtre.
+- Unit tests for flow: feasible case, infeasible case by cut, lower bounds, one-way direction.
+- `nova_search.rs`: a configuration that leaves a producing zone blocked is rejected via the named cut, without calling IPOPT.
+- Property: every configuration currently verified (GasLib-11 demos) passes the filter. The filter must never reject a feasible point: it only tests a necessary condition.
+- NoVa benchmark 582: total study time, number of combinations rejected by the filter.
 
-### A6. Ordre d'exploration par relaxation
+### A6. Exploration order by relaxation
 
-**Objectif.** Essayer d'abord les combinaisons les plus prometteuses, pour qu'un budget de quelques dizaines de NLP suffise sur 582.
+**Objective.** First try the most promising combinations, so that a few dozen NLPs suffice for 582.
 
-**Cadre.** La littérature de référence (Schmidt et al., Pfetsch et al.) traite les décisions discrètes par un premier étage mixte puis un NLP. Ce lot ne vise pas un MILP complet. Il vise un score par combinaison, calculé vite, qui ordonne l'énumération.
+**Framework.** The reference literature (Schmidt et al., Pfetsch et al.) treats discrete decisions through a first-stage mixed integer program followed by an NLP. This lot does not aim at a complete MILP. It aims at a score per combination, computed quickly, to order the enumeration.
 
-**Démarche.**
+**Procedure.**
 
-1. Pour chaque combinaison qui passe le filtre A5, résoudre une relaxation convexe du réseau : variables `π = p²` aux nœuds et débits sur les arcs ; conduites par la relation de Weymouth relâchée `π_i − π_j ≥ k·ṁ·|ṁ|` dans le sens du flot du filtre ; stations par une borne de taux de compression ; régulateurs actifs par `π_aval ≤ π_amont`. Critère : somme des violations des bornes de pression.
-2. Mise en œuvre sans nouvelle dépendance : réutiliser IPOPT sur ce petit problème convexe (quelques centaines de variables, convergence en quelques dizaines d'itérations), via l'interface de `nova/nlp/`. À vérifier d'abord : coût d'un appel sur 582 ; s'il dépasse la seconde, simplifier en linéarisant Weymouth autour du flot du filtre.
-3. Trier les combinaisons par score croissant, puis dépenser le budget de NLP complets dans cet ordre. Publier le score dans le journal (`relaxation_score`).
-4. Garde-fou : le score ordonne, il n'élimine pas. Seul le filtre de bilan élimine.
+1. For each combination passing filter A5, solve a convex relaxation of the network: variables `π = p²` at nodes and flows on arcs; pipes using the relaxed Weymouth equation `π_i − π_j ≥ k·ṁ·|ṁ|` in the direction of the filter flow; stations using a compression rate bound; active regulators using `π_aval ≤ π_amont`. Criterion: sum of pressure bound violations.
+2. Implementation without new dependency: reuse IPOPT on this small convex problem (hundreds of variables, convergence in a few tens of iterations) via the `nova/nlp/` interface. First verify: cost of a call on 582; if it exceeds one second, linearize Weymouth around the filter flow.
+3. Sort combinations by increasing score, then spend the NLP budget in this order. Publish the score in the log (`relaxation_score`).
+4. Guard: the score orders, it does not eliminate. Only the balance filter eliminates.
 
-**Tests d'acceptation.**
+**Acceptance tests.**
 
-- Sur un réseau d'essai à 4 combinaisons dont une seule est faisable, la combinaison faisable sort première.
-- Sur les démos GasLib-11, la configuration vérifiée est dans les deux premières.
-- Banc NoVa 582 et 135 : rang de la meilleure combinaison connue ; résultat final.
+- On a a test network with 4 combinations, among which only one is feasible, and the feasible combination is selected first.
+- On GasLib-11 demonstrations, the verified configuration is among the first two.
+- NoVa benchmark 582 and 135: rank of the best known combination; final result.
 
-**Critère de sortie du chantier A.** L'un des deux, à constater sur le banc :
+**Exit criterion for phase A.** One of the two, to be observed on the benchmark:
 
-- un point **vérifié par le rejeu** sur `mild_618` ou sur une autre nomination publiée de 582 (en essayer plusieurs : la littérature ne résout que 394 des 500 nominations de 582 au premier étage, et aucune source ne dit que `mild_618` est faisable) ;
-- à défaut, un rapport qui nomme, pour chaque combinaison, la raison de son rejet (bilan, relaxation, NLP, rejeu), sans combinaison « non assemblée ».
+- a point **verified by replay** on `mild_618` or on another published nomination of 582 (try several: the literature solves only 394 out of the 500 nominations of 582 at the first stage, and no source states that `mild_618` is feasible);
+- otherwise, a report that names, for each combination, the reason for its rejection (balance, relaxation, NLP, replay), without any combination labeled "non-assembled".
 
-Si ni l'un ni l'autre n'est atteint après A1 à A6, la suite est un vrai premier étage mixte (MILP sur les décisions, avec un solveur comme HiGHS). C'est une décision d'architecture et de dépendance : s'arrêter et la soumettre, ne pas l'engager seul.
+If neither of the two is achieved after A1 to A6, the next step is a true first-stage mixed integer programming (MILP) on decisions, with a solver such as HiGHS. This is an architectural and dependency decision: stop and submit it, do not proceed alone.
 
-### A7. Exposition serveur et front
+### A7. Server and front exposure
 
-**Objectif.** Rendre accessibles par l'API ce que le cœur sait faire : option de gaz combustible, alternatives de décision, journal complet.
+**Objective.** Make accessible via the API what the core knows how to do: fuel gas option, alternative decision paths, complete log.
 
-**Démarche.**
+**Procedure.**
 
-1. `gazflow-server/src/api/v2/nova.rs` : accepter `fuel` (`fixed` | `anchor_covers_fuel`) dans les options ; accepter des groupes d'alternatives génériques (pas seulement les stations) ; renvoyer `choices`, `reason`, `relaxation_score`, `replay_references` et le partage de charge.
-2. `docs/contracts/openapi-v2.yaml`, exemples, régénération des types du front.
-3. Front (`StudiesV2Page.vue`) : tableau des tentatives lisible (configuration, statut, raison), sélection de l'option combustible.
+1. `gazflow-server/src/api/v2/nova.rs`: accept `fuel` (`fixed` | `anchor_covers_fuel`) in options; accept generic groups of alternatives (not only stations); return `choices`, `reason`, `relaxation_score`, `replay_references` and load sharing.
+2. `docs/contracts/openapi-v2.yaml`: examples, regeneration of front types.
+3. Front (`StudiesV2Page.vue`): readable table of attempts (configuration, status, reason), selection of the fuel option.
 
-**Tests d'acceptation.** Tests `api_v2` pour chaque champ nouveau ; `check-openapi-v2.py` ; tests du front.
+**Acceptance tests.** Tests of `api_v2` for each new field; `check-openapi-v2.py`; tests of the front.
 
-### A8. Diagnostic de zone sans référence de pression
+### A8. Diagnosis of a zone without pressure reference
 
-**Objectif.** Quand le stationnaire échoue parce qu'une zone qui porte une demande n'est reliée à aucune pression fixée que par des organes à l'arrêt, le dire, en nommant la zone et les organes.
+**Objective.** When the steady-state fails because a zone with a load is not connected to any fixed pressure via shut-down components, identify and name the zone and the components involved.
 
-**Démarche.** Le diagnostic dépend de l'itéré (une station s'arrête parce que la consigne est sous l'aspiration : `compression_target_below_suction`). À l'échec de factorisation dans `steady/mod.rs`, recalculer les composantes en retirant les organes dont la loi est à l'arrêt à l'itéré courant ; toute composante sans pression fixée et avec un débit de frontière non nul est rapportée dans `SolveError::IllPosed { reason, objects }`.
+**Procedure.** The diagnosis depends on the iteration (a station stops because the setpoint is below the suction level: `compression_target_below_suction`). At failure in factorization within `steady/mod.rs`, recalculate the components by removing components whose law is at shut-down at the current iteration; any component without a fixed pressure and with a non-zero boundary flow rate is reported in `SolveError::IllPosed { reason, objects }`.
 
-**Test d'acceptation.** Reproduire en petit le cas 582 : une station dont la consigne de refoulement (55 bar) est sous la pression d'aspiration initiale (88 bar) et qui alimente une zone en demande. Le statut `ill_posed` nomme la zone et la station.
+**Acceptance Test.** Reproduce on a small scale case 582: a station with a suction setpoint (55 bar) below the initial suction pressure (88 bar) feeding a zone with demand. The status `ill_posed` identifies the zone and the station.
 
-### A9. Fermeture d'une station dont la consigne exige p₂ < p₁
+### A9. Closure of a station whose setpoint requires p₂ < p₁
 
-**Objectif.** Une station sous consigne d'aspiration, de débit ou de vitesse qui exigerait un refoulement sous l'aspiration doit se fermer (comme le fait déjà la consigne de refoulement), au lieu d'être publiée « en service, hors enveloppe ».
+**Objective.** A station with a suction, flow, or velocity setpoint that would require suction below the suction level must close (as already done by the suction setpoint), instead of being published as "in service, out-of-envelope".
 
-**Antécédent à connaître.** Une première tentative par marge dans le résidu (rôle `NonnegativeHead`, commit `43ae81b`) a été annulée (`c9e2b70`) : elle faisait perdre le point vérifié de la démo de pointe et la convergence du stationnaire sur GasLib-11. Ne pas la refaire à l'identique. Lire les deux commits avant de commencer.
+**Known Background.** A first attempt with margin in the residual (role `NonnegativeHead`, commit `43ae81b`) was canceled (`c9e2b70`): it caused loss of the verified point in the peak demo and convergence of the steady-state on GasLib-11. Do not reproduce it identically. Read the two commits before starting.
 
-**Démarche recommandée.** Traiter la fermeture hors de Newton, dans la boucle d'états : après convergence, si une station en service présente `p₂ < p₁`, basculer son état sur « fermée par clapet » et résoudre à nouveau, avec une règle d'hystérésis pour éviter les oscillations (ne rouvrir que si le point fermé donne `p₁ < p₂` côté réseau avec une marge). À vérifier d'abord : la mécanique d'états existante (`gazflow-core/tests/station_state.rs`, `elements/station/law.rs`) et sa façon de traiter la consigne de refoulement, pour l'étendre plutôt que la doubler.
+**Recommended Procedure.** Handle shutdown outside of Newton's method within the state loop: after convergence, if a station in service has `p₂ < p₁`, switch its state to "closed by valve" and resolve again, with a hysteresis rule to avoid oscillations (only reopen if the closed point gives `p₁ < p₂` on the network side with a margin). First verify: the existing state mechanism (`gazflow-core/tests/station_state.rs`, `elements/station/law.rs`) and how it handles the suction setpoint, to extend rather than duplicate it.
 
-**Tests d'acceptation.** Un cas par type de consigne (aspiration, débit, vitesse) où la consigne exige `p₂ < p₁` : la station sort fermée, débit nul, statut explicite. Les garde-fous de la section 2.3 passent, démos GasLib-11 comprises : c'est le critère qui a fait échouer la première tentative.
+**Acceptance tests.** One case per type of setpoint (aspiration, flow rate, velocity) where the setpoint requires `p₂ < p₁`: the station is closed, flow rate is zero, status is explicitly defined. The safeguards of section 2.3 pass, including GasLib-11 demos: this is the criterion that caused the first attempt to fail;
 
-## 4. Chantier B : vitesse du transitoire
+## 4. Site B: transient velocity
 
-Lecture préalable : `docs/science/model/07-numerics.md` (schéma TR-BDF2, section « Budget D14 »), `gazflow-core/src/transient/step_control.rs`, tests `transient_reference.rs` et `transient_estimator.rs`.
+Preliminary reading: `docs/science/model/07-numerics.md` (scheme TR-BDF2, section "Budget D14"), `gazflow-core/src/transient/step_control.rs`, tests `transient_reference.rs` and `transient_estimator.rs`.
 
-État : TR-BDF2 (γ = 2 − √2), contrôle du pas par doublement (6 étages par pas) par défaut ; estimateur embarqué de Hosea et Shampine en option (`step_control.error_estimator = embedded`, 2 étages par pas). Profil mesuré sur 12,6 s : Newton 7,0 s, résultats 1,5 s, bilans 0,5 s. La factorisation est déjà réemployée (2 factorisations sur l'étude).
+State: TR-BDF2 (γ = 2 − √2), time step control by doubling (6 stages per step) by default; embedded estimator by Hosea and Shampine available as an option (`step_control.error_estimator = embedded`, 2 stages per step). Measured profile over 12.6 s: Newton 7.0 s, results 1.5 s, balances 0.5 s. Factorization is already reused (2 factorizations in the study).
 
-### B1. Estimateur embarqué robuste, puis par défaut
+### B1. Robust embedded estimator, then by default
 
-**Objectif.** Faire de l'estimateur embarqué le mode par défaut, ce qui divise le nombre d'étages par trois.
+**Objective.** Make the embedded estimator the default mode, reducing the number of stages by a factor of three.
 
-**Pourquoi il est encore en option.** Plus de rejets, échec à tolérance très serrée sur le réseau de `transient_reference`, pas de filtre de raideur.
+**Why it is still an option.** Higher rejections, failure at very tight tolerance on the `transient_reference` network, no stiffness filter.
 
-**Démarche.**
+**Procedure.**
 
-1. Ajouter le filtre de raideur de Hosea et Shampine : l'estimation brute `est` est remplacée par la solution de `(I − d·h·J)·est_filtrée = est`, avec la matrice d'itération déjà factorisée de l'étage. C'est une résolution triangulaire supplémentaire par pas, sans nouvelle factorisation. Sans ce filtre, l'estimation surévalue l'erreur des modes raides, d'où les rejets et l'échec à tolérance serrée.
-2. À vérifier d'abord : que la factorisation de l'étage est accessible depuis `error_estimate` / `embedded_estimate` (sinon faire remonter une poignée depuis le solveur d'étage), et que la matrice factorisée est bien celle du même `d·h`.
-3. Reprendre le cas d'échec documenté (plancher de Courant sur le réseau de `transient_reference`) et montrer qu'il passe.
-4. Comparer les deux estimateurs sur tous les tests `transient_*` : trajectoires dans la tolérance demandée, nombre de pas, de rejets.
-5. Si tout passe : basculer le défaut de `ErrorEstimator` (`gazflow-core/src/options.rs`) sur `Embedded`, garder `step_doubling` en option. Ce changement modifie l'empreinte de `transient_reference` : la régénérer une seule fois, dans un commit dédié qui donne l'écart maximal entre anciennes et nouvelles trajectoires, rapporté à la tolérance.
+1. Add the stiffness filter by Hosea and Shampine: the raw `est` estimate is replaced by the `(I − d·h·J)·est_filtrée = est` solution, using the already factored iteration matrix from the stage. This is an additional triangular solve per step, without new factorization. Without this filter, the estimate overvalues errors in stiff modes, leading to rejections and failure at tight tolerance.
+2. First verify: that the stage factorization is accessible from `error_estimate`/`embedded_estimate` (otherwise, bring up a handle from the stage solver), and that the factored matrix is indeed that of the same `d·h`.
+3. Re-run the documented failure case (Courant floor on the `transient_reference` network) and demonstrate that it passes.
+4. Compare both estimators on all `transient_*` tests: trajectories within required tolerance, number of steps, rejections.
+5. If everything passes: switch the default of `ErrorEstimator` (`gazflow-core/src/options.rs`) to `Embedded`, keep `step_doubling` as an option. This change modifies the fingerprint of `transient_reference`: regenerate it once, in a dedicated commit reporting the maximum deviation between old and new trajectories, normalized to tolerance.
 
-**Tests d'acceptation.**
+**Acceptance tests.**
 
-- `transient_estimator.rs` : le cas à tolérance serrée qui échouait converge ; le nombre de rejets avec filtre est inférieur ou égal à celui du doublement de pas sur les cas de référence.
-- Ordre de convergence : sur un cas à solution lisse, l'erreur globale en fonction de la tolérance suit la pente attendue avec les deux estimateurs.
-- Banc D14 GasLib-135 : temps médian, nombre d'étages, rejets. Cible : moins de 4 s par défaut.
+- `transient_estimator.rs`: the case failing at tight tolerance now converges; the number of rejections with filter is less than or equal to that of doubling steps on reference cases.
+- Convergence order: on a smooth solution case, global error versus tolerance follows the expected slope with both estimators.
+- Benchmark D14 GasLib-135: median time, number of stages, rejections. Target: less than 4 s by default.
 
-**Si le filtre ne suffit pas.** Laisser l'option en l'état, documenter ce qui a été essayé, ne pas basculer le défaut.
+**If the filter is insufficient.** Leave the option as is, document what was tried, do not switch the default.
 
-### B2. Coût de Newton par étage
+### B2. Newton cost per stage
 
-**Objectif.** Réduire les 7 s de Newton. Cible conjointe avec B1 : 2 s sur le banc D14.
+**Objective.** Reduce the 7 s of Newton iterations. Joint target with B1: 2 s on benchmark D14.
 
-**Démarche.** Mesurer avant de modifier.
+**Approach.** Measure before modifying.
 
-1. Profiler un passage du banc (compteurs par phase déjà présents dans `d14_full_networks`, ou `perf` dans le conteneur) pour séparer : évaluation du résidu, assemblage de la jacobienne (différentiation automatique), recherche linéaire, résolutions triangulaires.
-2. Pistes, à retenir selon le profil :
-   - **Newton modifié** : ne réassembler la jacobienne que si la convergence ralentit (taux de contraction au-dessus d'un seuil), puisque la factorisation est déjà réemployée.
-   - **Prédicteur d'étage** : initialiser chaque étage par extrapolation des étages précédents au lieu de l'état courant ; moins d'itérations par étage.
-   - **Recherche linéaire** : accepter le pas plein sans évaluation supplémentaire quand la norme décroît déjà.
-   - **Tolérance de Newton liée à la tolérance du pas** : inutile de converger à 1e-10 un étage dont l'erreur de troncature admise est 1e-4 ; viser une fraction fixe (un dixième) de la tolérance du contrôleur.
-   - **Parallélisme de l'assemblage** par cellule, comme pour `map_cells`, en conservant l'ordre pour rester déterministe.
-3. Chaque piste est un commit séparé, avec sa mesure. Une piste qui change les résultats au-delà du bit près (toutes sauf le parallélisme ordonné) doit rester dans la tolérance demandée par l'étude et le dire.
+1. Profile a passage through the benchmark (flow counters per phase already present in `d14_full_networks`, or `perf` in the container) to separate: residual evaluation, Jacobian assembly (automatic differentiation), linear search, triangular solution.
+2. Ideas, to retain based on the profile:
+   - **Modified Newton:** Re-assemble the Jacobian only if convergence slows down (contraction rate above a threshold), since factorization is already reused.
+   - **Stage predictor:** Initialize each stage by extrapolating from previous stages instead of the current state; fewer iterations per stage.
+   - **Linear search:** Accept the full step without additional evaluation when the norm is already decreasing.
+   - **Newton tolerance linked to step tolerance:** It is unnecessary to converge to 1e-10 for a stage whose admitted truncation error is 1e-4; target a fixed fraction (one-tenth) of the controller's tolerance.
+   - **Parallel Jacobian assembly** per cell, as in `map_cells`, while preserving order to remain deterministic.
+3. Each idea is a separate commit, with its measurement. A change that alters results beyond the nearest bit (all except ordered parallelism) must remain within the tolerance required by the study and be explicitly reported.
 
-**Tests d'acceptation.** Garde-fous de 2.3 ; banc D14 avant et après chaque commit ; un test qui compte les assemblages de jacobienne sur un cas fixe, pour verrouiller le gain.
+**Acceptance tests.** Safeguards at 2.3; benchmark D14 before and after each commit; a test counting Jacobian assemblies on a fixed case to lock in the gain.
 
-### B3. Remontée d'ordre après une discontinuité
+### B3. Order recovery after a discontinuity
 
-**Objectif.** Éviter le dépassement de TR-BDF2 après un échelon de commande. Aujourd'hui un seul pas d'Euler implicite précède la reprise.
+**Objective.** Avoid exceeding TR-BDF2 after a step change in control. Currently, only one implicit Euler step precedes restart.
 
-**Démarche.** Après une discontinuité déclarée (`transient/schedule.rs`), enchaîner plusieurs pas d'Euler implicite de taille croissante tant que l'estimateur signale un contenu raide, puis reprendre TR-BDF2. Le nombre de pas n'est pas fixé : il sort du contrôleur.
+**Approach.** After a declared discontinuity (`transient/schedule.rs`), chain multiple implicit Euler steps of increasing size until the estimator signals a stiff content, then resume TR-BDF2. The number of steps is not fixed: it is determined by the controller.
 
-**Test d'acceptation.** `transient_acoustics.rs` ou `transient_box.rs` : sur une fermeture de vanne en échelon, la pression ne dépasse pas l'enveloppe de la solution de référence de plus de la tolérance ; le nombre de pas total n'augmente pas de plus de 5 %.
+**Acceptance test.** `transient_acoustics.rs` or `transient_box.rs`: during a step change in valve closure, pressure does not exceed the reference solution envelope by more than the tolerance; the total number of steps does not increase by more than 5%.
 
-## 5. Chantier C : couverture
+## 5. Site C: coverage
 
-### C1. GasLib-4197 : débits de sortie en volume normal
+### C1. GasLib-4197: outlet flow rates in normal volume
 
-**Objectif.** Rendre GasLib-4197 calculable sans inventer de donnée.
+**Objective.** Make GasLib-4197 computable without inventing any data.
 
-**Constat.** Le `.net` déclare huit masses volumiques normales aux sources et aucune aux sorties, dont les débits sont publiés en volume normal. Convertir un débit de sortie en kg/s demande la masse volumique normale du gaz **qui arrive** à cette sortie, laquelle dépend du mélange : c'est un résultat du calcul de qualité, pas une donnée manquante. Le second manque (pertes fixes des régulateurs) est levé par A1.
+**Observation.** The `.net` reports eight normal volumetric densities at sources and none at exits, where flows are published in normal volume. Converting an exit flow to kg/s requires the normal volumetric density of the gas **arriving** at this exit, which depends on the mixture: this is a result of the quality calculation, not a missing input. The second deficiency (fixed losses in pressure regulators) is addressed by A1.
 
-**Démarche.**
+**Procedure.**
 
-1. Nouvelle forme de condition de frontière : débit nominé en volume normal (`normal_volume_flow`), sans masse volumique déclarée.
-2. Résolution couplée : point fixe entre l'hydraulique (débits massiques) et la qualité (`gazflow-core/src/quality/`, masse volumique normale du mélange à chaque sortie). Départ : moyenne des sources pondérée par leur débit. Arrêt quand les débits massiques des sorties varient de moins que la tolérance de masse. À vérifier d'abord : ce que `steady_quality.rs` couple déjà.
-3. Publier dans le résultat la masse volumique normale retenue à chaque sortie.
-4. Import : `gazflow-io/src/v2/gaslib/` produit cette forme quand la sortie n'a pas de masse volumique. Réécrire le test `gaslib4197_needs_declared_densities_and_lacks_loss_reference_flows` et `steady_gaslib4197.rs`.
-5. Ajouter 4197 au catalogue seulement si un stationnaire converge.
+1. New form of boundary condition: nominal flow rate in normal volume (`normal_volume_flow`), without declared volumetric density.
+2. Coupled solution: fixed-point iteration between hydraulics (mass flow rates) and quality (`gazflow-core/src/quality/`, normal volumetric density of the mixture at each outlet). Initial guess: weighted average of sources by their flow rates. Convergence criterion: outlet mass flow rates vary by less than the mass tolerance. First to verify: what `steady_quality.rs` already couples.
+3. Publish in the result the normal volumetric density retained at each outlet.
+4. Import: `gazflow-io/src/v2/gaslib/` produces this form when an outlet has no declared volumetric density. Rewrite tests `gaslib4197_needs_declared_densities_and_lacks_loss_reference_flows` and `steady_gaslib4197.rs`.
+5. Add 4197 to the catalog only if a steady-state solution converges.
 
-**Tests d'acceptation.**
+**Acceptance tests.**
 
-- Réseau en Y, deux sources de masses volumiques différentes, une sortie en volume normal : le débit massique de la sortie vaut le volume nominé fois la masse volumique du mélange, à la tolérance ; le bilan de masse ferme.
-- Une seule source : résultat identique à la forme massique actuelle.
-- GasLib-4197 : l'import ne rapporte plus de manque ; résultat du stationnaire relevé tel quel, convergé ou non.
+- Y-network, two sources with different volumetric densities, one outlet in normal volume: the outlet mass flow rate equals the nominal volume times the mixture's normal volumetric density, within tolerance; mass balance is closed.
+- Single source: result identical to the current mass-based form.
+- GasLib-4197: import no longer reports any missing data; steady-state result is reported as-is, whether converged or not.
 
-**Réserve.** Le succès du stationnaire sur 4197 n'est pas garanti par ce lot : il dépend aussi du chantier A (stations, décisions). Le critère du lot est que le jeu s'importe et s'assemble.
+**Reserve.** The convergence of the steady-state solution for 4197 is not guaranteed by this work package: it also depends on the site A (stations, decisions). The criterion of the work package is that the data set is imported and assembled correctly.
 
-### C2. Terme cinétique optionnel en stationnaire
+### C2. Optional kinetic term in steady state
 
-**Objectif.** Offrir en stationnaire le terme d'inertie convective que le transitoire convectif porte déjà, pour que l'état initial d'un transitoire convectif soit cohérent avec lui.
+**Objective.** Provide in steady state the convective inertia term already present in transient convective simulations, to ensure consistency of the initial state of a transient convective simulation.
 
-**Démarche.** Option de modèle (désactivée par défaut) dans la loi de conduite (`elements/pipe.rs`) ; même expression que dans `transient/pipe.rs` à dérivée temporelle nulle. Fiche `docs/science/model/` de la conduite.
+**Procedure.** Model option (disabled by default) in the pipe law (`elements/pipe.rs`); same expression as in `transient/pipe.rs` with zero time derivative. Pipe specification sheet (`docs/science/model/`).
 
-**Tests d'acceptation.** À faible vitesse, écart négligeable avec le modèle sans terme (borne chiffrée) ; à vitesse élevée, comparaison à une intégration fine de l'équation de quantité de mouvement stationnaire ; un transitoire convectif initialisé avec l'option ne présente plus de transitoire parasite au premier pas.
+**Acceptance tests**. At low speed, negligible deviation from the model without the term (bounded); at high speed, comparison with a fine integration of the steady-state mass conservation equation; a transient convective initialisation with the option shows no parasitic transient at the first step.
 
-## 6. Hors périmètre
+## 6. Out of bounds
 
-Ces écarts restent ouverts et ne sont pas traités ici, pour les raisons indiquées.
+These discrepancies remain open and are not addressed here for the reasons stated.
 
-- **Équilibrage des lignes et des colonnes** : mesuré sans effet sur la singularité de 582 (elle est structurelle).
-- **GERG (h, s) exact** : n'intervient que dans la thermodynamique fine des machines ; aucun des trois manques n'en dépend.
-- **MILP complet des décisions discrètes** : voir le critère de sortie du chantier A.
-- **Tolérance des enveloppes dans `Tolerance`** : cosmétique tant que le rejeu applique déjà la tolérance du solveur.
+- **Line and column balancing**: measured without affecting the singularity of 582 (it is structural).
+- **GERG (h, s) exact**: only relevant in fine thermodynamic modeling of machines; none of the three missing components depends on it.
+- **Complete MILP for discrete decisions**: see the exit criterion of project A.
+- **Tolerance of envelopes in `Tolerance`**: cosmetic as long as the replay already applies the solver tolerance.
 
-### Constats ouverts de la relecture du 24 décembre
+### Open findings from the 24 December re-read
 
-La [relecture du 24 décembre 2026](../science/relecture-2026-12-24.md), section 3, liste les
-constats non traités avec leur ordre de grandeur et la suite proposée. Par valeur décroissante :
-assemblage parallèle dans les études (ING-05), plancher relatif de l'erreur locale de débit (T3),
-couronne de sol en anneaux (T2), by-pass en N-1 (S-2),
-avertissements hors domaine des équations d'état (G4, G7), découpage automatique des conduites en
-permanent (P-4).
+The [24 December 2026 re-read](../science/relecture-2026-12-24.md), section 3, lists the unaddressed findings with their magnitude and proposed follow-up. In descending order of magnitude: parallel assembly in studies (ING-05), relative floor of local flow error (T3), ring foundation in annular configurations (T2), N-1 bypass (S-2), warnings outside equation-of-state validity ranges (G4, G7), automatic pipe segmentation in steady state (P-4).
 
-## 7. Ce que chaque lot doit rendre
+## 7. What each work package must deliver
 
-Un rapport de 30 lignes au plus :
+A report of at most 30 lines:
 
-1. branche et commits ;
-2. ce qui a été fait, et ce qui a été écarté et pourquoi ;
-3. fichiers touchés ;
-4. tests ajoutés et leur résultat ; résultat des garde-fous de 2.3 ;
-5. mesures avant et après sur le banc concerné ;
-6. ce qui n'a pas été vérifié ;
-7. écarts au présent plan.
+1. branches and commits;
+2. what was done, what was excluded and why;
+3. files touched;
+4. added tests and their results; results of the 2.3 safeguards;
+5. measurements before and after on the concerned benchmark;
+6. what was not verified;
+7. deviations from the current plan.
 
-## 8. Ordre conseillé
+## 8. Recommended order
 
-1. **A1**, puis **A2** et **A3** (indépendants entre eux, à mener l'un après l'autre car ils touchent tous l'assemblage).
-2. **A4**, puis banc NoVa complet : c'est le premier moment où un point vérifié sur 582 est plausible.
-3. **A5**, **A6**, puis constat du critère de sortie du chantier A.
-4. **B1**, **B2** : indépendants du chantier A, peuvent être menés en parallèle sur une autre branche (ils ne touchent que `transient/` et le solveur d'étage).
+1. **A1**, then **A2** and **A3** (independent of each other, to be carried out sequentially as they all affect the assembly).
+2. **A4**, then full NoVa benchmark: this is the first point where a verified point on 582 becomes plausible.
+3. **A5**, **A6**, then the finding of the exit criterion of project A.
+4. **B1**, **B2**: independent of site A, can be carried out in parallel on another branch (they only involve `transient/` and the stage solver).
 5. **A7**, **A8**, **A9**, **B3**.
-6. **C1** après A1 ; **C2** quand on veut.
+6. **C1** after A1; **C2** when desired.
 
-Après chaque étape numérotée : garde-fous complets, mise à jour de `docs/plans/plan-noyau-v2-lots.md` (écarts ouverts) et de `docs/science/limitations.md`.
+After each numbered step: full safeguards, update of `docs/plans/plan-noyau-v2-lots.md` (open discrepancies) and `docs/science/limitations.md`.

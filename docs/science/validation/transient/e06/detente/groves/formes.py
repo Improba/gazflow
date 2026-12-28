@@ -78,13 +78,13 @@ def summary(rows):
 
 def chart():
     parts = ['<svg xmlns="http://www.w3.org/2000/svg" width="900" height="402" viewBox="0 0 900 402">',
-             '<title>Pression relative au sommet en fonction de la vitesse réduite</title>',
+             '<title>Pressure normalized by peak pressure versus dimensionless speed</title>',
              '<rect width="900" height="402" fill="#ffffff"/>',
              '<g font-family="sans-serif" font-size="14" fill="#16304a">',
-             '<text x="50" y="24">Pression p / p₀</text>',
+             '<text x="50" y="24">Pressure p / p₀</text>',
              '<path d="M330 20h40" stroke="#132f4f" stroke-width="3"/>',
-             '<text x="380" y="24">Détente idéale</text>',
-             '<text x="578" y="24">Points lus sur les figures de Tiley</text>']
+             '<text x="380" y="24">Ideal expansion</text>',
+             '<text x="578" y="24">Points read from Tiley’s figures</text>']
     colors = {59: '#007767', 55: '#c34b14', 91: '#006bab'}
     for j, gas in enumerate(GRAPHS):
         origin = 58 + 442 * j
@@ -105,7 +105,7 @@ def chart():
         parts.append(f'<polyline points="{curve}" stroke="#132f4f" stroke-width="2" fill="none"/>')
         for i, u, v, _, _ in evaluate(gas)[2]:
             parts.append(f'<circle transform="translate({pos(u,v)})" r="3.5" fill="{colors[i]}"/>')
-    parts.append('<text x="450" y="385" text-anchor="middle">Vitesse du niveau de pression w / w₀</text></g></svg>')
+    parts.append('<text x="450" y="385" text-anchor="middle">Pressure level propagation speed w / w₀</text></g></svg>')
     return '\n'.join(parts) + '\n'
 
 

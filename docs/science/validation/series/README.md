@@ -1,39 +1,39 @@
-# Comparer une série à une référence publique ou construite
+# Compare a series against a public or constructed reference.
 
-L’outil A05 traite une grandeur prédite par objet, sur une grille exacte. Il complète la [matrice de validation](../README.md) par un contrôle du calendrier et des décisions. Sa portée actuelle couvre la pression absolue, le débit massique orienté et le stock. Les contrôles portent sur les instants communs annoncés à l’avance. Le comparateur refuse une lacune au lieu d’interpoler.
+Tool A05 processes a predicted quantity by object on an exact grid. It completes the [validation matrix](../README.md) with checks on schedule and decisions. Its current scope covers absolute pressure, oriented mass flow rate, and linepack. The checks are performed on pre-announced common instants. The comparator rejects gaps rather than interpolating.
 
-## Avant la simulation
+## Before simulation
 
-1. Rechercher la grandeur **non imposée** dans une publication ou un dépôt public, ouvrir les fichiers et contrôler unités, incertitudes, phase, hypothèses de fermeture, horloge, résolution et licence. Conserver les liens et les motifs de rejet. Les profils de consommation du [banc ODRÉ](../../../testing/corpus/synthetic/odre/README.md) décrivent des sollicitations et ne mesurent aucune pression locale.
-2. En l’absence de données comparables, établir les résultats attendus par une loi analytique, une énumération ou un autre code. Faire relire l’indépendance du calcul, son domaine et ses limites. Une sortie antérieure de GazFlow sert à la non-régression, jamais à construire cette référence.
-3. Figer les conditions, l’origine des temps, les transformations, les points de comparaison, les attendus et les critères justifiés. La référence et les entrées normalisées sont des pièces distinctes. Si la publication rassemble sollicitations et mesures dans un même tableau, extraire séparément les seules entrées du moteur en conservant la provenance du tableau complet. Enregistrer leurs empreintes avec la version du protocole avant le calcul. Ne pas assouplir un seuil après observation.
-4. Capturer l’observation issue du calcul, vérifier le statut et la couverture. Conserver le rapport et les fichiers sources, ou leur recette de récupération si la redistribution est limitée. Refaire le contrôle après une erreur volontaire dans une copie.
+1. Search for the **unspecified** quantity in a published or public repository, open the files and verify units, uncertainties, phase, closure assumptions, clock, resolution, and license. Preserve the links and rejection reasons. Consumption profiles from the [ODRÉ benchmark](../../../testing/corpus/synthetic/odre/README.md) describe solicitations but do not measure any local pressure.
+2. In the absence of comparable data, establish expected results via an analytical law, enumeration, or another code. Have the independence of the calculation, its domain, and its limits reviewed. An earlier output from GazFlow is used for non-regression only and is never used to construct this reference.
+3. Fix the conditions, the origin of time, the transformations, the comparison points, the expectations, and the justified criteria. The reference and normalized inputs are separate items. If publication combines solicitations and measurements in a single table, extract separately the inputs from the solver while preserving the origin of the full table. Record their fingerprints with the protocol version prior to computation. Do not loosen a threshold after observation.
+4. Capture the observation from the calculation, verify its status and coverage. Preserve the report and source files, or their recovery recipe if redistribution is limited. Re-run the check after a deliberate error in a copy.
 
-## Réserver les mesures pour la validation
+## Reserve measurements for validation
 
-Revue du 16 décembre 2026. Aucune des sources examinées ne nous a fourni ensemble une géométrie exploitable et les chroniques synchronisées de pression, débit, température et commandes avec incertitudes et droits documentés. Cette conclusion se limite aux fichiers accessibles et vérifiés.
+Review of December 16, 2026. None of the examined sources provided together a usable geometry and synchronized chronicles of pressure, flow rate, temperature, and controls with documented uncertainties and rights. This conclusion applies only to accessible and verified files.
 
-| Piste publique | Usage retenu et pièce manquante |
+| Public track | Retained usage and missing component |
 |---|---|
-| [TRR154](https://www.trr154.fau.de/transient-data/) et [GasLib](https://gaslib.zib.de/) | États initiaux, géométries et conditions aux limites pour B05. Les points prescrits ne sont pas des mesures de validation |
-| [Expérience sur conduites parallèles, section 3](https://www.mdpi.com/2311-5521/8/2/45) et [étude d’estimation d’état](https://arxiv.org/abs/1912.05644) | Les publications analysent des mesures SCADA. Nous n’avons pas retrouvé une archive complète synchronisée et redistribuable pour les reproduire |
-| [National Gas](https://www.nationalgas.com/our-businesses/operational-data/gas-data-portal) et [cadences de publication](https://data.nationalgas.com/about) | Débits du système et évolution du stock agrégé toutes les douze minutes pour ce dernier. Il manque le rattachement aux commandes et aux capteurs locaux du même modèle |
-| [H₂-SimNet V2, Senese et al.](https://zenodo.org/records/17871393) | Données Simscape de pression et de débit, bruit et étiquettes, CC BY 4.0. [Import contrôlé et rejeu R12](h2-simnet/README.md) de 210 000 valeurs sur `down`. Deux voies masquées. Températures désactivées, commandes incomplètes et gaz à confirmer. Les scénarios R14 restent distincts |
+| [TRR154](https://www.trr154.fau.de/transient-data/) and [GasLib](https://gaslib.zib.de/) | Initial states, geometries, and boundary conditions for B05. The prescribed points are not validation measurements |
+| [Experiment on parallel pipes, section 3](https://www.mdpi.com/2311-5521/8/2/45) and [state estimation study](https://arxiv.org/abs/1912.05644) | The publications analyze SCADA measurements. We have not found a complete, synchronized, and redistributable archive to reproduce them |
+| [National Gas](https://www.nationalgas.com/our-businesses/operational-data/gas-data-portal) and [publication cadences](https://data.nationalgas.com/about) | System flow rates and aggregated linepack evolution every twelve minutes for this one. The linkage to local controls and sensors of the same model is missing |
+| [H₂-SimNet V2, Senese et al.](https://zenodo.org/records/17871393) | Simscape pressure and flow data, noise, labels, CC BY 4.0. [Controlled import and replay R12](h2-simnet/README.md) of 210,000 values on `down`. Two masked channels. Temperatures disabled, controls incomplete, and gases to be confirmed. The R14 scenarios remain distinct |
 
-Le [contrôle de recevabilité](check_holdout.py) exige deux fenêtres fermées, ordonnées et disjointes. Définir les bornes, les critères et les éventuelles zones tampons avant le réglage. Conserver les entrées imposées et la référence cachée dans des fichiers distincts. Aucune interpolation, substitution d’un point manquant ou correction tardive n’est admise sur cette grille stricte. Un rejeu dégradé constitue une expérience distincte.
+The [acceptance check](check_holdout.py) requires two closed, ordered, and disjoint time windows. Define the bounds, criteria, and possible buffer zones prior to tuning. Preserve imposed inputs and the hidden reference in separate files. No interpolation, missing point substitution, or late correction is allowed on this strict grid. A degraded replay constitutes a distinct experiment.
 
 ```sh
 python3 -B -m unittest discover -s docs/science/validation/series
 python3 docs/science/validation/series/check_holdout.py contrat.json geometrie.json signaux.json separation
 ```
 
-Le [témoin construit](test_holdout.py) illustre le format `gazflow-network-holdout/1`. Indiquer une URL HTTPS, la version, les droits, `kind` (`constructed` ou `instrumented_network`), l’origine UTC à la seconde, le pas entier et les bornes en secondes, ainsi que les SHA-256 des fichiers. Les canaux sont identifiés par objet et grandeur, avec unité, rôle et incertitude positive documentée dans l’unité du canal. Le signal est une liste JSON de relevés `t_s`, `object_id`, `quantity`, `value`, `quality`. Déclarer au minimum une commande imposée et une pression absolue, un débit signé et une température absolue non imposés. Documenter aussi les bases de volume, les incertitudes d’horloge et l’emplacement des ports dans la fiche d’essai.
+The [reference case built](test_holdout.py) illustrates the `gazflow-network-holdout/1` format. Provide an HTTPS URL, the version, the rights, `kind` (`constructed` or `instrumented_network`), the origin in UTC to the second, the integer time step and the second bounds, as well as the SHA-256 of the files. The channels are identified by object and quantity, with unit, role, and documented positive uncertainty in the channel's unit. The signal is a JSON list of readings `t_s`, `object_id`, `quantity`, `value`, `quality`. Declare at least one imposed command and one absolute pressure, a signed flow rate, and an absolute temperature that is not imposed. Also document the volume bases, the clock uncertainties, and the port locations in the test sheet.
 
-Le responsable de la recette conserve `withheld.json` et le tableau brut à part. Il ne distribue que `calibration.json` pour le réglage puis `validation_inputs.json` pour le rejeu, après gel des paramètres et de leur empreinte. Les empreintes de séparation permettent de contrôler la restitution. Réserver une nouvelle fenêtre si le réglage est modifié après consultation des écarts. Le contrôle automatique vérifie la séparation déclarée. La revue doit établir la provenance, la géométrie effective, le sens des ports, l’indépendance des fenêtres et la pertinence des incertitudes. Le statut physique reste en attente de cette revue.
+The acceptance officer retains `withheld.json` and the raw table separately. It distributes only `calibration.json` for tuning and then `validation_inputs.json` for replay, after freezing parameters and their fingerprints. Separation fingerprints enable restoration verification. Reserve a new window if tuning is modified after reviewing discrepancies. The automatic check verifies the declared separation. The review must establish origin, effective geometry, port direction, window independence, and uncertainty relevance. The physical status remains pending this review.
 
 ## Interface
 
-Depuis la racine du dépôt, avec Python 3.10+ et sa bibliothèque standard.
+From the repository root, with Python 3.10+ and its standard library.
 
 ```sh
 python3 docs/science/validation/series/test_series.py
@@ -41,52 +41,36 @@ python3 docs/science/validation/series/check_odre.py /tmp/odre-a02.json
 python3 docs/science/validation/series/compare_series.py reference.json observation.json source.csv entrees.json
 ```
 
-La deuxième commande exploite le rapport de la [campagne complète](../../../testing/corpus/synthetic/odre/README.md#campagne-complète) avec les quatre maintiens. On compare dix pressions en aval et dix débits à l’entrée par maintien. Les limites de décision de cet exercice sont la pression amont et le débit nul. Elles testent uniquement la comparaison, sans valeur de sécurité ni de réglage. La troisième commande accepte tout fichier source dont l’empreinte est celle déclarée. Les codes de sortie sont 0 pour le succès technique, 1 pour un écart ou une décision différente et 2 pour des données incompatibles ou incomplètes.
+The second command uses the report from the [full campaign](../../../testing/corpus/synthetic/odre/README.md#full-campaign) with the four holdpoints. It compares ten downstream pressures and ten inlet flows per holdpoint. The decision thresholds for this exercise are upstream pressure and zero flow. These test only comparison, without safety values or tuning. The third command accepts any source file whose fingerprint matches the declared one. Exit codes are 0 for technical success, 1 for a discrepancy or different decision, and 2 for incompatible or incomplete data.
 
-Le [jeu de tests](test_series.py) fournit des exemples de paires JSON. Les deux fichiers utilisent les champs suivants.
+The [test suite](test_series.py) provides examples of JSON pairs. Both files use the following fields.
 
-| Champ | Définition |
+| Field | Definition |
 |---|---|
-| case_id, object_id | Identifiants stables de la situation et du point observé, extrémité comprise |
-| input_sha256 | SHA-256 des octets du dossier d’entrées ou de son manifeste, avec origine temporelle et conditions |
-| role | predicted uniquement. Une entrée prescrite est refusée |
-| quantity, unit | pressure_pa_abs et Pa_abs, mass_flow_kg_s et kg/s, ou linepack_kg et kg |
-| times_s, values | Instants numériques croissants depuis la même origine, sans doublons, et valeurs finies de même longueur |
+| case_id, object_id | Stable identifiers for the scenario and the observed point, inclusive of endpoints |
+| input_sha256 | SHA-256 hashes of the input directory or its manifest bytes, with temporal origin and conditions |
+| role | predicted only. A prescribed input is rejected |
+| quantity, unit | pressure_pa_abs and Pa_abs, mass_flow_kg_s and kg/s, or linepack_kg and kg |
+| times_s, values | Increasing numerical timestamps from the same origin, no duplicates, and finite values of equal length |
 
-L’observation précise `engine_revision` (SHA Git complet). La référence ajoute les champs suivants.
+The precise observation of `engine_revision` (full SHA Git). The reference adds the following fields.
 
-- `kind` vaut `measurement`, `independent_solver` ou `constructed`. Dans `source`, renseigner `name`, `version`, `license`, `method`, `sha256` et une URL publique HTTPS dans `url`. Pour un cas construit, l’URL peut être nulle et la source est le fichier du calcul indépendant. Le contrôle vérifie les empreintes des fichiers fournis. Le relecteur examine l’origine réelle, les droits et la méthode.
-- `criteria` contient `absolute` dans l’unité de la série, `relative` sans dimension, `limit` dans l’unité de la série et `justification`. Comme dans le noyau, la tolérance est le maximum du seuil absolu et du seuil relatif multiplié par la valeur absolue de la référence. À zéro, le seuil absolu s’applique sans division.
+- `kind` equals `measurement`, `independent_solver`, or `constructed`. In `source`, specify `name`, `version`, `license`, `method`, `sha256`, and a public HTTPS URL in `url`. For a constructed case, the URL may be null and the source is the independent calculation file. The checker verifies file fingerprints. The replayer examines the real origin, permissions, and method.
+- `criteria` contains `absolute` in the series unit, `relative` dimensionless, `limit` in the series unit, and `justification`. As in the core, tolerance is the maximum of the absolute threshold and the relative threshold multiplied by the absolute value of the reference. At zero, the absolute threshold applies without division.
 
-## Interpréter le rapport
+## Interpret the report
 
-Le biais est la moyenne des valeurs observées moins les valeurs prévues. Le p95 porte sur les écarts absolus, au rang supérieur. La décision vaut vrai si la valeur atteint ou dépasse `limit`. Un seul désaccord de décision fait échouer le contrôle même si tous les écarts sont dans les tolérances.
+Bias is the mean of observed values minus predicted values. The p95 refers to absolute deviations, at the upper rank. The decision is true if the value reaches or exceeds `limit`. A single decision disagreement causes the check to fail, even if all deviations are within tolerances.
 
-Un cas construit ou une simulation tierce conserve `physical_validation: not_assessed`. Une mesure conserve `review_required`, même si tous les tests numériques passent. La validation physique demande notamment de confronter les écarts aux incertitudes dans le domaine effectivement couvert. Le comparateur ne certifie ni la provenance déclarée ni l’équivalence avec un produit tiers.
+A built case or a third-party simulation preserves `physical_validation: not_assessed`. A measurement preserves `review_required`, even if all numerical tests pass. Physical validation requires particularly comparing deviations against uncertainties within the actually covered domain. The comparator does not certify the declared origin nor equivalence with a third-party product.
 
-## Mesures réservées et conditions de transfert
+## Reserved measurements and transfer conditions
 
-* Sur le [réseau d’air comprimé EnG2S](eng2s-d02/README.md), les trois
-  autres prélèvements améliorent le débit masqué sur 867 lignes. Les
-  pointes et la synchronisation physique restent à contrôler.
-* Sur le [compresseur MetroPT2](metropt2-d02/README.md), les extraits
-  publiés permettent de tester la pression. Le débitmètre affiche la
-  même valeur dans les huit blocs. Une erreur de débit nulle n’évalue
-  donc aucune dynamique.
-* Sur l’[alimentation d’air PRONTO](pronto-d02/README.md), les trois
-  capteurs masqués varient. La pression aval observée sort du domaine
-  d’ajustement sur l’intégralité de l’essai. L’estimateur dynamique
-  échoue aux trois contrôles. Ces deux appareils ne fournissent aucune
-  qualification sur réseau de transport.
-* Pour les [deux sorties GTS](entsog-d03/README.md), l’exercice
-  porte sur la prévision journalière d’énergie. Les révisions publiées
-  après l’instant de décision restent inaccessibles au prédicteur.
-  L’erreur de la médiane calendaire dépasse celle du maintien.
+* On the [Compressed Air Network EnG2S](eng2s-d02/README.md), the other three sampling points improve masked flow on 867 lines. Peaks and physical synchronization remain to be controlled.
+* On the [compressor MetroPT2](metropt2-d02/README.md), the published excerpts allow pressure testing. The flow meter shows the same value across the eight blocks. A zero flow error therefore evaluates no dynamics.
+* On the [air supply PRONTO](pronto-d02/README.md), the three masked sensors vary. The downstream pressure observed exceeds the adjustment domain over the entire test. The dynamic estimator fails all three checks. These two devices provide no qualification on transmission network performance.
+* For the [two GTS outputs](entsog-d03/README.md), the exercise focuses on daily energy forecasting. The revised data published after the decision time remain inaccessible to the predictor. The median calendar error exceeds the holding error.
 
-## Reconstruction de mesures absentes sur une conduite
+## Reconstruction of missing measurements on a pipe
 
-Le [banc Yamal D02](yamal-d02/README.md) masque trois pressions et trois
-débits sur toute la journée. Les trois débits dépassent le seuil fixé.
-La [comparaison avec état initial complet](yamal-d02/comparison.md)
-isole l’effet des mesures de pression. La réussite du [calcul direct](../transient/yamal/README.md)
-ne se transfère pas à la reconstruction de l’état.
+The [benchmark Yamal D02](yamal-d02/README.md) masks three pressures and three flows throughout the day. The three flows exceed the fixed threshold. The [comparison with initial complete state](yamal-d02/comparison.md) isolates the effect of pressure measurements. The success of the [direct calculation](../transient/yamal/README.md) does not transfer to the state reconstruction.

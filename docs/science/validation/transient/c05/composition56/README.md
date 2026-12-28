@@ -1,95 +1,59 @@
-# GasLib-4197, retirer le retard de composition du gaz
+# GasLib-4197, remove gas composition lag
 
-**L'écart entre grilles, qui ne baissait pas régulièrement dans
-[pas55](../pas55/README.md), venait surtout d'un retard d'un pas sur la
-composition du gaz.** Les débits et la composition sont maintenant résolus
-ensemble, et c'est le réglage par défaut. L'écart quadratique moyen baisse à
-chaque raffinement sur les deux journées. La convergence n'est pas encore
-déclarée sur tout le réseau : il reste les tronçons isolés par une vanne.
+**The gap between meshes, which did not decrease regularly in [step55](../pas55/README.md), stemmed primarily from a one-step delay in gas composition.** Flow rates and composition are now solved together, and this is the default setting. The mean squared gap decreases at each refinement on both days. Convergence is not yet declared across the entire network: isolated sections remain blocked by a valve.
 
-## Deux causes
+## Two causes
 
-**La composition en retard.** L'hydraulique d'un pas lisait la composition du
-pas précédent. Quand le moteur raccourcit un pas pour tomber sur une heure
-ronde, ce retard change et les pressions bougent de quelques dizaines de
-pascals, puis reviennent. Le [couplage par défaut](../../../../model/06a-transient-quality-coupling.md#prédire-la-composition)
-prédit la composition à chaque étage, puis la corrige avec les débits résolus.
+**Delayed composition.** The hydraulic solver reads the composition from the previous time step. When the solver shortens a time step to land on a round hour, this delay changes and pressures shift by a few tens of pascals, before returning to their original values. The [default coupling](../../../../model/06a-transient-quality-coupling.md#predict-composition) predicts the composition at each stage, then corrects it using the resolved flows.
 
-**Les tronçons isolés.** Quand `controlValve_78` se ferme, la pression en amont
-reste celle de l'instant de fermeture, connu à un pas près. Cet écart ne
-s'efface plus ensuite. Il atteint 69 Pa sur 55 bar.
+**Isolated segments.** When `controlValve_78` closes, the upstream pressure remains that of the closure instant, known to a time step accuracy. This deviation does not disappear afterward. It reaches 69 Pa at 55 bar.
 
-## Résultat
+## Result
 
-Écart quadratique moyen de pression aux 24 heures rondes, sans les nœuds
-figés, soit environ 3 % des valeurs :
+Mean quadratic pressure deviation over 24-hour round hours, excluding fixed nodes, approximately 3% of values:
 
-| Nomination | Couplage | 300 et 150 s | 150 et 75 s | 75 et 37,5 s |
+| Nomination | Coupling | 300 and 150 s | 150 and 75 s | 75 and 37.5 s |
 |---|---|---:|---:|---:|
-| 1590 | ancien | 3,47 Pa | 2,95 Pa | refus |
-| 1590 | par défaut | 1,64 Pa | 0,40 Pa | 0,13 Pa |
-| 2476 | ancien | 5,60 Pa | 4,85 Pa | refus |
-| 2476 | par défaut | 0,90 Pa | 0,45 Pa | 0,13 Pa |
+| 1590 | old | 3.47 Pa | 2.95 Pa | rejection |
+| 1590 | default | 1.64 Pa | 0.40 Pa | 0.13 Pa |
+| 2476 | old | 5.60 Pa | 4.85 Pa | rejection |
+| 2476 | default | 0.90 Pa | 0.45 Pa | 0.13 Pa |
 
-Plus grand écart, avec le couplage par défaut :
+Largest deviation with default coupling:
 
-| Nomination | Nœuds | 300 et 150 s | 150 et 75 s | 75 et 37,5 s |
+| Nomination | Nodes | 300 and 150 s | 150 and 75 s | 75 and 37.5 s |
 |---|---|---:|---:|---:|
-| 1590 | sans les nœuds figés | 31 Pa | 11 Pa | 4 Pa |
-| 1590 | tous | 69 Pa | 11 Pa | 4 Pa |
-| 2476 | sans les nœuds figés | 16 Pa | 12 Pa | 8 Pa |
-| 2476 | tous | 16 Pa | 25 Pa | 8 Pa |
+| 1590 | without fixed nodes | 31 Pa | 11 Pa | 4 Pa |
+| 1590 | all | 69 Pa | 11 Pa | 4 Pa |
+| 2476 | without fixed nodes | 16 Pa | 12 Pa | 8 Pa |
+| 2476 | all | 16 Pa | 25 Pa | 8 Pa |
 
-## Ce que donne le critère
+## What the criterion yields
 
-Le [critère](critere.txt) a été écrit avant les premiers calculs avec
-prédiction. Une première version, sans boucle de correction, a été publiée le
-22 décembre comme option. Les calculs ci-dessus sont ceux de la version finale
-du 23 décembre, jugée avec le même critère.
+The [criterion](critere.txt) was written before the first calculations with prediction. A first version, without correction loop, was published in December 22 as an option. The calculations above are those of the final version released in December 23, assessed using the same criterion.
 
-| Condition | Résultat |
+| Condition | Result |
 |---|---|
-| Aucune limite dépassée sur les quatre grilles, bilans tenus | passe |
-| Écart quadratique plus petit qu'avec l'ancien couplage, pour chaque paire de grilles | **non évaluable** sur la paire 75 et 37,5 s |
-| Cet écart diminue à chaque raffinement | passe |
-| Critère de pas55 : le plus grand écart sur tous les nœuds diminue | passe pour 1590, **échoue** pour 2476 |
+| No limit exceeded on the four meshes, balances maintained | passes |
+| Smaller quadratic deviation than with the old coupling, for each pair of meshes | **Not evaluable** on pair 75 and 37.5 s |
+| This deviation decreases with each refinement | passes |
+| Step55 criterion: the largest deviation over all nodes decreases | passes for 1590, **fails** for 2476 |
 
-À 37,5 s, l'ancien couplage refuse les deux journées. La 1590 s'arrête à
-22 h 12, au plafond de 1 024 parcelles dans une conduite. La 2476 s'arrête à
-18 h 59 min 43 s, faute de pas admissible avant 19 h. Sur les heures communes
-avant ces refus, un complément défini après coup, le couplage par défaut donne
-un écart plus petit pour chaque paire.
+At 37.5 s, the old coupling rejects both days. The 1590 stops at 22 h 12, at the ceiling of 1 024 parcels in a pipe. The 2476 stops at 18 h 59 min 43 s, due to an inadmissible step before 19 h. On the common hours before these rejections, a post-hoc complement is defined; the default coupling yields a smaller difference for each pair.
 
-Dans les tronçons isolés, l'incertitude liée au pas reste de quelques dizaines
-de pascals. La plus petite marge non nulle relevée dans pas55 est de 10 484 Pa.
+In isolated segments, the uncertainty linked to the time step remains in the range of a few tens of pascals. The smallest non-zero margin observed in step55 is 10,484 Pa.
 
-Les commandes de ces journées ont été réglées avec l'ancien couplage. Le stock
-final s'écarte donc de 5,3 kg (1590) et 2,5 kg (2476) du départ à 300 s, au
-lieu de moins de 1 kg, sur 33 millions de kg.
+The control settings for these days were configured using the old coupling. The final inventory therefore deviates by 5.3 kg (1590) and 2.5 kg (2476) at 300 s from the initial value, instead of less than 1 kg over 33 million kg.
 
-**Note du 25 décembre 2026.** Ces journées ont été calculées en stockage
-isotherme des conduites, avant que la
-[relaxation thermique](../../../../model/02-pipe.md#stockage-à-relaxation-thermique)
-devienne la loi par défaut, et n'ont pas été recalculées. Une mesure isolée,
-sur la nomination 2476 à 300 s avec le couplage par défaut de
-[composition56](../composition56/README.md),
-donne en relaxation un creux de stock de −163 620 kg au lieu de
-−164 439 kg en isotherme, un stock final à −1 161 kg du départ au lieu de
-−2,5 kg, 316 pas au lieu de 324, et aucun dépassement de limite. Les
-commandes de cette journée avaient été réglées en stockage isotherme.
+**Note dated 25 December 2026.** These days were simulated with isothermal pipe storage before [thermal relaxation](../../../../model/02-pipe.md#thermal-relaxation-storage) became the default law and have not been recomputed. A single measurement on nomination 2476 at 300 s with the default coupling from [composition56](../composition56/README.md) gives an inventory dip of −163 620 kg with relaxation versus −164 439 kg with isothermal storage, a final inventory change from the starting level of −1 161 kg versus −2.5 kg, 316 steps versus 324, and no limit violations. The controls for that day had been tuned with isothermal storage.
 
-## Ce que cela coûte
+## What this costs
 
-Sur la journée 2476 à 300 s, un seul calcul à la fois et trois cœurs, la durée
-passe de 188 s à 483 s, soit **2,6 fois plus**, avec un passage par couplage. La
-mémoire passe de 360 à 366 Mio. En échange, à 300 s, le couplage par défaut est
-déjà plus proche de ses grilles fines que l'ancien ne l'est des siennes.
+On day 2476 at 300 s, with one calculation at a time and three cores, the duration increases from 188 s to 483 s, i.e., **2.6 times longer**, with a coupling pass. Memory increases from 360 to 366 Mio. In exchange, at 300 s, the default coupling is already closer to its fine grids than the old coupling was to its own.
 
-## Reproduire
+## Reproduce
 
-Appliquer à l'exemple `echelle40` d'une copie jetable
-[pas.patch](../pas55/pas.patch), puis [composition.patch](composition.patch).
-Les entrées sont celles de [pas55](../pas55/README.md#reproduire).
+Apply to example `echelle40` a disposable copy of [pas.patch](../pas55/pas.patch), then [composition.patch](composition.patch). The inputs are those of [pas55](../pas55/README.md#reproduce).
 
 ```sh
 d=/app/docs/science/validation/transient/c05
@@ -101,14 +65,10 @@ done; done
 python3 -B "$d/composition56/controler.py" /out/isole /out/ancien /out/predit
 ```
 
-Le contrôle rend le code 1, à cause de la condition non évaluable. Les
-[résultats](resultats.json) contiennent les seize calculs, y compris les refus.
-Leurs durées ont été relevées avec plusieurs calculs en parallèle.
+The check renders the code status 1 due to an unevaluatable condition. The [results](resultats.json) contain the sixteen calculations, including rejections. Their durations were recorded with multiple parallel runs.
 
-## Limites
+## Limits
 
-- Comparer des grilles entre elles mesure l'erreur due au pas de temps. Les
-  erreurs du maillage, du modèle et des données n'y figurent pas. Le couplage
-  lui-même est contrôlé par des [solutions exactes](../../couplage56/README.md).
-- Ces journées sont isothermes.
-- La demande est synthétique. Aucune comparaison à SIMONE ou à des mesures.
+- Comparing grids against each other measures the error due to time step. Errors from mesh, model, and data are not included. The coupling itself is controlled by [exact solutions](../../couplage56/README.md).
+- These days are isothermal.
+- The demand is synthetic. No comparison is made to SIMONE or to measurements.

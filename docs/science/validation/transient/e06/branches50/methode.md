@@ -1,33 +1,14 @@
-# Refaire la comparaison sur vingt tés
+# Redo the comparison on twenty tests
 
-[Protocole avant calcul](protocole.md) · [Données lues](lectures.csv) ·
-[Programme](banc.cpp) · [Résultats et limites](README.md)
+[Protocol before calculation](protocole.md) · [Read data](lectures.csv) · [Program](banc.cpp) · [Results and limits](README.md)
 
-## Relevé des expériences
+## Experiment records
 
-L’[article de Hasegawa, Kawaguchi et Tanaka, 1988, p. 1602 à 1606](https://doi.org/10.1299/kikaib.54.1602)
-présente trois longueurs de conduite. Sur la plus longue, 443,2 m,
-les points 2 à 6 sont aux fonds des branches 1, 5, 10, 15 et 20,
-comptées depuis la sortie. Les points 2′ à 5′ sont dans le tronc.
-Le point 7 se trouve à son extrémité fermée. Le robinet d’alimentation
-est fermé avant l’essai. Un coup de marteau libère le dispositif de
-décharge. Le tableau 1 et la figure 1 sont en page 1603.
-La section 3.3 définit le délai depuis la mise à l’atmosphère jusqu’à
-une chute de 17 % de la pression initiale. La figure 8 et son commentaire
-page 1605 désignent le point 6 pour cette longueur.
+The [paper by Hasegawa, Kawaguchi and Tanaka, 1988, pp. 1602–1606](https://doi.org/10.1299/kikaib.54.1602) presents three pipe lengths. On the longest pipe, 443.2 m, points 2 to 6 are located at the ends of branches 1, 5, 10, 15 and 20, counted from the outlet. Points 2′ to 5′ are located in the trunk. Point 7 is at the closed end of the pipe. The supply valve is closed before the test. A hammer blow releases the discharge device. Table 1 and Figure 1 are on page 1603. Section 3.3 defines the delay from atmospheric exposure until a pressure drop of 17% of the initial pressure. Figure 8 and its commentary on page 1605 designate point 6 for this pipe length.
 
-Les mesures ne sont disponibles ici que sous forme graphique. Les figures
-7a et 7b donnent les délais le long du réseau. On retient les trois
-abscisses intermédiaires du groupe 443 m, cercles ouverts pour le témoin,
-pleins pour les branches de 5,5 m. Sur la figure 8, lire la famille en
-tirets pour 443 m et inclure les triangles. Les marques du témoin et
-des bras de 1,5 m se recouvrent en partie, surtout au premier orifice.
-Une différence inférieure à deux marges de lecture reste indécidable
-sur ce graphique. Les valeurs pixel par pixel ne constituent pas une
-nouvelle mesure précise à la milliseconde.
+Measurements are available here only in graphical form. Figures 7a and 7b show the delays along the network. We retain the three intermediate abscissas from group 443 m, open circles for the reference case, solid markers for the 5.5 m branches. On Figure 8, read the dashed family for the 443 m pipe and include the triangles. The marks for the reference case and the 1.5 m branches partially overlap, especially at the first orifice. A difference below two reading margins remains indeterminate on this graph. Pixel-by-pixel values do not constitute a new precise measurement at millisecond resolution.
 
-Pour vérifier les [centres estimés](lectures.csv), avec Poppler 26.05.0,
-depuis ce répertoire, sans inclure les pages de l’article dans le dépôt.
+To verify the [estimated centers](lectures.csv), using Poppler 26.05.0, from this directory, excluding the article pages from the repository.
 
 ```sh
 set -eu
@@ -40,51 +21,21 @@ pdftoppm -scale-to 4500 -f 4 -l 4 -x 1700 -y 1800 -W 1100 -H 1060 -png "$d/1988.
 echo "$d"
 ```
 
-Dans chaque cadrage, x croît vers la droite et y vers le bas, depuis le
-coin supérieur gauche. Le [lecteur](comparer.py) interpole les niveaux de
-0 et 10 s entre les coins du cadre pour corriger l’inclinaison de la page.
-Pour une marque de coordonnées x et y, le temps lu vaut
-10 (y₀(x) − y) / (y₀(x) − y₁₀(x)). Une même marque n’est comptée qu’une
-fois. Les figures 9 à 11 montrent d’autres regroupements des essais.
+In each frame, x increases to the right and y decreases downward, from the upper-left corner. The [reader](comparer.py) interpolates the levels of 0 and 10 s between the frame corners to correct for page tilt. For a coordinate mark at x and y, the read time is given by 10 (y₀(x) − y) / (y₀(x) − y₁₀(x)). A single mark is counted only once. Figures 9 to 11 show other groupings of tests.
 
-## Équations et schéma
+## Equations and scheme
 
-Sur chaque conduit, les axes partent de la sortie vers le fond ou du
-té vers le fond de sa branche. Les variables conservatives par unité de
-volume sont U = (ρ, q, E), avec q = ρv et p = 0,4 (E − q²/(2ρ)).
-Les [flux d’Euler du banc E06](../rupture40/methode.md) sont
-F = (q, qv + p, v(E+p)). On applique Rusanov au premier ordre, sur les
-moyennes des cellules adjacentes, avec vitesse maximale des deux
-|v| + √(1,4 p/ρ). Le fond utilise le flux entre le gaz et son miroir.
-Sur le tronc et les bras, on traite ensuite le freinage à masse et
-énergie constantes par v ← v / (1 + 0,03 Δt |v| / (2D)). Il dissipe de
-l’énergie cinétique dans le gaz. Le pas est 0,27 fois la plus petite
-maille divisée par la célérité initiale, raccourci si nécessaire à 12 s.
+On each pipe, the axes originate from the outlet towards the bottom or from the tee towards the end of its branch. The conservative volume-specific variables are U = (ρ, q, E), with q = ρv and p = 0.4 (E − q²/(2ρ)). The [Euler fluxes of the benchmark E06](../rupture40/methode.md) are F = (q, qv + p, v(E+p)). Rusanov is applied at first order, on the averages of adjacent cells, with the maximum velocity of the two
+|v| + √(1.4 p/ρ). The bottom uses the flux between the gas and its mirror.
+On then handles mass and energy constant braking on the trunk and branches via v ← v / (1 + 0.03 Δt |v| / (2D)). This dissipates kinetic energy in the gas. The time step is 0.27 times the smallest cell size divided by the initial wave speed, and is shortened if necessary to 12 s.
 
-Le té utilise la cellule du tronc contenant le piquage. Du côté tronc,
-le flux latéral voit la densité et la pression locales avec une vitesse
-normale nulle. L’autre état est celui de la première cellule du bras.
-On retire au tronc exactement la masse et l’énergie qui entrent dans le
-bras. Le modèle néglige le transport de quantité de mouvement axiale
-à travers la face latérale et attribue la réaction transversale au té.
-Cette hypothèse n’introduit aucun coefficient de perte au té. Elle ne
-décrit ni le champ tridimensionnel ni un mélange résolu dans le raccord.
-La taille de cette cellule décroît avec le pas. Pour 220 mailles, il y
-a une maille par bras de 1,5 m et trois par bras de 5,5 m. Les deux
-grilles suivantes doublent chaque fois ces nombres.
+The tee uses the trunk cell containing the branching point. On the trunk side, the lateral flow sees local density and pressure with zero normal velocity. The other state is that of the first cell in the branch. Exactly the mass and energy entering the branch are removed from the trunk. The model neglects axial momentum transport across the lateral face and attributes the transverse reaction to the tee. This assumption introduces no loss coefficient at the tee. It neither describes the three-dimensional field nor a resolved mixture in the connection. The size of this cell decreases with the time step. For 220 cells, there is one cell per branch of 1.5 m and three cells per branch of 5.5 m. The two following grids double these numbers.
 
-## Décharge à l’atmosphère
+## Atmospheric discharge
 
-[Kage, Okubayashi et Kawagoe, 1993, p. 597](https://www.jstage.jst.go.jp/article/isfp1989/1993/2/1993_2_595/_pdf/-char/en#page=3)
-fournissent les hypothèses du [protocole](protocole.md). Nous employons
-ici une contraction isentropique de section relative β = 0,8 (d/D)².
-Le flux vient de l’état à l’amont immédiat de cette contraction, de même
-section que le tronc. La pression de la contraction ne s’applique donc
-pas directement à toute la face de la conduite.
+[Kage, Okubayashi and Kawagoe, 1993, p. 597](https://www.jstage.jst.go.jp/article/isfp1989/1993/2/1993_2_595/_pdf/-char/en#page=3) provide the assumptions of the [protocol](protocole.md). Here, an isentropic area contraction with relative ratio β = 0.8 (d/D)² is used. The flow comes from the state immediately upstream of this contraction, which has the same cross-section as the trunk. Therefore, the contraction pressure does not directly apply to the entire conduit face.
 
-Avec v et a dans la première cellule, le Mach sortant M positif donne
-la célérité c = (5a − v)/(5 + M) par l’invariant v − 5a. La vitesse de
-frontière est −Mc et la pression statique P = p (c/a)⁷. La relation de débit s’écrit comme suit.
+With v and a in the first cell, the positive outgoing Mach number M gives the wave speed c = (5a − v)/(5 + M) via the invariant v − 5a. The boundary velocity is −Mc and the static pressure P = p (c/a)⁷. The flow rate relation is written as follows.
 
 ```text
 Ptotal = P (1 + M²/5)^(7/2)
@@ -93,20 +44,6 @@ Mcol   = min(1, √max(0, 5 ((Ptotal/Patm)^(2/7) − 1)))
 φ(M)   = β φ(Mcol)
 ```
 
-La dernière égalité exprime la conservation du débit, à température et
-pression totales inchangées entre les deux sections. Sur [0,1], φ croît
-et Ptotal décroît car (1 + M²/5)/(5 + M)² décroît. Le cas Ptotal(0)
-inférieur ou égal à Patm est exclu. Comme β < 1, une unique racine
-subsiste, calculée par 44 dichotomies. Ce calcul permet de quitter le
-régime sonique au cours de l’essai. Même pour d = D le modèle conserve
-la contraction empruntée à l’article. Ce choix se distingue de la
-lèvre libre du [tube isolé](../tube49/README.md).
+The last equality expresses the conservation of flow rate, at constant total temperature and pressure between the two sections. On [0.1], φ increases and Ptotal decreases because (1 + M²/5)/(5 + M)² decreases. The case Ptotal(0) less than or equal to Patm is excluded. Since β < 1, a single root remains, computed by 44 dichotomy. This calculation enables leaving the sonic regime during the test. Even for d = D, the model preserves the contraction borrowed from the article. This choice differs from the free lip of the [isolated tube](../tube49/README.md).
 
-Les prises sans branche utilisent une interpolation entre centres voisins.
-Avec une branche, on lit la dernière cellule du bras fermé. Le rejet
-cumule les flux massique et énergétique de sortie sur chaque pas.
-Les stocks intègrent les moyennes conservatives sur tous les volumes.
-Pour chaque branche, le défaut local est le résidu du stock final
-moins le stock initial et le cumul signé au té, en valeur absolue
-rapportée au stock initial de ce bras. La trace conserve le maximum
-sur les vingt branches. Pour le tronc seul, ces deux colonnes valent zéro.
+Branches without outlets use interpolation between neighboring centers. With a branch, the last cell of the closed branch is read. The rejection accumulates both mass and energy flows at each time step. Inventories integrate conservative averages over all volumes. For each branch, the local defect is the residual of the final inventory minus the initial inventory, and the signed cumulative value at the tee, expressed in absolute value relative to the initial inventory of that branch. The trace conserves the maximum over the twenty branches. For the trunk alone, these two columns are zero.

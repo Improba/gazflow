@@ -1,92 +1,59 @@
-# GasLib-582, reporter le défaut de masse d'un pas sur le suivant
+# GasLib-582: report a mass defect from one step to the next
 
-**Note du 25 décembre 2026.** Les calculs transitoires de cette fiche ont été faits en stockage isotherme des conduites, la loi par défaut de l'époque. La loi par défaut est désormais la [relaxation thermique](../../../model/02-pipe.md#stockage-à-relaxation-thermique). La fiche n'a pas été recalculée et l'écart n'a pas été mesuré ; `pipe_storage: isothermal` rétablit la loi de stockage du calcul publié.
+**Note of December 25, 2026.** The transient calculations for this sheet were performed using isothermal pipe storage, the default law of the era. The default law is now the [thermal relaxation](../../../model/02-pipe.md#thermal-relaxation-storage). The sheet has not been recalculated and the deviation has not been measured; `pipe_storage: isothermal` restores the storage law from the published calculation.
 
-**Le défaut de masse de J2 passe de 103,74 à 0,85 µg sur le programme qui
-était refusé, avec le même seuil de 100 µg.** Les deux programmes passent
-tous les contrôles sur les grilles à 100 s et à 90 s, et leur classement
-est identique sur les deux. Prix, capteurs et demande restent fictifs.
+**The mass defect of J2 decreases from 103.74 to 0.85 µg in the program previously rejected, with the same threshold of 100 µg.** Both programs pass all checks on grids at 100 s and 90 s, and their classification is identical on both. Prices, sensors, and demand remain fictitious.
 
-| Défaut cumulé J2, en µg | Avant, 100 s | Après, 100 s | Avant, 90 s | Après, 90 s |
+| Cumulative defect J2, in µg | Before, 100 s | After, 100 s | Before, 90 s | After, 90 s |
 |---|---:|---:|---:|---:|
-| Maintien | 89,22 | −1,21 | **106,73** | −1,12 |
-| Hausse | **103,74** | −0,85 | **113,67** | −1,50 |
+| Maintenance | 89.22 | −1.21 | **106.73** | −1.12 |
+| Rise | **103.74** | −0.85 | **113.67** | −1.50 |
 
-Le contrôle qui recalcule la masse à partir des densités de conduite donne
-les mêmes valeurs à 0,001 µg près. Sur 48 h, le défaut vaut environ −22 µg.
-Il vient de J1, qui n'a pas été recalculé.
+The check that recomputes mass from pipe densities yields the same values to within 0.001 µg. Over 48 hours, the defect amounts to approximately −22 µg and originates from J1, which was not recomputed.
 
-## La cause et la correction
+## Cause and correction
 
-Le [rejeu précédent](../regimes54/README.md) cumulait des arrondis de même
-signe dans la continuité des conduites, 377 pas positifs sur 581. Chaque
-pas respectait sa tolérance, la somme dépassait le seuil.
+The previous [replay](../regimes54/README.md) accumulated rounding errors of the same sign along the pipe continuity, 377 negative on 581. Each step respected its tolerance, but the sum exceeded the threshold.
 
-Chaque maille garde maintenant le défaut laissé par ses valeurs publiées.
-Le pas suivant l'ajoute à son équation de continuité. Le défaut cumulé
-d'une maille se réduit ainsi à celui de son dernier pas. Aucune masse n'est
-corrigée après la résolution. [Équation](../../../model/02-pipe.md#report-du-défaut-de-masse)
+Each cell now retains the defect left by its published values. The next step adds this defect to its continuity equation. The accumulated defect of a cell is thus reduced to that of its last step. No mass is corrected after solution. [Equation](../../../model/02-pipe.md#mass-defect-reporting)
 
-Le report n'est actif que si la continuité est demandée à 64 epsilon machine
-ou moins, sans suivi de la composition du gaz. Avec les réglages par défaut,
-l'équation résolue ne change pas. Les journées à 4 197 nœuds suivent
-la composition et n'en bénéficient donc pas.
+Reporting is active only if continuity is requested at 64 machine epsilon or less, without tracking gas composition. With default settings, the solved equation remains unchanged. The 4,197-node days follow composition and thus do not benefit from it.
 
-## Le critère, écrit avant la modification
+## Criterion, as written before modification
 
-Le [critère](critere.txt) fixe quatre conditions sur les deux grilles.
+The [criterion](critere.txt) imposes four conditions on the two meshes.
 
-| Condition | Limite | Résultat |
+| Condition | Limit | Result |
 |---|---:|---:|
-| Bilans J1, J2 et 48 h, trois contrôles chacun | 100 µg | 23,6 µg au plus |
-| Dates, reprises et bascules | identiques | identiques |
-| Écart de pression au rejeu précédent | 0,01 Pa | 1,3 × 10⁻⁸ Pa |
-| Écart de débit au rejeu précédent | 10⁻⁶ kg/s | 1,1 × 10⁻¹¹ kg/s |
-| Service, stock final et options | contrôles de regimes54 | conformes |
+| J1, J2, and 48-hour balances, each with three checks | 100 µg | At most 23.6 µg |
+| Dates, restarts, and switches | Identical | Identical |
+| Pressure deviation from previous replay | 0.01 Pa | 1.3 × 10⁻⁸ Pa |
+| Flow rate deviation from previous replay | 10⁻⁶ kg/s | 1.1 × 10⁻¹¹ kg/s |
+| Service, final inventory, and options | Regime controls 54 | Conformant |
 
-Le [contrôleur](controler.py) réutilise le lecteur de regimes54 sans modifier
-ses seuils. Il remplace seulement l'empreinte des trois premières heures,
-qui dépend du dernier bit de chaque valeur, par la comparaison de tous les pas.
-Les [résultats](resultats.json) conservent les empreintes des journaux.
+The [controller](controler.py) reuses the regime reader 54 without modifying its thresholds. It replaces only the fingerprint of the first three hours, which depends on the last bit of each value, with a comparison of all steps. The [results](resultats.json) preserve the fingerprints of the logs.
 
-## Le classement devient lisible
+## The classification becomes readable
 
-| Majoration entre 3 et 9 h | Programme préféré | Avantage, 100 s | Avantage, 90 s |
+| Increase between 3 and 9 h | Preferred program | Advantage: 100 s | Advantage: 90 s |
 |---|---|---:|---:|
-| 0 €/kg | Hausse | 37,63 € | 37,64 € |
-| 0,02 €/kg | Maintien | 2,99 € | 2,98 € |
-| 0,018616 €/kg | Maintien | 0,18 € | 0,17 € |
+| 0 €/kg | Rise | 37.63 € | 37.64 € |
+| 0.02 €/kg | Maintenance | 2.99 € | 2.98 € |
+| 0.018616 €/kg | Maintenance | 0.18 € | 0.17 € |
 
-Les trois choix annoncés à minuit sont confirmés. Le troisième tarif est
-proche du point de bascule. Aux deux derniers tarifs, aucun programme ne
-domine l'autre dans toute la bande de ±0,002 €/kg.
+The three options announced at midnight are confirmed. The third tariff is near the switching point. At the two final tariffs, no program dominates the other across the ±0.002 €/kg band.
 
-## Vérifications du noyau
+## Core checks
 
-Le [test Rust](../../../../../back/crates/gazflow-core/tests/transient_mass_carry.rs)
-suit une conduite sur 600 pas. Le plus grand défaut passe de 12,3 à 2,2 µg
-avec Euler implicite et de 17,6 à 1,5 µg avec TR-BDF2. Un état dont le
-défaut a une mauvaise taille ou une valeur non finie est refusé. Les
-réglages par défaut ne publient aucun défaut.
+The [Rust test](../../../../../back/crates/gazflow-core/tests/transient_mass_carry.rs) runs on a pipe over 600 steps. The largest defect decreases from 12.3 to 2.2 µg with implicit Euler and from 17.6 to 1.5 µg with TR-BDF2. A state with a defective size or a non-finite value is rejected. Default settings publish no defects.
 
-Le report n'a pas de surcoût mesurable. Trois calculs alternés de la hausse
-à 100 s, deux processeurs chacun, durent 91, 86 et 85 s avant et 88, 84 et
-83 s après, pour 583 étages dans les deux cas. L'écart est de l'ordre de la
-dispersion d'une machine partagée et n'établit aucun gain.
+The report has no measurable overhead. Three alternating runs of the rise to 100 s, two processors each, take 91, 86 and 85 s before and 88, 84 and 83 s after, for 583 stages in both cases. The difference is of the order of shared machine dispersion and does not establish any gain.
 
-Avec le report seul, un [test existant](../../../../../back/crates/gazflow-core/tests/transient_active_refinement.rs)
-échouait à la tolérance relative de 2 × 10⁻¹³ : à la fermeture d'un clapet,
-le résidu était déjà à l'arrondi et la recherche linéaire ne pouvait plus le
-réduire. Newton peut désormais terminer ce pas, [avec les mêmes critères
-d'arrêt](../../../model/07-numerics.md). Le test et ses tolérances n'ont pas
-changé. Les journaux publiés ici sont identiques avec cette version finale.
+With the report alone, an [existing test](../../../../../back/crates/gazflow-core/tests/transient_active_refinement.rs) failed at a relative tolerance of 2 × 10⁻¹³: at a valve closure, the residual was already at rounding and linear search could no longer reduce it. Newton can now complete this step, [with the same convergence criteria](../../../model/07-numerics.md). The test and its tolerances have not changed. The logs published here are identical to this final version.
 
-## Reproduire
+## Reproduce
 
-Construire le banc `replan54` avec [la procédure de regimes54](../regimes54/README.md#reproduire),
-sur la version du noyau qui contient ce dossier. Ranger les journaux de
-l'ancien et du nouveau noyau dans `AVANT/100`, `AVANT/90`, `APRES/100`
-et `APRES/90`. `ARCHIVE` et `STEADY` sont les entrées de cette procédure.
+Build the benchmark `replan54` with [the regimes54 procedure](../regimes54/README.md#reproduce), on the core version containing this directory. Store the logs of the old and new core in `AVANT/100`, `AVANT/90`, `APRES/100` and `APRES/90`. `ARCHIVE` and `STEADY` are the inputs to this procedure.
 
 ```sh
 cd docs/science/validation/planning/report55
@@ -94,11 +61,9 @@ python3 -B controler.py AVANT APRES ARCHIVE STEADY ../../../../../back/dat
 python3 -B -m unittest discover -v
 ```
 
-## Limites
+## Limits
 
-- J1, l'archive de minuit et la décision ne sont pas recalculés.
-- L'essai compare deux programmes sur une nomination. Il ne cherche pas le
-  meilleur programme possible.
-- Le report supprime une accumulation d'arrondis. Il ne réduit pas l'erreur
-  de discrétisation en temps ou en espace.
-- Aucune comparaison à SIMONE ou à des mesures d'exploitation.
+- J1, the midnight archive, and the decision are not recomputed.
+- The test compares two programs on a nomination. It does not search for the best possible program.
+- The report eliminates accumulated round-off errors. It does not reduce temporal or spatial discretization errors.
+- No comparison to SIMONE or operational measurements.

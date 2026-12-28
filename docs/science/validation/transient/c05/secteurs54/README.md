@@ -1,47 +1,25 @@
-# GasLib-4197 avec les bornes publiées
+# GasLib-4197 with the published bounds
 
-**Note du 25 décembre 2026.** Les calculs transitoires de cette fiche ont été faits en stockage isotherme des conduites, la loi par défaut de l'époque. La loi par défaut est désormais la [relaxation thermique](../../../../model/02-pipe.md#stockage-à-relaxation-thermique). La fiche n'a pas été recalculée et l'écart n'a pas été mesuré ; `pipe_storage: isothermal` rétablit la loi de stockage du calcul publié.
+**Note of December 25, 2026.** The transient calculations for this sheet were performed using isothermal pipe storage, the default law of the era. The default law is now the [thermal relaxation](../../../../model/02-pipe.md#thermal-relaxation-storage). The sheet has not been recalculated and the deviation has not been measured; `pipe_storage: isothermal` restores the storage law from the published calculation.
 
-Sur les nominations chaudes 1590 et 2476, on compare les réglages à
-frontières identiques pour chaque paire. Les [résultats stationnaires](resultats.json)
-portent sur 23 270 bornes par état. Les 38 pressions excessives et le
-débit inverse de controlValve_1 disparaissent dans les deux cas.
+For the hot nominations 1590 and 2476, boundary settings are compared for each pair. The [steady-state results](resultats.json) cover 23 270 boundaries per state. The 38 excessive pressures and the reverse flow in controlValve_1 disappear in both cases.
 
-On ferme les vannes 403 et 404 et les régulateurs 1 et 89. Le régulateur
-80 tient **54,5 bar absolus en amont**. Les régulateurs 61, 81, 86 et 91
-tiennent respectivement 14, 20, 30 et 11 bar absolus en aval. La
-[préparation](preparer.py) adapte aussi la valeur initiale du solveur.
-Aucune borne ne change. Le [contrôle](verifier.py) vérifie séparément le
-service et les frontières. Les commandes diffèrent encore du premier
-choix CDF dans 81 groupes sur 413, contre 85 avant réglage. La vanne 22
-est absente du réseau. La conformité intégrale au CDF reste ouverte.
+Valves 403 and 404 are closed, as are regulators 1 and 89. Regulator 80 maintains **54.5 bar absolute upstream**. Regulators 61, 81, 86, and 91 maintain 14, 20, 30, and 11 bar absolute downstream, respectively. The [preparation](preparer.py) also adjusts the solver's initial value. No boundary changes occur. The [check](verifier.py) separately verifies service and boundaries. Command settings still differ from the initial CDF choice in 81 groups out of 413, down from 85 before adjustment. Valve 22 is absent from the network. Full compliance with CDF remains open.
 
-## Pourquoi refuser les journées
+## Why reject the days
 
-Les programmes [1590](1590act.json) et [2476](2476act.json) ajoutent
-aux commandes du banc une modulation opposée aux sources 7 et 1.
-Les essais exploratoires de 24 h donnent les comptes suivants aux fins
-de pas, avant correction du stock. Les durées des trajectoires excluent
-la recherche de consigne. Les deux calculs partageaient deux cœurs.
+The programs [1590](1590act.json) and [2476](2476act.json) add to the benchmark controls an opposite modulation to sources 7 and 1. The exploratory tests of 24 h yield the following flow counts for time steps, prior to inventory correction. The trajectory durations exclude consignee search. Both calculations shared two cores.
 
-| Nomination | Pas | Pressions hors limites | Débits signalés sur régulateurs 2 et 13 puis station 8 | Variation de stock | Durée |
+| Nomination | Step | Pressures outside limits | Flow rates reported at regulators 2 and 13, then at station 8 | Inventory variation | Duration |
 |---|---:|---:|---|---:|---:|
 | 1590 | 356 | 0 | 176, 169, 131 | +5 009 kg | 272 s |
 | 2476 | 439 | 0 | 190, 236, 159 | +6 716 kg | 342 s |
 
-Les inversions de débit imposent de revoir la commande. Un bilan de
-masse fermé ne garantit ni le retour au stock initial ni le respect
-des sens de circulation. La [fermeture des trois ouvrages](../isolement55/README.md),
-sans débit au départ, supprime ces inversions sur la journée. Les temps dépassent cinq minutes pour 2476.
-Ces essais ne prouvent rien entre les fins de pas.
+Flow reversals require a reevaluation of the control. A closed mass balance does not guarantee return to the initial inventory nor adherence to circulation directions. The [closure of the three valves](../isolement55/README.md), with no initial flow, eliminates these reversals during the day. The execution times exceed five minutes for 2476. These tests do not establish any validity between step ends.
 
-## Reproduire les deux comparaisons
+## Reproduce both comparisons
 
-Depuis le dossier back du conteneur de validation, monter en lecture
-seule le corpus GasLib complet sous /archive et rendre le sous-dossier
-dat/Nominations-4197-v1-20220119 temporaire, vide et inscriptible
-(tmpfs). Ne jamais utiliser le répertoire des nominations originales
-comme espace de travail. Prévoir un répertoire /out inscriptible.
+From the back folder of the validation container, mount the complete GasLib corpus in read-only mode under /archive and make the subfolder dat/Nominations-4197-v1-20220119 temporary, empty, and writable (tmpfs). Never use the original nomination directory as a working space. Prepare a writable /out directory.
 
 ```sh
 cargo build --locked --release -p gazflow-io --example echelle40
@@ -54,6 +32,4 @@ for n in 1590 2476; do
 done
 ```
 
-Le rejeu stationnaire repart de N12. Les essais journaliers exploratoires
-utilisaient une amorce préparée séparément. La discrétisation adaptative
-peut donc donner des nombres de pas différents au rejeu.
+The steady-state replay starts from N12. Daily exploratory tests used a separately prepared initial guess. Thus, adaptive discretization may result in different step counts during replay.

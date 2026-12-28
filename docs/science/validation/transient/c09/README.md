@@ -1,47 +1,22 @@
-# C09 Allocation des coûts de transport
+# C09 Allocation of transport costs
 
-**Note du 25 décembre 2026.** Les calculs transitoires de cette fiche ont été faits en stockage isotherme des conduites, la loi par défaut de l'époque. La loi par défaut est désormais la [relaxation thermique](../../../model/02-pipe.md#stockage-à-relaxation-thermique). La fiche n'a pas été recalculée et l'écart n'a pas été mesuré ; `pipe_storage: isothermal` rétablit la loi de stockage du calcul publié.
+**Note of December 25, 2026.** The transient calculations for this sheet were performed using isothermal pipe storage, the default law of the era. The default law is now the [thermal relaxation](../../../model/02-pipe.md#thermal-relaxation-storage). The sheet has not been recalculated and the deviation has not been measured; `pipe_storage: isothermal` restores the storage law from the published calculation.
 
-La règle facultative `source_mass_v1` produit une valorisation analytique en
-EUR sur l’horizon transitoire demandé. Elle utilise les quantités transportées
-sur les pas acceptés, indépendamment des pas publiés. Le dossier ZIP conserve
-les hypothèses et le rejeu compare les mêmes montants sur le calendrier imposé.
-Les prix n’entrent pas dans l’empreinte des conditions hydrauliques.
+The optional rule `source_mass_v1` produces an analytical valuation in EUR over the requested transient horizon. It uses the quantities transported on accepted steps, independently of published steps. The ZIP folder preserves the assumptions and the replay compares the same amounts on the imposed schedule. Prices do not enter the hydraulic condition fingerprint.
 
-## Règle
+## Rule
 
-Pour tout lot de gaz, la valeur directe est la somme des produits de sa masse
-par origine et des prix massiques correspondants. Tout gaz déjà présent à
-l’ouverture utilise le prix explicite du stock d’ouverture. Le gaz acheté
-pendant l’horizon utilise le prix déclaré de sa source extérieure.
+For each gas lot, the direct value is the sum of the products of its mass by origin and the corresponding mass prices. Any gas already present at the opening uses the explicit price of the opening inventory. Gas purchased during the horizon uses the declared price from its external source.
 
-Les sorties sont les livraisons, les retraits déclarés comme pertes et le
-combustible consommé par les stations. Le stock de clôture reste un poste de
-valorisation à part entière. Les pertes portent sur des retraits modélisés et
-suivis individuellement. Les écarts de conservation restent visibles dans les
-bilans et ne sont ni facturés ni utilisés pour ajuster un mouvement.
+Outputs are deliveries, declared withdrawals treated as losses, and fuel consumed by stations. The closing inventory remains a separate valuation item. Losses apply to individually modeled and tracked withdrawals. Conservation discrepancies remain visible in the balances and are neither billed nor used to adjust a movement.
 
-Les charges communes en EUR sont la valeur directe du combustible et des
-pertes, l’électricité déclarée en joules convertie en MWh puis multipliée par
-son prix, et les charges d’exploitation déclarées pour l’horizon. La règle
-divise ce total par la somme des masses livrées et de la masse du stock de
-clôture. Chaque livraison et le stock final reçoivent cette charge commune au
-prorata de leur masse, en plus de leur valeur directe. Le coût unitaire d’une
-livraison s’exprime en EUR/MWh de PCS lorsque son énergie est strictement
-positive. La base du PCS est reprise du bilan de qualité présent dans le
-rapport. L’électricité et les charges d’exploitation sont des données de
-l’étude, à renseigner explicitement même lorsqu’elles sont nulles.
+Common charges in EUR consist of the direct value of fuel and losses, the declared electricity converted from joules to MWh and multiplied by its price, and the declared operating costs for the horizon. The rule divides this total by the sum of delivered masses and the closing inventory mass. Each delivery and the final inventory receive this common charge in proportion to their mass, in addition to their direct value. The unit cost of a delivery is expressed in EUR/MWh of PCS when its energy is strictly positive. The PCS base is taken from the quality balance presented in the report. Electricity and operating costs are study inputs that must be explicitly provided, even if zero.
 
-Le service vérifie la couverture des retraits, la fermeture pour chaque
-origine et la cohérence du total monétaire. Les calculs flottants n’appliquent
-aucun arrondi intermédiaire. Les tolérances absolues sont `1e-8` fois le
-maximum de 1 et du montant ou de la masse de référence du contrôle. La marge
-temporelle emploie le même facteur. Un horizon interrompu reste non valorisé.
+The service checks coverage of withdrawals, closure for each origin, and monetary total consistency. Floating-point calculations apply no intermediate rounding. Absolute tolerances are `1e-8` times the maximum of 1 and the reference amount or mass of the control. The temporal margin uses the same factor. An interrupted horizon remains unvalued.
 
 ## API v2
 
-À joindre à une requête qui active `delivery_audit` et déclare les points
-de retrait couverts, y compris les pertes éventuelles.
+To be attached to a request that activates `delivery_audit` and declares covered withdrawal points, including potential losses.
 
 ```json
 {
@@ -57,45 +32,25 @@ de retrait couverts, y compris les pertes éventuelles.
 }
 ```
 
-La requête est invalide si un prix manque, si un point de perte n’est pas suivi
-ou si une quantité ou un prix est négatif. Le résultat facultatif
-`transport_cost` paraît dans la réponse batch, les trames terminales WebSocket
-et les archives des études concernées. Son état est `allocated` avec le rapport
-ou `unavailable` avec une raison typée, par exemple `unclassified_withdrawal`
-si l’audit n’attribue pas un retrait à une livraison ou à une perte reconnue,
-ou `incomplete_horizon` si la simulation s’arrête avant l’horizon demandé.
-Les archives et requêtes sans cette option n’ont pas ce champ.
+The request is invalid if a price is missing, if a pressure drop point is not followed, or if a quantity or price is negative. The optional result `transport_cost` appears in the batch response, terminal WebSocket frames, and study archives concerned. Its status is `allocated` with a report or `unavailable` with a typed reason, for example `unclassified_withdrawal` if audit does not attribute a withdrawal to a delivery or recognized loss, or `incomplete_horizon` if simulation stops before the requested horizon. Archives and requests without this option do not include this field.
 
-## Preuves
+## Evidence
 
-Le classeur `reference-c09.xlsx`, livré séparément, utilise un bilan synthétique
-de 24 h avec deux sources, deux clients, un retrait déclaré comme perte et
-une consommation de combustible. Les hypothèses de masses, de prix et d’énergie
-sont saisies directement dans la feuille. Les valeurs de référence proviennent
-de formules du classeur, recalculées aussi dans LibreOffice Calc. Elles sont
-comparées à Rust avec une tolérance absolue de `1e-10` par valeur.
+The `reference-c09.xlsx` workbook, delivered separately, uses a 24-hour synthetic balance with two sources, two customers, one declared withdrawal treated as loss, and fuel consumption. Mass, price, and energy assumptions are entered directly into the sheet. Reference values come from formulas within the workbook, recalculated also in LibreOffice Calc. They are compared against Rust with an absolute tolerance of `1e-10` per value.
 
-| Mouvement | Stock initial (kg) | Source A (kg) | Source B (kg) | Valorisation directe (€) | Après répartition (€) |
+| Flow | Initial inventory (kg) | Source A (kg) | Source B (kg) | Direct valuation (€) | After allocation (€) |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Stock d’ouverture | 100 | 0 | 0 | 40,00 | |
-| Achats | 0 | 120 | 80 | 120,00 | |
-| Livraison D1 | 15 | 45 | 20 | 43,50 | 50,292727 |
-| Livraison D2 | 25 | 35 | 25 | 46,25 | 53,467273 |
-| Combustible | 5 | 8 | 2 | 7,50 | |
-| Retrait de perte simulé | 2 | 3 | 5 | 6,05 | |
-| Stock de clôture | 53 | 29 | 28 | 56,70 | 66,04 |
+| Opening inventory | 100 | 0 | 0 | 40.00 | |
+| Purchases | 0 | 120 | 80 | 120.00 | |
+| Delivery D1 | 15 | 45 | 20 | 43.50 | 50.292727 |
+| Delivery D2 | 25 | 35 | 25 | 46.25 | 53.467273 |
+| Fuel | 5 | 8 | 2 | 7.50 | |
+| Simulated loss withdrawal | 2 | 3 | 5 | 6.05 | |
+| Closing inventory | 53 | 29 | 28 | 56.70 | 66.04 |
 
-Les 300 kg disponibles se répartissent en 275 kg utiles, 15 kg de combustible
-et 10 kg de perte. Les 23,35 € de charges communes incluent 1,20 € d’électricité
-et 8,60 € d’exploitation. La somme des montants attribués, 169,80 €, égale
-la valeur engagée pour le stock initial, les achats, l’électricité et
-l’exploitation. Les trois bilans par origine ferment avant valorisation.
+The 300 kg available are distributed into 275 kg useful, 15 kg fuel, and 10 kg loss. The 23.35 € common charges include 1.20 € electricity and 8.60 € operation. The sum of allocated amounts, 169.80 €, equals the committed value for initial inventory, purchases, electricity, and operation. The three origin-based balances close before valuation.
 
-Le témoin HTTP traite un réseau simulé au méthane, vérifie les 400 kg livrés,
-la valeur directe de 160 €, la charge commune de 1,20 €, et compare le rapport
-intégral en publication complète, réduite et au rejeu ZIP. Le test négatif
-vérifie la réaction à un point de retrait manquant, un prix absent ou négatif,
-un bilan déséquilibré et un horizon interrompu.
+The HTTP reference case runs a simulated methane network, verifies the 400 kg delivered, the direct value of 160 €, the common charge of 1.20 €, and compares the integral report in full publication, reduced form, and ZIP replay. The negative test checks the response to a missing withdrawal point, missing or negative price, unbalanced balance, and interrupted horizon.
 
 ```sh
 python3 docs/science/validation/transient/c09/lire-reference.py \
@@ -103,13 +58,6 @@ python3 docs/science/validation/transient/c09/lire-reference.py \
   --check docs/science/validation/transient/c09/reference-c09.json
 ```
 
-Dans le conteneur de développement du dépôt, depuis `back`, exécuter
-`cargo test --locked -p gazflow-study --test transport_cost` et
-`cargo test --locked -p gazflow-server --test api_v2 gas_delivery_audit_survives_sparse_publication_and_replay`.
+In the development container of the repository, since `back`, run `cargo test --locked -p gazflow-study --test transport_cost` and `cargo test --locked -p gazflow-server --test api_v2 gas_delivery_audit_survives_sparse_publication_and_replay`.
 
-Le cas synthétique qualifie la règle d’allocation économique sur des masses
-connues. Le témoin HTTP qualifie le raccord aux pas intégrés. Aucun des deux ne
-constitue une mesure de terrain. Le coût représente une affectation analytique
-en EUR sur un horizon. Les taxes, la facturation réglementaire, les variations
-de prix dans le temps, les stocks à prix historique par lot et l’attribution
-monétaire des constituants par source restent hors du domaine de la règle.
+The synthetic case validates the economic allocation rule on known masses. The HTTP reference validates the connection to integrated time steps. Neither constitutes a field measurement. The cost represents an analytical assignment in EUR over a time horizon. Taxes, regulatory billing, price variations over time, historical pricing for linepacks by lot, and monetary attribution of constituents by source remain outside the scope of the rule.

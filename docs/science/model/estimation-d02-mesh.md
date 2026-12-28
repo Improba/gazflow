@@ -1,118 +1,68 @@
-# D02 · Estimation hors ligne sur un réseau passif maillé
+# D02 · Offline estimation on a passive meshed network
 
-## Quand deux compteurs cessent de transmettre
+## When two meters stop transmitting
 
-La [reconstruction par pressions imposées](../validation/estimation54/README.md)
-est une option du solveur instantané sur réseau maillé passif. Elle
-remplace chaque injection inconnue par une pression mesurée au même
-nœud et requiert aussi une pression actuelle à la référence. Le solveur
-construit une forêt dont chaque arbre a une racine à pression imposée.
-Les débits de liaison satisfont les différences de pression au carré
-et la conservation de masse aux autres nœuds. Aux racines, la somme
-algébrique des débits donne les injections à reconstituer.
+The [pressure-based reconstruction](../validation/estimation54/README.md) is an option of the instant solver on a passive meshed network. It replaces each unknown injection with a measured pressure at the same node and also requires a current pressure at the reference. The solver builds a forest where each tree has a root at a prescribed pressure. The pipe flows satisfy the square of pressure differences and mass conservation at all other nodes. At the roots, the algebraic sum of flows yields the injections to be reconstructed.
 
-La méthode `MeshEstimator::estimate_with_pressure_recovery` distingue les
-injections reconstruites des mesures et conserve l’indication de perte.
-Les autres manomètres servent de contrôles. Un conflit rejette la
-reconstruction. Sans pression redondante, aucun contrôle indépendant
-n’est possible. Les perturbations des entrées chiffrent une sensibilité
-locale, sans garantie de couverture en exploitation.
+The `MeshEstimator::estimate_with_pressure_recovery` method distinguishes reconstructed injections from measurements and preserves the loss indication. The other manometers serve as checks. A conflict rejects the reconstruction. Without redundant pressure, no independent check is possible. Input perturbations encode local sensitivity, without guarantee of operational coverage.
 
-## Estimation de référence
+## Reference estimation
 
-Le module `gazflow_study::state_estimation::mesh` étend la [reconstruction en conduite unique](12-offline-estimation.md). Il utilise un `Network` de GazFlow, une configuration `MeshModel` figée, des `EstimationOptions` et les observations déjà reçues dans le [rejeu D01](../../testing/replay-d01.md). La [recette à une boucle](../../testing/estimation-d02-mesh.md) et le [témoin à boucles couplées](../../testing/estimation-d02-multiloop.md) masquent deux pressions et tous les débits de conduite. Le [code Rust](../../../back/crates/gazflow-study/src/state_estimation/mesh.rs) renvoie un état ou un diagnostic de refus à chaque instant.
+The `gazflow_study::state_estimation::mesh` module extends the [single-pipe reconstruction](12-offline-estimation.md). It uses a GazFlow `Network`, a fixed `MeshModel` configuration, `EstimationOptions`, and the observations already received in the [replay D01](../../testing/replay-d01.md). The [loop acceptance test](../../testing/estimation-d02-mesh.md) and the [coupled-loop benchmark](../../testing/estimation-d02-multiloop.md) mask two pressures and all pipe flows. The [Rust code](../../../back/crates/gazflow-study/src/state_estimation/mesh.rs) returns a state or a rejection diagnosis at each instant.
 
-## Domaine et observabilité
+## Domain and observability
 
-Le réseau actif est horizontal, connexe, constitué de conduites passives. Il peut être arborescent ou comporter plusieurs boucles partageant des conduites. Chaque conduite reçoit un coefficient connu strictement positif `K` en Pa²/(kg/s)². Les diamètres et longueurs décrivent la topologie d’essai, le module ne déduit pas `K` de la géométrie. Le statut des conduites reste fixe sur tout le rejeu, fenêtre historique incluse. Une modification de topologie impose de séparer les périodes et de recommencer l’historique.
+The active network is horizontal, connected, composed of passive pipes. It may be tree-like or contain multiple loops sharing pipes. Each pipe receives a known positive coefficient `K` in Pa²/(kg/s)². Diameters and lengths describe the test topology; the module does not derive `K` from geometry. The status of pipes remains fixed throughout the entire replay, including the historical window. A topology change requires separating periods and restarting the history.
 
-Pour chaque nœud, on déclare exactement un rôle d’injection externe. Le nœud de référence équilibre le réseau. Aux autres nœuds, l’injection est soit nulle par construction, soit mesurée en kg/s, positive si le gaz entre. Les instruments de pression absolue constituent un registre distinct. Le module vérifie la position déclarée par chaque capteur et son unité canonique. Les nœuds de mélange sans soutirage doivent être explicitement identifiés. Une injection inconnue ne devient jamais un zéro implicite.
+For each node, exactly one external injection role is declared. The reference node balances the network. At other nodes, injection is either zero by construction or measured in kg/s, positive if gas enters. Absolute pressure instruments constitute a distinct register. The module verifies the declared position of each sensor and its canonical unit. Mixing nodes without withdrawal must be explicitly identified. An unknown injection never becomes an implicit zero.
 
-La conservation fixe les débits d’un arbre. Pour un réseau connexe à N nœuds et M conduites, elle laisse M − N + 1 circulations libres. Les lois de perte fixent ces circulations ensemble. La pression au carré reste alors définie à une constante additive près. Une mesure de pression absolue ponctuelle suffit à l’identifier dans le modèle exact. La méthode temporelle peut extrapoler cette constante via la pression de référence si le dernier ancrage est assez récent. Cette extrapolation est signalée. Une mesure d’injection manquante bloque les deux méthodes, même si d’autres méthodes inverses pourraient exploiter une redondance de pressions. Le module n’infère aucune injection manquante.
+Conservation fixes the flow rates in a tree. For a connected network with N nodes and M pipes, it leaves M − N + 1 free circulation variables. The loss laws fix these circulations together. The square of pressure remains then defined up to an additive constant. A single absolute pressure measurement at a point is sufficient to identify this constant in the exact model. The time-stepping method can extrapolate this constant via the reference pressure if the last anchoring point is sufficiently recent. This extrapolation is signaled. A missing injection measurement blocks both methods, even if other inverse methods could exploit pressure redundancy. The module infers no missing injection.
 
-Une conduite hors service est retirée avant la construction de l’arbre. Si un îlot est séparé du nœud de référence, la construction échoue en citant un nœud de l’îlot. Les ouvrages actifs et les variations d’altitude restent exclus. Ces restrictions délimitent la méthode et ne constituent pas une analyse générale du rang d’un réseau instrumenté.
+A pipe out of service is removed prior to tree construction. If an island is disconnected from the reference node, tree construction fails by citing a node in the island. Active components and altitude variations remain excluded. These restrictions define the method and do not constitute a general analysis of the network rank when instrumented.
 
-## Calcul des débits et des pressions
+## Flow and pressure calculation
 
-Pour une conduite orientée de `i` vers `j`, la loi est `p_i² − p_j² = K q |q|`. À chaque nœud, la somme des débits sortants moins les débits entrants égale l’injection externe. Les pressions sont absolues en Pa. Les débits signés suivent les orientations du réseau.
+For an oriented pipe from `i` to `j`, the law is `p_i² − p_j² = K q |q|`. At each node, the sum of outgoing flows minus incoming flows equals the external injection. Pressures are absolute in Pa. Signed flows follow the network orientation.
 
-### Construire les circulations
+### Build the circulations
 
-Un parcours en largeur depuis la référence donne un arbre couvrant.
-Le calcul remonte les injections des feuilles jusqu’à la racine pour obtenir
-un débit particulier `q₀`, en laissant à zéro les débits des conduites hors
-arbre. Chacune de ces conduites ferme une boucle avec le chemin de retour
-dans l’arbre. Le vecteur `cⱼ` vaut +1 ou −1 sur ce trajet selon le sens de
-parcours et zéro ailleurs. Le code mémorise uniquement les coefficients
-non nuls. Les conduites sont triées par identifiant avant le parcours.
+A width-first traversal from the reference yields a spanning tree. The calculation proceeds upstream from the leaves to the root to obtain a particular flow rate `q₀`, setting flow rates in pipes outside the tree to zero. Each such pipe closes a loop with the return path in the tree. The vector `cⱼ` takes the value +1 or −1 along this path according to the traversal direction and zero elsewhere. The code stores only nonzero coefficients. Pipes are sorted by identifier prior to the traversal.
 
-Ces vecteurs préservent les bilans aux nœuds et sont indépendants, car
-chaque boucle possède sa propre conduite hors arbre. Tout débit équilibré
-s’écrit `q = q₀ + Σⱼ xⱼ cⱼ`. Le modèle passif revient à minimiser le
-potentiel strictement convexe et coercif
+These vectors preserve node balances and are independent, since each loop has its own pipe outside the tree. Any balanced flow is expressed as `q = q₀ + Σⱼ xⱼ cⱼ`. The passive model reduces to minimizing a strictly convex and coercive potential.
 
 ```text
 Φ(q) = Σᵢ Kᵢ |qᵢ|³ / 3
 ∂Φ/∂xⱼ = Σᵢ cⱼᵢ Kᵢ qᵢ |qᵢ| = 0 à l’équilibre.
 ```
 
-La dérivée est la somme orientée des pertes de pression au carré dans la
-boucle. L’unique minimum donne les débits du modèle. La positivité des
-pressions après ancrage reste à contrôler. Voir la formulation passive de
-[Singh et Kekatos, § IV.A, équation 7](https://arxiv.org/pdf/1906.01711#page=4).
-GazFlow minimise ici suivant les circulations successives, sans relaxation
-des équations de perte.
+The derivative is the oriented sum of squared pressure losses within the loop. The unique minimum yields the model flows. The positivity of pressures after anchoring remains to be controlled. See the passive formulation in [Singh and Kekatos, § IV.A, equation 7](https://arxiv.org/pdf/1906.01711#page=4). GazFlow minimizes here along successive circulations, without relaxing the pressure loss equations.
 
-### Fermer toutes les boucles sur le même état
+### Close all loops at the same state.
 
-Pour modifier la circulation j de `δ`, on remplace q par `q + δ cⱼ`.
-La dérivée suivant cette direction est strictement croissante en δ.
-À `−max |qᵢ|` et `+max |qᵢ|`, calculés sur la boucle, tous les termes
-orientés sont respectivement négatifs ou nuls et positifs ou nuls.
-Une dichotomie de 64 itérations au maximum situe la racine, y compris si
-le débit change de sens. Aucun calcul ne divise par le débit.
+To modify circulation j of `δ`, replace q with `q + δ cⱼ`. The derivative in this direction is strictly increasing in δ. At `−max |qᵢ|` and `+max |qᵢ|`, computed on the loop, all oriented terms are respectively non-positive or zero and non-negative or zero. A dichotomy of at most 64 iterations locates the root, including if the flow reverses direction. No calculation divides by flow rate.
 
-Si deux boucles partagent une conduite, le réglage de la seconde peut
-rouvrir le bilan de la première. Après chaque passage sur toutes les
-boucles, on vérifie donc **simultanément** pour chaque boucle j
+If two loops share a pipe, adjusting the second loop may reopen the balance of the first. Therefore, after each traversal over all loops, the balance is checked **simultaneously** for each loop j.
 
 ```text
 |Σᵢ cⱼᵢ Kᵢ qᵢ |qᵢ|| ≤ 64 ε max(1 Pa², Σᵢ |cⱼᵢ| Kᵢ qᵢ²)
 ```
 
-Ici ε = 2⁻⁵² en double précision. Cette tolérance numérique dépend des
-pertes sur la boucle, avec un plancher pour les pertes quasi nulles.
-Chaque passage coûte au plus 64 évaluations par terme de boucle, plus
-les contrôles. Les boucles très couplées peuvent converger lentement.
-Après 256 passages sans fermeture, le calcul refuse l’état avec
-`InvalidHydraulicState`. Ce refus s’applique aussi aux résolutions
-nécessaires aux sensibilités. Il ne prouve aucune impossibilité physique.
+Here ε = 2⁻⁵² in double precision. This numerical tolerance depends on loop losses, with a lower bound for nearly zero losses. Each iteration costs at most 64 evaluations per loop term, plus control checks. Highly coupled loops may converge slowly. After 256 iterations without loop closure, the calculation rejects the state with `InvalidHydraulicState`. This rejection also applies to sensitivity solutions. It does not imply any physical impossibility.
 
-Les [tests de répartition](../../../back/crates/gazflow-study/tests/mesh_estimation.rs)
-contrôlent le partage entre deux conduites parallèles, le retrait de l’une
-d’elles et le refus lorsque deux dérivations de faible résistance sont
-couplées par une branche très résistante.
+The [distribution tests](../../../back/crates/gazflow-study/tests/mesh_estimation.rs) control the sharing between two parallel pipes, the removal of one of them, and rejection when two low-resistance branches are coupled by a highly resistive branch.
 
-### Ancrer les pressions
+### Anchor pressures
 
-En suivant l’arbre, on calcule `Δ_i = p_ref² − p_i²`. Chaque sonde utilisable
-fournit une estimation de référence `sqrt(p_mes² + Δ_i)`. La pression de
-référence est ajustée par la fonction de Huber du module D02, puis
-éventuellement par sa régression linéaire locale causale. Les pressions
-reconstruites valent `sqrt(p_ref² − Δ_i)`.
+Following the tree, `Δ_i = p_ref² − p_i²` is computed. Each usable sensor provides a reference estimate `sqrt(p_mes² + Δ_i)`. The reference pressure is adjusted by the Huber function from module D02, and possibly further by its local causal regression. The reconstructed pressures amount to `sqrt(p_ref² − Δ_i)`.
 
-Le résultat fournit le débit d’équilibrage, les pressions aux nœuds, les
-débits des conduites actives et les résidus maximaux des bilans nodaux et
-des lois de conduite. Les seuils de la recette contrôlent ces résidus sur
-le banc. Une pression reconstruite non positive ou non finie entraîne un
-refus de l’état entier.
+The result provides the balancing flow, node pressures, active pipe flows, and maximum nodal and pipe law balance residuals. The acceptance test thresholds control these residuals on the benchmark. A non-positive or non-finite reconstructed pressure leads to the rejection of the entire state.
 
-## Qualité et incertitude
+## Quality and uncertainty
 
-Le rejeu applique les révisions selon leur date de réception. La fenêtre ne prend que des dates où une pression et toutes les injections mesurées coexistent. Les valeurs mauvaises, manquantes ou agrégées sont exclues. Une pression d’incertitude nulle est également exclue, de même qu’une injection mesurée sans écart-type déclaré : elle figure dans `excluded_sensors` et l’instant est refusé avec `FlowMissing`, au lieu d’annuler sa contribution à l’intervalle. En reconstruction par pressions imposées, une telle injection est traitée comme non observée. Les sondes suspectes reçoivent un écart-type triplé. La liste `excluded_sensors` porte sur l’instant courant. L’âge porte sur le dernier ancrage effectivement calculable.
+The replay applies revisions according to their receipt date. The window includes only dates where a pressure and all measured injections coexist. Invalid, missing, or aggregated values are excluded. A pressure uncertainty of zero is also excluded, as is a measured injection without declared standard deviation: it appears in `excluded_sensors` and the instant is rejected with `FlowMissing`, rather than canceling its contribution to the interval. In pressure-constrained reconstruction, such an injection is treated as unobserved. Suspect sensors receive a tripled standard deviation. The list `excluded_sensors` refers to the current instant. The age refers to the last computable anchoring point.
 
-Pour chaque injection mesurée, deux résolutions avec perturbations opposées d’un écart-type donnent les variations de débit et de perte de pression au carré. On additionne les plus grandes amplitudes par capteur. Pour une transformation `p' = sqrt(p² ± Δ)`, l’échelle propagée vaut `(p σ_p + σ_Δ/2)/p'`. La référence robuste utilise les réglages D02, Huber à 1,5 et discordance à quatre écarts-types combinés. Une discordance élargit l’intervalle et reste visible pour toute fenêtre qui l’utilise. Le seuil de 4σ n’est pas corrigé pour le nombre de comparaisons. La probabilité d’une fausse alerte de conflit dans une fenêtre croît donc avec son nombre d’ancrages (voir la [conduite unique](12-offline-estimation.md#observabilité-et-estimation)). La régression de fenêtre corrige le carré moyen des résidus par `n/(n − 2)`. Sur la recette à une boucle, la demi-largeur moyenne de la fenêtre passe ainsi de 1 305,965 à 1 312,604 Pa (+0,51 %) et la maximale de 2 580,927 à 2 591,176 Pa (+0,40 %). Sur la [série D02 dynamique](../validation/series/d02-dynamic/README.md), la hausse médiane par trame vaut +0,8 % et atteint +8,4 % sur une trame, car le facteur est plus grand quand la fenêtre compte peu d’ancrages. Sept trames y reçoivent le diagnostic `wide_interval`. Les erreurs, les refus, la couverture et les verdicts ne changent pas. L’âge ajoute une échelle linéaire réglable.
+For each measured injection, two solves with opposing perturbations of one standard deviation give changes in flow and in the drop in squared pressure. The largest magnitudes are summed across sensors. For transformation `p' = sqrt(p² ± Δ)`, the propagated scale is `(p σ_p + σ_Δ/2)/p'`. The robust reference uses the D02 settings, with a Huber parameter of 1.5 and a discrepancy threshold of four combined standard deviations. A discrepancy widens the interval and remains visible in any window that uses it. The 4σ threshold is not adjusted for the number of comparisons. The probability of a false conflict alert in a window therefore rises with the number of anchors in it (see the [single-pipe case](12-offline-estimation.md#observability-and-estimation)). The window regression adjusts the mean squared residual by `n/(n − 2)`. On the single-loop acceptance test, the average window half-width accordingly rises from 1 305.965 to 1 312.604 Pa (+0.51 %) and the maximum rises from 2 580.927 to 2 591.176 Pa (+0.40 %). On the [dynamic D02 series](../validation/series/d02-dynamic/README.md), the median increase per frame is +0.8 % and reaches +8.4 % on one frame, since the factor is larger when the window has few anchors. Seven frames in that series receive the `wide_interval` diagnostic. Errors, rejections, coverage and verdicts stay the same. Age adds a configurable linear scale.
 
-Ces sensibilités locales et les demi-largeurs nominales de 1,96 fois l’échelle ne sont ni des bornes rigoureuses ni une covariance calibrée. Elles sont très conservatrices. Les amplitudes par capteur s’additionnent au lieu de se combiner en quadrature. L’échelle d’un ancrage reste une moyenne pondérée des σ des sondes et ne décroît pas avec leur nombre. Une couverture d’au moins 90 % est un critère unilatéral. Elle écarte des intervalles trop étroits mais ne détecte pas des intervalles trop larges : elle ne valide pas leur largeur. Pour la [reconstruction de plusieurs injections](../validation/estimation54/README.md), la demi-largeur moyenne vaut environ dix fois l’erreur moyenne, 0,204 kg/s pour 0,020 kg/s, et 163,8 Pa pour 9,4 Pa. Les incertitudes sur les coefficients, le modèle et la topologie ne sont pas estimées. Les offsets sont supposés corrigés avant le rejeu si une calibration indépendante existe. La recette laisse le biais injecté sans correction pour observer le comportement robuste. Aucune calibration des conduites ou des capteurs n’est apprise pendant cette estimation.
+These local sensitivities and nominal half-widths of 1.96 times the scale are neither rigorous bounds nor calibrated covariances. They are highly conservative. Amplitudes per sensor are summed rather than combined in quadrature. The scale of an anchor remains a weighted average of the σ values from sensors and does not decrease with the number of sensors. A coverage of at least 90% is a one-sided criterion. It excludes overly narrow intervals but does not detect overly wide intervals; it does not validate their width. For the [reconstruction of multiple injections](../validation/estimation54/README.md), the average half-width is approximately ten times the average error: 0.204 kg/s for 0.020 kg/s, and 163.8 Pa for 9.4 Pa. Uncertainties on coefficients, model, and topology are not estimated. Offsets are assumed corrected prior to replay if an independent calibration exists. The acceptance test leaves the injected bias uncorrected to observe robust behavior. No calibration of pipes or sensors is learned during this estimation.
 
-Le calcul ne modélise ni variations de stock, ni dynamique thermique ou de qualité, ni consignes de stations. Les bornes d’exploitation des équipements ne sont pas évaluées. La preuve se limite à l’étude synthétique hors ligne.
+The calculation does not model inventory variations, thermal or quality dynamics, or station setpoints. Equipment operating bounds are not evaluated. The validation is limited to an offline synthetic study.

@@ -1,14 +1,14 @@
-# Études NoVa
+# NoVa studies
 
-Le noyau v2 utilise IPOPT pour proposer des commandes, puis rejoue ces commandes dans le simulateur. La documentation précise les bornes, les marges, les états discrets et les critères de certification. [Vérification d’une nomination](../../docs/science/model/08-nova.md)
+The v2 kernel uses IPOPT to propose controls, then replays these controls in the simulator. The documentation specifies bounds, margins, discrete states, and certification criteria. [Verification of a nomination](../../docs/science/model/08-nova.md)
 
-Les comparaisons indépendantes utilisent GasModels.jl avec la loi de conduite déclarée dans chaque cas. Pour les nominations complètes de GasLib-40 et GasLib-135, le script réintroduit le débit nominé de chaque source et laisse les pressions dans leurs intervalles. [Comparaison des nominations](../../back/oracles/gasmodels/full_nomination.jl)
+Independent comparisons use GasModels.jl with the declared flow law in each case. For complete nominations of GasLib-40 and GasLib-135, the script re-introduces the nominal flow from each source and leaves pressures within their intervals. [Comparison of nominations](../../back/oracles/gasmodels/full_nomination.jl)
 
-Les fichiers `results/mild_618_ipopt_FEASIBLE.log` et `results/mild_618_feasible_pressures.json` sont des archives du modèle Pyomo historique. Ce modèle employait la résistance antérieure à 0.2.0, une densité effective constante et des hypothèses différentes sur les équipements. [Modèle et image de calcul dans la révision 45037d4](https://github.com/Improba/gazflow/tree/45037d4/scripts/nova)
+The `results/mild_618_ipopt_FEASIBLE.log` and `results/mild_618_feasible_pressures.json` files are archives of the historical Pyomo model. This model used a prior resistance of 0.2.0, a constant effective density, and different assumptions about equipment. [Model and computation image in revision 45037d4](https://github.com/Improba/gazflow/tree/45037d4/scripts/nova)
 
-## Vérifier NoVa dans Docker
+## Verify NoVa in Docker
 
-L’image backend installe Ipopt et active la fonctionnalité Cargo `nlp-ipopt` pour le serveur. Après un changement de Dockerfile, reconstruire l’image.
+The backend image installs Ipopt and activates the Cargo `nlp-ipopt` feature for the server. After modifying the Dockerfile, rebuild the image.
 
 ```bash
 docker compose build back
@@ -16,4 +16,4 @@ docker compose run --rm --no-deps back cargo test --locked \
   -p gazflow-server --test api_v2 --features nlp-ipopt
 ```
 
-Le résultat distingue les points faisables après rejeu, les preuves d’infaisabilité et les recherches sans point vérifié. [Contrat de réponse](../../docs/architecture/api-v2.md)
+The result distinguishes feasible points after replay, proofs of infeasibility, and searches without verified points. [Response contract](../../docs/architecture/api-v2.md)

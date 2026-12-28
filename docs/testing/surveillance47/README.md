@@ -1,72 +1,34 @@
-# R14 · Écarts de comptage à vérifier
+# R14 · Counting discrepancies to verify
 
-Sur les 35 rejeux du banc, l’alarme historique localise 58 des 70 pertes.
-Les 12 autres épisodes sont toujours manqués par l’alarme. Chacun reçoit
-un écart de comptage sur le tronçon annoté, après 127 s depuis le début
-physique et 67 s depuis la première clôture de la perte. Les deux
-intervalles nécessaires à la confirmation conduisent à un signal à la
-seconde clôture, reçu 7 s après celle-ci. Les 12 écarts arrivent avant
-la fin des épisodes de trois minutes.
+Out of the 35 rejections in the benchmark, the historical alarm detects 58 of the 70 losses. The remaining 12 episodes are still missed by the alarm. Each of these cases shows a counting discrepancy on the annotated pipe segment, occurring after 127 s from the physical start and 67 s from the first closure of the loss. The two time intervals required for confirmation lead to a signal at the second closure, received 7 s after that event. The 12 discrepancies occur before the end of the three-minute episodes.
 
-[Calcul du signal](methode.md) · [Protocole avant score](protocole.md) · [Résultats détaillés](resultats.json)
+[Signal calculation](methode.md) · [Protocol before scoring](protocole.md) · [Detailed results](resultats.json)
 
-## Mesures sur les 35 rejeux
+## Measurements on the 35 rejections
 
-| Défaut des index | Pertes avec alarme | Pertes avec écart du bon tronçon, sans alarme | Minutes-tronçons portant un écart pendant la perte |
+| Index deficiency | Losses with alarm | Losses with discrepancy on the correct pipe segment, without alarm | Minutes-pipes showing a discrepancy during a loss event |
 | --- | ---: | ---: | ---: |
-| Index intermédiaire tardif (`late`, 2 essais ciblés) | 0/4 | 4/4 | 8 |
-| Index intermédiaire remis à zéro (`reset`, 2 essais ciblés) | 0/4 | 4/4 | 6 |
-| Absence des trois index (`outage`, 2 essais ciblés) | 0/4 | 4/4 | 8 |
-| Autres cas (29 essais) | 58/58 | 0/58 | 0 |
+| Late intermediate index (`late`, 2 targeted trials) | 0/4 | 4/4 | 8 |
+| Intermediate index reset to zero (`reset`, 2 targeted tests) | 0/4 | 4/4 | 6 |
+| Absence of the three indices (`outage`, 2 targeted trials) | 0/4 | 4/4 | 8 |
+| Other cases (29 trials) | 58/58 | 0/58 | 0 |
 | Total | 58/70 | 12/70 | 22 |
 
-Le signal secondaire apparaît sur 11 minutes-tronçons en amont et 11
-en aval. Les 22 écarts portent sur le tronçon annoté d’une perte.
-Sur les 455 minutes hors perte et hors amorçage, on compte zéro écart
-pour 910 minutes-tronçons et 24 minutes de fausse alarme historique.
-Zéro n’est pas un taux nul. Par la règle de trois, la borne supérieure
-à 95 % du taux d’écart sans perte vaut 3/910, soit 0,33 % par
-minute-tronçon, et 3/455, soit 0,66 % par minute. Ces bornes supposent
-des minutes indépendantes. La persistance sur deux clôtures les rend
-dépendantes, et la borne réelle est donc plus haute.
-Dans les six essais ciblés, le signal secondaire est absent sur les
-78 minutes de rejeu hors perte, soit 156 minutes-tronçons. Les
-[indisponibilités de bilan](../surveillance46/README.md), qui ont leur
-propre rôle, couvrent les 12 pertes manquées et 6 de ces 78 minutes.
+The secondary signal appears on 11 upstream and 11 downstream minutes-pipes. The 22 discrepancies occur on the annotated pipe segment of a loss. Over the 455 minutes outside loss and outside initialization, there are zero discrepancies for 910 minutes-pipes and 24 false historical alarm events. Zero is not a null rate. By the rule of three, the upper bound at 95% for the loss-free discrepancy rate is 3/910, or 0.33% per minute-pipe, and 3/455, or 0.66% per minute-pipe. These bounds assume independent minutes. Persistence over two closures makes them dependent, and thus the real bound is higher. In the six targeted trials, the secondary signal is absent over the 78 minutes of rejection outside loss, corresponding to 156 minutes-pipes. The [balance unavailability events](../surveillance46/README.md), which have their own role, cover the 12 missed losses and 6 of these 78 minutes.
 
-La première alarme revient à 127 s sur 55 pertes et à 187 s sur les
-3 autres, après la fin des épisodes pour ces trois cas de file d’attente.
-Toutes les premières alarmes identifient le tronçon annoté. Les 70 cycles
-reçus plus de 60 s après leur clôture restent dans les 700 reçus comparés.
-L’écart à vérifier et l’alarme ont chacun leur délai de réception.
-L’[objectif de 120 s du témoin R14](../r14-horloge.md) porte sur les
-alarmes. Ces écarts ne constituent aucune détection supplémentaire.
+The first alarm occurs at 127 s for 55 losses and at 187 s for the other 3 cases, after the end of the episodes for these three queue cases. All first alarms correctly identify the annotated pipe segment. The 70 cycles received more than 60 s after their closure remain within the 700 received cycles. The discrepancy to verify and the alarm each have their own reception delay. The [R14 reference case objective of 120 s](../r14-horloge.md) applies to alarms. These discrepancies do not constitute any additional detection.
 
-## Trois essais complémentaires
+## Three complementary tests
 
-Le biais partagé de sortie de `0-shared-registers` est combiné à une
-coupure de l’index intermédiaire, aux minutes 15 à 17. Le débit de sortie,
-ses témoins et son index sous-estiment ensemble la livraison. Le moteur
-émet deux écarts aval de 0,90 ± 0,067 kg/s, aux clôtures 16 et 17,
-pendant une période sans perte et sans alarme. Le déficit est compatible
-avec les mesures disponibles malgré l’erreur commune.
+The shared bias of the outlet of `0-shared-registers` is combined with a cut of the intermediate index, at minutes 15 to 17. The outlet flow rate, its references, and its index collectively underestimate the delivery. The engine emits two downstream deviations of 0.90 ± 0.067 kg/s at closures 16 and 17, during a period without loss and without alarm. The deficit is consistent with available measurements despite the common error.
 
-Avec le même défaut d’index et un biais de 0,90 kg/s limité au débit
-intermédiaire, le déficit amont apparent s’accompagne d’un gain aval
-opposé. Le bilan global reste équilibré et aucun écart n’est émis.
-Avec le biais partagé limité à la clôture 15, aucun écart n’est émis
-dans la séquence des trois clôtures. La persistance évite de relayer
-ce défaut isolé.
+With the same index defect and a bias of 0.90 kg/s limited to the intermediate flow, the apparent upstream deficit is accompanied by an opposite downstream gain. The global balance remains balanced and no deviation is issued. With the shared bias limited to closure 15, no deviation is issued in the sequence of the three closures. The persistence avoids relaying this isolated defect.
 
-Les trois essais complémentaires restent distincts des 35 rejeux. La
-campagne réutilise les trajectoires et place les indisponibilités ciblées
-aux instants choisis. Les fréquences observées ne s’extrapolent pas au
-terrain.
+The three complementary tests remain distinct from the 35 rejections. The campaign reuses the trajectories and places targeted unavailability events at selected instants. The observed frequencies do not extrapolate to field conditions.
 
 ## Reproduction
 
-Depuis la racine du dépôt, après la [préparation de Docker](../../quickstart.md),
-choisir un dossier de sortie neuf.
+From the root of the storage, after the [Docker preparation](../../quickstart.md), select a new output folder.
 
 ```bash
 sortie=$(mktemp -d)
@@ -78,18 +40,6 @@ docker compose run --rm --no-deps -T -v "$sortie:/out" back sh -ec '
 '
 ```
 
-Le [lecteur](../../../scripts/surveillance47/evaluer.py) vérifie les valeurs
-à partir des entrées horodatées, puis applique les annotations aux reçus.
-Il compare les verdicts, évaluations, contrôles d’index, réceptions et
-propositions de débit sur les 700 clôtures. Les commandes vérifient aussi
-les résultats des surveillances
-[42](../surveillance42/README.md), [45](../surveillance45/README.md) et
-[46](../surveillance46/README.md). Les empreintes
-sont comparées à chaque ouverture d’un même journal. Un suffixe qui vient
-d’être calculé contient les nouvelles durées machine de la prévision D04.
+The [reader](../../../scripts/surveillance47/evaluer.py) checks values from timestamped inputs, then applies annotations to receipts. It compares verdicts, evaluations, index checks, receipts, and proposed flow rates across the 700 closures. Commands also verify the results of the surveillance [42](../surveillance42/README.md), [45](../surveillance45/README.md), and [46](../surveillance46/README.md). Fingerprints are compared at each opening of the same journal. A suffix just calculated contains the new machine durations for forecast D04.
 
-La vérification de compatibilité sur copies des archives a reproduit les
-42 journaux GFS1 complets à l’identique. Sur sept préfixes GFS1 arrêtés
-à 24 actions, les reçus et empreintes déjà commis sont identiques. Les
-reçus du suffixe recalculé conservent leurs décisions et leurs mesures.
-Une nouvelle ouverture reproduit aussi les empreintes du suffixe scellé.
+Compatibility checks on archive copies have reproduced the 42 complete GFS1 journals identically. For seven GFS1 prefixes stopped at 24 actions, the already committed receipts and fingerprints are identical. The receipts from the recalculated suffix retain their decisions and measurements. A new opening also reproduces the fingerprints of the sealed suffix.

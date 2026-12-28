@@ -1,138 +1,57 @@
-# Yamal D02, six séries intérieures masquées
+# Yamal D02, six internal series masked
 
-**Verdict négatif.** Les trois pressions passent les critères pour les deux
-méthodes. Les trois débits dépassent le plafond d’erreur de 0,5 kg/s.
-Le maximum atteint 3,33 kg/s pendant la descente du soutirage. Les douze
-erreurs moyennes sont inférieures à celles du maintien. Aucun résultat
-n’autorise une conclusion sur l’exploitation de Yamal, les campagnes
-H₂-SimNet ou l’incertitude de capteurs réels.
+**Negative verdict.** The three pressure values exceed the thresholds for both methods. The three flow rates surpass the error ceiling of 0.5 kg/s. The maximum flow reaches 3.33 kg/s during the suction descent. The twelve average errors are below those observed in the steady state. No result allows any conclusion regarding the operation of Yamal, the H₂-SimNet campaigns, or real sensor uncertainties.
 
-Les [60 instantanés](../../transient/yamal/README.md) proviennent du
-[cas public GasTranSim.jl](https://github.com/kaarthiksundar/GasTranSim.jl/tree/3b638762e4b43992e4df5ce744aaa87f14221080/examples/output/solution).
-C’est une simulation de 24 h sur conduite idéale de 122 km. Ce jeu public
-a aussi été étudié pour une comparaison de solveurs. Le présent banc
-Python ne modifie aucun calcul du moteur. Il étudie l’inversion d’un
-modèle réduit, sans nouvelle calibration. Les seuils de pression, de
-débit et de couverture viennent de [D02 dynamique](../d02-dynamic/README.md).
+The [60 snapshots](../../transient/yamal/README.md) come from the [public case GasTranSim.jl](https://github.com/kaarthiksundar/GasTranSim.jl/tree/3b638762e4b43992e4df5ce744aaa87f14221080/examples/output/solution). This is a 24-hour simulation on an ideal 122 km pipe. This public dataset has also been studied for solver comparison. The present Python benchmark does not modify any computation performed by the solver. It investigates the inversion of a reduced model, without new calibration. The pressure, flow, and coverage thresholds originate from [D02 dynamic](../d02-dynamic/README.md).
 
-## Séparation des données
+## Data separation
 
-Le [protocole](protocol.json), l’[inversion](estimate.py) et
-l’[évaluateur](audit.py) ont été [figés](frozen.sha256) avant notation.
-L’évaluateur vérifie les 66 empreintes et émet uniquement sept canaux. Le
-temps de la ligne i vaut (i + 1) × 1 440 s, réception immédiate. La
-pression est absolue en Pa et le débit signé de 1 vers 2 en kg/s. Les
-indices de section j donnent la distance j × 122/121 km depuis l’entrée.
+The [protocol](protocol.json), the [inversion](estimate.py) and the [evaluator](audit.py) have been [frozen](frozen.sha256) prior to grading. The evaluator checks the 66 fingerprints and outputs only seven channels. The line i time step is (i + 1) × 1 440 s, immediate reception. Pressure is absolute in Pa and signed mass flow rate of 1 to 2 is in kg/s. The section indices j provide the distance j × 122/121 km from the inlet.
 
-| Rôle | Pressions | Débits |
+| Role | Pressures | Flows |
 |---|---|---|
-| Mesurés | 0, 40, 81, 121 | 0, 81, 121 |
-| Cachés aux 60 dates | 20, 60, 101 | 20, 60, 101 |
+| Measured values | 0, 40, 81, 121 | 0, 81, 121 |
+| Hidden at 60 dates | 20, 60, 101 | 20, 60, 101 |
 
-Les observations reçoivent un bruit uniforme centré reproductible
-d’écart type 250 Pa ou 0,12 kg/s. L’évaluateur ajoute 75 kPa à la pression
-40 aux indices 29 à 43 inclus. Toutes les pressions manquent aux indices
-24 et 25, tous les débits à 49. Le programme des frontières, l’état
-initial complet, le calendrier des défauts et les cibles restent hors
-du flux d’entrée de l’estimateur, y compris à l’indice 0. Un test remplace
-chaque cible à toutes les dates et vérifie l’identité des entrées.
+Observations receive a reproducible uniform noise centered at standard deviation 250 Pa or 0.12 kg/s. The evaluator adds 75 kPa to pressure 40 at indices 29 to 43 inclusive. All pressures are missing at indices 24 and 25, all flows at index 49. The boundary program, the complete initial state, the defect schedule, and the targets remain outside the estimator's input stream, including at index 0. A test replaces each target at all dates and verifies the identity of the inputs.
 
-L’estimateur traite une ligne à la fois, sans accès algorithmique aux
-lectures suivantes. Le premier passage a séparé les processus par fichiers
-et flux standard sur le même hôte. Les empreintes permettent de détecter
-des modifications entre les phases si elles sont conservées séparément.
-Elles ne démontrent ni isolement de sécurité ni secret du corpus public.
+The estimator processes one line at a time, without algorithmic access to subsequent readings. The first pass separated processes via separate files and standard streams on the same host. Fingerprints allow detecting changes between phases if they are preserved separately. They neither demonstrate security isolation nor corpus secrecy.
 
-## Inversion physique
+## Physical inversion
 
-Avec x dans [0,1], section A, célérité isotherme au carré c² = RT et
-K = λ c² L / (D A²), les cinq inconnues sont la pression amont divisée
-par 10 000 Pa et les quatre coefficients positifs b du débit. La base B
-est celle de Bernstein de degré 3. La continuité associe à ce débit
-une variation temporelle de pression quadratique dans l’espace.
+With x in [0.1], section A, isothermal speed of sound squared is c² = RT and K = λ c² L / (D A²); the five unknowns are the upstream pressure divided by 10 000 Pa and the four positive coefficients b of flow. The base B is that of Bernstein of degree 3. Continuity associates to this flow a quadratic temporal variation of pressure in space.
 
     q(x) = B(x) b
     ∂p/∂t = −c² ∂q/∂x / (A L)
     p(x)² = p(0)² − K ∫₀ˣ q(u)² du
 
-Le gaz et la conduite suivent les [paramètres du témoin](../../transient/yamal/protocole.md).
-La troisième équation néglige l’inertie et la convection. On intègre
-exactement le polynôme de degré six par quadrature de Gauss à quatre
-points, à l’arrondi près. Le débit positif exclut l’inversion de sens.
-Trois débitmètres seuls ne déterminent pas quatre coefficients. Les
-pressions contribuent à identifier la forme du débit via la perte de
-charge. Les valeurs cachées sont les sorties du modèle ajusté.
+The gas and the pipe follow the [reference case parameters](../../transient/yamal/protocole.md). The third equation neglects inertia and convection. The degree-six polynomial is integrated exactly by quadrature of Gauss with four points, rounded to nearest value. Positive flow rate excludes flow reversal. Three flow meters alone do not determine four coefficients. Pressures contribute to identify the flow shape via pressure loss. The hidden values are the outputs of the calibrated model.
 
-* **Instantané.** Moindres carrés pondérés par Gauss-Newton. Les échelles
-  effectives de 2 kPa et 0,2 kg/s laissent une marge de modélisation.
-  Retirer tour à tour une pression et normaliser son innovation par
-  l’écart type combiné de la prédiction et de la mesure. Écarter au plus
-  une pression, celle de plus grand score absolu si celui-ci dépasse 8.
-  Refaire l’ajustement sur les lectures retenues.
-* **Fenêtre.** Sur deux dates consécutives uniquement, réestimer les
-  deux jeux d’inconnues avec les mêmes lectures filtrées et trois bilans
-  souples de masse. Sur chaque tiers, calculer la pression moyenne par
-  Simpson. À sa variation entre les dates, ajouter c² Δt / (A L/3) fois
-  le débit net sortant moyen par trapèzes temporels. Le résidu visé
-  est nul, avec une échelle de 30 kPa pour l’erreur de discrétisation.
-  Seul l’état courant est publié. Sans date précédente complète,
-  revenir à l’instantané si la date courante est complète.
-* **Observabilité.** Les quatre pressions seules n’identifient pas les
-  cinq inconnues. Sans pression, l’ancrage absolu est libre et la
-  matrice des débits a au plus le rang trois. L’instantané refuse ces
-  deux cas. Avec trois débits frais et une date précédente complète,
-  la fenêtre peut ajouter les trois bilans. Elle exige au moins une
-  date complète et refuse par prudence la perte de tous les débitmètres
-  courants, même si une dynamique plus contraignante pouvait apporter
-  des informations. Le rang local est contrôlé à chaque inversion par
-  pivot partiel, seuil de 10⁻¹² fois le plus grand coefficient absolu
-  des équations normales. Une singularité imprévue arrête le calcul.
-  Ceci ne démontre ni unicité globale ni observabilité du champ continu.
-* **Incertitude.** Propager l’inverse des équations normales par le
-  gradient de chaque sortie. Ajouter en variance un plancher d’écart
-  type de 2 500 Pa ou 0,75 kg/s, puis multiplier l’écart type total par
-  1,96. Les intervalles nominaux supposent des résidus indépendants et
-  négligent l’effet de sélection du capteur écarté. Chaque estimation
-  porte la mention `uncertain`. Le bruit, les poids et les planchers
-  sont des hypothèses de banc, sans étalonnage statistique.
+* **Instantaneous.** Weighted least squares with Gauss-Newton weighting. The effective scales of 2 kPa and 0.2 kg/s leave a modeling margin. Successively remove one pressure and normalize its innovation by the combined standard deviation of prediction and measurement. Exclude at most one pressure, the one with the largest absolute score if that score exceeds 8. Re-adjust the model on the retained measurements.
+* **Window.** Only on two consecutive dates, re-estimate the two sets of unknowns using the same filtered measurements and three mass balances. On each third, compute the average pressure by Simpson’s rule. Add to its variation between dates c² Δt / (A L/3) times the average net outflow computed by trapezoidal temporal integration. The desired residual is zero, with a discretization error scale of 30 kPa. Only the current state is published. Without a complete previous date, revert to instantaneous mode if the current date is complete.
+* **Observability.** Four pressures alone do not identify five unknowns. Without pressure, the absolute anchoring is free and the flow rate matrix has at most rank three. The instantaneous solution rejects these two cases. With three fresh flow rates and a previous complete time step, the window can add the three balances. It requires at least one complete time step and prudently rejects the loss of all current flow meters, even if a more constrained dynamics could provide additional information. The local rank is controlled at each inversion by partial pivoting, with a threshold of 10⁻¹² times the largest absolute coefficient in the normal equations. An unexpected singularity stops the computation. This does not prove global uniqueness nor observability of the continuous field.
+* **Uncertainty.** Propagate the inverse of the normal equations through the gradient of each output. Add a variance floor of 2,500 Pa or 0.75 kg/s, then multiply the total standard deviation by 1.96. Nominal intervals assume independent residuals and neglect the sensor exclusion effect. Each estimate carries the label `uncertain`. Noise, weights, and floors are benchmark assumptions, without statistical calibration.
 
-## Résultats
+## Results
 
-Le [rapport complet](verdict.json) contient le biais moyen, l’erreur
-quadratique moyenne sous racine, le quantile 95 %, les erreurs maximales
-et les périodes avec et sans biais. La MAE compare les 56 dates communes
-au maintien de la dernière estimation instantanée disponible strictement
-avant la date courante. Maximum, couverture et demi-largeur moyenne
-portent sur toutes les estimations publiées, 57 pour l’instantané, 58 pour
-la fenêtre. Les colonnes doubles se lisent instantané puis fenêtre.
+The [complete report](verdict.json) includes the mean bias, the root mean square error, the 95% quantile, maximum errors, and periods with and without bias. The MAE compares the 56 common dates during the maintenance of the last available instantaneous estimate strictly before the current date. Maximum, coverage, and average half-width apply to all published estimates: 57 for the instantaneous case, 58 for the window. The double columns are read as instantaneous first, then window.
 
-| Cible | MAE maintien | MAE | Maximum absolu | Couverture | Demi-largeur |
+| Target | MAE maintenance | MAE | Absolute maximum | Coverage | Half-width |
 |---|---:|---:|---:|---:|---:|
 | p20 (Pa) | 10 112 | 218 / 216 | 820 / 816 | 100 / 100 % | 5 751 / 6 395 |
 | p60 (Pa) | 33 701 | 243 / 241 | 1 611 / 1 555 | 100 / 100 % | 5 460 / 5 949 |
 | p101 (Pa) | 65 174 | 266 / 266 | 2 408 / 2 330 | 100 / 100 % | 5 581 / 6 211 |
-| q20 (kg/s) | 7,037 | 0,194 / 0,193 | 1,316 / 1,316 | 100 / 100 % | 2,011 / 2,185 |
-| q60 (kg/s) | 7,143 | 0,204 / 0,203 | 1,987 / 1,977 | 98,25 / 98,28 % | 1,696 / 1,799 |
-| q101 (kg/s) | 7,029 | 0,277 / 0,276 | 3,335 / 3,330 | 96,49 / 96,55 % | 1,596 / 1,642 |
+| q20 (kg/s) | 7.037 | 0.194 / 0.193 | 1.316 / 1.316 | 100 / 100 % | 2.011 / 2.185 |
+| q60 (kg/s) | 7.143 | 0.204 / 0.203 | 1.987 / 1.977 | 98.25 / 98.28 % | 1.696 / 1.799 |
+| q101 (kg/s) | 7.029 | 0.277 / 0.276 | 3.335 / 3.330 | 96.49 / 96.55 % | 1.596 / 1.642 |
 
-Les intervalles larges expliquent en partie la bonne couverture. Aux
-indices 37 et 38, les bilans espacés de 24 min et la perte de charge
-sans inertie ne suffisent pas à respecter le plafond de débit. La période
-biaisée recouvre la rampe descendante. L’écart entre périodes n’isole
-donc pas l’effet causal du biais. La pression 40 est détectée aux quinze
-dates attendues, sans autre alarme. Le score absolu maximal hors biais
-est 1,05, contre un minimum de 31,36 sur la pression fautive.
+The wide intervals partly explain the good coverage. At indices 37 and 38, the 24-minute spaced balances and the pressure drop without inertia are insufficient to meet the flow rate ceiling. The biased period covers the descending ramp. Thus, the difference between periods does not isolate the causal effect of the bias. Pressure 40 is detected at the fifteen expected timestamps, with no additional alarm. The maximum absolute score outside the bias is 1.05, compared to a minimum of 31.36 on the faulty pressure.
 
-L’instantané refuse 24, 25 et 49. La fenêtre récupère 24 avec une ancre
-vieille de 1 440 s, puis refuse 25 et 49. À 24, la demi-largeur atteint
-43,4 kPa sur p20 et 12,37 kg/s sur q20. Cette incertitude mérite d’être
-signalée même si la valeur centrale est proche de la référence.
+The instantaneous test rejects 24, 25, and 49. The window recovers 24 using an anchor that is 1,440 seconds old, then rejects 25 and 49. At timestamp 24, the half-width reaches 43.4 kPa on p20 and 12.37 kg/s on q20. This uncertainty deserves to be signaled even though the central value is close to the reference.
 
-## Reproduction du verdict protégé
+## Reproduction of the protected verdict
 
-Depuis la racine, préparer les [originaux vérifiés](../../transient/yamal/README.md)
-dans un répertoire externe et utiliser Python 3.12. Remplacer les chemins
-d’exemple par des chemins absolus, dans un répertoire de résultats neuf.
+Starting from the root, prepare the [verified originals](../../transient/yamal/README.md) in an external directory and use Python 3.12. Replace example paths with absolute paths in a new results directory.
 
 ```sh
 D=docs/science/validation/series/yamal-d02
@@ -145,34 +64,19 @@ time python3 -B -I "$D/estimate.py" < "$F/observations.jsonl" > "$F/predictions.
 python3 -B "$D/audit.py" commit "$F"
 ```
 
-Conserver le scellement affiché avant notation. Le premier calcul a pris
-0,389 s pour les 60 dates, démarrage Python 3.12.3 et écritures inclus,
-sur Linux x86-64. Durée indicative d’un passage.
+Preserve the displayed seal before grading. The first calculation took 0.389 s for the 60 timestamps, including Python 3.12.3 startup and output writes, on Linux x86-64. This is indicative of a single pass duration.
 
 ```sh
 SEAL=9763fa9ccd3b24307853d25e8d949393982da247c622b8e28015c11def942129
 python3 -B "$D/audit.py" score "$F" --original "$O" --seal "$SEAL" > "$F/verdict.json"
 ```
 
-Le code de sortie 1 accompagné du verdict est attendu pour ce résultat
-négatif. Une erreur de lecture ou de scellement ne produit aucun verdict.
-L’empreinte SHA-256 du rapport du premier passage est
-`9f0915e202165e729cfe1b74812f37da2e3680161bf14ab2fadab4148676ef0e`.
+The exit code 1 accompanied by the verdict is expected for this negative result. A reading or sealing error produces no verdict. The SHA-256 fingerprint of the first-pass report is `9f0915e202165e729cfe1b74812f37da2e3680161bf14ab2fadab4148676ef0e`.
 
-Le [contre-essai conditionné](conditional.md) est une expérience
-exploratoire séparée, avec état initial complet et programme connu.
-La [comparaison des corrections](comparison.md) en détaille les entrées
-et la reproduction.
+The [conditional counter-test](conditional.en.md) is a separate exploratory experiment with a complete initial state and known program. The [detailed comparison of corrections](comparison.md) provides its inputs and reproduction.
 
-## Après ouverture des cibles
+## After opening the targets
 
-La [reconstruction par propagation](propagation.md) estime l’histoire
-récente du soutirage avec les seuls capteurs autorisés. Elle ramène
-l’écart maximal à 0,277 kg/s sur cette trajectoire déjà étudiée. La
-couverture est de 100 % avec des intervalles larges. Conserver le verdict
-initial et distinguer l’exploration de l’évaluation indépendante.
+The [propagation-based reconstruction](propagation.md) estimates the recent history of the withdrawal using only authorized sensors. It reduces the maximum error to 0.277 kg/s on this already studied trajectory. Coverage is 100% with wide intervals. Preserve the initial verdict and distinguish exploration from independent evaluation.
 
-Sur une [nouvelle trajectoire](holdout.md), le maintien du débit
-pendant une coupure laisse une erreur maximale de 15,93 kg/s. Le rapport
-distingue le premier refus, le rejeu de développement après correction par
-les pressions et le test sur une seconde charge réservée.
+On a [new trajectory](holdout.md), maintaining flow during a cut leaves a maximum error of 15.93 kg/s. The report distinguishes the first rejection, the replay after pressure-based correction, and the test on a second reserved load.

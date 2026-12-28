@@ -1,31 +1,31 @@
-# R11 · Première reprise sur 49 h du GasLib-40
+# R11 · First restart for 49 hours of GasLib-40
 
-**Note du 25 décembre 2026.** Les calculs transitoires de cette fiche ont été faits en stockage isotherme des conduites, la loi par défaut de l'époque. La loi par défaut est désormais la [relaxation thermique](../../model/02-pipe.md#stockage-à-relaxation-thermique). La fiche n'a pas été recalculée et l'écart n'a pas été mesuré ; `pipe_storage: isothermal` rétablit la loi de stockage du calcul publié.
+**Note of December 25, 2026.** The transient calculations for this sheet were performed using isothermal pipe storage, the default law of the era. The default law is now the [thermal relaxation](../../model/02-pipe.md#thermal-relaxation-storage). The sheet has not been recalculated and the deviation has not been measured; `pipe_storage: isothermal` restores the storage law from the published calculation.
 
-Le témoin reprend le réseau, le gaz isotherme, le maillage, la nomination GasLib à 40 % et les deux vitesses de station du [banc GasLib-40 de 24 h](../transient/b14/choix40.md). Les empreintes publiées du réseau et des fichiers GasLib restent la référence de provenance. La première partie de cette note fixe les entrées avant mesure.
+The reference case restarts the network, isothermic gas, the mesh, assigns the name GasLib at 40%, and uses the two station velocities from the [24-hour GasLib-40 benchmark](../transient/b14/choix40.md). The published fingerprints of the network and GasLib files remain the source reference. The first part of this note fixes the inputs prior to measurement.
 
-| Repère | Heure Europe/Paris | UTC | Temps physique |
+| Marker | Europe/Paris time | UTC | Physical time |
 |---|---|---|---:|
-| Début de J | 25 octobre 2025, 6 h UTC+02 | 25 octobre, 04:00Z | 0 s |
-| Première occurrence de 2 h | 26 octobre, 2 h UTC+02 | 26 octobre, 00:00Z | 72 000 s |
-| Seconde occurrence de 2 h | 26 octobre, 2 h UTC+01 | 26 octobre, 01:00Z | 75 600 s |
-| Début de J+1 et coupure | 26 octobre, 6 h UTC+01 | 26 octobre, 05:00Z | 90 000 s |
-| Fin de la rampe B | 26 octobre, 7 h UTC+01 | 26 octobre, 06:00Z | 93 600 s |
-| Fin de J+1 | 27 octobre, 6 h UTC+01 | 27 octobre, 05:00Z | 176 400 s |
+| Start of J | 25 October 2025, 6 h UTC+02 | 25 October, 04:00Z | 0 s |
+| First occurrence of 2 hours | 26 October, 2 h UTC+02 | 26 October, 00:00Z | 72 000 s |
+| Second occurrence of 2 hours | 26 October, 2 h UTC+01 | 26 October, 01:00Z | 75 600 s |
+| Start of J+1 and cut-off | 26 October, 6 h UTC+01 | 26 October, 05:00Z | 90 000 s |
+| End of ramp B | 26 October, 7 h UTC+01 | 26 October, 06:00Z | 93 600 s |
+| End of J+1 | 27 October, 6 h UTC+01 | October 27, 05:00Z | 176 400 s |
 
-Les 29 soutirages utilisent les mêmes consignes dans les deux conduites. Pour chaque journée gazière, le banc calcule aux nœuds horaires `q_base × (1 + 0,01 sin(2π × temps physique dans la journée / durée physique de la journée))`, puis interpole linéairement entre ces nœuds. Les deux expressions donnent la consigne de base à la jonction. Les deux heures locales de même nom conservent chacune leur instant et leur créneau physique. Les injections imposées, l’ancre `source_1` à 60 bar absolus et les cinq dérivations sont communes. A commande 7 000 tr/min sur toute la période. B passe de 7 000 à 6 500 tr/min entre la coupure et l’heure suivante et maintient cette consigne jusqu’à la fin.
+The 29 withdrawals use the same setpoints in both pipes. For each gas day, the benchmark computes at the hourly nodes `q_base × (1 + 0,01 sin(2π × temps physique dans la journée / durée physique de la journée))`, then linearly interpolates between these nodes. The two expressions provide the base setpoint at the junction. Each local hour of the same name retains its own instant and physical time slot. The imposed injections, the anchor at `source_1` at 60 bar absolute, and the five branches are common. For the entire period, the control operates at 7,000 rpm. B decreases from 7,000 to 6,500 rpm between the cut-off and the next hour and maintains this setpoint until the end.
 
-Le banc calcule un seul état stationnaire initial, puis lance chaque conduite depuis cet état sur toute la chronologie. Il contrôle le passé accepté jusqu’à la coupure, la pression, les limites de fonctionnement, les débits aux 588 fins de pas de 300 s, les 1 421 masses horaires par conduite, les bilans et un stock final au moins égal au stock initial. Les seuils de la comparaison à 24 h restent applicables. Une valeur manquante ou un arrêt donnent un refus de preuve. Le combustible est donné selon les trois intégrations de sensibilité du banc à 24 h. Les chiffres mesurent le banc, sans déclaration de préférence à 49 h.
+The benchmark computes a single steady-state initial state, then launches each pipe from this state over the entire timeline. It checks the accepted past until the cut-off, including pressure, operational limits, flow rates at the 588 final time steps of 300 s, the 1,421 hourly mass balances per pipe, the balances, and a final inventory at least equal to the initial inventory. The 24-hour comparison thresholds remain applicable. A missing value or a shutdown results in a rejection of evidence. The fuel is derived from the three 24-hour sensitivity integrations of the benchmark. The figures measure the benchmark, without declaring any preference at 49 hours.
 
-## Rapport au plan C10 et au coût
+## Report on plan C10 and cost
 
-La date et les durées reprennent le [témoin civil C10](../../../testing/transport-plan-c10.md). Cette tranche emploie les profils linéaires et les commandes de vitesse du banc détaillé. Les nominations de l’interface C10 sont en paliers. Leur transposition exacte et le parcours de renomination commerciale sur le GasLib-40 restent à vérifier.
+The date and durations follow the [civil reference case C10](../../../testing/transport-plan-c10.md). This period uses linear profiles and the detailed benchmark's speed controls. The interface C10 nominations are in steps. Their exact translation and the commercial re-naming path on GasLib-40 remain to be verified.
 
-Le coût C09 reste `unavailable` dans le dossier. La provenance du gaz livré et celle du stock final ne sont pas suivies. Le gabarit d’optimisation C11 attend des frontières massiques imposées. Sur le banc, le [compte des achats](#achats-aux-trois-entrées) accepte une alimentation à pression imposée. Il associe chaque entrée physique à son prix fictif et mesure la dépense sur l’horizon, sans allouer la valeur aux clients.
+Cost C09 remains `unavailable` in the dossier. The origin of the delivered gas and the final inventory are not tracked. The optimization framework C11 awaits imposed mass boundaries. On the benchmark, the [purchases account](#purchases-at-the-three-inputs) accepts an imposed pressure supply. It associates each physical input with a fictitious price and measures expenditure over the horizon, without allocating value to customers.
 
-## Exécution dans le banc de recette
+## Execution in the acceptance test
 
-Installer les fichiers GasLib déjà requis par `transient_day_active`. Depuis le workspace Rust, dans l’environnement de validation du dépôt, garder les trois sorties complètes dans un répertoire neuf et employer la même révision pour chaque invocation. `PROOFS` désigne ce répertoire.
+Install the GasLib files already required by `transient_day_active`. From the Rust workspace, within the repository validation environment, keep the three complete outputs in a new directory and use the same revision for each invocation. `PROOFS` designates this directory.
 
 ```bash
 cargo test --locked --release -p gazflow-io --test transient_day_active pair40:: -- --test-threads=1
@@ -41,7 +41,7 @@ for passage in premier second; do
 done
 ```
 
-Depuis la racine du dépôt, relire les entrées préalables et les deux journaux. `B14_V1` désigne le fichier intact des consignes B14 v1. Le lecteur vérifie ses octets, confronte les frontières et les soutirages au nominal du 40, reconstitue les intégrations de combustible, contrôle le service par client et conserve un motif reproduit. Les codes 0, 1 et 2 distinguent une preuve de ce périmètre, un refus reproduit et des pièces incohérentes.
+Starting from the root of the depot, re-read the previous inputs and the two logs. `B14_V1` refers to the intact file of B14 v1 instructions. The reader checks its bytes, compares boundaries and withdrawals against the nominal value of 40, reconstructs fuel integrations, checks client service, and preserves a reproduced reason. Codes 0, 1, and 2 distinguish a proof of this scope, a reproduced rejection, and inconsistent pieces.
 
 ```bash
 python3 -B scripts/plan49/verifier.py --b14 "$B14_V1" \
@@ -49,43 +49,43 @@ python3 -B scripts/plan49/verifier.py --b14 "$B14_V1" \
 python3 -B -m unittest discover -s scripts/plan49 -v
 ```
 
-## Résultat de décembre 2026
+## December 2026 result
 
-Les deux exécutions indépendantes concordent sur le contenu des mesures. Le premier lecteur acceptait la grille exacte écrite en nombres décimaux puis échouait en indexant la liste des consignes. La relecture des mêmes journaux utilise le rang du pas après contrôle de la grille entière. Un décalage d’une demi-seconde reste refusé.
+The two independent executions agree on the measured content. The first reader accepted the exact grid written in decimal numbers but failed when indexing the list of instructions. Re-reading the same logs uses the step rank after full grid validation. A half-second offset remains rejected.
 
-| Mesure | A | B |
+| Measurement | A | B |
 |---|---:|---:|
-| Heures physiques | 49 | 49 |
-| Fins de pas | 588 | 588 |
-| Livraisons horaires contrôlées | 1 421 | 1 421 |
-| Débits contrôlés | 17 052 | 17 052 |
-| Combustible, trapèzes (kg) | 25 388,75 | 24 495,89 |
-| Stock final (kg) | 22 406 531,52 | 22 406 704,99 |
+| Physical hours | 49 | 49 |
+| End of steps | 588 | 588 |
+| Controlled hourly deliveries | 1 421 | 1 421 |
+| Controlled flows | 17 052 | 17 052 |
+| Fuel, trapezoidal (kg) | 25 388.75 | 24 495.89 |
+| Final inventory (kg) | 22 406 531.52 | 22 406 704.99 |
 
-Les 300 pas précédant la coupure de J+1 sont communs. La différence de combustible A moins B va de 891,27 à 894,44 kg selon les trois calculs de l’intégrale. L’écart de 892,86 kg par les trapèzes est une estimation sur ce profil synthétique. Le stock final de B est supérieur de 173,48 kg à celui de A. Ces chiffres ne justifient aucun classement économique.
+The 300 time steps prior to the cut at J+1 are common. The fuel difference A minus B ranges from 891.27 to 894.44 kg according to the three integral calculations. The 892.86 kg discrepancy estimated by the trapezoidal rule is an approximation on this synthetic profile. The final inventory of B is higher by 173.48 kg than that of A. These figures justify no economic ranking.
 
-Empreintes SHA-256 des fichiers utilisés lors de cette lecture, avec les en-têtes et temps d’exécution propres à la campagne.
+SHA-256 fingerprints of the files used during this reading, including headers and campaign-specific execution times.
 
-- Entrées `49df1320af2af61308d019649edff18372d265edcabb8ea2c331e49f78e64d31`
-- Premier passage `8df1cfec8e996fe57712b541048845687dfb6c5a34975e2b87ff285c6795cf44`
-- Second passage `a52c8fe6a8d641de9c10f4571cde8c78010b280d26b2f259b65e68172321c3f5`
+- Inputs `49df1320af2af61308d019649edff18372d265edcabb8ea2c331e49f78e64d31`
+- First pass `8df1cfec8e996fe57712b541048845687dfb6c5a34975e2b87ff285c6795cf44`
+- Second pass `a52c8fe6a8d641de9c10f4571cde8c78010b280d26b2f259b65e68172321c3f5`
 
-## Achats aux trois entrées
+## Purchases at the three inputs
 
-Le [lecteur](../../../../scripts/plan49/achats.py) reprend les deux passages du banc et le même témoin B14. Les trois tests doivent avoir abouti. Le [barème fictif](../../../../scripts/plan49/tarif-synthetique.json) est commun aux deux trajectoires. Son empreinte SHA-256 vaut `a50599b8455a069ac58d18d9c5d01cea2246b277946efedabf5b09922ca9aa45`. Le tableau fixe le scénario avant le rejeu instrumenté.
+The [reader](../../../../scripts/plan49/achats.py) reperforms the two runs from the benchmark and the same reference B14. All three tests must have succeeded. The [fictional rule](../../../../scripts/plan49/tarif-synthetique.json) is common to both trajectories. Its SHA-256 fingerprint is `a50599b8455a069ac58d18d9c5d01cea2246b277946efedabf5b09922ca9aa45`. The table fixes the scenario before instrumented replay.
 
-| Jour | Durée | source_1 (€/kg) | source_2 (€/kg) | source_3 (€/kg) | Électricité (€/MWh) | Exploitation (€) |
+| Day | Duration | source_1 (€/kg) | source_2 (€/kg) | source_3 (€/kg) | Electricity (€/MWh) | Operation (€) |
 |---|---:|---:|---:|---:|---:|---:|
-| J | 25 h | 0,43 | 0,40 | 0,47 | 75 | 0 |
-| J+1 | 24 h | 0,50 | 0,44 | 0,46 | 80 | 0 |
+| J | 25 h | 0.43 | 0.40 | 0.47 | 75 | 0 |
+| J+1 | 24 h | 0.50 | 0.44 | 0.46 | 80 | 0 |
 
-1. Le [banc](../../../../back/crates/gazflow-io/tests/support/plan49.rs) consigne les injections nettes calculées au départ et aux 588 fins de pas. La première entrée alimente directement `pipe_1`. À chacun des 589 instants, le lecteur vérifie l’accord avec son débit amont et la pression de 6 MPa absolus à 1 Pa près. Les injections des deux autres sources doivent suivre les consignes B14. Les tolérances de débit sont de 10⁻⁸ kg/s. Une injection négative à un instant observé interdit le compte.
-2. À `source_3`, l’injection doit correspondre au débit entrant de la station 4. La différence entre ses deux ports doit retrouver le combustible et l’entraînement électrique doit être nul. Le combustible réduit la masse transmise. Son achat figure déjà à l’entrée. Les cinq stations en dérivation ont une consommation nulle contrôlée par le banc.
-3. Le lecteur contrôle le calendrier UTC, les bornes tarifaires et le réseau. Les historiques d’achat, de combustible et de stock doivent coïncider jusqu’à 90 000 s inclus, en complément des contrôles de service, d’état initial et de préfixe. Chaque heure physique contient douze pas de 300 s. Les deux occurrences locales de 2 h restent séparées. Le tarif change à la frontière entre deux pas.
-4. Les trapèzes utilisent les débits aux bornes de chaque pas, pour les achats et le combustible. Les livraisons restent intégrées par le moteur aux étages hydrauliques. À chaque heure et sur les 49 h, la valeur absolue de `achats − livraisons − combustible − variation du stock` doit rester au plus égale à **1 kg**. Ce seuil de rapprochement externe reprend celui du [témoin C11](c11.md). Il s’ajoute au contrôle du bilan du solveur et du stock à chaque instant.
-5. Pour chaque source et chaque heure, le compte multiplie la masse achetée par le prix du jour. Il ajoute les charges communes une fois par jour. Pour chiffrer une baisse avec B, le stock final de B doit atteindre au moins celui de A. La dépense maximale de B sur les trois règles d’intégration (rectangles à gauche, à droite, trapèzes) doit rester strictement sous la dépense minimale de A. Cette sensibilité ne borne pas les fluctuations entre observations. Le compte ignore la valeur du stock de clôture et ne garantit ni qualité livrée ni optimum économique.
+1. The [benchmark](../../../../back/crates/gazflow-io/tests/support/plan49.rs) records the net injections calculated at the start and at the end of each of the 588 time steps. The first entry directly feeds into `pipe_1`. At each of the 589 time instances, the reader checks agreement with the upstream flow rate and with a pressure of 6 MPa absolute, within 1 Pa. The injections from the two other sources must follow consignes B14. Flow tolerances are set at 10⁻⁸ kg/s. A negative injection at any observed time instance blocks the count.
+2. At `source_3`, the injection must match the inflow from station 4. The difference between its two ports must recover the fuel, and the electrical drive must be zero. The fuel reduces the transmitted mass. Its purchase is already accounted for at the inlet. The five branch stations have zero consumption, controlled by the benchmark.
+3. The reader checks the UTC schedule, tariff boundaries, and the network. The histories of purchases, fuel, and inventory must match up to 90,000 s inclusive, in addition to service, initial state, and prefix controls. Each physical hour contains twelve 300 s time steps. The two local occurrences at 2 h remain separated. The tariff changes at the boundary between two time steps.
+4. The trapezoidal rules use the flow rates at the boundaries of each time step, for purchases and fuel. Deliveries remain integrated by the engine within the hydraulic stages. At each hour and over the 49 hours, the absolute value of `achats − livraisons − combustible − variation du stock` must remain at most equal to **1 kg**. This external convergence threshold is inherited from the [reference case C11](c11.md). It is added to the solver and inventory balance checks at each time step.
+5. For each source and each hour, the account multiplies the purchased mass by the daily price. It adds common charges once per day. To quantify a drop with B, the final inventory of B must reach at least that of A. The maximum expenditure of B across the three integration rules (left rectangles, right rectangles, trapezoids) must remain strictly below the minimum expenditure of A. This sensitivity does not bound fluctuations between observations. The account ignores the closing inventory value and neither guarantees delivery quality nor economic optimality.
 
-Depuis la racine du dépôt, après les deux passages décrits ci-dessus, lancer le contrôle suivant.
+Starting from the root of the depot, after the two above-described passes, initiate the following control.
 
 ```bash
 python3 -B scripts/plan49/achats.py --b14 "$B14_V1" \
@@ -93,46 +93,46 @@ python3 -B scripts/plan49/achats.py --b14 "$B14_V1" \
   "$PROOFS/entrees.log" "$PROOFS/premier.log" "$PROOFS/second.log" > "$PROOFS/achats.json"
 ```
 
-Le code 0 signale une baisse estimée dans ce scénario. Le code 1 laisse l’écart indisponible. Le code 2 signale un contrôle en échec ou des pièces invalides. Conserver les journaux, le barème et le rapport `gazflow-plan49-purchases/v1` ensemble. Les empreintes identifient les fichiers relus. Elles ne certifient pas leur origine opérationnelle.
+Code 0 indicates an estimated decrease in this scenario. Code 1 leaves the discrepancy unavailable. Code 2 signals a failed check or invalid components. Keep the logs, the scale, and the report `gazflow-plan49-purchases/v1` together. Fingerprints identify files re-read. They do not certify their operational origin.
 
-### Rejeu instrumenté du 20 décembre 2026
+### Instrumented replay from December 20, 2026
 
-Sur les journaux historiques, le lecteur renvoie le code 1. Il manque 589 relevés par trajectoire. Les livraisons plus le combustible et la variation du stock, diminuées des deux injections imposées, donnent 11 194 331,954 kg pour A et 11 193 612,575 kg pour B. Ce calcul par différence ne permet pas de vérifier les débits de l’ancre ni de les répartir entre les deux tarifs.
+On historical logs, the reader returns code 1. It is missing 589 readings per trajectory. Deliveries plus fuel and inventory variation, reduced by the two imposed injections, yield 11,194,331.954 kg for A and 11,193,612.575 kg for B. This difference-based calculation does not allow verification of anchor flows nor their distribution between the two tariffs.
 
-Les deux nouveaux passages concordent. Après retrait du champ `supply_samples`, les données de preuve retrouvent celles de la première campagne. Les débits observés de `source_1` vont de 62,108 à 64,753 kg/s. Chaque trajectoire livre 33 464 550 kg.
+The two new passes agree. After removing the `supply_samples` field, the proof data recover those from the first campaign. Observed flows of `source_1` range from 62.108 to 64.753 kg/s. Each trajectory delivers 33,464,550 kg.
 
-| Mesure | A | B |
+| Measurement | A | B |
 |---|---:|---:|
-| Achat à source_1 (kg) | 11 194 332,192 | 11 193 612,813 |
-| Achat à source_2 (kg) | 11 154 850 | 11 154 850 |
-| Achat à source_3 (kg) | 11 154 850 | 11 154 850 |
-| Écart absolu maximal du bilan externe sur une heure (kg) | 0,11537 | 0,11537 |
-| Écart du bilan externe sur 49 h (kg) | +0,23794 | +0,23768 |
-| Dépense J, trapèzes (€) | 7 410 262,17 | 7 410 262,17 |
-| Dépense J+1, trapèzes (€) | 7 655 249,51 | 7 654 889,82 |
-| Dépense totale avant arrondi des journées (€) | 15 065 511,67 | 15 065 151,98 |
+| Purchase at source_1 (kg) | 11 194 332.192 | 11 193 612.813 |
+| Purchase at source_2 (kg) | 11 154 850 | 11 154 850 |
+| Purchase at source_3 (kg) | 11 154 850 | 11 154 850 |
+| Maximum absolute discrepancy of external balance over one hour (kg) | 0.11537 | 0.11537 |
+| Discrepancy of external balance over 49 hours (kg) | +0.23794 | +0.23768 |
+| Expense J, trapezoidal method (€) | 7 410 262.17 | 7 410 262.17 |
+| Expense J+1, trapezoidal method (€) | 7 655 249.51 | 7 654 889.82 |
+| Total expense before daily rounding (€) | 15 065 511.67 | 15 065 151.98 |
 
-Avec B, la réduction du combustible de 892,856 kg et le stock final supérieur de 173,477 kg donnent une baisse des achats estimée à 719,379 kg. Elle porte uniquement sur J+1 à `source_1`. À 0,50 €/kg, la dépense estimée baisse de **359,69 €**. Le calcul décimal direct sur les paires de débits bruts retrouve 359,689438626 € à 10⁻⁸ € près. Les neuf combinaisons des trois intégrations pour A et B donnent des écarts allant de 242,47 à 476,91 €. Cette comparaison vaut pour les hypothèses du banc uniquement.
+With B, a fuel reduction of 892.856 kg and a final inventory increase of 173.477 kg results in an estimated purchase reduction of 719.379 kg. This reduction applies exclusively to J+1 at `source_1`. At 0.50 €/kg, the expense is estimated to decrease by **359.69 €**. The direct decimal calculation on raw flow pairs recovers 359,689438626 € to within 10⁻⁸ €. The nine combinations of the three integrations for A and B yield discrepancies ranging from 242.47 to 476.91 €. This comparison applies only to the benchmark assumptions.
 
-Empreintes SHA-256 du rejeu instrumenté
+SHA-256 fingerprints of the instrumented replay
 
-- Entrées `04f5dfa5859b9b73debdf1a474d68092b2be42b01e33b5b3e163d6190e21b914`
-- Premier passage `3111498ce819198ffda9f6a14e09ee7d0cbed9dc79809c1cac354a7c1b62494c`
-- Second passage `380521f65473e225b85f333f530a9ed17561ce6a69623b0fdfbb5d676732d42f`
-- Rapport des achats `a8cfd9d074f896ce7ae3dd81313a0da9da368209d996f6dd087d49ebf021962e`
+- Inputs `04f5dfa5859b9b73debdf1a474d68092b2be42b01e33b5b3e163d6190e21b914`
+- First pass `3111498ce819198ffda9f6a14e09ee7d0cbed9dc79809c1cac354a7c1b62494c`
+- Second pass `380521f65473e225b85f333f530a9ed17561ce6a69623b0fdfbb5d676732d42f`
+- Purchase report `a8cfd9d074f896ce7ae3dd81313a0da9da368209d996f6dd087d49ebf021962e`
 
-## Relire le rapport dans GazFlow
+## Re-read the report in GazFlow
 
-À partir des trois journaux, produire un fichier neuf dans le dossier de l’étude. Le lecteur crée ce fichier lorsque les deux passages concordent et que les contrôles aboutissent. Il affiche alors son SHA-256 sur la sortie d’erreur standard. Transmettre le fichier et communiquer cette empreinte séparément. Conserver les journaux et le témoin B14 v1 pour la relecture détaillée.
+From the three logs, generate a new file in the study folder. The reader creates this file when the two passes agree and controls pass. It then displays its SHA-256 on standard error output. Transmit the file and communicate this fingerprint separately. Keep the logs and the reference case B14 v1 for detailed re-reading.
 
 ```bash
 python3 -B scripts/plan49/verifier.py --b14 "$B14_V1" --export-plan "$PROOFS/rapport-49h.json" \
   "$PROOFS/entrees.log" "$PROOFS/premier.log" "$PROOFS/second.log"
 ```
 
-Dans **Plan de transport J/J+1**, ouvrir **Comparer deux plans sur 49 h**, joindre le rapport, saisir l’empreinte et cliquer sur **Lire le rapport 49 h**. La comparaison montre les jours civils, les stocks, les trois estimations de combustible, le service contrôlé et la cause du coût indisponible. Le volet lit le rapport localement. Le contrôle de SHA-256 rapproche les octets reçus de l’empreinte communiquée. Le rapprochement de l’identité de l’émetteur et la validation relèvent de la revue humaine.
+In **Transport Plan J/J+1**, open **Compare Two Plans over 49 h**, attach the report, enter the fingerprint, and click on **Read Report 49 h**. The comparison shows civil days, inventories, the three fuel estimations, the controlled service, and the reason for the unavailable cost. The report reading occurs locally. The SHA-256 check aligns the received bytes with the communicated fingerprint. The emitter identity matching and validation are subject to human review.
 
-Tester la lecture complète sur un front de recette. Donner au script le fichier et le SHA-256 affiché par le lecteur. En mode protégé, le scénario utilise le jeton de l’utilisateur au moyen de `GAZFLOW_PLAN49_TOKEN`.
+Test full reading on a reception front. Provide the script with the file and the SHA-256 displayed by the reader. In protected mode, the scenario uses the user's token via `GAZFLOW_PLAN49_TOKEN`.
 
 ```bash
 GAZFLOW_PLAN49_PROOF="$PROOFS/rapport-49h.json" GAZFLOW_PLAN49_SHA256="$REPORT_SHA256" \

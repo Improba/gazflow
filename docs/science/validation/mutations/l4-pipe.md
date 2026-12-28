@@ -1,43 +1,43 @@
-# Test de mutation de la conduite stationnaire
+# Pipe steady-state mutation test
 
-Le 4 décembre 2026, cargo-mutants 25.3.1 a modifié un opérateur à la fois dans `PipeCell::residual`. Les douze tests du binaire `elements_l4` passent sur la source originale. Sur 35 mutations, 32 compilent et les tests les détectent toutes. Trois remplacent la division par le reste, une opération absente du trait scalaire `Real`. Le test de mutation vérifie la sensibilité aux altérations énumérées ci-dessous.
+On December 4, 2026, cargo-mutants 25.3.1 modified one operator in `PipeCell::residual`. The twelve tests of binary `elements_l4` pass on the original source. Of 35 mutations, 32 compile and all are detected by the tests. Three replace division by remainder, an operation absent from scalar trait `Real`. The mutation test verifies sensitivity to the alterations listed below.
 
-Le job CI utilise un checkout isolé, Rust 1.88 et la même sélection de mutations. Il archive le rapport détaillé produit par cargo-mutants. [Loi de conduite](../../model/02-pipe.md) · [Programme de mutation](https://github.com/sourcefrog/cargo-mutants/releases/tag/v25.3.1)
+The CI job uses an isolated checkout, Rust 1.88, and the same mutation selection. It archives the detailed report produced by cargo-mutants. [Pipe Law](../../model/02-pipe.md) · [Mutation Program](https://github.com/sourcefrog/cargo-mutants/releases/tag/v25.3.1)
 
-| Mutation | Résultat |
+| Mutation | Result |
 |---|---|
-| `174:24: replace / with * in PipeCell::residual` | Détectée |
-| `175:84: replace / with * in PipeCell::residual` | Détectée |
-| `175:57: replace * with + in PipeCell::residual` | Détectée |
-| `175:57: replace * with / in PipeCell::residual` | Détectée |
-| `175:33: replace * with + in PipeCell::residual` | Détectée |
-| `175:33: replace * with / in PipeCell::residual` | Détectée |
-| `176:59: replace * with + in PipeCell::residual` | Détectée |
-| `176:59: replace * with / in PipeCell::residual` | Détectée |
-| `180:13: replace / with * in PipeCell::residual` | Détectée |
-| `179:51: replace * with + in PipeCell::residual` | Détectée |
-| `179:51: replace * with / in PipeCell::residual` | Détectée |
-| `179:47: replace * with + in PipeCell::residual` | Détectée |
-| `179:47: replace * with / in PipeCell::residual` | Détectée |
-| `179:28: replace * with + in PipeCell::residual` | Détectée |
-| `179:28: replace * with / in PipeCell::residual` | Détectée |
-| `180:43: replace * with + in PipeCell::residual` | Détectée |
-| `180:43: replace * with / in PipeCell::residual` | Détectée |
-| `180:51: replace * with + in PipeCell::residual` | Détectée |
-| `180:51: replace * with / in PipeCell::residual` | Détectée |
-| `182:86: replace - with + in PipeCell::residual` | Détectée |
-| `182:86: replace - with / in PipeCell::residual` | Détectée |
-| `182:58: replace - with + in PipeCell::residual` | Détectée |
-| `182:58: replace - with / in PipeCell::residual` | Détectée |
-| `182:40: replace * with + in PipeCell::residual` | Détectée |
-| `182:40: replace * with / in PipeCell::residual` | Détectée |
-| `182:32: replace - with + in PipeCell::residual` | Détectée |
-| `182:32: replace - with / in PipeCell::residual` | Détectée |
-| `182:50: replace + with - in PipeCell::residual` | Détectée |
-| `182:50: replace + with * in PipeCell::residual` | Détectée |
-| `182:71: replace * with + in PipeCell::residual` | Détectée |
-| `182:71: replace * with / in PipeCell::residual` | Détectée |
-| `183:12: delete ! in PipeCell::residual` | Détectée |
-| `174:24: replace / with % in PipeCell::residual` | Ne compile pas |
-| `175:84: replace / with % in PipeCell::residual` | Ne compile pas |
-| `180:13: replace / with % in PipeCell::residual` | Ne compile pas |
+| `174:24: replace / with * in PipeCell::residual` | Detected |
+| `175:84: replace / with * in PipeCell::residual` | Detected |
+| `175:57: replace * with + in PipeCell::residual` | Detected |
+| `175:57: replace * with / in PipeCell::residual` | Detected |
+| `175:33: replace * with + in PipeCell::residual` | Detected |
+| `175:33: replace * with / in PipeCell::residual` | Detected |
+| `176:59: replace * with + in PipeCell::residual` | Detected |
+| `176:59: replace * with / in PipeCell::residual` | Detected |
+| `180:13: replace / with * in PipeCell::residual` | Detected |
+| `179:51: replace * with + in PipeCell::residual` | Detected |
+| `179:51: replace * with / in PipeCell::residual` | Detected |
+| `179:47: replace * with + in PipeCell::residual` | Detected |
+| `179:47: replace * with / in PipeCell::residual` | Detected |
+| `179:28: replace * with + in PipeCell::residual` | Detected |
+| `179:28: replace * with / in PipeCell::residual` | Detected |
+| `180:43: replace * with + in PipeCell::residual` | Detected |
+| `180:43: replace * with / in PipeCell::residual` | Detected |
+| `180:51: replace * with + in PipeCell::residual` | Detected |
+| `180:51: replace * with / in PipeCell::residual` | Detected |
+| `182:86: replace - with + in PipeCell::residual` | Detected |
+| `182:86: replace - with / in PipeCell::residual` | Detected |
+| `182:58: replace - with + in PipeCell::residual` | Detected |
+| `182:58: replace - with / in PipeCell::residual` | Detected |
+| `182:40: replace * with + in PipeCell::residual` | Detected |
+| `182:40: replace * with / in PipeCell::residual` | Detected |
+| `182:32: replace - with + in PipeCell::residual` | Detected |
+| `182:32: replace - with / in PipeCell::residual` | Detected |
+| `182:50: replace + with - in PipeCell::residual` | Detected |
+| `182:50: replace + with * in PipeCell::residual` | Detected |
+| `182:71: replace * with + in PipeCell::residual` | Detected |
+| `182:71: replace * with / in PipeCell::residual` | Detected |
+| `183:12: delete ! in PipeCell::residual` | Detected |
+| `174:24: replace / with % in PipeCell::residual` | Does not compile |
+| `175:84: replace / with % in PipeCell::residual` | Does not compile |
+| `180:13: replace / with % in PipeCell::residual` | Does not compile |

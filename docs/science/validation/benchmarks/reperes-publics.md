@@ -1,73 +1,31 @@
-# Jusqu’où la comparaison publique avec SIMONE est-elle possible ?
+# To what extent is a public comparison with SIMONE possible?
 
-État du 20 décembre 2026. Le [registre des usages](../../../plans/plan-implementation-simone.md#registre-des-23-usages)
-décrit les tâches que l’ingénieur doit pouvoir reprendre. Une fonction
-annoncée, un test numérique et une mesure industrielle répondent à trois
-questions différentes. Aucune des sources examinées ne donne simultanément
-les entrées, la version de SIMONE, les tolérances, les résultats numériques,
-le matériel et le temps de calcul pour un cas identique de GazFlow.
+Status as of December 20, 2026. The [usage register](../../../plans/plan-implementation-simone.md#register-of-23-use-cases) describes the tasks an engineer must be able to restart. A documented function, a numerical test, and an industrial measurement answer three distinct questions. None of the examined sources provides simultaneously the inputs, the SIMONE version, tolerances, numerical results, hardware, and computation time for an identical GazFlow case.
 
-Une comparaison numérique directe est possible sur [les courbes attribuées
-à SIMONE](../transient/osiadacz_triangle/simone.md) par Pambour et ses
-coauteurs. Dans le cas principal, l’écart maximal est de 0,0583 bar aux
-deux sorties et de 0,787 Sm³/s à l’entrée. Le stock diffère jusqu’à 1,13 %.
-La version, les fermetures exactes et le temps de calcul de SIMONE restent
-inconnus.
+A direct numerical comparison is possible on [SIMONE curves assigned by Pambour and co-authors](../transient/osiadacz_triangle/simone.md). In the main case, the maximum deviation is 0.0583 bar at both outlets and 0.787 Sm³/s at the inlet. The linepack differs up to 1.13%. The SIMONE version, exact closures, and computation time remain unknown.
 
-Les [annexes de Kuzyaka et al.](https://doi.org/10.1016/j.nxener.2026.100629)
-fournissent aussi des sorties numériques identifiées par logiciel. Sur
-[l’hydrogène](../transhyde/README.md), la pression d’une extrémité est masquée
-après étalonnage individuel de la résistance. Le calcul du stock reçoit
-les deux pressions et températures. Les deux exercices dépendent de
-grandeurs de SIMONE. L’écart entre les années du scénario Papay est
-conservé. Ces essais ne mesurent pas la vitesse de SIMONE.
+The [appendices of Kuzyaka and al.](https://doi.org/10.1016/j.nxener.2026.100629) also provide software-identified numerical outputs. On [hydrogen](../transhyde/README.md), the pressure at one end is masked after individual resistance calibration. The inventory calculation receives both pressures and temperatures. Both exercises depend on SIMONE quantities. The gap between Papay scenario years is preserved. These tests do not measure SIMONE’s speed.
 
-## Ce que les sources permettent de vérifier
+## What the sources allow to verify
 
-| Fonction documentée | Confrontation possible aujourd’hui | Limite de la démonstration |
+| Documented function | Possible comparison today | Limit of the demonstration |
 |---|---|---|
-| [Simulation de réseaux](https://www.simone.eu/simone-simonesoftware-simulation.asp) et [équations du moteur](https://www.liwacom.de/simone-software/) | Comparer les bilans de masse, les pressions et débits de conduite avec une [méthode indépendante](../transient/yamal/README.md). Vérifier [chaleur](../../model/05b-transient-thermal-coupling.md) et [mélange](../../model/06a-transient-quality-coupling.md) sur leurs propres bancs. | LIWACOM cite masse, quantité de mouvement et énergie. Un essai isotherme de conduite ne teste pas le couplage des trois. GazFlow reste subsonique, avec thermique à faible Mach. |
-| [Compression et optimisation](https://www.simone.eu/simone-simonesoftware-optimisation.asp) et [gestion des programmes](https://www.simone.eu/simone-simonesoftware-nsm.asp) | Vérifier les commandes et les coûts sous contraintes. Contrôler les livraisons, la consommation et le stock au [passage de J à J+1](../planning/plan49.md). | Un classement sur tarif de scénario ne garantit ni le coût réel ni l’optimalité. Le [135](../transient/b14/power135.md) a une incompatibilité énergétique documentée dans ses entrées. |
-| [Reconstruction, prévision et anticipation](https://www.simone.eu/simone-simonesoftware-onlinesimulation.asp) | Évaluer les données cachées avec leur incertitude sur [séries indépendantes](../series/README.md), puis l’erreur de prévision selon les dates réelles de publication. | Les mesures de deux équipements d’air et les flux journaliers ne qualifient ni un état complet de réseau de gaz ni les échanges en ligne avec un poste de conduite. |
-| [Identification des tronçons exposés aux hydrates](https://www.liwacom.de/simone-software/) | [Localiser les états](../hydrates-e08/README.md#localiser-les-états-sur-le-réseau) par abscisse et confronter la frontière d’équilibre à des [mesures indépendantes](../hydrates-e08/inversions/qureshi.md). | Méthane seul sur base sèche, eau pure, rosée fournie. Deux bandes litigieuses et tout état incomplet restent indéterminés. |
-| [Transitoires rapides](../transient/e06/README.md) | Confronter les délais des premiers fronts sur [azote](../transient/e06/detente/README.md), repérer la sortie du domaine subsonique. | La solution idéale de détente n’est pas implantée comme loi d’accident du réseau. Le refus reste requis. |
+| [Network simulation](https://www.simone.eu/simone-simonesoftware-simulation.asp) and [solver equations](https://www.liwacom.de/simone-software/) | Compare mass balances, pressures, and pipe flow rates with an [independent method](../transient/yamal/README.md). Verify [heat](../../model/05b-transient-thermal-coupling.md) and [mixing](../../model/06a-transient-quality-coupling.md) on their own benchmarks. | LIWACOM cites mass, momentum, and energy. A pipe isothermal test does not validate the coupling of the three. GazFlow remains subsonic with low-Mach thermodynamics. |
+| [Compression and optimization](https://www.simone.eu/simone-simonesoftware-optimisation.asp) and [program management](https://www.simone.eu/simone-simonesoftware-nsm.asp) | Check controls and costs under constraints. Monitor deliveries, consumption, and linepack at the [transition from J to J+1](../planning/plan49.md). | A tariff ranking in a scenario does not guarantee real cost or optimality. The [135](../transient/b14/power135.md) has a documented energy incompatibility in its inputs. |
+| [Reconstruction, forecasting and anticipation](https://www.simone.eu/simone-simonesoftware-onlinesimulation.asp) | Evaluate hidden data with their uncertainty on [independent series](../series/README.md), then forecast error according to actual publication dates. | Measurements from two air devices and daily flows do not qualify either a complete gas network state or online exchanges with a pipeline terminal. |
+| [Identify sections exposed to hydrates](https://www.liwacom.de/simone-software/) | [Locate states](../hydrates-e08/README.md#locate-the-states-on-the-network) by abscissa and compare the equilibrium boundary to independent [measurements](../hydrates-e08/inversions/qureshi.md). | Methane only on dry basis, pure water, dew point provided. Two disputed bands and all incomplete states remain undetermined. |
+| [Rapid transients](../transient/e06/README.md) | Compare the delays of the first fronts on [nitrogen](../transient/e06/detente/README.md), identify exit from the subsonic domain. | The ideal expansion solution is not implemented as a network failure rule. Rejection remains mandatory. |
 
-La page technique de LIWACOM parle d’une intégration explicite propriétaire.
-Une [notice publiée par Eustream, p. 2](https://www.eustream.sk/files/en/transparency/gas-legislation/regulation-715/2009/eus_calculation_metodology.pdf#page=2)
-décrit une méthode implicite. Aucune de ces indications ne suffit à
-reconstituer un algorithme, ses tolérances ou sa version. Le choix de
-TR-BDF2 est évalué par [raffinement et conservation](../transient/b13/README.md).
-La variation de pas et la dissipation spatiale restent des questions distinctes.
+LIWACOM's technical page refers to a proprietary explicit integration. A [published notice by Eustream, p. 2](https://www.eustream.sk/files/en/transparency/gas-legislation/regulation-715/2009/eus_calculation_metodology.pdf#page=2) describes an implicit method. Neither of these descriptions is sufficient to reconstruct an algorithm, its tolerances, or its version. The choice of TR-BDF2 is evaluated by [refinement and conservation](../transient/b13/README.md). Step variation and spatial dissipation remain distinct issues.
 
-## Un repère de vitesse scientifique
+## A scientific velocity reference
 
-[Domschke, Kolb et Lang, 2022, section 4](https://link.springer.com/article/10.1007/s00186-021-00765-7)
-étudient GasLib-582 sur 12 h avec six soutirages variables et cinq stations.
-Leur critère combine énergie et écart quadratique à quatre cibles de pression.
-Au [tableau 1](https://link.springer.com/content/pdf/10.1007/s00186-021-00765-7.pdf#page=12),
-pour une tolérance de 0,005, les auteurs rapportent environ 10,87 s CPU et
-0,39 % d’erreur relative sur ce critère. La référence à 20 s et 250 m au
-plus demande environ 534 s CPU. Le calcul rapide adapte aussi les modèles
-et l’espace. Les pas de cette ligne vont de 1 800 à 3 600 s.
+[Domschke, Kolb and Lang, 2022, section 4](https://link.springer.com/article/10.1007/s00186-021-00765-7) study GasLib-582 for 12 hours with six variable withdrawals and five stations. Their criterion combines energy and quadratic deviation against four pressure targets. In [Table 1](https://link.springer.com/content/pdf/10.1007/s00186-021-00765-7.pdf#page=12), for a tolerance of 0.005, the authors report approximately 10.87 s CPU and 0.39% relative error on this criterion. The reference to 20 s and 250 m at most requires approximately 534 s CPU. The fast calculation also adapts the models and the space. The time steps for this line range from 1,800 to 3,600 s.
 
-Le [témoin GazFlow sur 582](temoin-582/README.md) contrôle chaque nœud
-et mesure le temps écoulé sur d’autres commandes. Il ne reproduit ni les
-cibles ni la fonction objectif, et son temps écoulé à deux fils n’est pas
-un temps CPU. Un écart maximal de pression peut subsister quand une
-intégrale pondérée est proche. Le protocole garde donc les dépassements
-locaux et mesure séparément les écarts dus au pas et au maillage.
+The [GazFlow reference case for 582](temoin-582/README.md) checks each node and measures elapsed time on other commands. It neither reproduces the targets nor the objective function, and its elapsed time on two threads is not CPU time. A maximum pressure deviation may remain when a weighted integral is close. The protocol thus retains local overshoots and separately measures deviations due to the time step and the mesh.
 
-La [démonstration de formation DUtrain, p. 11](https://www.liwacom.de/fileadmin/Congress2024/presentations/10_Torben_Bramhoff_Pr%C3%A4sentation_DUtrain_SIMONE_2024.pdf#page=11)
-illustre une horloge accélérée avec attente entre calculs. Le facteur
-d’accélération de l’exercice ne donne pas le débit maximal du moteur.
+The [DUtrain training demonstration, p. 11](https://www.liwacom.de/fileadmin/Congress2024/presentations/10_Torben_Bramhoff_Pr%C3%A4sentation_DUtrain_SIMONE_2024.pdf#page=11) illustrates an accelerated clock with waiting periods between calculations. The acceleration factor of the exercise does not yield the maximum flow rate of the engine.
 
-## Critère pour une comparaison directe
+## Criterion for direct comparison
 
-Rejouer les mêmes variantes sur la même machine avec le même budget CPU,
-les mêmes lois et les mêmes dates de restitution. Consigner versions,
-entrées, tolérances, modes des ouvrages, nombre de pas, échecs et mémoire.
-Comparer d’abord pression, débit, énergie et stocks, puis mesurer séparément
-initialisation, simulation, export et temps perçu. Alterner les exécutions
-après chauffe et publier les médianes et les queues de distribution. Sans
-ce jeu commun autorisé, le [banc interne](d14-full-networks/README.md)
-mesure uniquement l’évolution de GazFlow.
+Replay the same variants on the same machine with the same CPU budget, the same laws, and the same delivery dates. Record versions, inputs, tolerances, operating modes, number of steps, failures, and memory usage. First compare pressure, flow rate, energy, and inventory levels, then separately measure initialization, simulation, export, and perceived time. Alternate runs after warm-up and publish medians and distribution tails. Without this authorized common set, the [internal benchmark](d14-full-networks/README.md) measures only the evolution of GazFlow.

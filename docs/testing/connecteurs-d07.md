@@ -1,10 +1,10 @@
-# D07 · Connecteurs d’exploitation sur banc isolé
+# D07 · Operational connectors on isolated bench
 
-La recette F3 relie trois sources locales au contrat [D01](replay-d01.md), puis publie un résultat de décision vers un collecteur simulé. Le banc utilise des séries ouvertes ou synthétiques. Le témoin livré est synthétique. Le pont Rust appelle directement `gazflow_study::measurement_replay` pour contrôler l’archive, convertir les valeurs et incertitudes, appliquer les révisions et calculer les trous.
+The acceptance test F3 connects three local sources to contract [D01](replay-d01.md), then publishes a decision result to a simulated collector. The benchmark uses open or synthetic time series. The delivered reference case is synthetic. The Rust bridge directly calls `gazflow_study::measurement_replay` to check the archive, convert values and uncertainties, apply revisions, and compute gaps.
 
-## Exécuter le témoin
+## Run the reference case
 
-Depuis la racine du dépôt, disposer de l’image locale du projet et de ses caches Cargo. La recette nécessite Python 3.11 ou supérieur avec SQLite 3.37 ou supérieur. Garder la compilation dans le budget CPU partagé du poste. Le serveur et le client utilisent la boucle locale du conteneur.
+From the root of the depot, have access to the local project image and its Cargo caches. The acceptance test requires Python 3.11 or higher with SQLite 3.37 or higher. Keep compilation within the shared CPU budget of the machine. The server and client use the container's local loop.
 
 ```bash
 docker run --rm --network none --pull never --cpus 2 \
@@ -24,64 +24,44 @@ docker run --rm --network none --pull never --cpus 2 \
   '
 ```
 
-La recette crée des identités et une base jetables, lance le serveur protégé et exécute les tests d’intégration. Elle vérifie aussi le refus après l’arrêt du serveur et sur une instance locale démarrée sans protection. Les répertoires temporaires sont supprimés après la recette. `python3 -B -m unittest discover -s scripts/d07 -v` exécute les tests unitaires des sources et du client d’autorisation en l’absence des variables d’intégration.
+The acceptance test creates identities and disposable databases, launches a protected server, and runs integration tests. It also checks for rejection after server shutdown and on a locally started instance without protection. Temporary directories are deleted after the acceptance test. `python3 -B -m unittest discover -s scripts/d07 -v` executes unit tests for sources and the authorization client in the absence of integration variables.
 
-## Temps de démarrage de la recette
+## Acceptance test startup time
 
-Le banc attend dix secondes au plus l’annonce du port, puis interroge
-`/api/health`. Avant d’ouvrir le port, le serveur calcule l’empreinte de
-l’exécutable complet pour identifier les études et les tâches durables.
-La [configuration de développement](../../back/Cargo.toml) optimise la
-compilation de la bibliothèque `sha2`. La recette conserve ses délais,
-le même algorithme et la lecture intégrale du fichier. Le profil de
-production est inchangé.
+The benchmark waits at most ten seconds for port announcement, then queries `/api/health`. Before opening the port, the server computes the executable's fingerprint to identify persistent studies and tasks. The [development configuration](../../back/Cargo.toml) optimizes compilation of library `sha2`. The acceptance test preserves its deadlines, the same algorithm, and full file reading. The production profile remains unchanged.
 
-Sur le poste de test, deux exécutables de développement avec
-`nlp-ipopt` et leurs symboles pesaient respectivement 330 385 744 et
-330 772 904 octets. On a alterné les versions A et B dans l’ordre
-A, B, B, A, A, B, B, A, sous un quota de deux CPU, en créant une base
-et une identité de test à chaque lancement. Le temps écoulé va du
-lancement à la réponse HTTP 200, avec lecture du journal toutes les 10 ms.
+On the test machine, two development executables with `nlp-ipopt` and their symbols weighed respectively 330,385,744 and 330,772,904 bytes. Versions A and B were alternated in the order A, B, B, A, A, B, B, A, under a two-CPU quota, with a test database and identity created on each launch. The elapsed time spans from launch to HTTP 200 response, with journal reading every 10 ms.
 
-| Compilation de la bibliothèque | Temps écoulés (s) | Médiane (s) | Dont calcul d’empreinte, médiane (s) |
+| Compilation of the library | Elapsed time (s) | Median (s) | Including fingerprint calculation, median (s) |
 |---|---|---:|---:|
-| A, version de développement de `63bf6b7` | 5,473 · 5,369 · 5,372 · 9,597 | 5,422 | 5,396 |
-| B, même code avec optimisation de `sha2` | 0,226 · 0,246 · 0,257 · 0,267 | 0,252 | 0,226 |
+| A, development version of `63bf6b7` | 5.473 · 5.369 · 5.372 · 9.597 | 5.422 | 5.396 |
+| B, same code with `sha2` optimization | 0.226 · 0.246 · 0.257 · 0.267 | 0.252 | 0.226 |
 
-Pour isoler cette étape, activer `RUST_LOG=info,gazflow_admission=debug`
-lors du démarrage dans un répertoire vierge avec le port dynamique.
-Le [journal de l’identité](../../back/crates/gazflow-server/src/api/v2/study_archive.rs)
-indique la durée en microsecondes à la ligne `engine-identity-us`.
-Pour chacun des huit passages, la valeur annoncée concorde avec
-`sha256sum` sur l’exécutable correspondant. Les 16 tests D07 et les
-deux refus après rejeu passent pour A et B. Ce contrôle local ne
-détermine pas la cause du dépassement de délai observé sur le
-[serveur d’intégration](https://github.com/Improba/gazflow/actions/runs/50893134980/job/157094234668).
-Il ne mesure ni le temps de simulation ni le démarrage en production.
+To isolate this step, activate `RUST_LOG=info,gazflow_admission=debug` at startup in a fresh directory using dynamic porting. The [identity log](../../back/crates/gazflow-server/src/api/v2/study_archive.rs) records the duration in microseconds at line `engine-identity-us`. For each of the eight passes, the reported value matches `sha256sum` on the corresponding executable. The 16 D07 tests and the two rejections after replay pass for A and B. This local check does not identify the cause of the observed delay overrun on the [integration server](https://github.com/Improba/gazflow/actions/runs/50893134980/job/157094234668). It neither measures simulation time nor startup time in production.
 
-## Entrées et correspondances
+## Inputs and mappings
 
-- `historian` lit un tableau de paquets JSON. `scada-sim` lit un paquet JSON UTF-8 par ligne. `sqlite` lit une table ordinaire `measurements(sequence INTEGER PRIMARY KEY, payload TEXT NOT NULL)`. La séquence SQLite est contiguë à partir de 1. Chaque `payload` contient le même objet JSON. Fournir une copie cohérente et fermée, puis la garder figée pendant toute la lecture. Le connecteur l’ouvre en mode `ro` et immuable. Un fichier WAL, SHM ou journal adjacent, ou un changement observé du fichier pendant la lecture, provoque un refus.
-- Un paquet reprend les champs de l’événement D01, remplace `sensor` par `point` et ajoute l’unité source `unit`. Les instants de mesure et de réception restent ceux du paquet. Le point, son unité et les champs attendus sont vérifiés avant le rejeu. Les unités D01 et leurs alias autorisés figurent dans `connecteurs.py`. Par exemple, `bar(a)` désigne `bar_abs` et D01 ramène cette mesure aux pascals absolus. Une pression de base manométrique produit un refus.
-- Le fichier de correspondance `gazflow-d07-mapping/v1` contient les métadonnées `archive` D01, ainsi que l’objet `points` indexé par nom source. Chaque point spécifie `input_unit`, un objet `sensor` D01 avec identifiant unique, emplacement et provenance, et `max_age_ms`. Le générateur produit un exemple complet.
-- Le [service protégé D06](access-and-restore-d06.md) identifie l’appelant par son jeton et autorise chaque opération. `reader`, `editor`, `validator` et `admin` peuvent lire. `editor` et `admin` peuvent publier un résultat marqué `unapproved`. Un refus, un mode non protégé ou une connexion perdue bloque l’opération avant l’accès aux données. Indiquer l’adresse de boucle locale et le fichier du jeton au client. L’adresse doit désigner le service de confiance du banc. Restreindre par les permissions du système l’accès aux jetons et aux fichiers locaux. Chaque sortie de rejeu et chaque collecteur utilise un dossier neuf. Les fichiers d’entrée sont ouverts en lecture. La publication écrit uniquement `results.json` dans le dossier du collecteur local.
+- `historian` reads a JSON package table. `scada-sim` reads a UTF-8 JSON package per line. `sqlite` reads an ordinary table `measurements(sequence INTEGER PRIMARY KEY, payload TEXT NOT NULL)`. The SQLite sequence is contiguous from 1. Each `payload` contains the same JSON object. Provide a consistent and closed copy, then keep it fixed throughout the reading process. The connector opens it in mode `ro` and immutable. A WAL, SHM, or adjacent journal file, or an observed file change during reading, triggers a rejection.
+- A package inherits the fields of event D01, replaces `sensor` with `point`, and adds the source unit `unit`. The measurement and reception timestamps remain those of the package. The point, its unit, and expected fields are verified before replay. The units D01 and their authorized aliases are listed in `connecteurs.py`. For example, `bar(a)` designates `bar_abs` and D01 converts this measurement to Pa absolute. A manometric base pressure triggers a rejection.
+- The correspondence file `gazflow-d07-mapping/v1` contains the metadata `archive` for D01, as well as the object `points` indexed by source name. Each point specifies `input_unit`, an object `sensor` for D01 with a unique identifier, location, and origin, and `max_age_ms`. The generator produces a complete example.
+- The [protected service D06](access-and-restore-d06.md) identifies the caller by its token and authorizes each operation. `reader`, `editor`, `validator`, and `admin` can read. `editor` and `admin` can publish a marked result `unapproved`. A rejection, an unprotected mode, or a lost connection blocks the operation before access to data. Indicate the local loopback address and the token file at the client. The address must designate the trusted service of the benchmark. Restrict system-level permissions for access to tokens and local files. Each replay output and each collector uses a new directory. Input files are opened for reading. Publication writes only `results.json` into the local collector's directory.
 
-## Examiner les résultats
+## Examine the results
 
-`observations.json` est directement lisible par D01. `replay.json` contient les mesures normalisées disponibles à la décision et à la fin, les trous, le journal des arrivées et le point de reprise D01. Le même préfixe et le même résultat final sont vérifiés avec le rejeu continu et le rejeu après restauration.
+`observations.json` is directly readable by D01. `replay.json` contains the normalized measurements available at decision and at closure, the gaps, the arrival log, and the recovery point D01. The same prefix and final result are verified during continuous replay and after restoration.
 
-`journal.json` indique l’issue du rejeu, les empreintes des deux sorties, les unités, la qualité de chaque paquet et son retard à réception. Pour chaque point, l’âge à la décision est calculé à partir de l’instant de mesure de la dernière révision alors reçue. Le journal sépare un point sans donnée, une qualité indisponible, une donnée fraîche et une donnée périmée. Une qualité `suspect` reste observable avec son indicateur D01. Avec une limite de 60 s, une mesure âgée de 60 s est fraîche et une mesure âgée de 61 s est périmée. Le résultat publié contient uniquement les dernières lectures disponibles à la décision et leurs états de fraîcheur.
+`journal.json` indicates the replay outcome, the fingerprints of both outputs, the units, the quality of each package, and its reception delay. For each point, the decision age is calculated from the timestamp of the last received revision. The log separates a point with no data, unavailable quality, fresh data, and expired data. A quality `suspect` remains observable with its indicator D01. With a 60-second limit, a 60-second-old measurement is considered fresh, and a 61-second-old measurement is considered expired. The published result contains only the latest available readings at decision and their freshness states.
 
-Le journal D07 v3 relie `observations.json`, `replay.json` et `ingest-context.json` par leurs empreintes. Le contexte contient l’autorisation d’ingestion reconnue par D06 et l’empreinte de `mapping.json`. Ce dernier conserve les octets de la correspondance utilisée, y compris les limites d’âge. Après le rejeu, le connecteur calcule le SHA-256 du journal JSON canonique avant ajout du champ `attestation`. D06 inscrit cette empreinte sous l’autorisation initiale, dans la même transaction que le statut de la demande d’attestation. Le connecteur joint le reçu au journal complet.
+The log D07 v3 links `observations.json`, `replay.json`, and `ingest-context.json` by their fingerprints. The context contains the ingestion authorization recognized by D06 and the fingerprint of `mapping.json`. The latter preserves the bytes of the used correspondence, including age limits. After replay, the connector computes the SHA-256 of the canonical JSON log before adding the field `attestation`. D06 records this fingerprint under the initial authorization within the same transaction as the attestation request status. The connector appends the receipt to the complete log.
 
-La publication vers le collecteur simulé exige un dossier v3 complet. Elle contrôle les empreintes, l’identité et la correspondance, puis recalcule la fraîcheur depuis la décision du rejeu. Elle soumet à D06 l’empreinte du fichier proposé avant ajout du champ `attestation`, avec le reçu d’ingestion et son empreinte. D06 retrouve l’attestation d’ingestion et les décisions d’audit d’origine avant d’attester la publication. Un écart laisse le collecteur sans sortie, même après réécriture coordonnée des fichiers locaux. Le fichier `results.json` v3 reprend la fraîcheur recalculée, l’empreinte du journal, les autorisations et les deux attestations D06. Les lecteurs D08 et D09 utilisent également les contrôles du dossier local. Pour publier un ancien rejeu au format v1 ou v2, refaire l’ingestion depuis ses entrées conservées avec le service protégé.
+Publishing to the simulated collector requires a complete v3 dossier. It performs fingerprint, identity, and consistency checks, then recalculates freshness from the replay decision. It submits to D06 the fingerprint of the proposed file before adding the `attestation` field, together with the ingestion receipt and its fingerprint. D06 retrieves the ingestion attestation and original audit decisions before issuing the publication attestation. A discrepancy leaves the collector without output, even after coordinated rewriting of local files. The v3 `results.json` file reuses the recalculated freshness, the journal fingerprint, authorizations, and both D06 attestations. Readers D08 and D09 also use the local dossier controls. To publish an older replay in v1 or v2 format, re-ingest from its preserved inputs using the protected service.
 
-La coupure ferme le fichier SCADA simulé après le paquet 40. Le point de reprise de transport conserve le décalage d’octet, le numéro du prochain paquet et les empreintes du préfixe et de la source. La réouverture contrôle le préfixe et reprend au paquet 41. Le journal indique le délai de coupure simulé et mesure le délai local de reprise jusqu’à la première trame suivante. La coupure n’attend pas cinq secondes sur l’horloge système. Le banc conserve les instants source pour comparer exactement les transports.
+The cut closes the simulated SCADA file after packet 40. The transport recovery point preserves the byte offset, the next packet number, and the fingerprints of the prefix and source. Reopening checks the prefix and resumes at packet 41. The journal records the simulated cut delay and measures the local recovery delay until the first subsequent frame. The cut does not wait five seconds on the system clock. The benchmark preserves source timestamps to compare transport events exactly.
 
-Le témoin R15 fournit 105 arrivées, 100 identifiants uniques, cinq retransmissions et une correction tardive. La recette vérifie l’identité octet pour octet des archives et des résultats entre les trois transports, la stabilité des fichiers d’entrée et les refus sur point inconnu, unité invalide, contradiction D01, rôle non habilité, source SQLite non conforme et flux modifié à la reprise. La recette D01 originale couvre aussi l’heure locale répétée et donne 148 entrées de journal. Dans D07, ses métadonnées et ses événements sont identiques après adaptation et le journal final est égal à celui du rejeu original.
+The reference case R15 provides 105 arrivals, 100 unique identifiers, five retransmissions, and a late correction. The acceptance test verifies byte-by-byte identity of the archives and results across the three transports, the stability of the input files, and rejections on unknown point, invalid unit, contradiction D01, unauthorized role, non-compliant SQLite source, and modified flow at restart. The original acceptance test D01 also covers repeated local time and provides 148 log entries. In D07, its metadata and events are identical after adaptation, and the final log is equal to that of the original replay.
 
-## Limites de preuve
+## Proof limits
 
-La vérification porte sur un export historique local, un instantané SQLite et un flux fictif, avec une coupure de connexion à l’intérieur d’une exécution. Le redémarrage du processus de collecte, la charge de longue durée et la redondance relèvent de D09. Le périmètre se limite au banc local et au collecteur simulé. Le résultat conserve le statut `unapproved`.
+The verification covers a local historical export, an SQLite snapshot, and a fictitious flow, with a connection cut occurring during execution. Process restart, long-term load, and redundancy fall under D09. The scope is limited to the local benchmark and the simulated collector. The result preserves the `unapproved` status.
 
-Le registre D06 et sa base d’audit constituent la référence de confiance. Chaque autorisation peut servir à une seule attestation. Une restauration contenant le reçu d’ingestion peut le vérifier. Une base indépendante ou un instantané antérieur à l’attestation la refuse. Le reçu engage le manifeste remis par le client habilité. La fiabilité des observations d’entrée et la persistance du fichier local dépendent de la source et du poste du banc.
+The D06 registry and its audit database constitute the trust reference. Each authorization may be used for only one attestation. A restoration containing the ingestion receipt may verify it. An independent base or an earlier snapshot prior to the attestation rejects it. The receipt binds the manifest submitted by the authorized client. The reliability of input observations and the persistence of the local file depend on the source and the bench station.

@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 562" role="img" aria-labelledby="titre texte">
-<title id="titre">GasLib-4197, suivi de la journée avec limites modifiées</title>
-<desc id="texte">Le stock baisse avant le premier écart de pression aux nœuds. Les limites de cette étude ont été élargies au départ.</desc>
+<title id="titre">GasLib-4197, daily profile with modified limits</title>
+<desc id="texte">Linepack falls before the first nodal pressure violation. The study limits were relaxed at the outset.</desc>
 <rect width="940" height="562" rx="14" fill="#f8fafc"/>
 <g font-family="system-ui, sans-serif">
-<text x="32" y="41" text-anchor="start" font-size="25" font-weight="700" fill="#142f48">GasLib-4197 · Journée avec limites modifiées</text>
-<text x="32" y="71" text-anchor="start" font-size="16" font-weight="400" fill="#496075">38 plafonds de pression et un minimum de débit modifiés pour accepter le point de départ</text>
-<text x="32" y="117" text-anchor="start" font-size="17" font-weight="700" fill="#007267">Stock par rapport au départ (t)</text>
-<text x="32" y="334" text-anchor="start" font-size="17" font-weight="700" fill="#142f48">Nœuds hors limites</text>
-<text x="244" y="334" text-anchor="start" font-size="16" font-weight="700" fill="#b7471b">Sous le minimum</text>
-<text x="428" y="334" text-anchor="start" font-size="16" font-weight="700" fill="#5340a4">Au-dessus du maximum</text>
+<text x="32" y="41" text-anchor="start" font-size="25" font-weight="700" fill="#142f48">GasLib-4197 · One day with modified limits</text>
+<text x="32" y="71" text-anchor="start" font-size="16" font-weight="400" fill="#496075">38 pressure ceilings and one minimum flow changed to admit the initial state</text>
+<text x="32" y="117" text-anchor="start" font-size="17" font-weight="700" fill="#007267">Change in linepack from initial value (t)</text>
+<text x="32" y="334" text-anchor="start" font-size="17" font-weight="700" fill="#142f48">Out-of-limit nodes</text>
+<text x="244" y="334" text-anchor="start" font-size="16" font-weight="700" fill="#b7471b">Below minimum</text>
+<text x="428" y="334" text-anchor="start" font-size="16" font-weight="700" fill="#5340a4">Above maximum</text>
 <path d="M84.0,145 V279" stroke="#d7e1e9"/>
 <path d="M185.0,145 V279" stroke="#d7e1e9"/>
 <path d="M286.0,145 V279" stroke="#d7e1e9"/>
@@ -61,6 +61,6 @@
 <text x="690.0" y="522" text-anchor="middle" font-size="14" font-weight="400" fill="#496075">18 h</text>
 <text x="791.0" y="522" text-anchor="middle" font-size="14" font-weight="400" fill="#496075">21 h</text>
 <text x="892.0" y="522" text-anchor="middle" font-size="14" font-weight="400" fill="#496075">24 h</text>
-<text x="892" y="334" text-anchor="end" font-size="16" font-weight="600" fill="#b7471b">Premier écart observé à 4 h 25</text>
-<text x="32" y="549" text-anchor="start" font-size="14" font-weight="400" fill="#496075">302 fins de pas acceptés · Les courbes relient les observations successives.</text>
+<text x="892" y="334" text-anchor="end" font-size="16" font-weight="600" fill="#b7471b">First violation at 4 h 25</text>
+<text x="32" y="549" text-anchor="start" font-size="14" font-weight="400" fill="#496075">302 accepted step ends · Lines connect consecutive observations.</text>
 </g></svg>

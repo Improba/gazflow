@@ -1,19 +1,10 @@
-# GasLib-11, sensibilité de la pointe et de l’indisponibilité à la pression d’entrée
+# GasLib-11, sensitivity of the peak and unavailability at inlet pressure
 
-Le [test](../../../../../back/crates/gazflow-io/tests/support/pointe11.rs)
-utilise le [cas de service](../../stations/service.md) synthétique de la
-[journée B14](journee.md). La nomination du fichier `.scn` est distincte.
-Les trois sorties imposent 30,675, 52,499 et 52,499 kg/s de soutirage
-multipliés par le même facteur horaire f. Les injections imposées à
-`entry02` et `entry03` restent à 23,288 et 87,373 kg/s. Seul le débit à
-`entry01` équilibre les autres flux, le combustible et la variation du stock.
+The [test](../../../../../back/crates/gazflow-io/tests/support/pointe11.rs) uses the [service case](../../stations/service.md) synthetic from the [day B14](journee.md). The file naming `.scn` is distinct. The three outputs impose 30.675, 52.499 and 52.499 kg/s of withdrawal multiplied by the same hourly factor f. The imposed injections at `entry02` and `entry03` remain at 23.288 and 87.373 kg/s. Only the flow at `entry01` balances the other flows, the fuel, and the inventory variation.
 
-## Condition nécessaire au départ
+## Necessary condition at startup
 
-Les conduites horizontales de 55 km ont un diamètre de 0,5 m, une rugosité
-de 0,1 mm et une section A. En régime stationnaire turbulent, pour le gaz
-idéal isotherme du banc et la loi de Nikuradse, la perte en carré de
-pression absolue vaut K q |q| avec q en kg/s et p en bar.
+The horizontal pipelines of 55 km have a diameter of 0.5 m, a roughness of 0.1 mm, and a cross-sectional area A. In the steady-state turbulent regime, for the ideal gas isothermal of the benchmark and Nikuradse's law, the pressure-square loss equals K q |q| with q in kg/s and p in bar.
 
 ```text
 λ = [−2 log10(0,0001 / (3,7 × 0,5))]⁻²
@@ -21,83 +12,42 @@ K = λ (55000 / 0,5) (101325 / 0,785) (288,15 / 273,15) / (10⁵ A)²
   = 0,53340495598847 bar² / (kg/s)²
 ```
 
-La vanne ouverte égalise N01 et N03. Posons a le soutirage d’exit01 et
-d la somme des deux autres. Négligeons d’abord le combustible de CS02,
-prélevé à N05. Le débit x de N02 vers N04 et le débit y de N03 vers N04
-vérifient alors x + y = d et (a + x)² + x² = y². Les deux débits sont
-positifs ici. La racine x = √(2 d (a + d)) − (a + d) est unique par
-monotonie des pertes signées. Ajouter le combustible revient à augmenter
-d. Le débit y = a + 2 d − √(2 d (a + d)) croît pour d ≥ a, ainsi que le
-complément u = a + d − 23,288 − 87,373 fourni par l’entrée à pression
-imposée. L’omission du combustible rend donc les bornes optimistes.
+The open valve equalizes N01 and N03. Let a be the exit flow from exit01 and let d be the sum of the other two flows. First neglect the fuel from CS02, drawn at N05. The flow x from N02 to N04 and the flow y from N03 to N04 satisfy x + y = d and (a + x)² + x² = y². Both flows are positive here. The root x = √(2 d (a + d)) − (a + d) is unique due to the monotonicity of signed losses. Adding fuel corresponds to increasing d. The flow y = a + 2 d − √(2 d (a + d)) increases for d ≥ a, as does the complement u = a + d − 23.288 − 87.373 provided by the inlet with imposed pressure. Omitting fuel thus leads to overly optimistic bounds.
 
-* Avec CS01 en dérivation libre, N01 et `entry03` ont même pression.
-  Le minimum à N04 vaut 40 bar. Il faut donc à `entry01` au moins
-  √(40² + K (y² + u²)).
-* Même avec CS01 active, la limite de 70 bar à `entry02` borne la pression
-  de N04 par √(70² − K (23,288² + y²)). Les deux dernières conduites
-  imposent à N05 au moins √(40² + K (52,499 f)²).
+* With CS01 in free derivation, N01 and `entry03` have the same pressure. The minimum at N04 is 40 bar. `entry01` must therefore be at least √(40² + K (y² + u²)).
+* Even with CS01 active, the 70 bar limit at `entry02` bounds the pressure at N04 by √(70² − K (23.288² + y²)). The last two pipes impose on N05 at least √(40² + K (52.499 f)²).
 
-| f | Minimum à entry01 si CS01 dérivée, bar | Maximum à N04, bar | Minimum à N05, bar |
+| f | Minimum at entry01 if CS01 is derived, bar | Maximum at N04, bar | Minimum at N05, bar |
 |---|---:|---:|---:|
-| 1 | 68,480452 | 43,067898 | 55,408857 |
-| 1,01 | 69,153084 | 42,419934 | 55,674871 |
-| 1,03 | 70,532594 | 41,073241 | 56,210969 |
+| 1 | 68.480452 | 43.067898 | 55.408857 |
+| 1.01 | 69.153084 | 42.419934 | 55.674871 |
+| 1.03 | 70.532594 | 41.073241 | 56.210969 |
 
-À l’initialisation de l’indisponibilité, les 60 bar de la journée initiale
-sont incompatibles avec les bornes. La non-convergence seule ne le démontrait
-pas. En pointe à +3 %, l’hypothèse supplémentaire d’une dérivation de CS01
-serait incompatible avec le plafond de 70 bar en stationnaire. Dans la
-pointe B14, CS01 reste active. Le rapport minimal de CS02 serait alors
-d’environ 1,369 en stationnaire. Ces calculs ne tranchent ni la capacité
-des machines ni la tenue de la pointe transitoire, pendant laquelle les
-conduites peuvent restituer du gaz.
+At the initialization of unavailability, the 60 bar from the initial day are incompatible with the bounds. Sole non-convergence does not demonstrate this. At peak load +3%, the additional hypothesis of CS01 derivation would be incompatible with the 70 bar steady-state ceiling. During peak period B14, CS01 remains active. The minimal ratio of CS02 would then be approximately 1.369 in steady state. These calculations neither resolve the capacity of the machines nor the peak transient holding, during which the pipes may return gas.
 
-## Essai fixé avant intégration
+## Test fixed before integration
 
-Le bras `fixed` conserve les commandes B14 à 60 bar. Le bras `support`
-change uniquement la pression absolue de `entry01` aux 25 nœuds horaires.
+The `fixed` branch maintains commands B14 at 60 bar. The `support` branch modifies only the absolute pressure of `entry01` at the 25 hourly nodes.
 
-| Cas | Loi, bar | Minimum à 18 h, bar | Maximum à 6 h, bar |
+| Case | Law, bar | Minimum at 18 h, bar | Maximum at 6 h, bar |
 |---|---:|---:|---:|
-| Pointe, CS01 et CS02 actives | 60 f | 59,4 | 61,8 |
-| CS01 dérivée, CS02 active | 69,25 f | 68,5575 | 69,9425 |
+| Peak period, CS01 and CS02 active | 60 f | 59.4 | 61.8 |
+| CS01 derived, CS02 active | 69.25 f | 68.5575 | 69.9425 |
 
-En dérivation, viser 41 bar à l’aspiration de CS02 au départ avec sa
-consommation indicative de service de 0,389242 kg/s donne 69,269 bar à
-`entry01` par la première formule, arrondis au quart de bar. Le moteur
-recalcule le combustible. La dépendance en f s’inspire de l’homogénéité
-des pertes quadratiques. Elle reste une hypothèse puisque deux injections
-sont fixes et que le stock et les machines varient. Il n’y a ni écrêtage
-ni recalage en cours de journée.
+In derivation, targeting 41 bar at the suction of CS02 at the start with an indicative service consumption of 0.389242 kg/s yields 69.269 bar at `entry01` via the first formula, rounded to the nearest quarter bar. The engine recalculates the fuel. The dependence on f is inspired by the homogeneity of quadratic losses. It remains a hypothesis since two injections are fixed and the inventory and machines vary. There is neither throttling nor retuning during the day.
 
-Le test compare les calendriers sérialisés en rétablissant la seule
-pression d’ancrage à 60 bar. Il refuse aussi un allégement artificiel
-du débit de sortie. Même réseau, mêmes contraintes, mêmes modes et
-vitesses, mêmes retraits, mêmes interpolations et mêmes règles B14 dans
-les deux bras. Les résolutions utilisent toutes deux 10⁻¹⁰ en relatif
-et 10⁻¹² en continuité. Le témoin diffère donc du calcul initial par sa
-précision relative. Le seuil de bilan cumulé reste à 10⁻⁷ kg. L’essai
-conserve les profils gelés en lecture seule. La réussite du soutien
-qualifierait seulement une nouvelle commande à demande inchangée.
+The test compares serialized schedules by restoring the sole anchoring pressure to 60 bar. It also rejects an artificial reduction of the outlet flow rate. Same network, same constraints, same operating modes and speeds, same withdrawals, same interpolations, and same rules B14 in both branches. Both solutions use a relative tolerance of 10⁻¹⁰ and a continuity tolerance of 10⁻¹². The reference case thus differs from the initial calculation in terms of relative precision. The cumulative balance threshold remains at 10⁻⁷ kg. The test preserves frozen profiles in read-only mode. A successful support would qualify only a new command with unchanged demand.
 
-## Rejeu et lecture
+## Replay and read
 
-Dans le conteneur backend limité de la [recette B14](journee.md), exécuter
-la première commande puis la seconde deux fois à froid. Conserver les
-statuts et les deux journaux complets, même après refus.
+In the backend container with limited scope of [acceptance test B14](journee.md), execute the first command, then the second command twice at cold start. Preserve all status records and both complete logs, even after rejection.
 
 ```sh
 cargo test --locked --release -p gazflow-io --test transient_day_active pointe11:: -- --test-threads=1
 cargo test --locked --release -p gazflow-io --test transient_day_active pointe11::pressure_only_days -- --ignored --exact --nocapture --test-threads=1
 ```
 
-Depuis la racine, comparer les lignes entières et appliquer le lecteur
-B14 à chaque bras. Les marges indiquent le minimum signé en Pa ou kg/s
-et son instant en secondes, état initial inclus. Les commandes prescrites
-identiques ne suffisent pas à établir le service en cas d’arrêt. Un écart
-de stock interdit d’interpréter un changement de consommation comme une
-économie à service et stock identiques.
+Starting from the root, compare entire lines and apply reader B14 to each branch. Margins indicate the signed minimum in Pa or kg/s and its instant in seconds, including the initial state. Identical prescribed commands are insufficient to establish service in case of shutdown. An inventory deviation is forbidden to interpret a consumption change as an economy when both service and inventory are identical.
 
 ```sh
 PYTHONPATH=docs/science/validation/transient/b14 python3 -B - "$JOURNAL" "$REJEU" <<'PY'
@@ -134,6 +84,4 @@ sys.exit(int(failed))
 PY
 ```
 
-Les refus de `fixed` sont conservés comme témoins. Une conclusion positive
-sur les deux soutiens exige la réussite des tests, du rejeu et du lecteur
-pour ces deux bras. Le résultat ne remplace aucune ligne de la matrice B14.
+Rejections from `fixed` are preserved as reference cases. A positive conclusion on both supports requires successful test execution, replay, and reader operation for both branches. The result does not replace any line in matrix B14.

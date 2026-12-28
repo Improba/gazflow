@@ -1,14 +1,14 @@
-# Rejouer les deux grilles temporelles du 582
+# Replay the two temporal grids from day 582
 
-## Préparer les témoins et les bancs
+## Prepare the reference cases and benchmarks
 
-Partir du [stationnaire C12](../../nominations/c12-582/README.md#reproduction-et-provenance) contrôlé et de la nomination `cold_3104`. Conserver hors dépôt les données, exécutables, mesures, états et journaux. Les [empreintes de la campagne](provenance.json) identifient la version de Newton réellement exécutée. Les protocoles E et F désignent les entrées historiques pour permettre une comparaison à l'octet près. La mention du correctif expérimental dans E décrit le témoin de 49. **Aucun correctif du moteur n'est appliqué ici.**
+Start from the [steady-state C12](../../nominations/c12-582/README.md#reproduction-and-origin) controlled case and the nomination `cold_3104`. Keep executable data, measurements, states, and logs outside of storage. The [fingerprint of the campaign](provenance.json) identifies the actual Newton version executed. Protocols E and F designate historical inputs to enable byte-level comparison. The mention of the experimental correction in E describes the reference case 49. **No engine correction is applied here.**
 
-L'instantané testé sur le 582 conserve `gazflow-core/src/quality/mixing.rs` de `4183e1a` et utilise le nouveau `gazflow-core/src/steady/newton.rs`. La comparaison des 200 fichiers Rust de production porte sur la copie au moment de la compilation. Elle ne s'étend pas aux modifications intervenues ensuite. Pour reproduire cet instantané, vérifier les deux empreintes du manifeste avant la compilation.
+The tested snapshot on day 582 preserves `gazflow-core/src/quality/mixing.rs` from `4183e1a` and uses the new `gazflow-core/src/steady/newton.rs`. The comparison of the 200 production Rust files focuses on the compilation moment copy. It does not extend to subsequent modifications. To reproduce this snapshot, verify the two fingerprints of the manifest before compilation.
 
-Préparer les exemples C et D dans une copie jetable selon la [procédure 49](../replan49/reproduction.md), jusqu'à la génération de `replan49d.rs`. Pour comparer les modes, il faut aussi les journaux témoins de C et D et leurs rapports. À défaut d'archives, les produire sur une copie de la révision `4183e1a`, avec sa propre cible Cargo, selon les mêmes sections C et D. Le refus du maintien prévisionnel à cette révision est attendu. Conserver les rapports sous `verification/rapport.json` pour C et `verification/rapport_d.json` pour D. Vérifier leurs empreintes de pas face aux [résultats C](../replan49/rapport_c.json) et [D](../replan49/rapport_d.json).
+Prepare examples C and D in a disposable copy following the [procedure 49](../replan49/reproduction.md), up to generation of `replan49d.rs`. To compare operating modes, also require the reference case logs and reports of C and D. In the absence of archives, generate them on a copy of revision `4183e1a`, with its own Cargo target, following the same sections C and D. The rejection of the forward-looking maintenance at this revision is expected. Store the reports under `verification/rapport.json` for C and `verification/rapport_d.json` for D. Verify their step fingerprints against the [results C](../replan49/rapport_c.json) and [results D](../replan49/rapport_d.json).
 
-Depuis la racine de la copie jetable de la version intégrée, ne modifier que les exemples. Vérifier le moteur et les empreintes des exemples sans utiliser les anciens correctifs de bibliothèque.
+From the root of the disposable copy of the integrated version, modify only the examples. Verify the engine and example fingerprints without using the previous library corrections.
 
 ```sh
 set -eu
@@ -25,7 +25,7 @@ done
 sha256sum back/crates/gazflow-core/src/steady/newton.rs "$src"/replan49[ef].rs "$src"/replan50*.rs
 ```
 
-Utiliser le conteneur backend limité à deux CPU, hors réseau, avec les montages communs de 49 et une cible Cargo propre à la version intégrée. Dans chaque conteneur, depuis `/app/back`, reprendre les variables ci-dessous. Le dernier exemple peut aussi se compiler à part sur la même cible, comme pour cette campagne.
+Use a backend container limited to two CPU cores, offline, with common mounts from 49 and a dedicated Cargo target for the integrated version. In each container, starting from `/app/back`, retrieve the variables below. The last example may also be compiled separately on the same target, as in this campaign.
 
 ```sh
 export RAYON_NUM_THREADS=2 CARGO_BUILD_JOBS=2 OMP_NUM_THREADS=1
@@ -35,36 +35,36 @@ cargo build --offline --locked --release -p gazflow-io --example replan49e --exa
 python3 -B -m unittest discover -s "$lot" -v
 ```
 
-## Refaire E et F à 300 s
+## Redo E and F at 300 s
 
-Reprendre les lancements de [E et F](../replan49/reproduction.md#essai-e-correctif-expérimental-de-newton) sur les exemples déjà construits. Utiliser des dossiers neufs `e` et `f`. Respecter le contrôle d'arrêt après le maintien de E et les montages séparés des entrées. Calculer les deux prévisions de F et figer les empreintes des **deux** fichiers `choice.json` avant les réalisations communes de E. Produire ensuite `e/verification/rapport_e.json` et `f/verification/rapport_f.json` avec les contrôleurs historiques, en réutilisant les réalisations et le début de J1 de E pour F. Vérifier les autorisations de classement et les empreintes de pas face aux rapports historiques [E](../replan49/rapport_e.json) et [F](../replan49/rapport_f.json).
+Restart launches of [E and F](../replan49/reproduction.md#test-e-experimental-correction-based-on-newton) on already built examples. Use new folders `e` and `f`. Respect the termination check after holding E and the separate setups of inputs. Compute the two F forecasts and freeze the fingerprints of the **two** files `choice.json` before the common realizations of E. Then produce `e/verification/rapport_e.json` and `f/verification/rapport_f.json` with historical controllers, reusing the realizations and the beginning of J1 of E for F. Verify classification authorizations and step fingerprints against historical reports [E](../replan49/rapport_e.json) and [F](../replan49/rapport_f.json).
 
-Le contrôle additionnel `python3 -B "$lot/compare50.py" /archives` nécessite les journaux historiques complets sous `/archives/replan49e` et `/archives/replan49f` et les nouveaux sous `/archives/rejeu50/e` et `/archives/rejeu50/f`. Il vérifie les mesures, choix et archives à l'octet près. Sur les journaux il compare chaque pas brut, puis les champs des en-têtes et fins hors durées et pic mémoire. Un stationnaire régénéré peut changer l'empreinte du fichier initial et des archives dérivées, même si les pas sont identiques. Ce contrôle d'identité stricte exige le même fichier stationnaire.
+The additional control `python3 -B "$lot/compare50.py" /archives` requires complete historical logs under `/archives/replan49e` and `/archives/replan49f`, and the new logs under `/archives/rejeu50/e` and `/archives/rejeu50/f`. It verifies measurements, selections, and archives byte by byte. On the logs, it compares each raw step, then the header and tail fields, including out-of-duration entries and memory peak records. A regenerated steady-state file may alter the file's fingerprint, even if the steps are identical. This strict identity check requires the same steady-state file.
 
-## Nouvelle référence à 150 s
+## New reference at 150 s
 
-Créer un répertoire de résultats neuf avec les sous-répertoires `day1`, `truth`, `estimate`, `plans`, `actual` et `verification`. Conserver `day1` de E en lecture seule. Monter son état de 18 h sous `/h18` et `truth` sous `/out`.
+Create a results directory named neuf with subdirectories `day1`, `truth`, `estimate`, `plans`, `actual` and `verification`. Keep `day1` from E in read-only. Mount its state of 18 h under `/h18` and `truth` under `/out`.
 
 ```sh
 "$bin/replan50" /steady truth /h18 /out/actual.json > /out/truth.jsonl
 ```
 
-Monter uniquement le journal obtenu sous `/truth` en lecture seule et `estimate` sous `/out` en plus des montages communs.
+Mount only the journal obtained under `/truth` in read-only mode and `estimate` under `/out`, in addition to the common setups.
 
 ```sh
 python3 -B "$lot/mesures50.py" /truth > /out/mesures.json
 ```
 
-Si `cmp` confirme l'identité des mesures avec F, reprendre `estimate/estimate.jsonl`, `estimate/h24.json` et les deux journaux de `plans` de F. Sinon refaire l'estimation et les prévisions F avec les nouvelles mesures et la même archive de 18 h. Ne monter ni l'état réel simulé ni son journal pendant ces trois calculs.
+If `cmp` confirms the identity of the measurements with F, restart `estimate/estimate.jsonl`, `estimate/h24.json`, and both logs of `plans` from F. Otherwise, re-estimate and re-forecast F using the new measurements and the same archive of 18 h. Do not mount the simulated real state or its log during these three calculations.
 
-Monter les deux prévisions seules sous `/plans` et un dossier vide sous `/out`. Enregistrer le choix à la racine des résultats et conserver son empreinte avant **les quatre réalisations**.
+Mount only the two forecasts under `/plans` and an empty directory under `/out`. Record the choice at the root of the results and preserve its fingerprint before **the four realizations**.
 
 ```sh
 python3 -B "$lot/choix50.py" /plans > /out/choice.json
 sha256sum /out/choice.json
 ```
 
-Pour chaque scénario, monter `truth/actual.json` sous `/actual` en lecture seule, et son propre répertoire `actual` vide sous `/out`. Utiliser `exe="$bin/replan50"` puis `exe="$bin/replan50b"`. Les deux plans peuvent partager simultanément les deux CPU du conteneur. Attendre la fin des deux processus avant le contrôle.
+For each scenario, mount `truth/actual.json` under `/actual` in read-only mode, and its own directory `actual` as empty under `/out`. Use `exe="$bin/replan50"` then `exe="$bin/replan50b"`. The two plans can share simultaneously the two CPUs of the container. Wait for the end of both processes before the control.
 
 ```sh
 for plan in actual_hold actual_quarter
@@ -73,7 +73,7 @@ do
 done
 ```
 
-Pour les relectures, monter les résultats complets de E et F sous `/e` et `/f`, le premier scénario sous `/results` et le second sous `/variant`. Les deux derniers partagent `choice.json`, `day1`, `truth`, `estimate` et `plans`. Les seules pièces différentes sont les deux journaux de `actual`. Vérifier les deux empreintes du choix face à l'empreinte enregistrée puis contrôler les rapports dans un répertoire séparé.
+For the replays, mount the full results for E and F under `/e` and `/f`, the first scenario under `/results` and the second under `/variant`. The two scenarios share `choice.json`, `day1`, `truth`, `estimate` and `plans`. The two `actual` logs are the only files that differ. Verify both selection fingerprints against the recorded fingerprint, then check the reports in a separate directory.
 
 ```sh
 sha256sum /results/choice.json /variant/choice.json
@@ -85,17 +85,17 @@ grep -Fx "ValueError: pas absent ou décalé" /out/refus.log
 test ! -s /out/refus.json
 ```
 
-La première réalisation B sort de la grille attendue. Le lecteur strict s'arrête immédiatement. En général, une incohérence d'origine ou un échec du contrôle physique au pas interrompt la relecture. Une dérive de bilan, de stock ou de mode détectée au contrôle final produit le code 1, `validated: false`, les motifs dans `failures` et `scoring: null`. Les limites d'erreur d'état de 42 sont publiées séparément.
+The first run B exits the expected grid. The strict reader stops immediately. Generally, an inconsistency originating from the input or a physical control failure at the step interrupts the re-read. A detected imbalance, inventory, or operating mode deviation at the final check produces code 1, `validated: false`, with reasons in `failures` and `scoring: null`. The state error limits of 42 are published separately.
 
-## Erreurs après la décision et diagnostic du refus
+## Errors after decision and diagnosis of rejection
 
-Exécuter le [suivi des erreurs](suivi50.py) sur A et son rapport. Il relit aussi les pas intermédiaires de la référence pour vérifier leurs empreintes, puis compare les états sur les seules 288 dates communes.
+Execute the [error tracking](suivi50.py) on A and its report. It also re-reads the intermediate steps of the reference to verify their fingerprints, then compares the states on only the 288 common dates.
 
 ```sh
 python3 -B "$lot/suivi50.py" /results /out/rapport.json > /out/suivi.json
 ```
 
-Pour B, produire le [relevé de la grille](grille50b.py) des deux réalisations et le mettre sous `/variant/verification/grille.json` lors de la relecture complémentaire. Générer séparément le lecteur de diagnostic, avec GNU patch dans une copie de travail. Comparer son empreinte au manifeste. Cette opération concerne uniquement le lecteur Python.
+For B, produce the [grid log](grille50b.py) of the two runs and store it under `/variant/verification/grille.json` during the complementary re-read. Generate separately the diagnostic reader, using GNU patch in a working copy. Compare its fingerprint against the manifest. This operation applies exclusively to the Python reader.
 
 ```sh
 python3 -B "$lot/grille50b.py" /variant/actual > /out/grille.json
@@ -103,7 +103,7 @@ patch --batch --fuzz=0 -s -o - "$lot/controle50.py" < "$lot/diagnostic_b.patch" 
 sha256sum /out/diagnostic_b.py
 ```
 
-Reprendre les montages de B avec le relevé en lecture seule et le lecteur généré. Celui-ci vérifie les empreintes des pas, les horloges, le nombre de rejets et la fin des deux journaux. Il intègre sur les durées des pas acceptés, puis maintient le refus. On attend un rapport complet accompagné du code 1.
+Re-run the B assembly with the read-only log and the generated reader. This reader verifies the fingerprints of the steps, the clocks, the number of rejections, and the end of both logs. It accumulates the durations of accepted steps, then maintains the rejection. A complete report with code 1 is expected.
 
 ```sh
 status=0

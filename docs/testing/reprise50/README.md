@@ -1,46 +1,25 @@
-# R14 et R15 · Basculement d'un journal GFS2
+# R14 and R15 · Switching of a GFS2 journal
 
-L'essai [de reprise 49](../reprise49/README.md) restaurait les 24 actions
-présentes dans la copie puis recalculait les 38 suivantes à partir du programme
-simulé. Ici le secours retrouve les 62 actions validées et relit les rapports
-enregistrés par le producteur. La tête du journal, les 30 reçus dans l'ordre,
-leurs dates d'origine et les acquittements sont comparés au témoin avant perte.
+Test [recovery 49](../reprise49/README.md) restored the 24 actions present in the copy and then recalculated the following 38 actions from the simulated program. Here, the recovery retrieves the 62 validated actions and re-reads the reports recorded by the producer. The journal header, the 30 received items in order, their original dates, and the acknowledgments are compared against the reference before loss.
 
-## Banc et critères
+## Benchmark and criteria
 
-Le scénario `backup` de [surveillance42](../surveillance42/README.md) contient
-30 cycles simulés. Le producteur prend sa requête dans une source d'entrées
-distincte. Pour le secours, quatre ensembles de fichiers sont nécessaires.
+The `backup` scenario from [surveillance42](../surveillance42/README.md) includes 30 simulated cycles. The producer retrieves its request from a separate input source. For recovery, four file sets are required.
 
-| Ensemble | Contenu |
+| Set | Content |
 |---|---|
-| Entrées | Requête `gazflow-shift/v1` issue du générateur de la trajectoire, archive et actions incluses |
-| Dépôt | Copie SQLite autonome à 24 actions, avec un reçu en attente d'acquittement |
-| Transfert | Fragment SQLite des 38 événements validés après le repère, avec leurs rapports avant perte |
-| Contrôle | Repère de sauvegarde et marque de fin qui lie le repère, le fragment, le nombre d'actions et la tête à 62 actions |
+| Inputs | Request `gazflow-shift/v1` originating from the trajectory generator, including archive and actions |
+| Deposit | Autonomous SQLite copy with 24 actions, awaiting acknowledgment |
+| Transfer | Fragmented SQLite of the 38 validated events after the checkpoint, including pre-loss reports |
+| Check | Checkpoint save and end marker linking the checkpoint, fragment, number of actions, and head at 62 actions |
 
-Le dépôt contient uniquement la base SQLite. Après suppression du répertoire
-du producteur, le secours démarre dans un nouveau conteneur sans réseau. Il
-monte les quatre ensembles en lecture seule et écrit dans une cible vide.
-Un troisième conteneur redémarre avec la seule cible publiée. Les sorties de
-référence du producteur sont réservées au dernier conteneur, chargé de la
-comparaison.
+The deposit contains only the SQLite database. After removing the producer's directory, recovery starts in a new container without network. It mounts the four file sets in read-only mode and writes to an empty target. A third container restarts with only the published target. The producer's reference outputs are reserved for the last container, responsible for comparison.
 
-Le secours doit refuser la publication de la cible si une entrée, le fragment
-ou la marque manque ou diverge. Le banc retire également une ligne au milieu
-du fragment, tronque la fin et permute deux rapports. Dans ces essais, il
-recalcule l'empreinte du fragment afin d'éprouver les contrôles de séquence,
-de nombre d'actions et la relecture du moteur. Une marque de fin ancienne,
-une tête incohérente et une cible déjà publiée sont aussi refusées.
+Recovery must reject publication if an input, fragment, or marker is missing or diverges. The benchmark also removes a line from the middle of the fragment, truncates the end, and swaps two reports. In these tests, it recalculates the fragment's fingerprint to verify sequence controls, action count, and motor re-read. An outdated end marker, an inconsistent head, and a previously published target are also rejected.
 
-## Sauvegarder, transférer, basculer
+## Save, transfer, switch
 
-Utiliser le [script bascule.py](../../../scripts/reprise50/bascule.py) et un
-binaire `gazflow-back` compatible GFS2. Les répertoires de sauvegarde, de
-transfert, de contrôle et le parent de la cible préexistent. Sur une installation,
-les fichiers d'entrées, de sauvegarde, de transfert et de contrôle doivent
-survivre à la perte du support primaire. Le stockage de confiance doit vérifier
-la fraîcheur du repère et de la marque.
+Use the [script bascule.py](../../../scripts/reprise50/bascule.py) and a `gazflow-back` binary compatible with GFS2. The backup, transfer, control directories, and the target's parent directory already exist. On an installation, the input, backup, transfer, and control files must survive loss of the primary support. Trusted storage must verify the freshness of the reference and the signature.
 
 ```bash
 outil=scripts/reprise50/bascule.py
@@ -53,72 +32,37 @@ python3 -B "$outil" basculer /entrees/requete.json /secours/releve \
 /outil/gazflow-back replay-shift /secours/releve/requete.json /secours/releve/journal.sqlite
 ```
 
-Le transfert porte sur une requête complète. Il refuse de publier la marque
-tant que des actions restent à valider sur le primaire. L'outil publie le repère
-et la marque après synchronisation des données correspondantes. Le secours
-vérifie l'identité des octets de la requête, la copie et le fragment. Il
-intègre les lignes dans une transaction temporaire, puis le moteur reconstruit
-et valide l'ensemble jusqu'à la tête annoncée. La cible est publiée par
-renommage après cette validation. Une interruption avant le renommage laisse
-la cible absente et permet de relancer la commande après récupération des
-fichiers nécessaires.
+The transfer involves a complete request. It refuses to publish the mark until actions remain to be validated on the primary side. The tool publishes the reference and the mark after synchronizing the corresponding data. The backup verifies the integrity of the request's bytes, performs a copy and fragment operation. It integrates the lines into a temporary transaction, then the engine reconstructs and validates the entire set until the announced head. The target is published by renaming after this validation. An interruption before renaming leaves the target absent and allows the command to be retried after recovering the necessary files.
 
-La [suite avec quatre arrêts en cours d’export](interruption.md) distingue
-le moment où le fragment devient visible et celui où la relève est possible.
+The [sequence with four pauses during export](interruption.md) distinguishes the moment when the fragment becomes visible and the moment when retrieval becomes possible.
 
-## Résultats
+## Results
 
-| Mesure | Résultat |
+| Measurement | Result |
 |---|---:|
-| Actions au repère / actions transférées | 24 / 38 |
-| Reçus identiques et dans le même ordre après redémarrage | 30 / 30 |
-| Actions perdues sur la série transférée | 0 / 62 |
-| Acquittements en attente après redémarrage | 0 |
-| Premières réceptions d'alerte sur les quatre épisodes | 67 s, 67 s, 67 s, absente |
-| Minutes de fausse alerte hors épisode | 0 / 17 |
-| Minutes indéterminées | 16 / 30 |
+| Actions at reference / transferred actions | 24 / 38 |
+| Identical receipts received in the same order after restart | 30 / 30 |
+| Lost actions on the transferred series | 0 / 62 |
+| Acquittals pending after restart | 0 |
+| First alert receptions across the four episodes | 67 s, 67 s, 67 s, absent |
+| Minutes of false alerts outside episodes | 0 / 17 |
+| Indeterminate minutes | 16 / 30 |
 
-L'horloge simulée mesure les délais d'alerte depuis la fin de la première
-minute touchée. La date de première réception du douzième reçu est conservée
-malgré l'acquittement encore en attente au repère. La relecture retrouve sa
-date exacte et les 30 reçus du journal complet, empreintes comprises.
+The simulated clock measures alert delays from the end of the first touched minute. The date of the first receipt of the twelfth message is preserved despite the acquittal still pending at the reference. A re-read retrieves its exact date and the full 30 receipts from the journal, including fingerprints.
 
-Sur stockage local, avec le moteur de profil développement incluant
-`nlp-ipopt` et un quota Docker de deux CPU sans affinité, le basculement dure
-**98,9 ms** en médiane sur cinq passages après un premier passage. La commande
-inclut la copie des fichiers, l'intégration, la validation par le moteur et
-la synchronisation de la cible. Le redémarrage du moteur dans le troisième
-conteneur relit les 62 actions en **54,5 ms**. Ces chronomètres couvrent les
-processus depuis leur lancement dans le conteneur jusqu'à la sortie JSON.
+On local storage, with the profile engine including `nlp-ipopt` and a Docker quota of two CPUs without affinity, the switch duration is **98.9 ms** in median over five runs after the first run. The command includes file copying, integration, engine validation, and target synchronization. The engine restart in the third container re-reads 62 actions in **54.5 ms**. These timers cover the processes from their launch within the container to their JSON output.
 
-[Mesures et refus observés](resultats.json).
+[Measured values and rejections observed](resultats.json)
 
-## Portée
+## Scope
 
-La source d'entrées est indépendante du journal et du dépôt. Le format GFS2
-lie toutefois le journal aux octets de la requête complète. Le programme
-simulé est donc disponible dès le premier cycle. Le fragment contient les
-rapports du producteur et doit être exporté avant sa disparition. Un événement
-validé sans transfert reste hors du périmètre récupérable. Une exportation
-partielle entraîne un refus, y compris si le programme simulé permettrait de
-recalculer des résultats approchants. Les réceptions de R14 sont datées par
-l'horloge simulée et ne mesurent pas la latence du basculement.
+The input source is independent of the log and the depot. However, the GFS2 format links the log to the complete request bytes. Thus, the simulated program is available from the first cycle. The fragment contains the producer reports and must be exported before its disappearance. A validated event without transfer remains outside the recoverable scope. A partial export results in a rejection, even if the simulated program could recalculate approximate results. R14 receptions are timestamped by the simulated clock and do not measure the switching latency.
 
-Le banc utilise un hôte et des montages séparés. Une qualification multisite
-demanderait des sites et domaines de panne indépendants, une règle
-d'acquittement liée à la persistance distante, la preuve d'une source de
-mesures réellement indépendante et un mécanisme empêchant deux producteurs
-d'être actifs simultanément. Elle devrait mesurer l'effet des partitions,
-retards, pertes du stockage de contrôle et retours du primaire avec un
-collecteur tiers et des horloges distinctes.
+The benchmark uses a host and separate setups. A multi-site qualification would require independent sites and failure domains, an acquittal rule tied to distant persistence, proof of a truly independent measurement source, and a mechanism preventing two producers from being active simultaneously. It should measure the effects of partitions, delays, control storage losses, and primary returns using a third-party collector and distinct clocks.
 
-## Refaire l'essai
+## Repeat the test
 
-Depuis la racine du dépôt, après la [préparation de Docker](../../quickstart.md),
-générer le scénario et compiler le moteur en profil de développement dans le
-conteneur. La [recette](../../../scripts/reprise50/recette.sh) détruit
-uniquement le sous-répertoire primaire qu'elle vient de créer. Elle affiche le
-chemin de sortie et écrit `audit/resultats.json`.
+From the root of the depot, after [Docker preparation](../../quickstart.md), generate the scenario and compile the engine in development profile within the container. The [acceptance test](../../../scripts/reprise50/recette.sh) destroys only the primary subdirectory it just created. It displays the output path and writes `audit/resultats.json`.
 
 ```bash
 binaires=$(mktemp -d)

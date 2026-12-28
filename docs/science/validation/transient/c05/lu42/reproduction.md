@@ -1,8 +1,8 @@
-# Reproduction sur deux copies jetables
+# Reproduction on two disposable copies
 
-Le [préparateur](cas.py) prend le réseau XML public et le point stationnaire dérivé [echelle40](../echelle40/README.md#audit-et-limites-de-la-preuve). Utiliser son fichier `rejeu.json` sous les bornes d’étude. Le champ `result` de `jour.json` donne ici le même point. Il n’est pas nécessaire de refaire les 24 heures pour comparer le mélange.
+The [preparer](cas.py) takes the public XML network and the derived steady-state point [scale40](../echelle40/README.md#audit-and-limits-of-the-proof). Use its file `rejeu.json` within the study bounds. The `result` field of `jour.json` provides the same point here. It is not necessary to re-run the 24 hours to compare the mixture.
 
-Les deux sources de référence dans `back/crates/gazflow-core/src/quality` sont antérieures à la réutilisation de la LU. Les vérifier dans une copie séparée, avec le même reste du code et le même `Cargo.lock`.
+The two reference sources in `back/crates/gazflow-core/src/quality` are prior to LU re-use. Verify them in a separate copy, with the same code remainder and the same `Cargo.lock`.
 
 ```sh
 cd back/crates/gazflow-core/src/quality
@@ -12,7 +12,7 @@ sha256sum -c <<'END'
 END
 ```
 
-Dans le conteneur backend limité à deux CPU sans affinité, depuis `/app/back`, monter la référence sous `/ref`, la copie candidate sous `/app`, un répertoire de résultats neuf sous `/work`, le point stationnaire sous `/point.json` et le corpus sous `dat`. Garder les sources en lecture seule et préparer les copies dans l’espace temporaire du conteneur. Le dossier `target` doit être sur un volume accessible en écriture. Utiliser Python 3.11 ou plus récent. La génération n’écrit aucun XML dans le dépôt.
+In the backend container limited to two CPU cores without affinity, starting from `/app/back`, mount the reference under `/ref`, the candidate copy under `/app`, a new results directory under `/work`, the steady-state point under `/point.json`, and the corpus under `dat`. Keep the sources read-only and prepare the copies in the container's temporary space. The directory `target` must be on a writable volume. Use Python 3.11 or a more recent version. Generation writes no XML files into the repository.
 
 ```sh
 set -eu
@@ -47,4 +47,4 @@ cargo test --offline --locked --profile validation -p gazflow-core --lib quality
 cargo test --offline --locked --profile validation -p gazflow-core --test transient_transport --test transient_thermal_transport
 ```
 
-Le [comparateur](compare.py) exige la même sérialisation des états et des bilans complets lors de l’échauffement, puis la même empreinte SHA-256 à chaque répétition. Les temps dépendent du processeur et de la charge. La reproduction octet par octet peut dépendre de l’architecture et de la chaîne de compilation. Les binaires, les données du réseau et les sorties individuelles restent hors dépôt.
+The [comparison tool](compare.py) requires identical serialization of states and complete balances during warm-up, then the same SHA-256 fingerprint on every repetition. Timings depend on processor and load. Byte-for-byte reproduction may depend on the architecture and build toolchain. Binaries, network data and individual outputs remain outside the repository.

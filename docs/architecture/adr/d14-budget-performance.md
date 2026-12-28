@@ -1,13 +1,13 @@
-# D14. Mesurer la performance sur les branches proposées
+# D14. Measure performance on proposed branches
 
-## Contexte
+## Context
 
-La taille des cas cibles oblige à mesurer le coût de la factorisation et des évaluations physiques.
+The size of the target cases requires measuring factorization and physical evaluation costs.
 
-## Décision
+## Decision
 
-Comparer les bancs Criterion sur la base de la PR et sur la proposition, avec la même machine. Une augmentation de plus de 20 % de la médiane échoue.
+Compare Criterion benchmarks on the PR base and proposed changes on the same machine. A median increase of more than 20% fails the check.
 
-## Conséquences
+## Consequences
 
-L1 commence avec le système selle. Les lots suivants ajoutent les bancs de leurs calculs et leurs cibles métier.
+L1 starts with the saddle-point system. Subsequent work packages add benchmarks for their calculations and application targets.

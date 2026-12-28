@@ -1,87 +1,31 @@
-# B13. Témoin SIMD de la continuité d’une cellule
+# B13. SIMD reference case of cell continuity.
 
-Dans l’[assemblage implicite](../../../../../back/crates/gazflow-core/src/assembly/system/transient.rs),
-les cellules de conduite partagent une loi de continuité. Avant de former
-le résidu, la voie générale choisit la loi de gaz, évalue les densités,
-applique les corrections d’historique et traite les erreurs. Elle doit
-aussi calculer la quantité de mouvement et, sur demande, les dérivées.
-Le report dans les lignes communes aux cellules comporte des additions
-ordonnées. Vectoriser le parcours complet confondrait ces opérations, le
-rangement des états et le calcul local.
+In the [implicit assembly](../../../../../back/crates/gazflow-core/src/assembly/system/transient.rs), pipe cells share a continuity law. Before forming the residual, the general path selects the gas law, evaluates densities, applies historical corrections, and handles errors. It must also compute the momentum and, upon request, derivatives. The propagation across shared lines between cells involves ordered additions. Vectorizing the entire path would blur these operations, the state storage, and local computations.
 
-Le [témoin indépendant](../../../../../back/crates/gazflow-core/examples/b13_simd.rs)
-isole donc la partie sans dépendances entre cellules du
-[résidu d’Euler](../../../../../back/crates/gazflow-core/src/transient/pipe.rs),
-pour une histoire sans correction. Les colonnes contiennent le
-demi-volume divisé par la durée du pas, les densités actuelles et passées
-aux deux extrémités, puis les deux débits orientés actuels. Pour chaque
-cellule, soustraire la densité ancienne de la densité actuelle à chacune
-des extrémités. Additionner les deux variations puis multiplier par le
-demi-volume par seconde et ajouter le débit sortant moins le débit
-entrant. Aucun regroupement entre cellules. Pas de modification du
-solveur, des seuils ni du traitement des erreurs.
+The [independent reference case](../../../../../back/crates/gazflow-core/examples/b13_simd.rs) thus isolates the cell-independent parts of the [Euler residual](../../../../../back/crates/gazflow-core/src/transient/pipe.rs) for a history without correction. Columns contain half-volume divided by time step duration, current and past densities at both ends, followed by the two current oriented flows. For each cell, subtract the past density from the current density at each end. Add the two density variations and multiply by half-volume per second, then add outgoing flow minus incoming flow. No inter-cell grouping. No modification of the solver, thresholds, or error handling procedures.
 
-## Ce que l’on vérifie
+## What is being verified
 
-Le jeu synthétique comprend 3 533 cellules horizontales sans frottement
-de longueurs et de diamètres variés, gaz idéal à 300 K, pas de 20 s.
-Le nombre de cellules reprend la taille de D14, sans aucune donnée
-GasLib. Les débits sont positifs, négatifs ou nuls. Les ordres de parcours
-sont identiques. Les deux programmes doivent reproduire **bit à bit** les
-résidus de continuité de la fonction publique `euler_box` sur les 3 533
-cellules. Les tailles de 0 à 17 et les voisinages de 64 et 128 vérifient
-aussi les petits lots, les queues de boucle et l’absence d’écriture hors
-du préfixe. L’empreinte porte sur les nombres binaires 64 bits en ordre
-petit-boutiste.
+The synthetic test case comprises 3,533 frictionless horizontal cells of varying lengths and diameters, ideal gas at 300 K, with a 20 s time step. The number of cells matches the size of D14, with no GasLib data provided. Flows are positive, negative, or zero. The traversal orders are identical. Both programs must reproduce **bit by bit** the continuity residuals of the public `euler_box` function across the 3,533 cells. Sizes from 0 to 17 and neighborhoods of 64 and 128 also verify small batches, loop tails, and absence of writes outside the prefix. The fingerprint covers 64-bit binary numbers in little-endian order.
 
-Le code sûr Rust de la boucle est commun aux deux exécutables. Une
-compilation interdit la vectorisation des boucles et la vectorisation
-SLP. L’autre garde les réglages LLVM usuels. Les dépendances restent
-identiques. Le [contrôle](verify.py) isole le corps de `continuity_batch`
-dans la représentation intermédiaire LLVM et l’assembleur x86-64.
-Il exige les soustractions, multiplications et additions scalaires pour
-le premier bras, et des opérations vectorielles en double précision pour
-le second. Il refuse les indices de contraction ou de réassociation. Si
-le compilateur ne vectorise pas la boucle, ou si la cible ou la forme
-des symboles ne permettent pas cette vérification, aucune accélération
-SIMD n’est attribuée.
+The safe Rust loop code is shared between the two executables. One compilation disables loop vectorization and SLP vectorization. The other retains standard LLVM settings. Dependencies remain identical. The [check](verify.py) isolates the `continuity_batch` body in the intermediate LLVM representation and the x86-64 assembler. It requires scalar subtractions, multiplications, and additions for the first branch, and vector operations in double precision for the second. It rejects contraction or reassociation indices. If the compiler fails to vectorize the loop, or if the target or symbol form does not allow this verification, no SIMD acceleration is assigned.
 
-## Résultat exploratoire sur un seul fil
+## Exploratory result on a single thread
 
-Le compilateur Rust 1.88.0 avec LLVM 20.1.5 a produit les deux exécutables
-pour Linux x86-64. Tous les passages ont été épinglés au processeur
-logique 0. La médiane de chaque voie porte sur quatre mesures alternées
-après une paire de chauffe. Un passage répète 2 000 fois le lot de 3 533
-cellules déjà rangées en colonnes.
+The Rust 1.88.0 compiler with LLVM 20.1.5 produced both executables for Linux x86-64. All passes were pinned to logical processor 0. The median of each path is based on four alternating measurements after a warm-up pair. A pass repeats 2,000 times the batch of 3,533 cells already arranged in columns.
 
-| Voie | Arithmétique observée dans la boucle | Temps médian par cellule |
+| Path | Arithmetic observed in the loop | Median time per cell |
 |---|---|---:|
-| Scalaire | Addition, soustraction et multiplication scalaires | 0,976260 ns |
-| Autovectorisée | Deux doubles par addition, soustraction et multiplication SIMD | 0,624259 ns |
+| Scalar | Scalar addition, subtraction, and multiplication | 0.976260 ns |
+| Autovectorized | Two doubles per SIMD addition, subtraction, and multiplication | 0.624259 ns |
 
-La durée médiane de **cette boucle isolée** diminue de 36,1 %. Le contrôle
-du code LLVM et de l’assembleur a confirmé les deux formes attendues de
-la boucle. Chaque passage a reproduit les résidus de la fonction publique
-`euler_box` bit à bit, y compris les essais sur les lots incomplets. Les dix
-passages, chauffe comprise, ont donné la même empreinte SHA-256 des
-3 533 résultats, `4120094b69a7097e592bdd42bfb67b99593179ed7a8e252a20f7a80ea62cb48d`.
+The median duration of **this isolated loop** decreases by 36.1%. Code LLVM and assembler inspection confirmed the expected loop forms. Each iteration reproduces the bit-by-bit residuals of the public `euler_box` function, including tests on incomplete batches. The ten iterations, including warm-up, produced the same SHA-256 fingerprint of the 3,533 results, `4120094b69a7097e592bdd42bfb67b99593179ed7a8e252a20f7a80ea62cb48d`.
 
-Le coût du rangement en colonnes est exclu du chronométrage. La mesure
-ne démontre donc aucun gain sur le moteur complet, sur la journée D14
-ou sur une exécution parallèle. La [synthèse](summary.json) conserve les
-médianes, le nombre de voies observé et les empreintes des programmes, de
-la source, du journal et des résultats. Les fichiers de compilation et
-le journal brut restent hors du dépôt.
+The cost of column-wise storage is excluded from timing. Thus, the measurement demonstrates no gain on the full engine, on day D14, or on a parallel execution. The [synthesis](summary.json) preserves medians, observed pathways count, and program fingerprints from source, log, and results. Compilation files and raw logs remain outside the repository.
 
 ## Reproduction
 
-Dans le conteneur de développement Linux x86-64 après
-[réservation CPU](../d14-full-networks/README.md), depuis `/app/back`,
-prévoir un répertoire parent de résultats inscriptible et exécutable.
-Les dépendances Rust doivent déjà être présentes. Garder les mêmes
-réglages de compilation, sans option externe de calcul approché.
-Le dossier de sortie doit être neuf. Les tests Python n’exécutent
-aucune compilation ni mesure.
+In the Linux x86-64 development container after [CPU reservation](../d14-full-networks/README.md), since `/app/back`, provision a writable and executable parent directory for results. Rust dependencies must already be present. Maintain the same compilation settings, without any external approximate calculation options. The output directory must be new. Python tests perform no compilation or measurement.
 
 ```sh
 D=../docs/science/validation/benchmarks/b13-simd
@@ -90,18 +34,6 @@ sh "$D/run.sh" /results/continuity
 python3 -B "$D/verify.py" /results/continuity
 ```
 
-Le [lanceur](run.sh) conserve la version de Rust, l’empreinte de la source,
-les deux exécutables et les sorties LLVM et assembleur. L’exécution
-séquentielle épingle chaque enfant au même CPU autorisé. Une paire de
-chauffe précède quatre paires alternées. Le journal conserve les passages
-bruts. Le rapport donne les médianes de temps en nanosecondes par cellule,
-sur 2 000 évaluations de chaque lot par passage.
+The [launcher](run.sh) preserves the Rust version, source fingerprint, both executables, and LLVM and assembler outputs. Sequential execution pins each child to the same authorized CPU. A warm-up pair precedes four alternating pairs. The log retains raw passes. The report provides median times in nanoseconds per cell, over 2,000 evaluations per batch per pass.
 
-Ce temps exclut la préparation des colonnes, l’évaluation du gaz, les
-contrôles d’identité, la dérivation, l’écriture des lignes communes et
-le reste de Newton. Les lots sont réutilisés en mémoire. Ce témoin ne
-mesure ni l’intérêt de convertir la disposition actuelle des données,
-ni la simulation TR-BDF2 complète, ni le gain à plusieurs fils. Une
-intégration éventuelle exigerait de chronométrer aussi le rangement,
-de préserver les erreurs de chaque cellule et de refaire les contrôles
-d’identité et les mesures alternées sur l’étude complète.
+This time step excludes preparation of columns, evaluation of gas, identity checks, branching, writing of common lines, and the remainder of Newton's method. The work packages are reused in memory. This reference case does not measure the interest of converting the current data layout, nor the complete TR-BDF2 simulation, nor the gain achieved with multiple threads. Any future integration would require timing also the storage, preserving cell-wise errors, and re-running identity checks and alternate measurements across the full study.

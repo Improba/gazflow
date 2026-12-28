@@ -1,276 +1,232 @@
-# Plan noyau v2 — lots de travail
+# Core plan v2 - work packages
 
-**Lots 61 à 66 réalisés.** Le [plan et les résultats](calculs-61-66.md)
-couvrent le démarrage, la reprise à 23 h, le profil du transport, la
-sélection des conduites, le parallélisme borné et la validation sur une
-bifurcation. Le pilote de stock passe sous une heure sur le témoin 1590.
-Les cibles de durée par journée et la validation sur réseau instrumenté
-restent ouvertes. Voir la [matrice](../science/validation/README.md#lots-61-à-66).
+**Work packages 61 to 66 completed.** The [plan and results](calculs-61-66.md) cover startup, restart at 23 h, transport profile, pipe selection, bounded parallelism, and validation on a bifurcation. The linepack pilot passes one hour on benchmark 1590. The daily duration targets and network instrumented validation remain open. See the [matrix](../science/validation/README.md#work-packages-61-to-66).
 
-**Lot 60 réalisé.** Les [résultats](qualification-60.md#résultats)
-couvrent le raffinement des parcelles, la restitution du stock sur
-GasLib-4197, Newton Auto par défaut sur les étages admissibles et le
-démarrage thermique. Les objectifs de durée restent ouverts sur les
-journées GasLib-135 et GasLib-4197.
+**Work package 60 completed.** The [results](qualification-60.md#results) cover parcel refinement, linepack restitution on GasLib-4197, Newton Auto by default on acceptable stages, and thermal startup. The duration objectives remain open for GasLib-135 and GasLib-4197 days.
 
-**Calcul et pilotage.** Le [plan des six lots](calcul-pilotage-59.md)
-relie les études de pas, le démarrage thermique, Newton Auto, le réglage
-du stock, la conduction d'ordre deux et la répartition multisource.
+**Calculation and control.** The [plan for six work packages](calcul-pilotage-59.md) links time-step studies, thermal startup, Newton Auto, linepack tuning, second-order conduction, and multisource distribution.
 
-**Calcul et validation du 27 décembre.** La [suite des travaux](calcul-validation-27.md)
-sépare les essais de convergence à programme fixe de la restitution du stock
-à programme ajusté. Elle couvre aussi le mélange aux nœuds, le contrôle des
-bascules C4, le choix de la politique de Newton et le couplage du sol au réseau.
+**Calculation and validation of 27 December.** The [sequence of work](calcul-validation-27.md) separates convergence tests with fixed program from linepack restitution with adjusted program. It also covers node mixing, C4 switch control, Newton policy selection, and soil-network coupling.
 
-**Calcul et validation du 26 décembre.** Le [plan des six chantiers](calcul-validation-26.md)
-suit les correctifs de saut de commande et de réemploi des densités, les journées
-GasLib-4197, les expériences Newton, le sol multicouche, le raffinement local et
-l'audit des marges. La [matrice](../science/validation/README.md#calcul-et-validation-du-26-décembre-2026)
-distingue les preuves obtenues et les limites encore ouvertes.
-La [campagne sur deux révisions](../science/validation/transient/c05/relaxation57/README.md)
-est terminée. Les 32 journées couvrent 24 h. La qualification de la restitution,
-du temps de calcul et des écarts sur les nœuds figés reste ouverte.
+**Calculation and validation of 26 December.** The [plan for six projects](calcul-validation-26.md) includes correction of command jumps and density reuse, GasLib-4197 days, Newton experiments, multilayer soil, local refinement, and margin audit. The [matrix](../science/validation/README.md#simulation-and-validation-on-26-december-2026) distinguishes achieved proofs and still open limits. The [two-revision campaign](../science/validation/transient/c05/relaxation57/README.md) is completed. The 32 days cover 24 h. The qualification of linepack restitution, computation time, and node-fixed deviations remains open.
 
-**Revue du 26 décembre.** Les tests de [rejeu et de comparaison des journées](../contracts/study-v1/README.md#lecture-des-versions-antérieures) couvrent le couplage historique et l’instant zéro. Le [contrôle de la décision à 6 h](../science/validation/planning/matin55/README.md) exige la reprise complète et distingue un choix confirmé d’un classement indécidable ou d’un programme devenu inadmissible. Les preuves restent limitées aux cas testés.
+**Review of 26 December.** The [replay and day-to-day comparison tests](../contracts/study-v1/README.md#reading-earlier-versions) cover historical coupling and zero-time instant. The [decision control at 6 h](../science/validation/planning/matin55/README.md) requires full restart and distinguishes a confirmed choice from an undecidable ranking or an inadmissible program. Proofs remain limited to tested cases.
 
-**Thermique du 22 décembre.** C03 corrige le [biais des contacts successifs](../science/validation/transient/paroi53/README.md).
-E06 ajoute l’[échange fini en cuve](../science/validation/transient/e06/cuve/echange53/README.md).
-Sur [vingt branches](../science/validation/transient/e06/branches53/README.md),
-les 24 passages tardifs écartent la loi testée dans cette configuration.
-La rupture en réseau reste hors du domaine validé.
+**Thermal report from December 22.** C03 corrects the [successive contact bias](../science/validation/transient/paroi53/README.md). E06 adds the [finite volume exchange in a tank](../science/validation/transient/e06/cuve/echange53/README.md). On [twenty branches](../science/validation/transient/e06/branches53/README.md), the 24 late passes exclude the tested law in this configuration. Network failure remains outside the validated domain.
 
-[Contrôles du 22 décembre](essais-reprise.md#preuves-encore-attendues) · Tolérances sur réseau actif, changement de nomination sur le 4197, plan de J+1 à deux pas de temps, basculement du journal, décharge à vingt branches et hydrates de mélange.
+[Checks on 22 December](essais-reprise.md#evidence-still-needed) · Active network tolerances, a nomination change on GasLib-4197, a day-ahead (D+1) plan with two time steps, log failover, blowdown with twenty branches and gas hydrates in mixtures.
 
-[Décisions du 22 décembre](essais-reprise.md#décisions-du-22-décembre) · B07, service après réduction. D03, prévision pendant un retard de mesure. D05, écarts persistants de comptage. E06, exercice de rupture et étude thermique de cuve. Les six lots partiels et les quatre recettes de remplacement restent ouverts.
+[Decisions of December 22](essais-reprise.md#decisions-on-22-december) · B07, post-reduction service. D03, forecast during a measurement delay. D05, persistent counter discrepancies. E06, rupture exercise and thermal study of the tank. The six partially implemented work packages and four replacement acceptance tests remain open.
 
-[Contact de cuve B07](../science/validation/transient/regulation46/README.md) · [Contrôle de la commande complète C05](../science/validation/transient/c05/stabilite46/README.md) · [Traçabilité des minima de pression](../architecture/import-tables.md#transmettre-les-minima-de-pression-revus). Le premier contact est encadré sur deux cas synthétiques avant retour d’onde. Aucun lot supplémentaire n’est qualifié.
+[Tank contact B07](../science/validation/transient/regulation46/README.md) · [Full control of command C05](../science/validation/transient/c05/stabilite46/README.md) · [Tracing of pressure minima](../architecture/import-tables.md#transferring-reviewed-minimum-pressures). The first contact is bounded on two synthetic cases before wave return. No additional lot is qualified.
 
-[Mesure des temps du transport C05](../science/validation/transient/c05/profil46/README.md) · [D03, prévision sous interruption](../testing/prevoir46.md) · [D05, fenêtres sans bilan](../testing/surveillance46/README.md) · [E06, diffusion radiale](../science/validation/transient/e06/ondes46/README.md). Les six lots partiels et les décisions F1 à F4 restent ouverts.
+[Measurement of transport times C05](../science/validation/transient/c05/profil46/README.md) · [D03, forecast under interruption](../testing/prevoir46.md) · [D05, windows without balance](../testing/surveillance46/README.md) · [E06, radial diffusion](../science/validation/transient/e06/ondes46/README.md). The six partially implemented work packages and decisions F1 to F4 remain open.
 
-[Suite des essais publics](essais-reprise.md#mesures-complémentaires) · C05 et C09, parcours ordonné du transport. D03, prévision en cas de pertes. D05, contrôles d’index facultatifs. E06, oscillations mesurées sur deux réseaux d’air. Le domaine de qualification reste inchangé.
+[Public test sequence](essais-reprise.md#additional-measurements) · C05 and C09, ordered transport path. D03, forecast in case of losses. D05, optional index controls. E06, measured oscillations on two air networks. The qualification domain remains unchanged.
 
-[Essais complémentaires du 21 décembre](essais-reprise.md) · Les contrôles de reprise, de prévision, de pression et de transmission ont été étendus. Les six lots partiels et les quatre recettes de remplacement restent ouverts.
+[Additional tests of December 21](essais-reprise.md) · Restart, forecast, pressure, and transmission controls have been extended. The six partially implemented work packages and four replacement acceptance tests remain open.
 
-[Bilan des six chantiers du 21 décembre](six-chantiers.md) · Les essais de compression, surveillance, manœuvre, grande échelle, hydrates et rupture précisent les limites des recettes F1 à F4. Les six lots partiels restent ouverts.
+[Results from the six workstreams on 21 December](six-chantiers.md) · Compression, monitoring, maneuvering, large-scale, hydrate, and rupture tests define the limits of acceptance tests F1 to F4. The six partially implemented work packages remain open.
 
-Lire d'abord [`plan-noyau-v2.md`](plan-noyau-v2.md) (cible scientifique et architecturale,
-décisions D1–D12) et [`docs/science/audit-2026-12.md`](../science/audit-2026-12.md) (constats
-`A-…`). Ce fichier décrit **quoi faire, dans quel ordre, et comment savoir que c'est fait**.
+First read [`plan-noyau-v2.md`](plan-noyau-v2.md) (scientific and architectural target, decisions D1–D12) and [`docs/science/audit-2026-12.md`](../science/audit-2026-12.md) (findings `A-…`). This file describes **what to do, in what order, and how to know it is done**.
 
-> **21 décembre 2026, essais publics.** Le [suivi des 23 usages](parite-donnees-publiques.md) couvre la migration F1, le stock sur quatorze jours avec une erreur de prévision, la décision sur réseau actif et les nouvelles confrontations sur archives et mesures. B13, B14, C10, C12, D02 et E08 restent partiels. La passation humaine et les recettes des quatre familles restent ouvertes.
+> **December 21, 2026, public tests.** The [tracking of 23 use cases](parite-donnees-publiques.md) covers migration F1, tank inventory over fourteen days with a forecast error, active network decision, and new confrontations on archives and measurements. B13, B14, C10, C12, D02 and E08 remain partial. Human review and acceptance tests for the four families remain open.
 
-> **21 décembre 2026, transitoire.** [Calcul local et relecture](../quickstart.md#calculer-en-ligne-de-commande), [contrôle des marges avant réduction](../science/model/07-numerics.md#pression-et-stock-en-fin-de-pas), [charge connectée](../science/validation/transient/replication/interconnexion.md) et [quatre rampes sur le 135](../science/validation/transient/b13/pointes/campagne/README.md). La convergence, les dépassements observés et le temps de calcul se lisent séparément.
+> **December 21, 2026, transient analysis.** [Local calculation and re-read](../quickstart.md#run-calculations-from-the-command-line), [margin check before reduction](../science/model/07-numerics.md#pressure-and-linepack-at-end-of-time-step), [connected load](../science/validation/transient/replication/interconnexion.md) and [four ramps on the 135](../science/validation/transient/b13/pointes/campagne/README.md). Convergence, observed overshoots, and computation time are read separately.
 
-> **21 décembre 2026, étude de réseau.** [Saisie stationnaire et moteur local](../quickstart.md#calculer-en-ligne-de-commande), contrôle des empreintes, tableau des débits et marges par point, export CSV et distinction entre rejet local et impossibilité prouvée. Les cinq calculs du guide couvrent les codes 0, 3 et 4. Les [contrôles HTTP et CLI](../science/validation/nominations/README.md#lire-les-pressions-et-reproduire-le-calcul) portent sur le même moteur. Les critères scientifiques et les recettes de remplacement restent inchangés.
+> **December 21, 2026, network study.** [Steady-state input and local engine](../quickstart.md#run-calculations-from-the-command-line), fingerprint checks, flow and margin tables per node, CSV export, and distinction between local rejection and proven impossibility. The five guide calculations cover codes 0, 3 and 4. The [HTTP and CLI controls](../science/validation/nominations/README.md#read-pressures-and-reproduce-the-calculation) apply to the same engine. Scientific criteria and replacement acceptance tests remain unchanged.
 
-> **21 décembre 2026, B04 et B13.** Une subdivision après reprise Euler conserve la place nécessaire au retour à TR-BDF2 et doit réellement avancer la fin de l’essai. Le [témoin B04](../science/validation/transient/b04-conditional-events.md#reprise-après-un-saut) se termine avec une tolérance manquée. Le [raffinement de la pointe à 10 %](../science/validation/transient/b13/pointes/raffinement.md) distingue les écarts liés aux pas internes, au calendrier des observations et aux longueurs de maille. B13 reste partiel.
+> **21 December 2026, B04 and B13.** A subdivision following a restart Euler preserves the space necessary to return to TR-BDF2 and must genuinely advance the end of the test. The [B04 reference case](../science/validation/transient/b04-conditional-events.md#restart-after-a-jump) ends with a tolerance failure. The [tip refinement at 10%](../science/validation/transient/b13/pointes/raffinement.md) distinguishes discrepancies related to internal steps, observation schedules, and mesh lengths. B13 remains partial.
 
-> **E06, vérification numérique.** Le [démarrage de la détente](../science/validation/transient/e06/detente/amorcage/README.md) réduit le défaut du minimum sur un tube sans frottement. Le contrôle des premiers passages écarte les deux variantes. Le refus des ruptures est maintenu.
+> **E06, numerical verification.** The [start of expansion](../science/validation/transient/e06/detente/amorcage/README.md) reduces the defect to a minimum on a frictionless pipe. Checks of initial passages eliminate both variants. The rejection of pipe ruptures is maintained.
 
-> **Suivi du 20 décembre, observation, planification et décharge.** La [recette R12](../testing/observation-prevision-r12.md) passe sur les cinq tirages de pression avec la protection optionnelle. [C10](../testing/transport-plan-c10.md) vérifie aussi l’énergie du stock. Le [banc de cuve E06](../science/validation/transient/e06/cuve/README.md) laisse la rupture de conduite hors domaine. Les [écarts par usage](ecarts-simone.md) séparent les témoins des décisions de remplacement.
+> **20 December follow-up, observation, planning and discharge.** The [acceptance test R12](../testing/observation-prevision-r12.md) passes on the five pressure trials with optional protection. [C10](../testing/transport-plan-c10.md) also verifies the energy in the linepack. The [tank benchmark E06](../science/validation/transient/e06/cuve/README.md) leaves pipe rupture outside the domain. The [usage-based discrepancies](ecarts-simone.md) separate reference cases from replacement decisions.
 
-> **Suivi du 20 décembre, R08 et D02.** Les [48 essais sur motifs indépendants](../science/validation/transient/replication/README.md) passent après correction du bilan. La [reconstruction sur boucles couplées](../testing/estimation-d02-multiloop.md) étend D02. Les six lots partiels et les quatre décisions de remplacement restent ouverts.
+> **20 December follow-up, R08 and D02.** The [48 independent trials](../science/validation/transient/replication/README.md) pass after correction of the balance. The [reconstruction on coupled loops](../testing/estimation-d02-multiloop.md) extends D02. The six partially implemented work packages and four replacement decisions remain open.
 
-> **Suivi du 20 décembre, second banc B13.** La [réutilisation des tableaux](../science/model/02-pipe.md#historique-des-cellules-et-tableaux-de-newton-en-transitoire) abaisse la médiane de 11,5 % sur une deuxième série de vingt paires. Le [triangle face aux tracés de SIMONE](../science/validation/transient/osiadacz_triangle/simone.md) reste une référence V4 partielle. Les six lots partiels et les quatre décisions ouvertes sont inchangés.
+> **20 December follow-up, second benchmark B13.** The [reuse of tables](../science/model/02-pipe.md#cell-history-and-newton-tables-in-transient-mode) reduces the median by 11.5% on a second series of twenty pairs. The [triangle against SIMONE's traces](../science/validation/transient/osiadacz_triangle/simone.md) remains a partial V4 reference. The six partially implemented work packages and four open decisions are unchanged.
 
-> **Suivi du 20 décembre, comparaison publique.** Les [mesures et écarts par lot](plan-implementation-simone.md#comparaisons-publiques-et-temps-de-calcul-20-décembre-2026) maintiennent B13, B14, C10, C12, D02 et E08 partiels. Le coût médian sur 135 nœuds baisse de 18,1 % à trajectoire identique. Les quatre calculs directs sur Yamal satisfont les seuils. La reprise après perte des débitmètres fait l’objet d’un essai synthétique distinct. Les décisions strictes du 4 197 présentent deux incompatibilités locales.
+> **Tracking of 20 December, public comparison.** The [measurements and deviations by lot](plan-implementation-simone.md#public-comparisons-and-computation-times-20-december-2026) maintain B13, B14, C10, C12, D02 and E08 partials. The median cost on 135 nodes decreases by 18.1% along the same trajectory. The four direct calculations on Yamal satisfy the thresholds. A synthetic test is conducted for restart after flowmeter loss. The strict decisions of 4 197 present two local incompatibilities.
 
-> **Suivi du 20 décembre, conduite isolée.** L’[étude de fermeture](../science/validation/transient/ondes/suivi/commande.md) emploie des volumes finis caractéristiques. Le calcul est accessible sur l’interface et en ligne de commande. Il conserve les seuils R03 sur une conduite initialement au repos et suit un seul front. Les limites de la simulation de réseau restent inchangées. Les [essais sur 4 197 nœuds](../../scripts/r08-4197/sectors.md), la [validation des capteurs](../science/validation/series/h2-simnet-d02/physique/README.md) et l’[audit expérimental](../science/validation/transient/e06/azote/README.md) sont indépendants.
+> **Tracking of December 20, isolated pipe.** The [closure study](../science/validation/transient/ondes/suivi/commande.md) uses characteristic finite volumes. The calculation is accessible via the interface and command line. It preserves R03 thresholds on an initially idle pipe and tracks a single front. The network simulation boundaries remain unchanged. The [tests on 4,197 nodes](../../scripts/r08-4197/sectors.md), [sensor validation](../science/validation/series/h2-simnet-d02/physique/README.md), and [experimental audit](../science/validation/transient/e06/azote/README.md) are independent.
 >
-> **Suivi du 16 décembre 2026.** Les lots A01 à A10 du [programme de parité avec SIMONE](plan-implementation-simone.md) sont intégrés localement. Les chemins Rust et HTTP concordent sur GasLib-11 à commandes fixées. Le bilan porte sur les pas acceptés, avant réduction, dans les calculs, les archives et les flux. La [recette sur deux serveurs](../science/validation/demo/README.md) couvre trois [dossiers d’étude](../contracts/study-v1/README.md).
+> **Tracking of December 16, 2026.** Lots A01 to A10 of the [parity program with SIMONE](plan-implementation-simone.md) are locally integrated. The Rust and HTTP paths agree on GasLib-11 under fixed commands. The balance covers accepted steps, before reduction, in calculations, archives, and flows. The [acceptance test on two servers](../science/validation/demo/README.md) covers three [study folders](../contracts/study-v1/README.md).
 >
-> **Point de reprise sur `4f5310a`.** La [performance](plan-implementation-simone.md#performance-et-architecture-dès-la-conception) devient un critère transversal. Les 20 paires exploratoires à huit threads sur GasLib-135 ne justifient aucun changement par défaut. Le plafond CPU partagé reste à appliquer et à vérifier avant toute reprise des calculs. B13 attend les [mesures multicœurs et SIMD](plan-implementation-simone.md#calcul-multicœur-et-vectorisation) sur hôte dédié. C12 doit encore qualifier la répartition des ressources entre scénarios. La campagne à 4 197 nœuds a été interrompue avant 24 h et ne remplit pas C05. D05 à D07 restent en revue.
+> **Restart point on `4f5310a`.** The [performance](plan-implementation-simone.md#designing-for-performance-and-scalability) becomes a cross-cutting criterion. The 20 exploratory pairs running on eight threads within GasLib-135 require no default changes. The shared CPU ceiling remains to be applied and verified prior to any restart of computations. B13 awaits the [multi-core and SIMD measurements](plan-implementation-simone.md#multi-core-computing-and-vectorization) on a dedicated host. C12 still needs to qualify the resource distribution across scenarios. The campaign on 4 197 nodes was interrupted before 24 h and does not satisfy C05. D05 to D07 remain under review.
 >
-> [C02](../science/validation/transient/c02-quality-memory/README.md) borne la capacité par conduite avec refus explicite en cas de dépassement. [C03](../science/validation/transient/c03/README.md) ajoute la mémoire de paroi et de sol et le conditionnement d’injection sur option. Les anciens calculs restent lisibles. Ces essais construits ne constituent pas une qualification thermique de terrain.
+> [C02](../science/validation/transient/c02-quality-memory/README.md) sets the per-pipe capacity with explicit rejection upon exceedance. [C03](../science/validation/transient/c03/README.md) adds wall and soil memory and injection conditioning as optional features. Previous calculations remain readable. These constructed tests do not constitute a thermal site qualification.
 >
-> [C04](../science/validation/transient/c04-delivery/README.md) cumule origines, énergie et qualité par livraison sur les pas acceptés. Le témoin à deux injections et le couplage avec inversion, commande et thermique sont vérifiés séparément. La cible de comptage reste ouverte. Pour R07, les bilans de livraison concordent à 96 instants de contrôle répartis sur trois découpages, y compris après réouverture au changement de recette.
+> [C04](../science/validation/transient/c04-delivery/README.md) accumulates origins, energy, and quality per delivery on accepted steps. The two-injection reference case and coupling with inversion, control, and thermal components are verified separately. The metering target remains open. For R07, delivery balances agree at 96 control instants distributed over three segments, including after re-opening following a recette change.
 >
-> [C07](../science/validation/nominations/c07/README.md) classe des commandes discrètes et soumet les candidats à un rejeu indépendant. Les trois études publiques 11 et 40 conservent leur point vérifié. Aucun des 76 choix de `mild_618` n’a fourni de point accepté. Le critère de rejeu de l’étape 6 est atteint sur `cold_3104` avec les cinq stations à l’arrêt. Les 14 nœuds isolés sont complétés analytiquement à débit nul. Le [choix d’entraînement à service égal](../science/validation/nominations/c07/r09_station_cost.md) confronte huit cas aux calculs indépendants. Le tarif change le classement et un bilan d’entrée insuffisant exclut la machine à gaz.
+> [C07](../science/validation/nominations/c07/README.md) classifies discrete controls and submits candidates to independent replay. The three public studies 11 and 40 retain their verified points. None of the 76 `mild_618` choices has provided an accepted point. The replay criterion of step 6 is met on `cold_3104` with five stations shut down. The 14 isolated nodes are analytically completed at zero flow rate. The [training case with equal service](../science/validation/nominations/c07/r09_station_cost.md) compares eight cases against independent calculations. The tariff alters the ranking and an insufficient input balance excludes the gas machine.
 >
-> [C08](../science/validation/nominations/c08/README.md) compare capacité, incertitude sur le service et coût actualisé avec et sans renforcement. Les quatre tests de rejeu sont complétés par l’extraction des bornes d’un corridor GasLib-11. L’étude reste limitée au réseau passif à deux frontières. La [contre-épreuve sur deux conduites](../science/validation/nominations/c08/r10/README.md) retrouve les douze livraisons et les 217 refus à précision renforcée. Les douze écarts du premier réglage sont conservés.
+> [C08](../science/validation/nominations/c08/README.md) compares capacity, service uncertainty, and updated cost with and without reinforcement. The four replay tests are completed by extracting bounds from a GasLib-11 corridor. The study remains limited to a passive network with two boundaries. The [two-pipe counter-test](../science/validation/nominations/c08/r10/README.md) recovers the twelve deliveries and the 217 rejections at enhanced precision. The twelve initial deviations are preserved.
 >
-> [C09](../science/validation/transient/c09/README.md) affecte les coûts au stock et aux livraisons sur un horizon achevé. Le calcul versionné `source_mass_v1` distingue pertes, combustible, énergie électrique et frais déclarés. Le rejeu HTTP avec sortie réduite restitue les mêmes coûts et refuse les entrées incomplètes.
+> [C09](../science/validation/transient/c09/README.md) assigns costs to linepacks and deliveries over a completed horizon. The versioned calculation `source_mass_v1` distinguishes losses, fuel, electrical energy, and declared fees. The HTTP replay with reduced output restores the same costs and rejects incomplete inputs.
 >
-> Le plan accepte une prévision issue de D03 à émission fixe avant J. La comparaison de coût C09 exige des hypothèses économiques explicites et des livraisons et stocks comparables.
+> The plan accepts a forecast from D03 with fixed emissions prior to J. The cost comparison C09 requires explicit economic assumptions and comparable deliveries and inventories.
 >
-> [C10](../testing/transport-plan-c10.md) exécute un plan de référence et deux variantes avec état fourni. Les 24 observations avant coupure concordent et le rejet d’une empreinte périmée est vérifié. Le raccord des prévisions et de la valorisation analytique au plan manuel reste à terminer. Le [contrôle de 49 heures](../testing/transport-plan-c10.md#rapprochement-des-deux-journées) vérifie la priorité des nominations, la coupure, les charges et le rapprochement horaire avec E04. Même au milieu d’un bloc B11, la comparaison exige la concordance de tous les pas acceptés jusqu’à la coupure. Un bloc historique incomplet interdit l’écart de coût.
+> [C10](../testing/transport-plan-c10.md) executes a reference plan and two variants with provided state. The 24 observations before the cut-off are consistent and the rejection of a stale fingerprint is verified. The connection between forecasts and analytical valuation at the manual plan remains to be completed. The [49-hour check](../testing/transport-plan-c10.md#comparison-between-the-two-days) verifies the priority of nominations, the cut-off, loads, and hourly alignment with E04. Even within a block B11, the comparison requires consistency of all accepted steps up to the cut-off. An incomplete historical block prevents cost deviation.
 >
-> [D01](../testing/replay-d01.md) sépare mesure et arrivée, contrôle les corrections et reproduit le journal sur le cas analytique et les séries Simscape.
+> [D01](../testing/replay-d01.md) separates measurement from arrival, checks corrections, and reproduces the log for the analytical case and Simscape series.
 >
-> [D03](../testing/forecast-d03/README.md) compare quatre méthodes sur cinq agrégats publics ODRÉ. Le calendrier de réception est simulé. Les dates de publication effectives, la météo disponible à émission et les points individuels restent à documenter. La [contre-épreuve de 2026](../testing/forecast-d03/resultats26.md) conserve les cinq refus et la méthode de référence. Les commandes historiques du protocole scellé ont été adaptées au quota partagé sans affinité.
+> [D03](../testing/forecast-d03/README.md) compares four methods across five public ODRÉ aggregates. The reception schedule is simulated. The actual publication dates, available weather at emission, and individual points remain to be documented. The [2026 counter-test](../testing/forecast-d03/resultats26.md) retains the five rejections and the reference method. Historical commands from the sealed protocol have been adapted to the shared quota without affinity.
 >
-> [B14](../science/validation/transient/b14/calage-pas.md) anticipe la découpe du dernier intervalle à pas imposé. Les seuils de localisation et les planchers restent inchangés. Le diagnostic d’arrêt adaptatif détaille les contraintes actives.
+> [B14](../science/validation/transient/b14/calage-pas.md) anticipates the splitting of the last interval at the imposed step. Location thresholds and floor levels remain unchanged. The adaptive termination diagnosis details the active constraints.
 >
-> [C11](../science/validation/planning/c11.md) compare deux recherches à budgets plafonnés identiques, rejoue les propositions en transitoire et conserve le passé, les marges et le compte d’achat. L’énumération R11 et le banc réseau synthétique sont couverts. La recette de journée complète C12 reste à établir.
+> [C11](../science/validation/planning/c11.md) compares two searches with identical budgeted limits, replays the transient proposals, and preserves the past, margins, and purchase account. The enumeration R11 and the synthetic network benchmark are covered. The full daily acceptance test C12 remains to be established.
 >
-> [D04](../testing/anticipation-d04.md) raccorde le rejeu des observations à l’estimation puis à quatre fenêtres transitoires par cycle disponible. Les créneaux expirés, les échecs et le délai de reprise restent visibles.
+> [D04](../testing/anticipation-d04.md) links the replay of observations to estimation, then to four transient windows per available cycle. Expired time slots, failures, and restart delays remain visible.
 >
-> [D05](../testing/incidents-d05.md) exige la grille horaire complète, y compris les périodes normales. La perte sous le seuil et celle masquée par la panne restent dans le dénominateur. Le [témoin R14](../testing/r14-horloge.md) mesure la précision et le rappel à 0,5. Le second scénario détecte la perte en 300 s, au-delà de l’objectif de 120 s.
+> [D05](../testing/incidents-d05.md) requires the complete hourly grid, including normal periods. The loss below threshold and the one masked by outage remain in the denominator. The [reference test R14](../testing/r14-horloge.md) measures precision and recall at 0.5. The second scenario detects the loss after 300 s, beyond the 120 s target.
 >
-> [D06](../testing/access-and-restore-d06.md) ajoute la migration SQLite 4 et la validation de la version examinée. Les actions acceptées avant une panne se rapprochent du journal et des résultats persistés.
+> [D06](../testing/access-and-restore-d06.md) adds SQLite 4 migration and validation of the examined version. Actions accepted prior to an outage approach the log and persisted results.
 >
-> [D07](../testing/connecteurs-d07.md) utilise les droits du service pour le rejeu hors ligne. Le lecteur SQLite attend une copie figée.
+> [D07](../testing/connecteurs-d07.md) uses service privileges for offline replay. The SQLite reader awaits a frozen copy.
 >
-> D08 · [Décision sur état estimé](../testing/transport-plan-d08.md). La révision porte les empreintes des observations, du cycle et du plan. La fraîcheur est contrôlée à la décision. La vérification R13 sur le même dossier rejette une prévision émise après la décision, sa modification et un état âgé de 61 s. Les deux rejeux conservent le dossier d’origine.
+> D08 · [Estimated state decision](../testing/transport-plan-d08.md). The review includes the fingerprints of observations, cycle, and plan. Freshness is controlled at the decision point. The R13 verification on the same folder rejects a forecast issued after the decision, its modification, and an aged state of 61 s. Both rejections preserve the original folder.
 >
-> D09 · [Interruption et reprise](../testing/continuite-d09.md). Le journal distingue les données de l’instantané, les écritures postérieures à la capture et la resoumission. Le témoin synthétique rapproche les refus, la décision du validateur, le journal et les pièces de la copie restaurée. Un simple compteur ne suffit pas à démontrer leur conservation. La nouvelle recette rapproche chaque reçu de son journal sur l’instance concernée, y compris si un numéro est réutilisé après restauration.
+> D09 · [Interrupt and restart](../testing/continuite-d09.md). The log distinguishes between instantaneous data, entries after capture, and resubmission. The synthetic reference case aligns rejections, the validator's decision, the log, and the restored copy fragments. A simple counter is insufficient to prove their preservation. The new acceptance test aligns each receipt with its log on the relevant instance, including when a number is reused after restoration.
 >
-> D10 · [Rapport de rejeu](../testing/recette-d10.md). Les mesures agrégées, la reconstruction statistique et le banc hydraulique ont des verdicts distincts.
+> D10 · [Replay report](../testing/recette-d10.md). Aggregated measurements, statistical reconstruction, and the hydraulic benchmark yield distinct verdicts.
 >
-> E01 · [Formation hors ligne](../testing/formation-e01.md). Une horloge virtuelle règle la séance à deux rôles et le débriefing. Le mode lisible vérifie l’archive avant de restituer l’ordre des actions, leurs dates, les états et le score.
+> E01 · [Offline training](../testing/formation-e01.md). A virtual clock schedules the two-role session and debriefing. The readable mode verifies the archive before restoring the action sequence, their dates, states, and score.
 >
-> E02 · [Suivi d’un racleur](../testing/pig-tracking-e02.md). Le rejeu R17 exporte les trajectoires et les décisions du cas de 12 km et des bifurcations. Un lecteur indépendant contrôle les dates, les positions et les arrêts sur ambiguïté du témoin à vitesse prescrite.
+> E02 · [Tracking a pig](../testing/pig-tracking-e02.md). Replay R17 exports trajectories and decisions from the 12 km case and branch divergences. An independent reader checks the timestamps, positions, and ambiguous stop points of the prescribed-speed reference case.
 >
-> E04 · [Énergie par intervalle](../testing/comptage-e04.md). La couverture et la substitution sont publiées indépendamment de la somme des intervalles connus.
+> E04 · [Energy by interval](../testing/comptage-e04.md). Coverage and substitution are published independently of the sum of known intervals.
 >
-> E05 · [Distribution basse pression](../science/validation/distribution/e05/README.md). La référence sépare la pression absolue du gaz et la pression relative à l’air local. La [rampe d’entrée](../science/validation/distribution/e05/rampe.md) retrouve les trois partages stationnaires dans les deux orientations de la branche et vérifie le stock à chaque pas.
+> E05 · [Low-pressure distribution](../science/validation/distribution/e05/README.md). The reference separates absolute gas pressure from local air-relative pressure. The [entry ramp](../science/validation/distribution/e05/rampe.md) recovers the three steady-state splits in both branch orientations and checks the linepack at each step.
 >
-> E06 · [Transitoires rapides](../science/validation/transient/e06/README.md). Les déclarations hors domaine interrompent la demande avant création d’une simulation.
+> E06 · [Rapid transients](../science/validation/transient/e06/README.md). Out-of-domain declarations interrupt the request before simulation creation.
 >
-> E07 · [Migration et retour arrière](../testing/deploiement-e07.md). Le retour à la base antérieure exclut les écritures qui suivent la capture. La vérification R22 complémentaire ouvre deux archives historiques sur une installation vierge de SQLite 5 et contrôle six refus avant les deux rejeux.
+> E07 · [Migration and rollback](../testing/deploiement-e07.md). Rolling back to the prior base excludes entries that follow capture. The complementary verification R22 opens two historical archives on a pristine SQLite 5 installation and checks six rejections prior to the two rejections.
 >
-> E08 · [Risque d’hydrates](../science/validation/hydrates-e08/README.md). Les zones contredites par deux mesures rendent une réponse indéterminée. Avec une archive manquante ou altérée, les cinq diagnostics restent indéterminés. La restauration rend la sortie initiale à l’octet près.
+> E08 · [Hydrate risk](../science/validation/hydrates-e08/README.md). Regions contradicted by two measurements yield an indeterminate response. With a missing or corrupted archive, five diagnostics remain indeterminate. Restoration reproduces the initial output byte by byte.
 >
-> E03 · [Propriétés des corps purs](../science/validation/special-gas/e03/README.md). Le rapprochement ligne à ligne couvre 151 densités H₂ et 74 célérités CO₂. Les mesures et la comparaison de modèles restent séparées par fluide, phase et propriété.
+> E03 · [Pure substance properties](../science/validation/special-gas/e03/README.md). Line-by-line comparison covers 151 hydrogen densities and 74 carbon dioxide wave speeds. Measurements and model comparisons remain separated by fluid, phase, and property.
 >
-> [D02](../testing/estimation-d02-mesh.md) conserve les deux verdicts historiques. Le nouvel essai emploie une vérité analytique et masque deux pressions dans une boucle horizontale passive.
+> [D02](../testing/estimation-d02-mesh.md) preserves the two historical verdicts. The new run uses an analytical truth and masks two pressures within a horizontal passive loop.
 >
-> [R05](../science/validation/transient/r05/README.md) compare le réservoir isotherme à une solution fermée avec contre-pression. Un témoin distinct traite une conduite avec accumulation.
+> [R05](../science/validation/transient/r05/README.md) compares the isothermal reservoir to a closed solution with back-pressure. A distinct reference case handles a pipe with accumulation.
 >
-> Le [budget CPU](../testing/cpu-budget.md) est partagé entre les calculs. Les travaux ordinaires partagent le plafond par quotas de temps CPU et conservent l’affinité héritée. La charge réelle fait l’objet d’une vérification distincte.
+> The [CPU budget](../testing/cpu-budget.md) is shared among the computations. Routine tasks share the ceiling via CPU time quotas and retain the inherited affinity. The actual load undergoes a separate verification.
 >
-> B13 · [Mesures sur 135 nœuds](../science/validation/benchmarks/d14-full-networks/README.md). Chronométrage facultatif sur un, deux et quatre fils. Le défaut d’assemblage reste séquentiel. Les mesures sous quota partagé conservent les temps bruts sans imposer de cœur précis. Elles ne qualifient pas les performances sur un hôte dédié.
+> B13 · [Measurements on 135 nodes](../science/validation/benchmarks/d14-full-networks/README.md). Optional timing on one, two, and four threads. The assembly defect remains sequential. Shared-quota measurements preserve raw times without imposing specific cores. They do not assess performance on a dedicated host.
 >
-> C12 · [Planification à budget CPU fixe](../science/validation/planning/c12.md). Sept variantes comparables sur huit. Le contrôle strict exclut l’économie lorsque le rapprochement du calendrier et du stock échoue. Le témoin fonctionnel sous quota ne fixe aucun cœur et ne produit aucun classement de vitesse.
+> C12 · [Fixed CPU budget scheduling](../science/validation/planning/c12.md). Seven comparable variants on eight. Strict control excludes efficiency when the schedule and inventory alignment fails. The functional reference under quota assigns no core and produces no speed ranking.
 >
-> C05 · [Transport global sur 4 197 nœuds](../science/validation/transient/c05/README.md). Le témoin sans réduction passe les 24 h en 808 pas avec un défaut de masse de 3,646 × 10⁻⁸ kg. La comparaison à 256 reste incomplète à 81 225 s. À la fin du calcul sans réduction, 701 nœuds restent hors pression. Un témoin distinct de similitude compare les pressions locales et le stock global pour une, deux et huit conduites sur deux heures puis 24 h. Le [contrôle de pression](../../scripts/r08-4197/README.md) examine une seule branche à demande fixée. Les références de pression des îlots sont contrôlées avec leurs débits et les états des organes de coupure. La première réserve couvre 24 h mais change les dates des pas 323 et 324. Une [comparaison distincte](../science/validation/transient/c05/reserve/split.md) impose leurs deux fins de pas sans interpoler les états. La [mesure C05S](../science/validation/transient/c05/reserve/mesures-c05s.md) retrouve les 324 observations du témoin plafonné et couvre 24 h. Les empreintes horaires de dépassement correspondent au brut. À la fin, 701 nœuds restent hors pression. La réplication analytique de 1, 2 et 8 conduites à 2 h et 24 h passe avec une tolérance relative de résolution de 10⁻¹⁴ et les seuils de bilan initiaux. Le [contrôle simultané de douze secteurs](../../scripts/r08-4197/radial.md) rétablit les pressions de 28 nœuds et de 62 conduites sans déplacer les sept références. Le réseau complet reste hors limites. Le [rejeu autonome](../../scripts/r08-4197/reproduce.md) retrouve neuf verdicts à partir des fichiers GasLib, dont trois refus, sans journal initial ni sonde du solveur.
+> C05 · [Network-wide transport across 4 197 nodes](../science/validation/transient/c05/README.md). The reference run without reduction completes 24 h in 808 steps with a mass residual of 3.646 × 10⁻⁸ kg. The comparison at 256 remains incomplete at 81 225 s. At the end of the run without reduction, 701 nodes remain outside pressure limits. A separate similarity test compares local pressures and total linepack for one, two and eight pipes over two hours and then 24 h. The [pressure check](../../scripts/r08-4197/README.md) examines a single branch at fixed demand. Island pressure references are checked together with their flows and the states of the isolation devices. The first holdout covers 24 h but changes the times of steps 323 and 324. A [separate comparison](../science/validation/transient/c05/reserve/split.md) enforces both step end times without interpolating states. The [C05S measurement](../science/validation/transient/c05/reserve/mesures-c05s.md) reproduces the 324 observations of the capped reference run and covers 24 h. Hourly violation fingerprints match the raw run. At the end, 701 nodes remain outside pressure limits. Analytical replication of 1, 2 and 8 pipes at 2 h and 24 h passes with a relative solver tolerance of 10⁻¹⁴ and the original balance thresholds. [Simultaneous control of twelve sectors](../../scripts/r08-4197/radial.md) restores pressures at 28 nodes and in 62 pipes without moving the seven references. The full network remains outside limits. The [standalone replay](../../scripts/r08-4197/reproduce.md) reproduces nine verdicts from GasLib files, including three rejections, without the original log or solver probes.
 >
-> [R01](../testing/corpus/README.md) distingue les six bornes ambiguës de GasLib-39 des limites physiques. Le choix de l’ingénieur est enregistré avec la révision du réseau.
+> [R01](../testing/corpus/README.md) distinguishes the six ambiguous boundaries of GasLib-39 from physical limits. The engineer's choice is recorded with the network revision.
 >
-> [B13](../science/validation/benchmarks/b13-simd/README.md) compare une boucle scalaire à une boucle vectorisée automatiquement. Le calcul du réseau complet ne change pas.
+> [B13](../science/validation/benchmarks/b13-simd/README.md) compares a scalar loop to an automatically vectorized loop. The full network calculation remains unchanged.
 >
-> [B13, contrôles du 20 décembre](../science/validation/benchmarks/d14-full-networks/bilan-20-decembre.md). La journée à pas maximal de 300 s reste hors budget à 9,858 s en médiane. Le contrôle relatif de performance de la vérification n° 135 échoue aux deux passages.
+> [B13, controls on December 20](../science/validation/benchmarks/d14-full-networks/bilan-20-decembre.md). The day with maximum time step of 300 s remains out of budget at 9.858 s in median. The relative performance check of verification #135 fails on both passes.
 
-> [B13, pointes sur le 135](../science/validation/transient/b13/pointes/README.md). Le rythme de restitution horaire masque un creux de stock à 1 %. Les deux estimateurs échouent sur la pointe de 10 % au plancher de 60 s. Le budget de référence à 300 s reste ouvert.
+> [B13, peaks on 135](../science/validation/transient/b13/pointes/README.md). The hourly restitution rhythm masks a 1% linepack dip. Both estimators fail on the 10% peak at the 60 s floor. The 300 s reference budget remains open.
 
-> [B13](../science/validation/transient/b13/README.md) vérifie séparément les estimateurs de pas, les inversions et les bascules. Le doublement reste le réglage de référence.
+> [B13](../science/validation/transient/b13/README.md) verifies separately the time-step estimators, inversions, and switches. Duplication remains the reference setting.
 >
-> [C12](../science/validation/nominations/c12-582/README.md) reprend une nomination à 582 nœuds, vérifie le témoin à froid et confronte les commandes fixées aux contraintes de transport.
+> [C12](../science/validation/nominations/c12-582/README.md) takes a nomination at 582 nodes, checks the cold reference case, and compares the fixed commands against transport constraints.
 >
-> [B14](../science/validation/transient/b14/journee.md) suit trois demandes sur chacun des réseaux 11, 40 et 135. Les refus, les marges et la complétude du calcul sont distincts du [délai F1](../testing/temps-etude-f1.md). Le [témoin de pression sur le 11](../science/validation/transient/b14/pointe11.md) isole la commande d’entrée du réglage de précision. Le jeu initial conserve ses refus. La [pointe avec vitesse adaptée](../science/validation/transient/b14/pointe11-bis.md) passe deux fois avec une marge de 0,111 bar aux sorties 02 et 03. Le témoin à pression seule conserve un déficit de 0,265 bar. La [campagne de service du 11](../science/validation/transient/b14/service11.md) accepte un profil linéaire de vitesse sur la station CS02. Les trois variantes passent deux fois sur le routeur HTTP du banc.
+> [B14](../science/validation/transient/b14/journee.md) handles three requests on each of the networks 11, 40, and 135. Rejections, margins, and calculation completeness differ from [delay F1](../testing/temps-etude-f1.md). The [pressure reference case on network 11](../science/validation/transient/b14/pointe11.md) isolates the inlet command from precision tuning. The initial guess retains its rejections. The [peak with adaptive speed](../science/validation/transient/b14/pointe11-bis.md) passes twice at a margin of 0.111 bar at outlets 02 and 03. The pressure-only reference case maintains a deficit of 0.265 bar. The [service campaign for network 11](../science/validation/transient/b14/service11.md) accepts a linear speed profile on station CS02. The three variants pass twice through the HTTP router of the benchmark.
 >
-> Le [contrôle au départ](../testing/etude-b14.md) publie le verdict du moteur avec quatre écarts sans dimension. Son absence reste visible sur les archives anciennes et les interruptions.
+> The [start-up control](../testing/etude-b14.md) publishes the engine verdict with four dimensionless deviations. Its absence remains visible in old archives and interruption logs.
 >
-> [D09](../testing/continuite-d09.md) prépare l’empreinte du moteur avant l’ouverture du service. Le coût de calcul reste inclus dans la reprise.
+> [D09](../testing/continuite-d09.md) prepares the engine fingerprint before service startup. The computation cost remains included in the restart.
 >
-> Le schéma SQLite 5 lie l’[attestation D07](../testing/connecteurs-d07.md) aux décisions d’origine. La [recette E07](../testing/deploiement-e07.md) distingue les passages vers les versions 4 et 5.
+> The SQLite 5 schema links the [D07 certification](../testing/connecteurs-d07.md) to original decisions. The [acceptance test E07](../testing/deploiement-e07.md) distinguishes transitions between versions 4 and 5.
 >
-> [B14](../science/validation/transient/b14/equilibre-initial.md) conserve les inconnues de la station pour le contrôle initial sur un départ stationnaire. Le solveur des pas et les seuils restent inchangés.
+> [B14](../science/validation/transient/b14/equilibre-initial.md) retains the station unknowns for the initial control on a steady-state start. The step solver and thresholds remain unchanged.
 >
-> [C12](../science/validation/planning/c12-prefix.md) isole la reprise du préfixe hydraulique commun derrière une option de compilation inactive par défaut.
+> [C12](../science/validation/planning/c12-prefix.md) isolates the restart of the common hydraulic prefix behind an inactive default compilation option.
 >
-> [D02](../science/validation/series/d02-dynamic/README.md) sépare sur un réseau dynamique la préparation des mesures, le scellement des prédictions et la lecture des pressions réservées.
+> [D02](../science/validation/series/d02-dynamic/README.md) separates on a dynamic network the preparation of measurements, sealing of predictions, and reading of reserved pressures.
 >
-> [C12](../science/validation/nominations/c12-day582/README.md) soumet la compression du réseau à 582 nœuds au contrôle de maintien puis de redistribution sur une journée.
+> [C12](../science/validation/nominations/c12-day582/README.md) submits the network compression at 582 nodes to the maintenance and redistribution control over a day.
 >
-> [C05](../science/validation/transient/c05/reserve/README.md) compare une réserve réseau de parcelles aux témoins sans réduction et à 256 places par conduite. Les limites de pression restent opposables.
+> [C05](../science/validation/transient/c05/reserve/README.md) compares a network parcel reserve against reference cases without reduction and with 256 places per pipe. Pressure limits remain opposing.
 >
-> [R05](../science/validation/transient/r05/pipe/README.md) éprouve un réservoir couplé à une conduite avec volume et inertie, sur une trajectoire exacte puis avec perturbation acoustique. Sept trajectoires contrôlées, premier contact à 5 400 s aux trois résolutions de déstockage. Le [maintien avec réalimentation](../science/validation/transient/r05/pipe/day24/README.md) atteint 24 h sur trois maillages avec reprise après le contact à 5 400 s et retour aux deux stocks initiaux.
+> [R05](../science/validation/transient/r05/pipe/README.md) tests a coupled reservoir with a pipe featuring volume and inertia, on an exact trajectory followed by an acoustic perturbation. Seven controlled trajectories, first contact at 5,400 s at the three stockage resolutions. The [maintenance with feedback](../science/validation/transient/r05/pipe/day24/README.md) reaches 24 hours on three meshes with restart after contact at 5,400 s and return to the two initial inventories.
 >
-> Le [contrôle de comparaison C10](../testing/transport-plan-c10.md) conditionne l’écart de coût au passé observé, à la livraison par client et au maintien du stock initial. Sur le [témoin continu de 49 h](../science/validation/planning/plan49.md), les 1 421 masses horaires et les 17 052 débits par conduite concordent entre les deux exécutions. Le prix reste indisponible. Le volet de comparaison de 49 h contrôle l’empreinte du rapport, les indicateurs de service et la cohérence du stock avant affichage.
+> The [comparison control C10](../testing/transport-plan-c10.md) conditions the cost deviation against past observed data, client deliveries, and initial inventory maintenance. On the [49-hour continuous reference case](../science/validation/planning/plan49.md), the 1,421 hourly mass flows and 17,052 pipe flows are consistent between the two runs. The price remains unavailable. The 49-hour comparison check verifies the fingerprint of the ratio, service indicators, and inventory consistency prior to display.
 >
-> [C08](../science/validation/nominations/c08/active/README.md) distingue l’effet du renforcement et la perte d’alimentation lors d’une panne sur une station à deux machines.
+> [C08](../science/validation/nominations/c08/active/README.md) distinguishes the effect of reinforcement and power loss during a failure at a two-machine station.
 >
-> [B14-BIS](../science/validation/transient/b14/calibrage.md) distingue la recherche des commandes stationnaires du rejeu sur une journée. Le réseau public à 135 nœuds conserve ses lois énergétiques.
+> [B14-BIS](../science/validation/transient/b14/calibrage.md) distinguishes steady-state command search from replay on a daily basis. The 135-node public network preserves its energy laws.
 >
-> [B14](../testing/etude-b14.md) affiche les commandes de pression et de station de chaque étude avant envoi du fichier répertorié. Pour B14-SERVICE, la pointe du 11 montre la vitesse horaire de CS02 en tr/min. Le service reçoit les consignes en tours par seconde. La [reprise des trois dossiers du 11](../science/validation/transient/b14/service11.md) vérifie les vitesses de CS02 aux 864 fins de pas et écarte les deux campagnes historiques.
+> [B14](../testing/etude-b14.md) displays pressure and station commands from each study prior to sending the registered file. For B14-SERVICE, the peak at 11 shows the hourly speed of CS02 in tr/min. The service receives instructions in revolutions per second. The [replay of the three 11-day folders](../science/validation/transient/b14/service11.md) checks the CS02 speeds at the 864 end-of-step points and rejects the two historical campaigns.
 >
-> Le [rapprochement F1](../testing/temps-etude-f1.md) compare les neuf parcours dans le navigateur à deux passages du calcul de référence, en incluant les refus et les délais. Une [résolution indépendante de la station 4](../science/validation/transient/b14/station40.md) contrôle six points de fonctionnement sur les trois journées à 40 nœuds.
+> The [F1 reconciliation](../testing/temps-etude-f1.md) compares the nine paths in the navigator against two reference calculations, including rejections and delays. An [independent resolution of station 4](../science/validation/transient/b14/station40.md) controls six operating points over the three 40-node days.
 >
-> [C11](../science/validation/planning/c11-service.md) intègre les flux de chaque client aux étages hydrauliques acceptés. La dérivation sans combustible exige la concordance entre l’état et le rapport de station. Une livraison manquante ou non comparable empêche l’annonce d’une économie. Le [banc GasLib-40](../science/validation/transient/b14/choix40.md) applique ce principe à deux vitesses de station pour une même demande.
+> [C11](../science/validation/planning/c11-service.md) integrates each client flow into the accepted hydraulic stages. A fuel-free diversion requires consistency between station state and station report. A missing or non-comparable delivery prevents announcement of an economy. The [GasLib-40 benchmark](../science/validation/transient/b14/choix40.md) applies this principle at two station speeds for the same demand.
 >
-> Le [contrôle B14 des retraits](../science/validation/transient/b14/nomination135.md) repart des 105 débits XML avant d’examiner les consignes du réseau à 135 nœuds. La [borne de puissance](../science/validation/transient/b14/power135.md) exclut la compression active avec les 29 lois publiées dans les conditions du banc. Les [journées sur copie synthétique](../science/validation/transient/b14/drive135-jour.md) passent deux fois avec une loi de consommation différente à la station 2. Les refus sur les données publiées demeurent.
+> The [B14 withdrawal control](../science/validation/transient/b14/nomination135.md) starts from the 105 XML flows before examining the 135-node network commands. The [power limit](../science/validation/transient/b14/power135.md) excludes active compression against the 29 published laws in the benchmark conditions. The [synthetic copy days](../science/validation/transient/b14/drive135-jour.md) run twice with a different consumption law at station 2. Rejections on published data remain.
 >
-> La [séance guidée E01](../testing/formation-e01.md) fournit les commandes des deux rôles et leur débriefing sur une même console hors ligne.
+> The [guided session E01](../testing/formation-e01.md) provides commands for both roles and their debriefing on a single offline console.
 >
-> Le [rapprochement du rejeu B14](../testing/etude-b14.md) confronte les trois variantes du fichier à la requête effective dans le dossier du calcul. Plusieurs correspondances laissent la variante indéterminée. Le contrôle croisé des fichiers B14 et B14-BIS sur le réseau à 40 nœuds impose une correspondance des profils archivés. La [reprise sur catalogue vide](../testing/passation40/grille-operateur.md) vérifie le rapport téléchargé et les trois couples de résultats et archives sans se substituer à la décision humaine.
+> The [replay B14 alignment](../testing/etude-b14.md) compares the three file variants against the effective request in the calculation folder. Several matches leave the variant indeterminate. The cross-check of files B14 and B14-BIS on the 40-node network enforces consistency between archived profiles. The [restart on empty catalogue](../testing/passation40/grille-operateur.md) verifies the uploaded report and the three result and archive pairs without substituting for human decision-making.
 >
-> Les [parcours de travail](../testing/parcours-etude.md) regroupent les études de faisabilité, le plan de transport, le réseau et les archives. La lecture des pressions distingue la borne du réseau des exigences de la nomination. Depuis le verdict, le lien vers la journée reste accessible après reprise du dossier. Sur le 11, la [précision renforcée](../testing/etude-b14.md) est une option explicite du témoin v1. Le rapprochement du dossier doit distinguer les deux précisions.
+> The [workflows](../testing/parcours-etude.md) group feasibility studies, transport plan, network, and archives. Reading pressure values distinguishes network bounds from nomination requirements. Since the verdict, the link to the day remains accessible after folder restart. On day 11, [enhanced precision](../testing/etude-b14.md) is an explicit option in the v1 reference case. The folder alignment must distinguish between the two precision levels.
 >
-> Le [contrôle R03 de fermeture](../science/validation/transient/isolation-r03.md) impose une onde de pression dont la formule donne à la fois la date de franchissement et la masse à isoler. Le [témoin de régulation](../science/validation/transient/b05/regulateur-r03.md) retrouve deux changements de mode à l’intérieur des intervalles analytiques vérifiés sur cinq couples de pas et de mailles.
+> The [closure control R03](../science/validation/transient/isolation-r03.md) imposes a pressure wave whose formula provides both the crossing date and the mass to isolate. The [regulation reference](../science/validation/transient/b05/regulateur-r03.md) detects two mode changes within the analytically verified intervals across five step-and-cell pairs.
 >
-> Le [contrôle des entraînements](../science/validation/stations/entrainements-r04.md) confronte l’import de stations aux mesures des catalogues GasLib-4197 et 582 et au cas limite du 135.
+> The [driving train control](../science/validation/stations/entrainements-r04.md) compares station imports against GasLib-4197 and 582 catalogue measurements and the limiting case of 135.
 >
-> La [passation de l’étude de 24 h](../testing/passation40/grille-operateur.md) distingue l’observation des gestes du second ingénieur et le rapprochement des mesures et des trois dossiers.
+> The [24-hour study review](../testing/passation40/grille-operateur.md) distinguishes between observing the second engineer's actions and comparing measurements with the three folders.
 >
-> La [relecture des pertes D05](../testing/incidents-d05-pertes.md) sépare une perte sous le seuil et une perte sans référence admissible. Les localisations sont notées à la première émission.
+> The [re-examination of D05 losses](../testing/incidents-d05-pertes.md) separates a loss below threshold from a loss without an admissible reference. Locations are recorded at the first emission.
 >
-> La [recette D10](../testing/recette-d10.md) vérifie que la reprise D09 restitue le créneau perdu et les versions actives du réseau et des correspondances.
+> The [acceptance test D10](../testing/recette-d10.md) verifies that restart D09 restores the lost time interval and the active network and correspondence versions.
 >
-> Le [contrôle des intervalles E08](../science/validation/hydrates-e08/inversions/README.md) établit deux inversions entre les séries NIST sans ajuster le modèle.
+> The [interval E08 control](../science/validation/hydrates-e08/inversions/README.md) establishes two inversions between NIST series without adjusting the model.
 >
-> Le [contrôle de masse volumique E03](../science/validation/special-gas/e03/precision/README.md) distingue le seuil de non-régression et les incertitudes publiées du laboratoire.
+> The [volumetric density control E03](../science/validation/special-gas/e03/precision/README.md) distinguishes between the non-regression threshold and the laboratory-published uncertainties.
 >
-> Le [rapport de comparaison](../testing/etude-b14.md) relie le nœud observé, les deux pressions et leur écart maximal à un instant publié commun.
+> The [comparison report](../testing/etude-b14.md) links the observed node, the two pressures, and their maximum deviation to a common published instant.
 >
-> [La matrice de validation](../science/validation/README.md#nature-des-preuves-et-portée-des-recettes) sépare preuves analytiques, convergence, autre code, laboratoire et réseau instrumenté. A05 contrôle aussi la séparation du réglage et de la validation sur les séries synchronisées. Aucun réseau instrumenté complet n’est retenu.
+> [The validation matrix](../science/validation/README.md#types-of-evidence-and-scope-of-acceptance-tests) separates analytical proofs, convergence, other code, laboratory, and instrumented network. A05 also controls the separation of calibration and validation on synchronized series. No complete instrumented network is retained.
 >
-> B01 étend les tables à l’API et à l’interface avec les mesures sur GasLib-135. Le rejet de GasLib-39 demeure. B02 franchit les quatre ruptures de pente de [C5 en adaptatif](../science/validation/transient/b02-c5-pressure-slope.md) avec quatre rejets. [B03](../science/validation/transient/b03-c4-station-restart.md) ramène C4 à quatre rejets. Les instants de bascule restent sensibles au pas. Le [banc B05](../science/validation/transient/b05/README.md) couvre trois grilles, Cha09 et deux réseaux passifs avec un second code. Il manque la référence indépendante sur 24 h avec ouvrages actifs. B07 fournit le [calcul de tenue du réservoir](../science/model/11-reservoir.md) en Rust et HTTP, sans rétroaction réseau.
+> B01 extends the tables to the API and to the interface with measurements on GasLib-135. The rejection of GasLib-39 remains. B02 crosses the four slope breaks of [C5 in adaptive mode](../science/validation/transient/b02-c5-pressure-slope.md) with four rejections. [B03](../science/validation/transient/b03-c4-station-restart.md) brings C4 down to four rejections. The switching instants remain sensitive to the time step. The [benchmark B05](../science/validation/transient/b05/README.md) covers three grids, Cha09, and two passive networks using a second code. It lacks an independent reference over 24 hours with active facilities. B07 provides the [reservoir integrity calculation](../science/model/11-reservoir.md) in Rust and HTTP, without network feedback.
 >
-> [B04](../science/validation/transient/b04-conditional-events.md) restitue les intervalles non résolus à la fin du calcul et du flux, y compris si le solveur s’arrête. Le témoin intérieur sans franchissement confirmé ne déclenche aucune action.
+> [B04](../science/validation/transient/b04-conditional-events.md) restores the unresolved intervals at the end of the calculation and of the flow, including if the solver terminates. An internal reference case without confirmed crossing triggers no action.
 >
-> [B06](../science/validation/stations/b06.md) suit les débits et marges avant réduction. Les essais couvrent les stations libres, génériques et détaillées et la répartition à saturation. La [relecture des trois journées du 40](../science/validation/transient/b14/r04_station40.md) contrôle 19 872 marges et 25 056 soutirages. Ce réseau ne contient pas de régulateur distinct. La [fermeture sur pression calculée](../science/validation/transient/r03-web/reproduction.md) retrouve les trois décisions de fermeture et les trois maintiens. Le critère de pression reste en échec. Le [bilan initial](../science/validation/transient/README.md) publie désormais le stock des conduites à partir des profils de densité, sans le déduire du premier pas.
+> [B06](../science/validation/stations/b06.md) tracks flows and margins prior to reduction. Tests cover free, generic, and detailed stations, as well as saturation distribution. The [re-read of the three days of 40](../science/validation/transient/b14/r04_station40.md) checks 19,872 margins and 25,056 withdrawals. This network does not contain a distinct pressure regulator. The [pressure-calculated closure](../science/validation/transient/r03-web/reproduction.md) recovers the three closure decisions and three maintenance actions. The pressure criterion remains failed. The [initial balance](../science/validation/transient/README.md) now publishes pipeline inventory from density profiles, without deriving it from the first time step.
 >
-> [B08](../testing/network-editor-b08.md) ajoute l’édition de réseau par couches et les révisions durables. La référence graphique sert au diagnostic de connectivité. La reprise R01 vérifie depuis l’écran deux erreurs de pression, la création, la modification puis le retour aux tables SI et la réouverture de la révision.
+> [B08](../testing/network-editor-b08.md) adds network editing by layers and sustainable revisions. The graphical reference serves for connectivity diagnosis. Restart R01 verifies from the screen two pressure errors, creation, modification, then return to SI tables and reopening of the revision.
 >
-> [B09](../testing/transient-timeline-b09.md) conserve l’origine UTC et la provenance déclarées dans le dossier. Les manœuvres, les profils et les recettes utilisent les secondes physiques écoulées.
+> [B09](../testing/transient-timeline-b09.md) preserves the UTC origin and declared source within the folder. Operations, profiles, and acceptance tests use physical elapsed seconds.
 >
-> [B10](../testing/transient-analysis-b10.md) relie le diagnostic de franchissement, les contraintes, les vues temporelles et la trajectoire machine. Les valeurs hors grille issues des bilans sont repérées séparément.
+> [B10](../testing/transient-analysis-b10.md) links crossing diagnostics, constraints, time views, and machine trajectory. Out-of-grid values from balances are separately identified.
 >
-> B11 confie le stationnaire et la recherche NoVa à `gazflow-study`. Les [tests du service](../../back/crates/gazflow-server/tests/stationary_service.rs) confrontent les valeurs, les estampilles et les refus sur les deux nominations GasLib-11. La [file SQLite](../testing/campaigns-b11.md) reconstruit les trajectoires interrompues à partir des entrées figées puis compare les blocs, y compris les pas hors grille. [B12](../architecture/adr/b12-campagnes.md) retient le client HTTP de campagne après essai local des deux campagnes.
+> B11 assigns the steady state and NoVa search to `gazflow-study`. The [service tests](../../back/crates/gazflow-server/tests/stationary_service.rs) compare values, fingerprints, and rejections across both GasLib-11 nominations. The [SQLite queue](../testing/campaigns-b11.md) reconstructs interrupted trajectories from frozen inputs and compares blocks, including steps outside the grid. [B12](../architecture/adr/b12-campagnes.md) retains the campaign HTTP client after local testing of both campaigns.
 >
-> [C01](../science/validation/h2-binary-thermophysics/README.md) confronte GERG et HEOS à 391 mesures de masse volumique et neuf célérités. Les écarts aux incertitudes publiées restent visibles. GERG demeure le modèle par défaut. [C06](../science/validation/nominations/c06/README.md) sépare classement mixte facultatif et rejeu physique. Les cinq comparaisons R09 sont identiques avec HiGHS, sans lui et en cas d’indisponibilité. Les statuts historiques ci-dessous restent inchangés.
+> [C01](../science/validation/h2-binary-thermophysics/README.md) compares GERG and HEOS against 391 density and nine wave speed measurements. Deviations from published uncertainties remain visible. GERG remains the default model. [C06](../science/validation/nominations/c06/README.md) separates optional mixed classification and physical replay. The five R09 comparisons are identical with HiGHS, without it, and in case of unavailability. The historical statuses below remain unchanged.
 
 >
-> [D02](../testing/estimation-d02-results.md) compare estimation robuste, fenêtre causale et persistance sur la recette analytique R12. Le rejeu signale les biais, les pertes et les pressions anciennes, et conserve le résultat après reprise. La validation sur réseau instrumenté reste ouverte.
+> [D02](../testing/estimation-d02-results.md) compares robust estimation, causal window, and persistence on analytical acceptance test R12. Replay detects biases, losses, and old pressures, and preserves the result after restart. Validation on instrumented network remains open.
 
-## 0. Règles pour les agents d'implémentation
+## 0. Rules for implementation agents
 
-1. **Docker obligatoire** (`AGENTS.md`). Si `docker compose` échoue à créer son réseau, utiliser
-   depuis `gazsim/` :
+1. **Docker mandatory** (`AGENTS.md`). If `docker compose` fails to create its network, use from `gazsim/`:
    ```bash
    docker run --rm --network host -e CARGO_HOME=/usr/local/cargo -e OMP_NUM_THREADS=1 \
      -v "$PWD/back:/app" -v "$PWD/docs:/docs" \
      -v gazflow-ipopt-cargo:/usr/local/cargo/registry -v gazflow-ipopt-target:/app/target \
      -w /app gazflow-ipopt:latest cargo test --workspace
    ```
-2. **Test d'abord.** Chaque tâche qui corrige un constat `A-…` commence par un test qui échoue
-   pour la raison décrite dans l'audit. Si le test passe d'emblée, le constat est faux ou mal
-   compris : s'arrêter, le consigner dans `audit-2026-12.md` (colonne statut), ne pas « corriger ».
-3. **Ne pas faire confiance aux tests existants** comme preuve de justesse physique : ils passent
-   tous sur un moteur fautif. Un test repris de l'ancien code est réécrit avec une valeur
-   attendue calculée indépendamment (formule fermée ou oracle).
-4. **Aucune constante physique ou formule de norme écrite de mémoire.** Chaque constante porte en
-   commentaire sa source (norme, article, fichier de données). Les formules marquées « à
-   recopier de la source » dans le plan sont recopiées, source citée.
-5. **Pas de tolérance élargie pour faire passer un test.** Un seuil ne change qu'avec une
-   justification écrite dans la fiche du cas de validation.
-6. **Pas de variable d'environnement, pas de seuil par taille de réseau, pas d'identifiant de jeu
-   de données** dans `gazflow-core`.
-7. **Un lot = une branche = une demande de fusion**, avec : code, tests, documentation du lot,
-   mise à jour de la matrice de validation, mise à jour du statut dans ce fichier.
-8. **Définition de « terminé »** pour tout lot : (a) critères d'acceptation au vert en
-   intégration continue ; (b) `cargo clippy --workspace -- -D warnings` propre ; (c) section
-   « Documentation » du lot écrite et relue contre le code ; (d) aucun `TODO` sans ticket ;
-   (e) constats `A-…` traités marqués dans l'audit.
-9. **Placement des tests** : suivre le plan §8.1 (étages T0 à T10, trois vitesses). Chaque lot
-   livre ses tests à l'étage le plus bas possible, un test sentinelle par constat d'audit
-   traité, les tests aux frontières et les tests différentiels qui le concernent. Les sections
-   « Acceptation » ci-dessous donnent le minimum, pas la liste complète.
-10. En cas de doute sur la physique ou d'écart inexpliqué avec un oracle : s'arrêter et remonter
-   la question, avec le cas minimal qui la montre. Ne pas ajouter d'heuristique.
+2. **Test first.** Every task that corrects a finding in `A-…` begins with a test that fails for the reason described in the audit. If the test passes immediately, the finding is false or misunderstood: stop, record it in `audit-2026-12.md` (status column), do not "correct" it.
+3. **Do not trust existing tests as proof of physical correctness:** they all pass on a faulty engine. A test re-implemented from old code is rewritten with an independently calculated expected value (closed-form formula or oracle).
+4. **No physical constant or standard formula memorized.** Each constant must be annotated with its source (standard, article, data file). Formulas marked "copy from source" in the plan are copied, with source cited.
+5. **No tolerance widening to pass a test.** A threshold changes only with a written justification in the validation case sheet.
+6. **No environment variable, no threshold by network size, no dataset identifier** in `gazflow-core`.
+7. **A work package = a branch = a fusion request**, with: code, tests, documentation of the work package, update of the validation matrix, update of the status in this file.
+8. **Definition of "completed"** for any work package: (a) acceptance criteria in continuous integration; (b) `cargo clippy --workspace -- -D warnings` properly implemented; (c) the "Documentation" section of the work package written and reviewed against the code; (d) no `TODO` without a ticket; (e) `A-…` observations treated and marked in the audit.
+9. **Placement of tests**: follow plan §8.1 (stages T0 to T10, three speeds). Each work package delivers its tests to the lowest stage possible, one sentinel test based on an audited observation, boundary tests and differential tests relevant to it. The "Acceptance" sections below provide the minimum; they do not list all tests.
+10. In case of doubt about physics or unexplained discrepancy with an oracle: stop and trace back the issue, with the minimal case that demonstrates it. Do not add heuristics.
 
-## 1. Ordre et dépendances
+## 1. Order and dependencies
 
 ```
 L0 ──► L1 ──► L2 ──┐
@@ -282,815 +238,495 @@ LV (dès L1, en continu) ─┴──────┴──────┴──�
                                                     L12 (dernier)
 ```
 
-Parallélisables : L2 ∥ L3 ∥ LV après L1 ; L9 ∥ L6 après L5 ; L11 (partie contrats) dès L4.
+Parallelizable: L2 ∥ L3 ∥ LV after L1; L9 ∥ L6 after L5; L11 (contract portion) from L4 onwards.
 
-| Lot | Titre | Taille |
+| Lot | Title | Size |
 |---|---|---|
-| L0 | Mise en vérité de l'existant | S |
-| L1 | Fondations du noyau | M |
-| LV | Infrastructure de validation et oracles | M, continu |
-| L2 | Gaz : composition, EOS, transport, pouvoir calorifique | M |
-| L3 | Données : modèle de réseau typé, GasLib complet, import strict | L |
-| L4 | Stationnaire isotherme, organes passifs | L |
-| L5 | Organes actifs et stations de compression | XL |
-| L6 | Transitoire d'Euler isotherme | XL |
-| L7 | Thermique | L |
-| L8 | Qualité de gaz et énergie | L |
-| L9 | NoVa, N-1, capacité | L |
+| L0 | Truthfulness of existing components | S |
+| L1 | Core foundations | M |
+| LV | Validation infrastructure and oracles | M, continuous |
+| L2 | Gas: composition, EOS, transport, calorific value | M |
+| L3 | Data: typed network model, complete GasLib, strict import | L |
+| L4 | Steady-state isothermal, passive components | L |
+| L5 | Active components and compression stations | XL |
+| L6 | Euler transient isothermal | XL |
+| L7 | Thermal effects | L |
+| L8 | Gas quality and energy | L |
+| L9 | NoVa, N-1, capacity | L |
 | L10 | Calibration | M |
-| L11 | API v2, exports v2, front, Workproba | L |
-| L12 | Suppression de l'ancien noyau, performance, clôture documentaire | M |
+| L11 | API v2, exports v2, front-end, Workproba | L |
+| L12 | Removal of the old core, performance, closure of documentation | M |
 
 ---
 
-## L0 — Mise en vérité de l'existant
+## L0 - Truthfulness of existing components
 
-**But.** Sans toucher à la physique de l'ancien noyau, faire cesser les affirmations fausses et
-les verdicts trompeurs pendant la durée du chantier.
+**Objective.** Without altering the physics of the old core, eliminate false assertions and misleading verdicts during the project duration.
 
-*Chemins de l'ancien moteur 0.2.x, état au 24 décembre 2026.* Les fichiers cités dans cette section (`continuation.rs`, `compressor_loop.rs`, `trr154.rs`, `nova_capacity.rs`) n'existent plus dans l'arbre, l'ancien moteur étant retiré. `newton.rs` et `contingency.rs` existent aujourd'hui sous `back/crates/gazflow-core/src/` (`steady/`, `nova/`), mais les numéros de ligne cités ne valent plus.
+*Paths of the old engine 0.2.x, status as of December 24, 2026.* The files cited in this section (`continuation.rs`, `compressor_loop.rs`, `trr154.rs`, `nova_capacity.rs`) no longer exist in the tree, as the old engine has been retired. `newton.rs` and `contingency.rs` exist today under `back/crates/gazflow-core/src/` (`steady/`, `nova/`), but the line numbers cited are no longer valid.
 
-**Tâches.**
+**Tasks.**
 
-1. `SolverResult` : ajouter `converged: bool` et `demand_scale_achieved`, renseignés partout où
-   un `Ok` est construit (`newton.rs`, `continuation.rs`, `compressor_loop.rs`).
-2. N-1 (`contingency.rs:168`) et capacité (`nova_capacity.rs:82,99`) : un cas non convergé ou à
-   charge partielle est classé « non résolu », jamais « tenu » ni « faisable ». (A-C3)
-3. `trr154.rs:859` : supprimer `assert!(max_rel > 0.05)`. Renommer les tests « validation » en
-   « smoke ». (A-M24)
-4. Documentation :
-   - `limitations.md` §3.1, `equations.md` §4.8, `README.md` : retirer « prouvé faisable » pour
-     `mild_618` ; écrire que le modèle Pyomo utilise l'ancienne loi (A-C9).
-   - `limitations.md` : ajouter en tête une section « Défauts connus (audit décembre 2026) » qui
-     renvoie à l'audit et liste A-C1, A-C2, A-C4, A-C8, A-M2, A-M7, A-M13, A-M14.
-   - Corriger les écarts doc ↔ code de l'audit §4.
-   - Bandeau « remplacé par plan-noyau-v2 » sur les quatre anciens plans.
-   - `README.md` : bandeau « moteur en refonte, résultats 0.2.x indicatifs ».
-5. UI : afficher « non résolu » quand `converged` est faux (carte, panneau de simulation, N-1).
+1. `SolverResult`: Add `converged: bool` and `demand_scale_achieved`, populated wherever a `Ok` is built (`newton.rs`, `continuation.rs`, `compressor_loop.rs`).
+2. N-1 (`contingency.rs:168`) and capacity (`nova_capacity.rs:82,99`): A non-converged or partial-load case is classified as "unresolved"; it is never marked as "held" or "feasible". (A-C3)
+3. `trr154.rs:859`: Remove `assert!(max_rel > 0.05)`. Rename tests "validation" to "smoke". (A-M24)
+4. Documentation:
+   - `limitations.md` §3.1, `equations.md` §4.8, `README.md`: Remove "proven feasible" for `mild_618`; state that the Pyomo model uses the old law. (A-C9)
+   - `limitations.md`: Add a new section at the beginning titled "Known Defects (December 2026 Audit)" that links to the audit and lists A-C1, A-C2, A-C4, A-C8, A-M2, A-M7, A-M13, A-M14.
+   - Correct the deviations in the document ↔ under audit code §4.
+   - Header "replaced by core-v2 plan" on all four previous plans.
+   - `README.md`: Header "engine under redevelopment, results 0.2.x indicative".
+5. UI: Display "unresolved" when `converged` is false (map, simulation panel, N-1).
 
-**Acceptation.** Tests : un N-1 dont un cas ne converge pas le montre « non résolu » ; la
-capacité ne renvoie jamais `feasible_fraction` sur un état non convergé. Recherche textuelle :
-plus aucune occurrence de « constructive proof » ou « prouvé » pour `mild_618`.
+**Acceptance.** Tests: An N-1 case showing a non-converged scenario is marked as "unresolved"; capacity never returns `feasible_fraction` for a non-converged state. Text search: no occurrence of "constructive proof" or "proven" for `mild_618`.
 
-**Hors lot.** Corriger PR-78, `dragFactor`, le gaz GasLib dans l'ancien noyau : non, sauf si la
-bascule (L11) glisse au-delà de ce qui est acceptable ; ce serait alors un lot L0b.
+**Out of scope.** Fix PR-78, `dragFactor`, the GasLib gas module in the old core: no, except if the switch (L11) exceeds acceptable thresholds; in that case, it would be a L0b work package.
 
 ---
 
-## L1 — Fondations du noyau
+## L1 - Core foundations
 
-**But.** Poser l'espace de travail, les types de base et les garde-fous d'architecture. Aucune
-physique.
+**Objective.** Define the working space, base types, and architectural safeguards. No physical models.
 
-**Tâches.**
+**Tasks.**
 
-1. Transformer `back/` en espace de travail (plan §6.1). Déplacer le code actuel dans
-   `gazflow-legacy` (solveur, compresseur, calibration) et `gazflow-server` (API, stockage), sans
-   changer de comportement ; `gazflow-io` reçoit `gaslib/` et `import/`. Les 468 + 5 tests
-   doivent rester au vert après déplacement. Adapter Dockerfiles, `docker-compose.yml`, scripts.
-2. `back/crates/gazflow-core/src/units.rs` : types nouveaux (`Pressure`, `MassFlow`, `Temperature`, `Length`,
-   `NormalVolumeFlow { value, reference }`, `ReferenceConditions`). Constructeurs explicites par
-   unité (`Pressure::from_bar_abs`, `from_bar_gauge(p, p_atm)`), pas de conversion implicite.
-3. `options.rs` : `ModelOptions` (EOS, loi de frottement, terme convectif, thermique, qualité,
-   conditions de référence) et `SolverOptions` (tolérances, itérations, intégrateur, contrôle du
-   pas). Sérialisables, avec valeurs par défaut documentées champ par champ.
-4. `result.rs` : `Solution`, `SolveError`, `SolveStatus`, `ModelStamp` (plan §5 et §6.2).
-5. Scalaire générique : trait `Real` implémenté pour `f64`, pour un nombre dual (jacobienne) et
-   pour un dual vectoriel d'ordre 2 (hessien du NLP, lot L9 : une passe sur le lagrangien de
-   l'élément). Crate `num-dual` ou équivalent, à évaluer ; critère : dérivées par rapport aux
-   variables locales d'un élément (une dizaine, davantage pour une station), sur la pile, sans
-   allocation. `min`, `max` et la projection sont définis sur ces types en choisissant
-   la branche d'après la valeur (Newton semi-lisse, D7).
-   Trait d'élément : `residual<R: Real>(…)` (forme équation) et, pour les organes à
-   complémentarité, `constraints<R: Real>(…)` (forme contraintes pour le NLP, plan §4.4). Les
-   deux formes sont déclarées dès ce lot, même vides.
-   Fonction d'adaptation `lift(valeur, dérivées partielles, arguments)` pour injecter dans un
-   `Real` le résultat d'une fonction externe en `f64` (EOS).
-6. `linalg.rs` : trait `SparseSolver` (analyse symbolique, factorisation numérique, résolution,
-   réutilisation) avec une implémentation `faer`. Banc minimal sur une matrice de type
-   selle (incidence + blocs de conduite) de 10⁵ inconnues pour vérifier le remplissage.
-7. Garde-fou : test ou lint qui échoue si `gazflow-core` référence `std::env`, `std::fs`,
-   `tokio`, `axum`.
-8. Intégration continue : `cargo test --workspace`, clippy, une cible `validation` séparée
-   (lot LV) et une cible `bench` (`criterion`) dont les résultats sont archivés ; une régression
-   de plus de 20 % sur un banc suivi fait échouer la cible (D14).
+1. Transform `back/` into the working space (Section §6.1). Move current code into `gazflow-legacy` (solver, compressor, calibration) and `gazflow-server` (API, storage), without changing behavior; `gazflow-io` receives `gaslib/` and `import/`. The 468 + 5 tests must remain green after relocation. Adapt Dockerfiles, `docker-compose.yml`, scripts.
+2. `back/crates/gazflow-core/src/units.rs`: Introduce new types (`Pressure`, `MassFlow`, `Temperature`, `Length`, `NormalVolumeFlow { value, reference }`, `ReferenceConditions`). Explicit constructors per unit (`Pressure::from_bar_abs`, `from_bar_gauge(p, p_atm)`); no implicit conversions.
+3. `options.rs`: `ModelOptions` (EOS, friction law, convective term, thermal term, quality, reference conditions) and `SolverOptions` (tolerances, iterations, integrator, time step control). Serializable, with default values documented field by field.
+4. `result.rs`: `Solution`, `SolveError`, `SolveStatus`, `ModelStamp` (Section §5 and §6.2 plan).
+5. Generic scalar: implementation of trait `Real` for `f64`, for a dual scalar (Jacobian) and for a dual vector of order 2 (Hessian of the NLP, lot L9: one pass over the element's Lagrangian). Create `num-dual` or equivalent, to be evaluated; criterion: derivatives with respect to local element variables (ten, more for a station), on stack, without allocation. `min`, `max` and projection are defined on these types by selecting the branch based on value (Newton semi-smooth, D7). Element trait: `residual<R: Real>(…)` (equation form) and, for components with complementarity, `constraints<R: Real>(…)` (constraint form for the NLP, Section §4.4). Both forms are declared at this lot, even empty. Adaptation function `lift(valeur, dérivées partielles, arguments)` to inject into a `Real` the result of an external function in `f64` (EOS).
+6. `linalg.rs`: trait `SparseSolver` (symbolic analysis, numerical factorization, solution, reusability) with an implementation of `faer`. Minimal benchmark on a saddle-type matrix (incidence + pipe blocks) of 10⁵ unknowns to verify filling.
+7. Safety guard: test or lint that fails if `gazflow-core` references `std::env`, `std::fs`, `tokio`, `axum`.
+8. Continuous integration: `cargo test --workspace`, clippy, a separate target `validation` (lot LV) and a target `bench` (`criterion`) whose results are archived; a regression of more than 20% on a monitored benchmark causes the target to fail (D14).
 
-**Acceptation.** Espace de travail compilé ; anciens tests au vert ; test du garde-fou ;
-tests unitaires des conversions d'unités (aller-retour, barg ↔ bar avec pression atmosphérique
-explicite).
+**Acceptance.** Compiled workspace; legacy tests passed; guard test; unit tests for unit conversions (round-trip, barg ↔ bar with explicit atmospheric pressure).
 
-**Documentation.** `docs/architecture/overview.md` réécrit ; `docs/architecture/adr/` créé avec
-D1 à D12 (un fichier court par décision : contexte, décision, conséquences) ;
-`docs/science/model/00-conventions.md` ; `AGENTS.md` (sources de vérité, commande Docker).
+**Documentation.** `docs/architecture/overview.md` rewritten; `docs/architecture/adr/` created with D1 to D12 (one short file per decision: context, decision, consequences); `docs/science/model/00-conventions.md`; `AGENTS.md` (truth sources, Docker command).
 
 ---
 
-## LV — Infrastructure de validation et oracles (continu)
+## LV - Validation infrastructure and oracles (continuous)
 
-**But.** Disposer d'oracles externes reproductibles avant d'écrire la physique.
+**Objective.** Have reproducible external oracles before implementing the physics.
 
-**Tâches.**
+**Tasks.**
 
-1. `back/oracles/` : une image par outil, versions figées.
-   - `coolprop` (Python) : génère des tables de propriétés sur une grille (p, T, composition).
-   - `pandapipes` (Python) : résout des réseaux décrits dans un format d'échange neutre.
-   - `gasmodels` (Julia, GasModels.jl + Ipopt) : faisabilité stationnaire.
-   - `morgen` (Octave) : benchmarks transitoires, si la licence et l'exécution le permettent ; à
-     défaut, données numérisées d'articles avec source.
-2. **Format d'échange neutre** `validation-case/v1` (JSON) : réseau, gaz, lois de fermeture,
-   conditions aux limites, résultats. Convertisseurs depuis ce format vers chaque oracle. GazFlow
-   lit le même fichier : la comparaison ne dépend d'aucun parseur GasLib.
-3. Avant toute comparaison, vérifier dans la documentation de l'outil quelles EOS et lois de
-   frottement il propose, et les consigner. Si l'outil n'offre pas une loi de GazFlow, c'est
-   GazFlow qui implémente la loi de l'outil (lots L2, L4) pour la comparaison.
-4. Fichiers de référence versionnés dans `docs/science/validation/cases/<cas>/` : entrée, sortie
-   de l'oracle, empreinte (outil, version, date, commande).
-5. Harnais Rust : `gazflow-core/tests/validation/` charge un cas, résout, compare champ par champ,
-   écrit un rapport. Script qui régénère `docs/science/validation/README.md` (matrice : cas,
-   niveau V1–V4, oracle, seuil, écart mesuré, statut).
-6. Tests de propriété (`proptest`) : générateur de petits réseaux (arbres, boucles), invariants
-   listés au plan §8 et §8.1 (étage T5).
-7. `testkit` : fabrique de réseaux d'école partagée par tous les lots (plan §8.1, règle 9).
-8. Trois vitesses de test (`rapide`, `validation`, `nocturne`) câblées dans les scripts et
-   l'intégration continue ; durée de `rapide` mesurée et plafonnée à 60 s.
-9. Mutation ciblée : `cargo-mutants` configuré sur une liste de fichiers (loi de conduite,
-   thermodynamique de compression, complémentarité, schéma boîte) ; rapport joint aux demandes
-   de fusion des lots L4, L5, L6.
-10. Benchmarks transitoires : rassembler énoncés et courbes de référence (réseau triangulaire
-   d'Osiadacz ; une conduite longue de la littérature ; données TRR154 déjà dans
-   `docs/testing/corpus/external/transient/`). Pour TRR154, identifier **dans la source** le
-   modèle, l'EOS, la loi de frottement et les unités des fichiers `.state` et `.bcd` (A-H3).
+1. `back/oracles/`: one image per tool, fixed versions.
+   - `coolprop` (Python): generates property tables on a grid (p, T, composition).
+   - `pandapipes` (Python): solves networks described in a neutral exchange format.
+   - `gasmodels` (Julia, GasModels.jl + Ipopt): steady-state feasibility.
+   - `morgen` (Octave): transient benchmarks, if license and execution permit; otherwise, digitized data from articles with source.
+2. **Neutral exchange format** `validation-case/v1` (JSON): network, gas, closure laws, boundary conditions, results. Converters from this format to each oracle. GazFlow reads the same file: the comparison depends on no GasLib parser.
+3. Before any comparison, check in the tool's documentation which EOS and friction laws it provides, and record them. If the tool does not offer a GazFlow law, GazFlow implements the tool's law (lots L2, L4) for comparison.
+4. Versioned reference files in `docs/science/validation/cases/<cas>/`: input, oracle output, fingerprint (tool, version, date, command).
+5. Rust harness: `gazflow-core/tests/validation/` loads a case, solves it, compares field by field, writes a report. Script that regenerates `docs/science/validation/README.md` (matrix: case, level V1–V4, oracle, threshold, measured deviation, status).
+6. Property tests (`proptest`): generator of small networks (trees, loops), invariants listed in sections §8 and §8.1 (stage T5).
+7. `testkit`: creates a shared educational network used by all lots (section §8.1, rule 9).
+8. Three test speeds (`rapide`, `validation`, `nocturne`) hardcoded in scripts and continuous integration; duration of `rapide` measured and capped at 60 s.
+9. Targeted mutation: `cargo-mutants` configured on a list of files (pipe law, compression thermodynamics, complementarity, box scheme); report attached to the merge requests for lots L4, L5, L6.
+10. Transient benchmarks: collect reference statements and curves (triangular network of Osiadacz; a long pipe from literature; TRR154 data already in `docs/testing/corpus/external/transient/`). For TRR154, identify **in the source** the model, EOS, friction law, and units of the `.state` and `.bcd` files (A-H3).
 
-**Acceptation.** `scripts/validation.sh` exécute tous les cas disponibles et produit la matrice.
-Au moins : 6 cas V1 écrits (attendus rouges tant que L4 n'existe pas), table CoolProp générée,
-un cas pandapipes sur un réseau à 3 nœuds comparé à sa solution analytique (validation de
-l'oracle lui-même).
+**Acceptance.** `scripts/validation.sh` executes all available cases and produces the matrix. At least: 6 V1 cases written (expected red until L4 exists), CoolProp table generated, one pandapipes case on a 3-node network compared against its analytical solution (self-validation of the oracle).
 
-**Documentation.** `docs/science/validation/README.md` (méthode, niveaux, règle d'alignement des
-lois de fermeture) ; une fiche par cas.
+**Documentation.** `docs/science/validation/README.md` (method, levels, alignment rule of closure laws); one sheet per case.
 
 ---
 
-## L2 — Gaz
+## L2 - Gas
 
-**État.** Implémentation du lot L2 avec oracles NIST, mesures de viscosité et exemples ISO.
-Les limites de la comparaison HEOS, les domaines des tables et les références sont consignés
-par cas dans la [matrice de validation](../science/validation/README.md).
+**State.** Implementation of lot L2 with NIST oracles, viscosity measurements, and ISO examples. The limitations of HEOS, table domains, and references are documented case by case in the [validation matrix](../science/validation/README.md).
 
-**But.** Propriétés du gaz justes, sur une seule équation d'état de référence. Traite A-C8, A-M8,
-A-M9, A-M10.
+**Objective.** Accurate gas properties based on a single reference equation of state. Covers A-C8, A-M8, A-M9, A-M10.
 
-**Tâches.**
+**Tasks.**
 
-1. `gas/composition.rs` : 21 constituants GERG-2008, normalisation stricte (erreur si Σ s'écarte
-   de 1 au-delà d'une tolérance, pas de renormalisation silencieuse), masse molaire.
-   Préréglages **nommés correctement** : `methane_pur` (= G20 de l'EN 437), `G25`, un gaz H et un
-   gaz B représentatifs avec source citée, mélanges H₂. Supprimer le « G20 » actuel.
-2. `gas/eos/` : trait `Eos` (plan §4.1).
-   - `Gerg2008` via la crate `aga8` : vérifier ce qu'elle expose (Z, c_p, c_v, vitesse du son,
-     Joule-Thomson, enthalpie) ; compléter si besoin à partir de l'énergie de Helmholtz.
-     Dérivées `∂ρ/∂p`, `∂ρ/∂T` analytiques si disponibles, sinon différences finies centrées avec
-     pas justifié et test d'erreur.
+1. `gas/composition.rs`: 21 components based on GERG-2008, strict normalization (error if Σ deviates from 1 beyond a tolerance, no silent renormalization), molecular weight. Pre-tuning **correctly named**: `methane_pur` (= G20 from EN 437), `G25`, representative gases H and B with cited source, H₂ mixtures. Remove current "G20".
+2. `gas/eos/`: treatment of `Eos` (Section §4.1 plan).
+   - `Gerg2008` via crate `aga8`: verify what it exposes (Z, c_p, c_v, speed of sound, Joule-Thomson, enthalpy); complete if necessary from Helmholtz energy. Analytical derivatives `∂ρ/∂p`, `∂ρ/∂T` if available, otherwise central finite differences with justified step and error test.
    - `PseudoCritical { p_c, T_c, M, forme: Papay | AgaLineaire }`.
    - `IdealGas`.
-   - Supprimer PR-78 et la bande de mélange.
-3. Performance (plan §5.3) : l'EOS renvoie valeurs **et** dérivées partielles en `f64`.
-   - Banc : coût d'un appel GERG direct (Z, dérivées, grandeurs caloriques) pour 1, 5 et 21
-     constituants non nuls.
-   - `gas/table.rs` : les régimes du plan §5.3 : table 1-D en p (isotherme), bicubique en
-     (p, T), table sur le simplexe des mélanges de sources ; construites à la demande, avec
-     cache ; erreur maximale contre l'évaluation directe testée sur grille fine (< 1e-6 relatif
-     sur Z). Régularité **C²** de l'interpolant (hessien exact) ; prolongement C¹ hors plage ;
-     les dérivées renvoyées sont celles de l'interpolant (test : différences finies de la table
-     = dérivées renvoyées).
-   - Pas de re-linéarisation en cours de résolution : le résidu utilise toujours le modèle
-     retenu, continu.
-   - Le régime utilisé est écrit dans `ModelStamp`.
-4. `gas/transport.rs` : viscosité. Lee-Gonzalez-Eakin pour gaz naturel ; pour H₂ > seuil,
-   choisir une méthode de mélange documentée et la valider contre CoolProp ; le seuil et l'erreur
-   attendue sont écrits dans la doc.
-5. `gas/calorific.rs` : ISO 6976, 21 constituants, références de combustion et de comptage
-   paramétrables ; PCS, PCI, Wobbe, densité relative, en base molaire, massique, volumique.
-   Tables recopiées de la norme, source citée.
+   - Remove PR-78 and the mixture band.
+3. Performance (Section §5.3 plan): the EOS returns values **and** partial derivatives in `f64`.
+   - Benchmark: cost of a direct GERG call (Z, derivatives, thermodynamic properties) for 1, 5, and 21 non-zero components.
+   - `gas/table.rs`: operating regimes from Section §5.3 plan: table 1-D in pressure (isothermal), bicubic in (p, T), simplex-based mixture tables; constructed on demand with caching; maximum error against direct evaluation tested on fine grid (< 1e-6 relative on Z). Interpolant regularity **C²** (exact Hessian); C¹ extension outside range; derivatives returned are those of the interpolant (test: central finite differences on table = derivatives returned).
+   - No re-linearization during solution: the residual always uses the retained model, continuous.
+   - The operating regime used is written in `ModelStamp`.
+4. `gas/transport.rs`: viscosity. Lee-Gonzalez-Eakin for natural gas; for H₂, > threshold; select a documented mixing method and validate against CoolProp; the threshold and expected error are specified in the documentation.
+5. `gas/calorific.rs`: ISO 6976, 21 components, adjustable combustion and metering references; PCS, PCI, Wobbe, relative density, in molar, mass, and volumetric bases. Tables copied from the standard, source cited.
 
-**Acceptation.**
+**Acceptance.**
 
-- V2 : Z, ρ, c_p, μ_JT, vitesse du son, exposant isentropique sur la grille p ∈ [1 ; 250] bar,
-  T ∈ [250 ; 350] K, pour méthane pur, deux gaz naturels, 10 %, 20 %, 50 %, 100 % H₂, contre la
-  **référence première** (sorties de l'implémentation NIST d'AGA8/GERG-2008, tables de
-  l'ISO 20765-2) : < 1e-6 relatif. CoolProp sert de recoupement ; un écart avec CoolProp est
-  expliqué (il n'applique pas exactement GERG-2008 aux mélanges), pas « corrigé ».
-- Exemples de l'ISO 6976 reproduits.
-- Viscosité : l'oracle est à trouver (CoolProp ne couvre pas forcément les mélanges) ; à défaut,
-  données expérimentales publiées, source citée, tolérance fixée d'après la dispersion.
-- ρ(H₂) continue et dérivable sur [0 ; 100] % (plus de seuil).
-- Test de non-régression de A-C8 : sans objet après suppression de PR-78 ; le test vérifie que
-  plus aucun chemin ne l'appelle.
+- V2 : Z, ρ, c_p, μ_JT, speed of sound, isentropic exponent on grid p ∈ [1 ; 250] bar, T ∈ [250 ; 350] K, for pure methane, two natural gases, 10 %, 20 %, 50 %, 100 % H₂, against the **first reference** (outputs from the NIST implementation of AGA8/GERG-2008, ISO 20765-2 tables): < 1e-6 relative. CoolProp is used for cross-validation; a discrepancy with CoolProp is explained (it does not apply GERG-2008 exactly to mixtures), not "corrected".
+- Examples from ISO 6976 reproduced.
+- Viscosity: the oracle must be determined (CoolProp does not necessarily cover mixtures); in absence, published experimental data, source cited, tolerance set based on dispersion.
+- ρ(H₂) is continuous and differentiable on [0; 100]% (above threshold).
+- Non-regression test of A-C8: no longer relevant after removal of PR-78; the test verifies that no path calls it anymore.
 
-**Documentation.** `docs/science/model/01-gas.md` : EOS disponibles et quand les utiliser,
-domaine de validité de GERG-2008 (plages de la norme), méthode de viscosité et son erreur,
-références de pouvoir calorifique ; tableau des préréglages de gaz avec composition et source.
-`docs/contracts/gas-presets.json` mis à jour.
+**Documentation.** `docs/science/model/01-gas.md`: available EOS and when to use them, validity domain of GERG-2008 (ranges from the standard), viscosity method and error, calorific power references; table of pre-tuned gas settings with composition and source. `docs/contracts/gas-presets.json` updated.
 
 ---
 
-## L3 — Données
+## L3 - Data
 
-**But.** Un modèle de réseau typé et des parseurs qui ne devinent rien. Traite A-M2, A-M7, A-M11,
-A-M12, A-M16.
+**Objective.** A typed network model and parsers that do not guess. Handles A-M2, A-M7, A-M11, A-M12, A-M16.
 
-**Tâches.**
+**Tasks.**
 
-1. `network/` : `Network { nodes, elements, gas_sources }`. `Element` est un `enum` :
-   `Pipe`, `ShortPipe`, `Valve`, `CheckValve`, `Resistor { zeta | perte_fixe }`,
-   `Regulator`, `CvValve`, `CompressorStation`. Chaque variante n'a que ses champs physiques.
-   Nœuds : altitude, bornes de pression techniques, type (entrée, sortie, intérieur), et pour les
-   entrées : composition ou données de gaz, température.
-2. `network/validate.rs` : diamètre, longueur > 0, rugosité < D, valeurs finies, identifiants
-   uniques, pas de boucle sur soi, connexité, présence d'au moins une condition de pression
-   par composante pour une simulation. Chaque erreur nomme l'objet et le champ.
-3. GasLib `.net` : lire **tous** les champs utiles : données de gaz des entrées (`normDensity`,
-   `molarMass`, pseudo-critiques, `gasTemperature`, `calorificValue`, coefficients de capacité
-   calorifique), `heatTransferCoefficient` et `pressureMax` des conduites, `dragFactor` des
-   résistances comme ζ, champs des vannes de régulation (pertes d'entrée et de sortie,
-   différentiels min et max, by-pass interne), champs des stations (pertes, refroidisseur,
-   pressions limites). Table d'unités exhaustive : **unité inconnue = erreur**.
-4. GasLib `.cs` : turbocompresseurs (cartes de hauteur **et de rendement**, pompage,
-   étouffement), compresseurs à piston, entraînements (puissance maximale, consommation),
-   configurations (étages en série, unités en parallèle). Écrire à partir de la documentation du
-   format (Schmidt et al., *GasLib — A Library of Gas Network Instances*, 2017, et le schéma XML
-   fourni avec les données) ; corriger `m_cube_per_s`.
-5. GasLib `.scn` : produire une `Nomination` qui distingue pour chaque frontière : débit fixé,
-   bornes de débit, bornes de pression. **Ne pas** transformer des bornes en valeur (plus de
-   « milieu des bornes »), ne pas choisir d'ancre. La simulation demande ensuite une condition
-   de pression explicite (D10) ; NoVa utilise les bornes telles quelles.
-6. Trancher A-H2 (conditions normales GasLib) à partir de la source et l'écrire dans
-   `00-conventions.md`. La conversion par `normDensity` (plan §3.2) rend le noyau indépendant de
-   la réponse ; elle compte pour les comparaisons avec des outils tiers.
-7. Import GeoJSON / CSV / Shapefile : identifiants conservés comme chaînes (plus de `"12.0"`),
-   unités obligatoires dans le fichier de correspondance (pression absolue ou relative
-   déclarée), longueur calculée depuis la géométrie si absente (géodésique, système de
-   coordonnées lu du `.prj` ou déclaré), plus aucune valeur par défaut silencieuse : un champ
-   manquant est soit fourni par une valeur par défaut **déclarée dans le fichier de
-   correspondance**, soit une erreur. Rapport d'import listant ce qui a été appliqué.
-8. Convertisseur `Network` ⇄ `validation-case/v1` (lot LV).
+1. `network/`: `Network { nodes, elements, gas_sources }`. `Element` is a `enum`: `Pipe`, `ShortPipe`, `Valve`, `CheckValve`, `Resistor { zeta | perte_fixe }`, `Regulator`, `CvValve`, `CompressorStation`. Each variant has only its physical fields. Nodes: altitude, technical pressure bounds, type (inlet, outlet, internal), and for inlets: composition or gas data, temperature.
+2. `network/validate.rs`: diameter, length > 0, roughness < D, finite values, unique identifiers, no self-loop, connectivity, presence of at least one pressure condition per component for simulation. Each error names the object and the field.
+3. For GasLib `.net`, read **all** relevant fields. These include inlet gas data (`normDensity`, `molarMass`, pseudocritical properties, `gasTemperature`, `calorificValue`, heat capacity coefficients), pipe `heatTransferCoefficient` and `pressureMax`, resistor `dragFactor` as ζ, control valve fields (inlet and outlet losses, minimum and maximum differentials, internal bypass) and station fields (losses, cooler, pressure limits). Use a comprehensive unit table with **unknown unit = error**.
+4. GasLib `.cs` covers turbocompressors (head **and efficiency** maps, surge, choke), reciprocating compressors, drives (maximum power, consumption) and configurations (stages in series, units in parallel). Base the implementation on the format documentation (Schmidt et al., *GasLib - A Library of Gas Network Instances*, 2017, and the XML schema supplied with the data). Correct `m_cube_per_s`.
+5. GasLib `.scn`: generate a `Nomination` that distinguishes for each boundary: fixed flow, flow bounds, pressure bounds. **Do not** convert bounds into values (no "midpoint of bounds"), do not select an anchor. The simulation then requires an explicit pressure condition (D10); NoVa uses the bounds as-is.
+6. Slice A-H2 (normal GasLib conditions) from the source and write it into `00-conventions.md`. The conversion via `normDensity` (Section §3.2) makes the core independent of response; it is used for comparisons with third-party tools.
+7. Import GeoJSON / CSV / Shapefile: identifiers preserved as strings (beyond `"12.0"`), mandatory units specified in the mapping file (absolute or relative pressure declared), length calculated from geometry if missing (geodesic, coordinate system read from `.prj` or declared), no silent default values: a missing field is either filled with a default value **declared in the mapping file** or results in an error. Import report listing what was applied.
+8. `Network` ⇄ `validation-case/v1` converter (work package LV).
 
-**Acceptation.**
+**Acceptance.**
 
-- GasLib-11, 24, 40, 135, 582, 4197 se chargent sans avertissement ni valeur par défaut ; test
-  d'instantané des champs lus (gaz d'une entrée, ζ d'une résistance de GasLib-582, une carte de
-  rendement, un compresseur à piston).
-- Fichiers fautifs du corpus (`docs/testing/corpus/synthetic/topo-errors/`) : erreurs nommées.
-- Un `.net` avec une unité inconnue échoue.
+- GasLib-11, 24, 40, 135, 582, 4197 load without warning or default values; test of instantaneous field reading (gas input, ζ of resistance in GasLib-582, an efficiency map, a piston compressor).
+- Faulty corpus files (`docs/testing/corpus/synthetic/topo-errors/`): named errors.
+- A `.net` with an unknown unit fails.
 
-**Documentation.** `docs/architecture/data-model.md` (schéma du réseau typé, correspondance champ
-GasLib → champ interne, unités) ; guide d'import mis à jour (unités obligatoires, rapport
-d'import) ; `00-conventions.md` complété.
+**Documentation.** `docs/architecture/data-model.md` (typed network schema, GasLib field → internal field mapping, units). Updated import guide (mandatory units, import report). Completed `00-conventions.md`.
 
 ---
 
-## L4 — Stationnaire isotherme, organes passifs
+## L4 - Isothermal steady state, passive components
 
-**But.** Le cœur : assemblage, Newton, conduites, shortPipes, vannes à état fixé, résistances.
-Traite A-C2, A-M1, A-M5, A-M6, A-M26.
+**Objective.** The core: assembly, Newton method, pipes, shortPipes, valves with fixed state, resistances. Handles A-C2, A-M1, A-M5, A-M6, A-M26.
 
-**Tâches.**
+**Tasks.**
 
-1. `assembly/structure.rs` (D13, plan §5.1) : contraction des éléments sans perte et
-   reconstitution de leurs débits ; composantes ; rang structurel et diagnostic nommé
-   (Dulmage-Mendelsohn). Tests : boucle de trois shortPipes (circulation nulle signalée) ;
-   deux pressions imposées sur un même groupe contracté (erreur nommée) ; île sans condition de
-   pression (erreur nommée) ; vanne fermée qui isole une sortie à demande non nulle.
-2. `assembly/` : numérotation des inconnues, résidu, jacobienne creuse par différentiation
-   automatique des équations d'élément, mise à l'échelle, interface
-   `TimeTerm::{Steady, Implicit { dt, etat_precedent }}` (D4) même si seul `Steady` est
-   implémenté ici. Assemblage parallèle déterministe (emplacements préalloués). Test générique :
-   jacobienne automatique contre différences finies pour chaque type d'élément.
-3. `elements/pipe.rs` : équation du plan §4.2 pour une maille. **Une maille par conduite par
-   défaut** ; option de raffinement (longueur de maille maximale). Maille à ajustement
-   exponentiel pour la gravité (plan §4.3) : c'est **la même équation** que le lot L6 complétera
-   par le terme temporel. Pression moyenne sous la forme sans 0/0. Frottement : la routine
-   renvoie `g(ṁ) = λ·|ṁ|` ; Colebrook-White (itérations fixes, Clamond), Hofer, Nikuradse,
-   laminaire, raccord **C²** sur `g` ; rendement de conduite.
-4. `elements/` : `ShortPipe`, `Valve` (état donné), `Resistor` (ζ et perte fixe). Pour ζ, le
-   module `|ṁ|` est régularisé (`√(ṁ² + ε²)`, ε relatif au débit de référence, valeur
-   documentée et testée sans effet mesurable au-dessus de 1e-6 du débit de référence).
-5. Conditions aux limites : nœud à pression imposée (débit calculé), nœud à débit imposé.
-   Vérification D10 avant résolution (`IllPosed` sinon).
-6. `steady/newton.rs` : Newton, recherche linéaire, critères relatifs (plan §5.1), plancher de
-   pression positif sur le pas, réutilisation de l'analyse symbolique, démarrage à chaud.
-   Détection dynamique des zones flottantes (plan §5.1, point 2), utile dès qu'une vanne fermée
-   isole une zone sans demande.
-7. `steady/init.rs` : initialisation par réseau linéarisé.
-8. `steady/ptc.rs` : continuation pseudo-transitoire à capacité nodale fictive (plan §5.1).
-   Elle reste en place après le lot L6.
-9. Bancs `criterion` : GasLib-135, 582, 4197 réduits aux organes passifs, à froid et à chaud.
-10. Sorties : pressions, débits massiques et normaux, vitesses, Reynolds, λ, nombre de Mach,
-   avertissements physiques (vitesse > seuil déclaré, Mach > 0,2 : hypothèse du terme cinétique
-   négligé discutable).
+1. `assembly/structure.rs` (D13, Section §5.1): contraction of elements without loss and reconstruction of their flow rates; components; structural rank and named diagnosis (Dulmage-Mendelsohn). Tests: three shortPipes loop (null circulation detected); two pressures imposed on the same contracted group (named error); island without pressure condition (named error); closed valve isolating an outlet with non-zero demand.
+2. `assembly/`: unknown numbering, residual, sparse Jacobian via automatic differentiation of element equations, scaling, interface with `TimeTerm::{Steady, Implicit { dt, etat_precedent }}` (D4) even though only `Steady` is implemented here. Deterministic parallel assembly (pre-allocated placements). Generic test: automatic Jacobian versus finite differences for each element type.
+3. `elements/pipe.rs` uses the single-cell equation in §4.2 of the plan. **One cell per pipe by default**, with optional refinement by maximum cell length. The cell uses exponential fitting for gravity (plan §4.3). L6 adds the time term to **the same equation**. The mean-pressure expression avoids 0/0. For friction, the routine returns `g(ṁ) = λ·|ṁ|` and supports Colebrook-White (fixed iterations, Clamond), Hofer, Nikuradse, laminar flow, a **C²** transition over `g`, and pipe efficiency.
+4. `elements/`: `ShortPipe`, `Valve` (given state), `Resistor` (ζ and fixed loss). For ζ, module `|ṁ|` is regularized (`√(ṁ² + ε²)`, relative ε to reference flow, documented and tested value, no measurable effect above 1e-6 of reference flow).
+5. Boundary conditions: node with imposed pressure (flow computed), node with imposed flow. Verification D10 before solution (`IllPosed` otherwise).
+6. `steady/newton.rs`: Newton method, linear search, relative criteria (Section §5.1), positive pressure floor on the time step, reuse of symbolic analysis, hot start. Dynamic detection of floating-point zones (Section §5.1, point 2), useful as soon as a closed valve isolates a zone with non-zero demand.
+7. `steady/init.rs`: initialization via linearized network.
+8. `steady/ptc.rs`: pseudo-transient continuation with fictitious nodal capacity (Section §5.1). It remains active after work package L6.
+9. Benchmarks `criterion`: GasLib-135, 582, 4197 reduced to passive components, cold and hot cases.
+10. Outputs: pressures, mass and normal flow rates, velocities, Reynolds numbers, λ, Mach number, physical warnings (velocity > declared threshold, Mach > 0.2: kinetic term neglect assumption questionable).
 
-**Acceptation.**
+**Acceptance.**
 
-- V1, à 1e-8 relatif : conduite horizontale ; inclinée (formule en e^s) ; colonne hydrostatique
-  à débit nul ; conduite à pressions égales aux deux bouts (débit nul, aucune valeur non finie) ;
-  itéré de Newton forcé vers une pression négative (le plancher agit) ; deux conduites en
-  série ; deux en parallèle (répartition fermée à λ constant) ; boucle à trois nœuds ; branche
-  morte à débit **exactement nul** derrière une vanne ouverte (A-C2) ; conduite en régime
-  laminaire ; même conduite maillée en 1, 4, 32 mailles avec `IdealGas` (résultats identiques).
-- Loi de frottement : λ contre valeurs tabulées (diagramme de Moody) ; continuité et dérivabilité
-  au raccord.
-- Propriétés : invariance au renversement d'un arc et à la renumérotation ; bilan de masse à
-  1e-10.
-- V4 : pandapipes sur GasLib-11, 24, 40, 135 **réduits aux organes passifs**, lois alignées : 0,1 % sur p et ṁ. Règle de réduction, écrite
-  dans la fiche de chaque cas : chaque station ou régulateur est retiré et remplacé par une
-  pression imposée côté aval et un prélèvement côté amont égal au débit que l'oracle calcule ;
-  les tolérances de l'oracle sont resserrées avant comparaison.
-- Robustesse : 1000 petits réseaux aléatoires convergent depuis l'initialisation par défaut, ou
-  renvoient un statut `IllPosed` justifié.
-- Diamètre nul, NaN : rejet à la validation, jamais dans le solveur.
-- Maillage : écart entre 1 maille et 32 mailles par conduite avec GERG, mesuré sur GasLib-135 et
-  écrit dans la doc (justifie le défaut à une maille, ou le change).
-- Performance : cibles du plan §5.3 pour le stationnaire isotherme ; nombre d'itérations de
-  Newton à froid ≤ 15 sur les quatre réseaux GasLib passifs.
+- V1, at 1e-8 relative tolerance: horizontal pipe; inclined pipe (formula in e^s); hydrostatic column with zero flow; pipe with equal pressures at both ends (zero flow, no infinite values); Newton iteration forced toward negative pressure (floor acts); two pipes in series; two pipes in parallel (closed flow distribution at constant λ); three-node loop; dead branch with flow **exactly zero** behind an open valve (A-C2); laminar flow pipe; same pipe meshed with 1, 4, 32 cells using `IdealGas` (identical results).
+- Friction law: λ versus tabulated values (Moody diagram); continuity and differentiability at junctions.
+- Properties: invariance under arc reversal and node renumbering; mass balance at 1e-10.
+- V4: pandapipes on GasLib-11, 24, 40, 135 **reduced to passive components**, aligned laws: 0.1% deviation in pressure and mass flow rate ṁ. Reduction rule, written in each case file: each station or regulator is removed and replaced by a prescribed downstream pressure and an upstream withdrawal equal to the flow computed by the oracle; the oracle tolerances are tightened before comparison.
+- Robustness: 1000 random small networks converge from default initialization or return a justified `IllPosed` status.
+- Zero diameter, NaN: rejected at validation, never encountered in the solver.
+- Meshing: difference between 1 and 32 cells per pipe using GERG, measured on GasLib-135 and documented (justifies the one-cell defect or corrects it).
+- Performance: targets from Section §5.3 for isothermal steady-state operation; Newton iterations at cold start ≤ 15 for the four passive GasLib networks.
 
-**Documentation.** `02-pipe.md` (partie stationnaire : équations, lois de frottement et leur
-domaine, maillage, ce qui est négligé) ; `07-numerics.md` (inconnues, mise à l'échelle, Newton,
-critères, pseudo-transitoire, statuts) ; fiches des cas V1.
+**Documentation.** `02-pipe.md` (steady-state part: equations, friction laws and their domains, mesh, what is neglected); `07-numerics.md` (unknowns, scaling, Newton, criteria, pseudo-transient, status); case sheets V1.
 
 ---
 
-## L5 — Organes actifs et stations de compression
+## L5 - Active components and compression stations
 
-**But.** Régulateurs, clapets, vannes à Cv, stations complètes, par complémentarité. Traite A-C1,
-A-M3, A-M4, A-M13 à A-M18. C'est le lot le plus risqué : le découper en trois demandes de fusion
-(5a régulation, 5b machine seule, 5c station et commande).
+**Objective.** Regulators, valves, Cv valves, complete stations, by complementarity. Handles A-C1, A-M3, A-M4, A-M13 to A-M18. This is the most risky lot: to split into three fusion requests (5a regulation, 5b machine only, 5c station and control).
 
-**5a — Régulation.**
+**5a - Regulation.**
 
-1. `elements/complementarity.rs` : fonctions `ncp_min(a, b)` et projection sur un intervalle,
-   génériques sur `Real`, avec facteur d'échelle ; fonction `mode_of(etat)` qui relit le mode
-   sur une solution (sortie, plan §4.4).
-2. `Regulator` : en service (complémentarité : régulation, grand ouvert, fermé), by-pass forcé
-   et fermé forcé comme commandes ; forme projetée pour consigne de débit et débit maximal ;
-   perte grand ouvert `Δp_ouvert(ṁ)` **nulle à débit nul** (ADR : règle de conversion des pertes
-   constantes GasLib ; vérifier dans la source GasLib la sémantique exacte des états de la vanne
-   de régulation, en particulier le sens du débit en by-pass) ; statisme optionnel.
-   `CheckValve`, `CvValve` (CEI 60534, formule recopiée de la norme, écoulement critique).
-   Chaque organe fournit sa forme équation et sa forme contraintes (plan §4.4).
-   Fischer-Burmeister pour la mondialisation, `min` près de la solution (plan §4.4).
-   Pour chaque organe : table de vérité écrite dans la doc **avant** le code, et un test par
-   région et par frontière (dont les points où deux branches coïncident).
-3. Robustesse du Newton semi-lisse : cas d'école où plusieurs organes commutent pendant la
-   résolution (départ dans le mauvais mode pour chacun) ; le résultat ne dépend pas du mode de
-   départ.
-4. Tests :
-   - HP 70 bar → 30 km DN700 → régulateur 20 bar → sortie 8 Nm³/s : débit du régulateur =
-     demande, pression amont = valeur de la formule de conduite (≈ 70 bar), pas 20 bar (A-C1).
-   - Amont insuffisant → mode ouvert, aval = amont.
-   - Demande aval négative (retour) → mode fermé.
-   - Cascade : régulateur 30 bar puis régulateur de consigne 35 bar → le second est ouvert
-     (A-M4).
-   - Deux régulateurs en parallèle de consignes différentes : un seul actif.
-   - Deux régulateurs en parallèle de **même** consigne : sans statisme, erreur nommée ; avec
-     statisme, partage égal du débit.
-   - Zone sans demande derrière un régulateur fermé : zone signalée flottante, pas d'échec.
-   - Organe dont les deux bouts sont dans le même groupe contracté : débit nul, signalé.
-   - `p₂` entre `p₁ − Δp` et `p₁` : l'organe s'ouvre (pas de plage morte).
-   - Vanne à Cv : débit contre un calcul à la main en sous-critique et en critique.
+1. `elements/complementarity.rs`: functions `ncp_min(a, b)` and projection onto an interval, generic over `Real`, with scaling factor; function `mode_of(etat)` that links the operating mode to a solution (output, section §4.4).
+2. `Regulator`: in service (complementarity: regulation, fully open, fully closed), forced bypass and forced closed as controls; projected form for setpoint flow and maximum flow; pressure drop in fully open state `Δp_ouvert(ṁ)` is **zero at zero flow** (ADR: rule for constant losses in GasLib; verify in the GasLib source the exact semantics of the regulator valve states, particularly the direction of flow in the bypass); optional inertia. `CheckValve`, `CvValve` (IEC 60534, formula copied from the standard, critical flow). Each component provides its equation form and constraint form (section §4.4). Fischer-Burmeister for globalization, `min` near the solution (section §4.4). For each component: truth table written in the documentation **before** the code, and a test per region and per boundary (including points where two branches coincide).
+3. Robustness of the semi-smooth Newton: case study where multiple components switch during solution (each starts in the wrong mode); the result is independent of the initial mode.
+4. Tests:
+   - HP 70 bar → 30 km DN700 → regulator at 20 bar → outlet 8 Nm³/s: regulator flow = demand, upstream pressure = value from pipe equation (≈ 70 bar), step of 20 bar (A-C1).
+   - Insufficient upstream pressure → open mode, downstream = upstream.
+   - Negative downstream demand (reverse flow) → closed mode.
+   - Cascade: regulator at 30 bar, then setpoint regulator at 35 bar → the second is open (A-M4).
+   - Two parallel regulators with different setpoints: only one is active.
+   - Two parallel regulators have the **same** setpoint. Zero droop produces a named error. With droop, the regulators share the flow equally.
+   - Zone without demand behind a closed regulator: floating zone marked, no failure.
+   - Component with both ends in the same contracted group: zero flow, signaled.
+   - `p₂` between `p₁ − Δp` and `p₁`: the component opens (no deadband).
+   - Valve with Cv: flow versus manual calculation in subcritical and critical conditions.
 
-**5b — Machine.**
+**5b - Machine.**
 
-1. `elements/station/thermo.rs` : hauteur, puissance, température de refoulement (plan §4.5),
-   avec `κ` et `Z` de l'EOS à l'aspiration (pas de constantes en dur).
-2. `turbo.rs` : évaluation des cartes ; la vitesse est une inconnue de l'élément, liée par
-   `H_carte(Q₁, n) = H_ad(p₁, p₂)` ; marges au pompage et à l'étouffement (interpolation des
-   lignes, pas d'égalité exacte). `κ` = exposant isentropique de l'EOS ; variante exacte par
-   enthalpie et entropie en option (plan §4.5).
-3. `piston.rs`, `drive.rs` : formules du format GasLib, recopiées de la source ; gaz carburant
-   (`ṁ_s = ṁ_e − ṁ_carburant`, l'inconnue est `ṁ_e` ; bilans de nœud adaptés et testés).
-4. Tests : un point calculé à la main pour une machine de GasLib-11 (Q₁, n → H, η, P, T₂) ;
-   cohérence aller-retour hauteur ↔ taux ; point hors enveloppe détecté avec la limite nommée.
+1. `elements/station/thermo.rs`: height, power, discharge temperature (section §4.5), with `κ` and `Z` from EOS at suction (no hard constants).
+2. `turbo.rs`: evaluation of maps; velocity is an element unknown linked by `H_carte(Q₁, n) = H_ad(p₁, p₂)`; margins at pumping and choking (line interpolation, no exact equality). `κ` = isentropic exponent of the EOS; exact variant via enthalpy and entropy available (section §4.5).
+3. `piston.rs`, `drive.rs`: GasLib format formulas, copied from source; fuel gas (`ṁ_s = ṁ_e − ṁ_carburant`, unknown is `ṁ_e`; node balances adapted and tested).
+4. Tests: one point calculated manually for a GasLib-11 machine (Q₁, n → H, η, P, T₂); consistency between height ↔ rate direction; out-of-envelope point detected with named limit.
 
-**5c — Station et commande.**
+**5c - Station and control.**
 
-1. Configurations (série, parallèle), pertes de station, refroidisseur, by-pass, clapet.
-2. Commande : consigne + limites écrites comme marges, la plus contraignante étant nulle
-   (plan §4.4, §4.5). Limites hautes : remplacent la consigne. Limites basses (pompage, vitesse
-   minimale) : recyclage si la station en est dotée (débit de recyclage inconnu), sinon statut
-   « hors enveloppe ». Consigne sous l'aspiration : by-pass si présent. Arrêt et by-pass forcés
-   sont des commandes.
-3. Sorties par station et par machine : mode, équation active, point de fonctionnement, marges,
-   puissance, gaz carburant.
-4. Tests :
-   - Station en consigne de refoulement sur une ligne simple : `p₂` = consigne, puissance
-     conforme au calcul à la main.
-   - Consigne inatteignable (puissance) : la limite de puissance devient active, `p₂` < consigne,
-     résultat signalé.
-   - Débit inverse impossible (clapet).
-   - Consigne inférieure à l'aspiration : by-pass, jamais de laminage à hauteur négative.
-   - Débit sous la ligne de pompage : recyclage, ou « hors enveloppe » nommant la limite.
-   - Pression d'aspiration minimale atteinte : elle devient l'équation active.
-   - Gaz carburant : bilan de masse du réseau fermé en comptant la consommation.
-   - Station en parallèle d'un by-pass ouvert : pas de recirculation ; le résultat est by-pass
-     ou service selon la consigne, jamais une boucle à 10⁴ Nm³/s (A-H1).
-   - GasLib-11, 24, 40, 135 complets avec condition de pression déclarée : convergence et
-     enveloppes respectées.
-   - GasLib-582 : objectif = **statut honnête** et diagnostic (organes en cause, limites
-     actives, pire équation). Consigner le résultat et confirmer ou infirmer A-H1.
-5. V4 : GasModels.jl sur GasLib-40 et 135 : un point déclaré faisable par GasModels est rejoué
-   en simulation GazFlow avec ses commandes ; les écarts sont expliqués par les différences de
-   modèle (GasModels utilise des lois simplifiées : les écrire dans la fiche).
+1. Configurations (series, parallel), station losses, cooler, bypass, valve.
+2. Control: setpoint plus written limits as margins, the most constraining one being zero (section §4.4, §4.5). High limits: replace the setpoint. Low limits (pumping, minimum speed): recycling if the station is equipped (recycling flow unknown), otherwise status "out of envelope". Setpoint below suction: bypass if present. Forced shutdown and bypass are control actions.
+3. Outputs per station and per machine: mode, active equation, operating point, margins, power, fuel gas.
+4. Tests:
+   - Station with discharge setpoint on a simple line: `p₂` = setpoint, power consistent with manual calculation.
+   - Unreachable setpoint (power): the power limit becomes active, `p₂` < setpoint, result signaled.
+   - Reverse flow impossible (valve).
+   - Setpoint below suction: bypass, never negative height laminating.
+   - Flow outside the pumping line: recycling, or "out-of-envelope" naming the limit.
+   - Minimum suction pressure achieved: it becomes the active equation.
+   - Fuel gas: mass balance of the closed network including consumption.
+   - Parallel station with an open bypass: no recirculation; the result is bypass or service according to the setpoint, never a loop at 10⁴ Nm³/s (A-H1).
+   - GasLib-11, 24, 40, 135 complete with declared pressure conditions: convergence and envelopes respected.
+   - GasLib-582: objective = **honest status** and diagnosis (components involved, active limits, worst equation). Record the result and confirm or reject A-H1.
+5. V4: GasModels.jl on GasLib-40 and 135: a feasible point declared by GasModels is replayed in GazFlow simulation with its commands; discrepancies are explained by model differences (GasModels uses simplified laws: write these in the sheet).
 
-**Documentation.** `03-elements.md` : pour chaque organe, condition de complémentarité,
-**table de vérité complète** (régions → mode), hypothèses ; `04-stations.md` : thermodynamique, cartes, entraînement,
-gaz carburant, commande et priorité des limites, ce que signifie chaque champ de sortie.
-`limitations.md` : ce qui n'est pas modélisé (dynamique de démarrage, anti-pompage, etc.).
+**Documentation.** `03-elements.md`: for each component, complementarity condition, **complete truth table** (regions → mode), assumptions; `04-stations.md`: thermodynamics, maps, driving, fuel gas, control and limit priority, meaning of each output field. `limitations.md`: what is not modeled (startup dynamics, anti-pumping, etc.).
 
 ---
 
-## L6 — Transitoire d'Euler isotherme
+## L6 - Transient Euler isothermal
 
-**But.** Vrai modèle hyperbolique sur réseau quelconque, cohérent avec le stationnaire. Traite
-A-C4 à A-C7, A-M19 à A-M25.
+**Objective.** True hyperbolic model on any network, consistent with the steady state. Addresses A-C4 to A-C7, A-M19 to A-M25.
 
-**Tâches.**
+**Tasks.**
 
-1. `transient/mesh.rs` : maillage par conduite (longueur de maille cible ; au moins 2 points),
-   partagé avec le stationnaire.
-2. Terme temporel du schéma boîte ajouté à l'équation de maille du lot L4 (plan §4.3), activé
-   par `TimeTerm::Implicit` ; un débit par point de maillage. Organes : mêmes équations qu'en
-   stationnaire (algébriques). Conduites très courtes : une maille algébrique. Maillage choisi
-   pour que le plancher de monotonie (`Δt ≳ Δx/(2c)`, borne exacte recopiée de Kolb, Lang,
-   Bales) reste sous le pas minimal utile.
-3. `transient/integrator.rs` (plan §5.2) : Euler implicite ; puis BDF2 à pas variable ou
-   TR-BDF2 (choix justifié en ADR ; exigences : L-stable, « stiffly accurate », car le système
-   est algébro-différentiel). Newton modifié : factorisation conservée entre itérations et entre
-   pas, refactorisation sur critère (taux de convergence, rapport de pas, topologie).
-4. `transient/step_control.rs` : estimation de l'erreur locale sur les composantes
-   différentielles seulement (masse volumique et débit moyens par maille), tolérances absolue et
-   relative dans `SolverOptions`, rejet et reprise du pas, plancher de monotonie, rapport de pas
-   borné, un pas d'Euler implicite non contrôlé après chaque discontinuité, pas minimal avec
-   échec explicite. Tolérance propre à l'équation de continuité (plan §4.3).
-5. Conditions aux limites et consignes **en séries temporelles** : interpolation linéaire par
-   morceaux ; rampes ; le pas tombe sur les points de rupture.
-6. Événements : ouverture et fermeture de vanne (durée de manœuvre), démarrage et arrêt de
-   station, changement de consigne. Après un événement : nouvelle contraction si la topologie
-   change, redémarrage à l'ordre 1 avec pas réduit. Les organes restent résolus par
-   complémentarité à chaque pas ; un changement de mode en cours de pas compte comme
-   discontinuité pour le contrôle du pas.
-7. État initial : résultat stationnaire sur le même maillage (résidu transitoire nul au premier
-   pas à données constantes), ou état fourni (vérifié et signalé s'il n'est pas à l'équilibre).
-8. Linepack : `M = Σ A·Δx·(ρ_i + ρ_{i+1})/2` sur **toutes** les conduites, y compris isolées ;
-   bilan cumulé rapporté à chaque pas.
-9. Séries temporelles quasi stationnaires (`timeseries`) : conservées comme étude distincte,
-    clairement nommée ; leur linepack n'est plus présenté comme un bilan.
+1. `transient/mesh.rs`: meshing by pipe (target cell length; at least 2 points), shared with the steady-state case.
+2. Temporal term of the box scheme added to the cell equation of lot L4 (Section §4.3), activated by `TimeTerm::Implicit`; one flow rate per mesh point. Components: same equations as in steady state (algebraic). Very short pipes: one algebraic cell. Mesh chosen such that the monotonicity floor (`Δt ≳ Δx/(2c)`, exact bound copied from Kolb, Lang, Bales) remains below the minimum useful time step.
+3. `transient/integrator.rs` (Section §5.2): Euler implicit; then BDF2 with variable step or TR-BDF2 (justified in ADR; requirements: L-stable, "stiffly accurate", as the system is algebraic-differential). Modified Newton: factorization preserved between iterations and between time steps, refactorization based on (convergence rate, step ratio, topology).
+4. `transient/step_control.rs`: estimation of local error on differential components only (density and mean flow rate per cell), absolute and relative tolerances defined in `SolverOptions`, step rejection and restart, monotonicity floor, bounded step ratio, one uncontrolled Euler implicit step after each discontinuity, minimal step with explicit failure. Tolerance specific to the continuity equation (Section §4.3).
+5. Boundary conditions and setpoints **in time series**: piecewise linear interpolation; ramps; the step occurs at breakpoint points.
+6. Events: valve opening and closing (maneuver duration), station startup and shutdown, setpoint change. After an event: new contraction if topology changes, restart at order 1 with reduced step size. Components remain solved by complementarity at each step; a mode change during a step is considered a discontinuity for step control.
+7. Initial state: steady-state result on the same mesh (transient residual null at first step with constant data), or provided state (verified and signaled if not in equilibrium).
+8. Linepack: `M = Σ A·Δx·(ρ_i + ρ_{i+1})/2` applied **to all** pipes, including isolated ones; cumulative balance reported at each step.
+9. Quasi-steady-state time series (`timeseries`): preserved as a separate study, clearly named; their linepack is no longer presented as a balance.
 
-**Acceptation.**
+**Acceptance.**
 
-- Équilibre : 24 h à données constantes depuis l'état stationnaire, dérive < 1e-9 relatif.
-- Masse : l'identité discrète du schéma utilisé (plan §4.3) est vérifiée à la tolérance de
-  l'équation de continuité (1e-12 relatif par pas) ; en cumulé sur 24 h, dérive inférieure à
-  `nombre de pas × tolérance`. Sur conduite, arbre, réseau maillé, avec fermeture de vanne (gaz
-  piégé compté). Un test distinct par intégrateur.
-- Solution manufacturée : ordre observé en Δx ≥ 1,8 ; en Δt ≥ 0,9 (Euler) et ≥ 1,8 (ordre 2).
-- Exactitude stationnaire de la forme p² ajustée : conduite horizontale **et** inclinée,
-  `IdealGas`, résultat indépendant de Δx à 1e-10 et égal à la formule fermée.
-- Ondes : temps d'arrivée d'une petite perturbation = L/c à la résolution du maillage près ;
-  période d'oscillation sans frottement = 4L/c (une extrémité fermée, l'autre à pression
-  imposée), avec l'intégrateur d'ordre 2 (Euler implicite amortit l'onde : amortissement
-  mesuré et écrit) ; fermeture rapide :
-  surpression = ρ·c·Δv (± amortissement numérique quantifié).
-- Orientation : résultat inchangé quand on inverse le sens de stockage de n'importe quel arc
-  (A-C5) ; arbre à deux pressions imposées correct.
-- Cohérence : un transitoire lent (variation sur des heures) reste proche de la suite d'états
-  stationnaires ; l'écart décroît quand on ralentit la variation.
-- V4 : réseau triangulaire d'Osiadacz et une conduite longue de la littérature, courbes de
-  pression et de débit ; TRR154 GasLib-11 rejoué **avec l'EOS et le frottement de TRR154**
-  (A-H3) : objectif d'accord quantitatif, seuil fixé dans la fiche après identification du
-  modèle source.
-- Pas contrôlé : sur un échelon de demande, le pas se réduit puis croît ; l'erreur estimée reste
-  sous la tolérance.
-- Mode parasite : pas d'oscillation maille à maille de `p` ou `ṁ` après un échelon ; test dédié
-  avec critère sur la variation totale. Test complémentaire : en forçant un pas sous le plancher
-  de monotonie, l'oscillation apparaît (le plancher est donc le bon), et le contrôleur refuse ce
-  pas.
-- Inversion du sens d'écoulement et débit nul en cours de transitoire : pas de valeur non finie,
-  masse conservée.
-- Performance : cibles du plan §5.3 ; nombre de factorisations numériques par pas < 0,3 en
-  moyenne sur un scénario lent de 24 h.
+- Equilibrium: 24 hours of constant data starting from steady state, deviation < 1e-9 relative.
+- Mass: the discrete identity of the scheme used (Section §4.3) is verified at the continuity equation tolerance (1e-12 relative per step); cumulative over 24 hours, deviation below `nombre de pas × tolérance`. On pipe, tree, meshed network, with valve closure (trapped gas included). A distinct test per integrator.
+- Manufactured solution: order observed in Δx ≥ 1.8; in Δt ≥ 0.9 (Euler) and ≥ 1.8 (order 2).
+- Steady-state accuracy of the adjusted p² shape: horizontal **and** inclined pipe, `IdealGas`, result independent of Δx to 1e-10 and equal to the closed-form formula.
+- Waves: arrival time of a small perturbation = L/c at mesh resolution; oscillation period without friction = 4L/c (one end closed, the other at imposed pressure), with order 2 integrator (implicit Euler dampens the wave: damping measured and recorded); rapid closure: overpressure = ρ·c·Δv (± numerical damping quantified).
+- Orientation: results unchanged when the storage direction of any arc is reversed (e.g., A-C5); correct behavior with two imposed pressures on a tree structure.
+- Consistency: a slow transient (variation over hours) remains close to steady-state sequences; the difference decreases when variation is slowed down.
+- V4: Osiadacz triangular network and a long pipe from literature, pressure and flow rate curves; TRR154 GasLib-11 replayed **with the EOS and friction of TRR154** (A-H3): quantitative agreement objective, threshold set in the sheet after model source identification.
+- Controlled step: on a demand step, the step size decreases then increases; the estimated error remains below tolerance.
+- Parasitic mode: no mesh-to-mesh oscillation in `p` or `ṁ` after a step change; dedicated test with total variation criterion. Complementary test: forcing a step below the monotonicity floor triggers oscillation (hence the floor is correct), and the controller rejects this step.
+- Inversion of flow direction and zero flow during transient: no infinite value, mass conserved.
+- Performance: targets from §5.3; number of numerical factorizations per step < 0.3 on average over a 24-hour slow scenario.
 
-**Documentation.** `02-pipe.md` (partie transitoire : équations, terme convectif et quand il
-compte, schéma boîte, forme p² et sa justification, propriétés démontrées par quels tests) ;
-`07-numerics.md` (intégrateurs, contrôle du pas, événements, rejet de pas) ; fiches V3 et V4 ;
-`limitations.md` (régimes non couverts : écoulement proche du sonique, rupture).
+**Documentation.** `02-pipe.md` (transient part: equations, convective term and when it is counted, box scheme, p² form and justification, properties demonstrated by which tests); `07-numerics.md` (integrators, step control, events, step rejection); V3 and V4 sheets; `limitations.md` (uncovered regimes: flow near sonic, rupture).
 
 ---
 
-## L7 — Thermique
+## L7 - Thermal
 
-**7a — Stationnaire.**
+**7a - Steady state.**
 
-1. `thermal/` : profil de température par conduite (plan §4.6, forme sans division par ṁ),
-   mélange enthalpique aux nœuds (injections comprises, référence d'enthalpie commune),
-   détente isenthalpique dans les organes de laminage, refoulement et refroidisseur des stations.
-2. Résolution du système linéaire amont à débits fixés ; boucle de point fixe avec
-   l'hydraulique (critères sur T et p, amortissement, pondération continue des arcs à débit
-   presque nul, statut explicite de non-convergence, nombre d'itérations dans le résultat).
-3. Données : `T_sol` (par réseau ou par conduite), `U` (GasLib ou déclaré), températures
-   d'entrée.
+1. `thermal/`: temperature profile per pipe (§4.6 plan, form without division by ṁ), enthalpy mixing at nodes (injections included, common enthalpy reference), isenthalpic expansion in laminating devices, pumping and cooling station components.
+2. Solution of the upstream linear system with fixed flows; fixed-point loop with hydraulics (criteria on T and p, damping, continuous weighting of arcs with nearly zero flow, explicit non-convergence status, number of iterations in the result).
+3. Data: `T_sol` (by network or by pipe), `U` (GasLib or declared), inlet temperatures.
 
-**7b — Transitoire (réalisé après le lot L8b).** Transport de la température avec le gaz et
-relaxation vers le sol : la température est portée par les lots du suivi de qualité (L8b), ce
-qui évite un second schéma de transport. Inertie thermique du sol hors périmètre (U constant).
+**7b - Transient (implemented after work package L8b).** Temperature transport with gas and relaxation to the ground: temperature is carried by the quality tracking lots (L8b), avoiding a second transport scheme. Ground thermal inertia outside the boundary (U constant).
 
-**Acceptation.**
+**Acceptance.**
 
-- Conduite seule sans effet Joule-Thomson : `T(x) = T_sol + (T_0 − T_sol)·exp(−π·D·U·x/(ṁ·c_p))`
-  à 1e-6 (c_p constant).
-- Détente d'un régulateur : ΔT contre `h` constant calculé par CoolProp.
-- Mélange de deux flux : bilan d'enthalpie fermé à 1e-10.
-- Bilan d'énergie global du réseau fermé (entrées, sorties, échange avec le sol, compression).
-- Thermique désactivée ⇒ résultats identiques au lot L4/L5 au bit près.
-- Convergence du maillage sur un cas avec Joule-Thomson marqué.
-- Arc à débit nul et arc dont le sens s'inverse entre deux itérations : le point fixe converge.
+- Pipe only without Joule-Thomson effect: `T(x) = T_sol + (T_0 − T_sol)·exp(−π·D·U·x/(ṁ·c_p))` at 1e-6 (c_p constant).
+- Expansion of a pressure regulator: ΔT versus `h` constant calculated by CoolProp.
+- Mixing of two flows: closed enthalpy balance at 1e-10.
+- Global energy balance of the closed network (inlets, outlets, heat exchange with ground, compression).
+- Thermal model deactivated ⇒ results identical to L4/L5 at the bit level.
+- Mesh convergence on a case with marked Joule-Thomson effect.
+- Arc with zero flow and arc whose direction reverses between two iterations: the fixed-point converges.
 
-**Documentation.** `05-thermal.md` : équations, hypothèses (U constant, sol à température
-donnée), couplage et son critère, effet attendu sur les pertes de charge (ordre de grandeur sur
-un cas type), ce qui manque (inertie du sol, hydrates).
+**Documentation.** `05-thermal.md`: equations, assumptions (U constant, ground at given temperature), coupling and its criterion, expected effect on pressure drops (order of magnitude on a typical case), what is missing (ground inertia, hydrates).
 
 ---
 
-## L8 — Qualité de gaz et énergie
+## L8 - Gas quality and energy
 
-**8a — Stationnaire.** Composition par entrée ; système de mélange amont en débits molaires ;
-point fixe avec l'hydraulique (et la thermique) ; grandeurs dérivées par nœud (PCS, Wobbe,
-densité relative, H₂) ; nominations en énergie aux sorties.
+**8a - Steady state.** Composition by inlet; upstream mixing system in molar flows; fixed-point iteration with hydraulics (and thermodynamics); derived quantities per node (PCS, Wobbe, relative density, H₂); energy nomenclature at outlets.
 
-**8b — Transitoire.** `quality/batches.rs` : file de tranches par conduite en coordonnée de masse
-(masse, composition, puis température au lot L7b), alimentée par les flux d'extrémité du schéma
-boîte (la masse des lots égale le linepack de la conduite, test à l'appui), mélange parfait aux nœuds, fusion des tranches voisines
-quasi identiques (critère documenté). Inversion du sens d'écoulement gérée.
+**8b - Transient.** `quality/batches.rs`: stack of slices per pipe in mass coordinate (mass, composition, then temperature at lot L7b), fed by end-flows of the box scheme (mass of lots equals pipe linepack, verified by test), perfect mixing at nodes, merging of adjacent slices nearly identical (documented criterion). Flow direction reversal managed.
 
-**Acceptation.**
+**Acceptance.**
 
-- Mélange de deux entrées dans un Y : composition et PCS aval contre calcul à la main.
-- Réseau maillé : bilan par constituant fermé à 1e-10.
-- Transitoire : un front de composition arrive en `∫ v dt = L` ; pas d'étalement numérique (la
-  largeur du front reste celle de l'entrée) ; masse de chaque constituant conservée.
-- Inversion du débit en cours de transit : front restitué.
-- Nomination en énergie : débit volumique ajusté quand le PCS local change ; énergie livrée =
-  nomination.
-- Injection de H₂ sur une entrée : fraction H₂ et Wobbe à chaque sortie ; pertes de charge
-  recalculées avec la composition locale.
-- Composition uniforme ⇒ résultats identiques au cas sans suivi de qualité.
+- Mixing of two inputs in a Y junction: downstream composition and PCS versus manual calculation.
+- Meshed network: closed constituent balance at 1e-10.
+- Transient: a composition front arrives at `∫ v dt = L`; no numerical spreading (the front width remains that of the inlet); mass of each constituent is conserved.
+- Inversion of flow rate during transit: the front is restored.
+- Energy nomination: adjusted volumetric flow rate when local PCS changes; delivered energy = nomination.
+- Hydrogen injection at an inlet: hydrogen fraction and Wobbe index at each outlet; pressure drops are recomputed with local composition.
+- Uniform composition ⇒ results identical to the case without quality tracking.
 
-**Documentation.** `06-quality-energy.md` : modèle de mélange, suivi par lots et sa règle de
-fusion, références de pouvoir calorifique, nominations en énergie, limites (pas de diffusion
-axiale, mélange parfait aux nœuds).
+**Documentation.** `06-quality-energy.md`: mixture model, tracked in batches and its fusion rule, calorific power references, energy nominations, limits (no axial diffusion, perfect mixing at nodes).
 
 ---
 
-## L9 — NoVa, N-1, capacité
+## L9 - NoVa, N-1, capacity
 
-**But.** Refaire les études sur le noyau. Traite A-C9, A-C10, A-M12, A-M27 à A-M29.
+**Objective.** Redo the core studies. Treat A-C9, A-C10, A-M12, A-M27 to A-M29.
 
-**Tâches.**
+**Tasks.**
 
-1. `nova/nlp.rs` : formulation du plan §4.8 construite sur l'assemblage (mêmes équations),
-   commandes en variables bornées, phases 1 et 2. IPOPT avec jacobienne **et hessien exacts**
-   (duaux vectoriels d'ordre 2, assemblage par élément) ; mise à l'échelle ; structure creuse fournie
-   une fois ; plusieurs départs déterministes (graine dans les options), le premier étant la
-   solution de simulation à commandes par défaut.
-2. Organes : commandes libres ⇒ domaines de fonctionnement à la place des consignes (plan
-   §4.8), fournis par la forme contraintes de chaque organe ; consignes déduites du point. Les
-   complémentarités restantes (clapets) sont relaxées (`a ≥ 0`, `b ≥ 0`, `a·b ≤ τ`), τ réduit
-   par paliers jusqu'à une valeur finale fixée par rapport à la tolérance d'acceptation ; le
-   vérificateur (tâche 3) juge avec les équations exactes.
-   Les états réellement discrets sont fixés par scénario ; `nova/enumerate.rs` parcourt un
-   ensemble borné de combinaisons (décisions `.cdf`, configurations de station) et s'arrête au
-   premier point faisable vérifié.
-3. `nova/verify.rs` : vérificateur indépendant en deux temps (plan §4.8). Entrée : un point et
-   ses commandes. (1) Simulation du noyau avec ces commandes, démarrée du point ; la condition
-   de pression est posée sur une frontière désignée, dont le débit calculé doit retrouver le
-   débit nominé à la tolérance déclarée. (2) Contrôle de toutes les bornes et enveloppes sur le
-   résultat. Seul ce vérificateur produit `Feasible`.
-4. Verdict et rapport : par frontière, débit nominé et débit honoré ; nœuds à pression imposée
-   et leur débit ; bornes actives ; marges ; pour `NotFound`, le meilleur point de phase 1 et les
-   bornes les plus violées, présentés comme **indices**, pas comme causes établies.
-5. Capacité par sortie : recherche sur la fraction de débit, chaque évaluation étant un NoVa
-   complet vérifié ; l'hypothèse de monotonie est énoncée et un contrôle la teste.
-6. N-1 : contingences = toute conduite, vanne, régulateur, station, machine d'une station,
-   entrée. Chaque cas est un NoVa (commandes réajustables) ou une simulation à commandes figées,
-   au choix de l'utilisateur, le mode étant écrit dans le résultat. Îlotage détecté et rapporté
-   comme tel. Toutes les bornes contrôlées (hautes et basses). Parallélisme sans état partagé ;
-   résultats identiques quel que soit le nombre de fils.
-7. (Fait au 24 décembre 2026 : `scripts/nova/nova_pyomo.py` n'existe plus dans le dépôt.) Supprimer `scripts/nova/nova_pyomo.py` ou le réécrire sur le format `validation-case/v1` avec
-   la loi de conduite v2, comme second modèle indépendant (à décider selon l'apport de
-   GasModels.jl).
+1. `nova/nlp.rs`: formulation of the plan §4.8 built on the assembly (same equations), bounded variables controls, phases 1 and 2. IPOPT with exact Jacobian **and Hessian** (dual vector order 2, element-wise assembly); scaling; sparse structure provided once; multiple deterministic starts (seed in options), the first being the simulation solution with default controls.
+2. Organs: free controls ⇒ operating domains instead of setpoints (plan §4.8), provided by each organ's constraint form; setpoints derived from the point. Remaining complementarities (valves) are relaxed (`a ≥ 0`, `b ≥ 0`, `a·b ≤ τ`); τ is reduced in steps until a final value is reached relative to the acceptance tolerance; the validator (task 3) evaluates using exact equations. Truly discrete states are fixed by scenario; `nova/enumerate.rs` traverses a bounded set of combinations (decisions `.cdf`, station configurations) and stops at the first feasible point verified.
+3. `nova/verify.rs`: independent validator in two steps (plan §4.8). Input: a point and its controls. (1) Core simulation with these controls, started from the point; the pressure condition is imposed on a designated boundary, and the computed flow rate must recover the nominal flow rate within the declared tolerance. (2) Check of all bounds and envelopes on the result. Only this validator produces `Feasible`.
+4. Verdict and report: per boundary, nominal flow and honored flow; nodes with imposed pressure and their flow; active bounds; margins; for `NotFound`, the best phase point in stage 1 and the most violated bounds, presented as **indices**, not as established causes.
+5. Capacity by outlet: search over flow fraction; each evaluation is a complete NoVa verified; the monotonicity hypothesis is stated and tested.
+6. N-1: contingencies = every pipe, valve, regulator, station, station machine, inlet. Each case is either a NoVa (adjustable controls) or a simulation with fixed controls, chosen by the user; the mode is written in the result. Isolated components are detected and reported as such. All controlled bounds (upper and lower). Parallelism without shared state; results are identical regardless of the number of threads.
+7. (Performed on December 24, 2026: `scripts/nova/nova_pyomo.py` no longer exists in the repository.) Remove `scripts/nova/nova_pyomo.py` or rewrite it in the `validation-case/v1` format with the v2 pipe law, as a second independent model (to be decided based on GasModels.jl contribution).
 
-**Acceptation.**
+**Acceptance.**
 
-- Cas d'école à solution connue : ligne avec station, la nomination tient si et seulement si la
-  consigne dépasse un seuil calculable ; NoVa trouve le seuil.
-- Un point `Feasible` rejoué en simulation donne les mêmes pressions à 1e-6 et aucune borne
-  violée.
-- GasLib-11 : les deux nominations de la démonstration reçoivent un verdict qui ne dépend plus
-  d'une ancre arbitraire.
-- GasLib-40, 135 : accord de faisabilité avec GasModels.jl sur les nominations fournies, ou
-  écart expliqué.
-- GasLib-582 `mild_618` : verdict **réétabli** avec la loi v2 ; quel qu'il soit, il est écrit
-  avec son niveau de preuve.
-- N-1 déterministe ; un cas qui îlote une sortie est « îloté », pas « non convergé ».
+- Benchmark case with known solution: a line with a station; the nomination holds if and only if the setpoint exceeds a computable threshold; NoVa finds the threshold.
+- A re-played `Feasible` simulation yields identical pressures at 1e-6 and no violated bounds.
+- GasLib-11: both demonstration nominations receive a verdict that no longer depends on an arbitrary anchor.
+- GasLib-40, 135: feasibility agreement with GasModels.jl on provided nominations, or explained discrepancies.
+- GasLib-582 `mild_618`: verdict **re-established** with v2 law; regardless of its value, it is written with its proof level.
+- Deterministic N-1; a case that isolates an outlet is reported as "isolated", not "non-converged".
 
-**Documentation.** `08-nova.md` : formulation, variables de commande, sens exact de chaque
-verdict, ce que le vérificateur garantit, ce qu'une recherche locale ne peut pas conclure ;
-guide d'interprétation du rapport ; `docs/personas/ingenieur-reseau.md` mis à jour.
+**Documentation.** `08-nova.md`: formulation, control variables, exact meaning of each verdict, what the verifier guarantees, what a local search cannot conclude; interpretation guide for the report; `docs/personas/ingenieur-reseau.md` updated.
 
 ---
 
-## L10 — Calibration
+## L10 - Calibration
 
-**But.** Remettre d'aplomb sans élargir le périmètre. Traite A-M30.
+**Objective.** Restore balance without expanding the scope. Addresses A-M30.
 
-**Tâches.** Paramètres : rendement de conduite ou rugosité par groupe de conduites, en
-logarithme, bornés. Mesures avec unité, type (absolue ou relative), horodatage et écart-type
-obligatoires ; plusieurs instants ajustés ensemble (un état stationnaire par instant, ou un
-transitoire). Résidus normalisés par l'écart-type. Jacobienne par les sensibilités du noyau
-(dérivées exactes), pas par différences finies. Sorties : paramètres, covariance, intervalles de
-confiance, conditionnement, statistiques **séparées** pour pressions et débits, avertissement
-d'identifiabilité quand il y a moins de mesures indépendantes que de paramètres. Lignes rejetées
-listées, jamais ignorées en silence.
+**Tasks.** Fit bounded parameters in logarithmic form, using pipe efficiency or roughness by pipe group. Require a unit, type (absolute or relative), timestamp and standard deviation for each measurement. Fit several times jointly (one steady state per time point or a transient simulation). Normalize residuals by the standard deviation. Compute the Jacobian using core sensitivities (exact derivatives), without finite differences. Report parameters, covariance, confidence intervals, conditioning, **separate** statistics for pressures and flows, and an identifiability warning when there are fewer independent measurements than parameters. List rejected rows and never silently ignore them.
 
-**Acceptation.** Expérience jumelle : mesures synthétiques générées par le noyau avec des
-rugosités connues et un bruit connu ; les paramètres sont retrouvés dans leur intervalle de
-confiance ; un cas non identifiable est signalé.
+**Acceptance.** Twin experiment: synthetic measurements generated by the kernel with known roughness and known noise; parameters are recovered within their confidence interval; a non-identifiable case is signaled.
 
-**Documentation.** `docs/science/model/09-calibration.md` : fonction objectif, hypothèses
-statistiques, lecture des intervalles, limites.
+**Documentation.** `docs/science/model/09-calibration.md`: objective function, statistical assumptions, reading confidence intervals, limits.
 
 ---
 
-## L11 — API v2, exports v2, front, Workproba
+## L11 - API v2, exports v2, front, Workproba
 
-**Tâches.**
+**Tasks.**
 
-1. Contrat : `docs/contracts/openapi-v2.yaml` écrit **avant** le code (peut démarrer après L4).
-   Principes : toute requête de calcul porte `model_options` et `solver_options` (ou un
-   préréglage nommé, développé dans la réponse) ; toute réponse porte `status`, `model_stamp`,
-   unités et conditions de référence explicites ; pressions absolues avec un champ qui le dit ;
-   débits en kg/s **et** en volume normal avec sa référence ; énergie quand la qualité est
-   active.
-2. Routes v2 : simulation stationnaire, transitoire (HTTP et WebSocket), NoVa (validation,
-   capacité, comparaison), N-1, calibration, réseau (lecture, édition, import), exports.
-   `/api/compressor/map-mode` et tout réglage global mutable disparaissent : les options sont
-   par requête.
-3. Exports `gazflow-export/v2` : mêmes principes ; les exports v1 existants restent lisibles et
-   sont marqués « modèle 0.x, non comparable ».
-4. Front : types TypeScript générés depuis l'OpenAPI ; affichage du statut, du mode de chaque
-   organe, de l'équation active et des marges des stations, de la température et de la qualité
-   quand elles sont calculées ; saisie obligatoire de la condition de pression pour une
-   simulation ; lecteur transitoire branché sur le nouveau flux. La démonstration GasLib-11
-   (jour / pointe) est refaite sur NoVa v2.
-5. Workproba : adapter le client au contrat v2 (verdict compact, `run_id`, estampille).
-6. Bascule : `/api` v1 retiré quand le front et Workproba sont sur v2.
+1. Contract: `docs/contracts/openapi-v2.yaml` is written **before** the code (may start after L4). Principles: every calculation request involves `model_options` and `solver_options` (or a named pre-tuning, developed in the response); every response includes `status`, `model_stamp`, explicit units and reference conditions; absolute pressures with a field indicating this; flow rates in kg/s **and** in normal volume with its reference; energy when quality is active.
+2. Routes v2: steady-state simulation, transient simulation (HTTP and WebSocket), NoVa (validation, capacity, comparison), N-1, calibration, network (reading, editing, import), exports. `/api/compressor/map-mode` and all global tunable settings disappear: options are per request.
+3. Exports `gazflow-export/v2`: same principles; existing exports v1 remain readable and are marked "model 0.x, not comparable".
+4. Front: TypeScript types generated from OpenAPI; display of status, mode of each component, active equation, station margins, temperature and quality when computed; mandatory input of pressure condition for simulation; transient reader connected to the new flow. The GasLib-11 demonstration (day / peak) is re-implemented on NoVa v2.
+5. Workproba: adapt the client to contract v2 (compact verdict, `run_id`, stamp).
+6. Switch: `/api` v1 removed when the front and Workproba are on v2.
 
-**Acceptation.** Tests d'intégration sur chaque route ; test de contrat (réponses conformes à
-l'OpenAPI) ; tests front ; parcours de démonstration rejoué de bout en bout dans le navigateur.
+**Acceptance.** Integration tests on each route; contract tests (responses conforming to OpenAPI); front-end tests; end-to-end replay of the demonstration walkthrough in the browser.
 
-**Documentation.** `docs/architecture/api-v2.md`, `export-contract.md` v2, guide de migration
-v1 → v2 (champs renommés, unités, changements de sens), `README.md` (interface, cas d'usage),
-`docs/quickstart.md`, `docs/personas/ingenieur-reseau.md` §8.
+**Documentation.** `docs/architecture/api-v2.md`, `export-contract.md` v2, migration guide v1 → v2 (renamed fields, units, changes in direction), `README.md` (interface, use cases), `docs/quickstart.md`, `docs/personas/ingenieur-reseau.md` §8.
 
 ---
 
-## L12 — Suppression de l'ancien noyau, performance, clôture
+## L12 - Removal of the old kernel, performance improvements, closure
 
-**Tâches.**
+**Tasks.**
 
-1. Supprimer `gazflow-legacy`, `compressor_diag`, `generate_gaslib11_reference`, la référence
-   interne GasLib-11, les 87 variables d'environnement, `presets.rs` par nombre de nœuds (absent de l'arbre au 24 décembre 2026), les
-   scripts de bench associés.
-2. Performance : toutes les cibles du plan §5.3 mesurées sur réseaux **complets** et écrites
-   dans `07-numerics.md` avec la machine de mesure ; profil (`perf`, `flamegraph`) des cas hors
-   cible ; pistes restantes consignées (méthodes de Rosenbrock, solveur spécialisé).
-3. Clôture documentaire :
-   - `docs/archive/v1/` : anciens `equations.md`, `validation.md`, plans, diagnostics 582, avec
-     bandeau.
-   - `limitations.md` réécrit pour le seul noyau v2.
-   - `docs/science/README.md` : index à jour ; matrice de validation régénérée, sans cas rouge
-     non expliqué.
-   - `audit-2026-12.md` : chaque constat porte « corrigé par Lx (test …) » ou « caduc ».
-   - `README.md` : « ce que fait GazFlow », « ce que GazFlow n'est pas », tableau comparatif avec
-     un simulateur de classe SIMONE mis à jour (audit §7), sans surpromesse.
-   - Relecture croisée : chaque équation de `docs/science/model/` est retrouvée dans le code au
-     chemin indiqué, avec la même notation.
+1. Remove `gazflow-legacy`, `compressor_diag`, `generate_gaslib11_reference`, internal reference GasLib-11, the 87 environment variables, `presets.rs` by number of nodes (absent from the tree as of December 24, 2026), associated benchmark scripts.
+2. Measure all performance targets in §5.3 of the plan on **complete** networks and record them in `07-numerics.md` along with the measurement machine. Profile cases that miss their targets (`perf`, `flamegraph`) and document the remaining options (Rosenbrock methods, specialized solver).
+3. Documentation closure:
+   - `docs/archive/v1/`: old `equations.md`, `validation.md`, plans, diagnostics 582, with a banner.
+   - `limitations.md` rewritten for only the v2 kernel.
+   - `docs/science/README.md`: index updated; validation matrix regenerated, without unexplained red cases.
+   - `audit-2026-12.md`: each finding carries "corrected by Lx (test …)" or "obsolete".
+   - `README.md`: "What GazFlow does", "What GazFlow does not do", comparative table with an updated SIMONE simulator (audit §7), without overstatement.
+   - Cross-reading: each equation in `docs/science/model/` is found in the code at the indicated path, with the same notation.
 
-**Acceptation.** `grep -r GAZFLOW_ back/crates/gazflow-core` vide ; plus aucun test `#[ignore]`
-sans raison datée ; matrice de validation complète ; version 1.0.0-rc.
+**Acceptance.** `grep -r GAZFLOW_ back/crates/gazflow-core` empty; no test `#[ignore]` without dated reason; complete validation matrix; version 1.0.0-rc.
 
 ---
 
-## 2. Correspondance constats → lots
+## 2. Correspondence between findings → work packages
 
-| Constats | Lot |
+| Findings | Lot |
 |---|---|
-| A-C3 (provisoire), A-C9 (doc), A-M24 (assert), écarts doc | L0 |
+| A-C3 (provisional), A-C9 (documentation), A-M24 (assertion), document discrepancies | L0 |
 | A-C8, A-M8, A-M9, A-M10 | L2 |
-| A-M2, A-M7, A-M11, A-M12 (données), A-M16, A-H2 | L3 |
-| A-C2, A-M1, A-M5, A-M6, A-M26, A-C3 (définitif), A-M31 | L1, L4 |
+| A-M2, A-M7, A-M11, A-M12 (data), A-M16, A-H2 | L3 |
+| A-C2, A-M1, A-M5, A-M6, A-M26, A-C3 (definitive), A-M31 | L1, L4 |
 | A-C1, A-M3, A-M4, A-M13, A-M14, A-M15, A-M17, A-M18, A-H1 | L5 |
-| A-C4, A-C5, A-C6, A-C7, A-M19 à A-M25, A-H3 | L6 |
+| A-C4, A-C5, A-C6, A-C7, A-M19 to A-M25, A-H3 | L6 |
 | A-C10, A-M12 (verdict), A-M27, A-M28, A-M29 | L9 |
 | A-M30 | L10 |
 
-## 3. Suivi
+## 3. Tracking
 
-Les liens identifient les révisions de chaque lot intégrées dans la version candidate. Les mesures de la version candidate figurent au [chapitre 07](../science/model/07-numerics.md#budget-d14-sur-les-réseaux-complets).
+Links identify the revisions of each work package integrated into the candidate version. Candidate version measurements are listed in [Chapter 07](../science/model/07-numerics.md#budget-d14-on-complete-networks).
 
-| Lot | Statut | Révision du lot | Date | Remarques |
+| Lot | Status | Revision of work package | Date | Remarks |
 |---|---|---|---|---|
-| L0 | validé en CI | [18dab6a](https://github.com/Improba/gazflow/commit/18dab6a01e84bd36619be52df5066b7b0e87c668) | 2026-12-04 | Sentinelles de convergence et TRR154 reproduites avant correction. [CI verte sur 18dab6a](https://github.com/Improba/gazflow/actions/runs/47318024133). |
-| L1 | validé en CI | [cb692f2](https://github.com/Improba/gazflow/commit/cb692f29769b01bdc22e821039869bdf631a9b93) | 2026-12-04 | Workspace, contrats du noyau, AD locale et LU creuse. |
-| LV | infrastructure validée en CI, lot continu | [715eace](https://github.com/Improba/gazflow/commit/715eace14ea76d104eab3c57c4906a20396b6551) | 2026-12-04 | Sept cas analytiques, oracles HEOS, pandapipes, GasModels et morgen reproduits. Couverture TRR154 et Osiadacz détaillée dans les [références transitoires](../science/validation/transient/README.md). |
-| L2 | oracles vérifiés, budget thermique partiellement atteint | [3e7e0c6](https://github.com/Improba/gazflow/commit/3e7e0c6f98476fcea70a85fe098a488b6e0876ce) | 2026-12-04 | Références GERG, ISO et viscosité vérifiées. Cible D14 pour Z et ses dérivées atteinte en pression seule, en bicubique et sur les trois configurations locales isothermes mesurées. En thermique multisource, les splines locales sont calibrées et accélèrent les appels mesurés. D14 reste non confirmé en binaire et hors cible en ternaire. |
-| L3 | validé en CI | [0c54f89](https://github.com/Improba/gazflow/commit/0c54f8937e10b46e53d9bdd47c501d35f5f67c4b) | 2026-12-04 | Réseau typé, lecteurs stricts, six jeux GasLib épinglés et pont `validation-case/v1`. |
-| L4 | validé en CI | [4acdaa4](https://github.com/Improba/gazflow/commit/4acdaa438f90e9e986b19411b6b443338630c5f8) | 2026-12-04 | Dix cas analytiques, quatre réseaux de comparaison pandapipes, mille réseaux synthétiques de robustesse et [rapport de mutation](../science/validation/mutations/l4-pipe.md). Sur [GasLib-4197 passif](../science/validation/benchmarks/gaslib4197-passive/README.md), quatre itérations à froid et deux à chaud. Sur huit cœurs, 76,1 / 42,0 ms en GERG direct et 46,9 / 37,0 ms en table. Le scénario initial reste testé pour incompatibilité de pression. |
-| L5a | validé en CI | [57fc9fe](https://github.com/Improba/gazflow/commit/57fc9fe82d68ded9fd9b112fd153f3b99dd5a584) | 2026-12-05 | 21 essais réseau, dont départs dans des modes incorrects, zones flottantes et partages indéterminés. |
-| L5b | validé en CI | [99df2d1](https://github.com/Improba/gazflow/commit/99df2d15528a76918822e2f8b12164d85b5391b2) | 2026-12-05 | Point GasLib-11, modèle à l’aspiration et variante exacte par inversion de l’entropie et de l’enthalpie du GERG. |
-| L5c | validé en CI | [122520b](https://github.com/Improba/gazflow/commit/122520b10e2f4ec9a5b316ca61f4f70e4513a21b) | 2026-12-05 | [Études en compression 11 et 24](../science/validation/stations/service.md), [comparaison GasModels 40 et 135](../science/validation/stations/README.md). [Contre-épreuve GasLib-582](../science/validation/diagnostics/compressor-bypass-582/README.md). |
-| L6 | CI verte, qualification ouverte | [bfc1b37](https://github.com/Improba/gazflow/commit/bfc1b37c3c900c67d6dc9c650c0e32515eab9be8) | 2026-12-05 | Sur GasLib-135 complet, 2 factorisations pour 288 pas acceptés. Le temps de 24 h simulées reste hors cible. [Mesures sur réseaux complets](../science/model/07-numerics.md#budget-d14-sur-les-réseaux-complets). [Portée de Cha09, TRR154 et Osiadacz](../science/validation/transient/README.md). |
-| L7a | validé en CI | [7450b68](https://github.com/Improba/gazflow/commit/7450b6881e9c5f7fa10c71a38fdea7724d747854) | 2026-12-05 | [Couplage enthalpie et hydraulique](../science/model/05-thermal.md), détente contre CoolProp, changement de sens et bilan des stations. |
-| L7b | validé en CI | [8434ddc](https://github.com/Improba/gazflow/commit/8434ddcb1d30e17b42f3e4c60aefe0bce8bdb8f0) | 2026-12-05 | Transitoire thermique validé en CI avec les tests, les mutations et la construction Docker. |
-| L8a | validé en CI | [6195411](https://github.com/Improba/gazflow/commit/6195411ed39e94b2ca44c68c3e7c085a8d531a27) | 2026-12-05 | [Mélange, références de comptage et nominations en énergie](../science/model/06-quality-energy.md). |
-| L8b | validé en CI | [1a5463b](https://github.com/Improba/gazflow/commit/1a5463b25e32b605fbda620a523c9ed29d0881d7) | 2026-12-05 | Tranches en coordonnée de masse, bilan molaire, EOS décalée, reprise et calendrier de recettes. Onze essais qualité et quinze régressions hydrauliques réussis dans Docker. |
-| L9 | validé en CI | [ba934b5](https://github.com/Improba/gazflow/commit/ba934b58eabae47231e369fef0a68c94609499c8) | 2026-12-05 | NLP IPOPT, rejeu, capacité par sortie et indisponibilités contrôlés localement. [Nominations complètes et comparaison indépendante](../science/validation/nominations/) sur 11, 40, 135 et 582 nœuds. |
-| L10 | validé en CI | [9badc9d](https://github.com/Improba/gazflow/commit/9badc9dfc8f5ff8fc5fae77679a39f3acb9383ac) | 2026-12-05 | [Expérience jumelle, rang et efficacité](../science/model/09-calibration.md#validation) |
-| L11 | bascule et contrats validés, performance suivie en L12 | [103ccde](https://github.com/Improba/gazflow/commit/103ccde0cc0b05c689e34db92bbba8c4cf47d232) | 2026-12-05 | Routes et archives v2 validées avec et sans IPOPT. Jour et pointe rejoués dans Chrome, tous deux sans point vérifié. Transitoire thermique et qualité vérifié via WebSocket, contrat Workproba validé sur HTTP. Le binaire conserve la sonde `/api/health`. Les tests Docker, la validation et les mutations passent en CI. Sur le banc différentiel L11, les lectures de cache de composition binaire et ternaire ont dépassé le seuil de 20 %. |
-| L12 | version candidate retenue avec les réserves L2, L6 et D14 | [8512eb9](https://github.com/Improba/gazflow/commit/8512eb91b180aa1d8eaf5514557c12519aaa3313) | 2026-12-05 | Moteur historique retiré, trois crates à 1.0.0-rc. Vingt-quatre cas validés et une comparaison intermodèles entièrement quantifiée. [Matrice](../science/validation/README.md), [bancs sur réseaux complets](../science/validation/benchmarks/d14-full-networks/README.md). |
+| L0 | Validated in CI | [18dab6a](https://github.com/Improba/gazflow/commit/18dab6a01e84bd36619be52df5066b7b0e87c668) | 2026-12-04 | Convergence indicators and TRR154 reproduced prior to correction. [CI green on 18dab6a](https://github.com/Improba/gazflow/actions/runs/47318024133) |
+| L1 | Validated in CI | [cb692f2](https://github.com/Improba/gazflow/commit/cb692f29769b01bdc22e821039869bdf631a9b93) | 2026-12-04 | Workspace, kernel contracts, local AD, and LU sparse |
+| LV | Infrastructure validated in CI, continuous work package | [715eace](https://github.com/Improba/gazflow/commit/715eace14ea76d104eab3c57c4906a20396b6551) | 2026-12-04 | Seven analytical cases, HEOS, pandapipes, GasModels, and morgen oracles reproduced. TRR154 and Osiadacz coverage detailed in the [transient references](../science/validation/transient/README.md) |
+| L2 | Oracles verified, thermal budget partially achieved | [3e7e0c6](https://github.com/Improba/gazflow/commit/3e7e0c6f98476fcea70a85fe098a488b6e0876ce) | 2026-12-04 | GERG, ISO, and viscosity references verified. Target D14 for Z and its derivatives achieved in pressure only, cubic and on the three local isothermal configurations measured. In multisource thermal, local splines are calibrated and accelerate measured calls. D14 remains unconfirmed in binary and off-target in ternary |
+| L3 | Validated in CI | [0c54f89](https://github.com/Improba/gazflow/commit/0c54f8937e10b46e53d9bdd47c501d35f5f67c4b) | 2026-12-04 | Typed network, strict readers, six GasLib versions pinned and bridge `validation-case/v1` |
+| L4 | Validated in CI | [4acdaa4](https://github.com/Improba/gazflow/commit/4acdaa438f90e9e986b19411b6b443338630c5f8) | 2026-12-04 | Ten analytical cases, four comparison networks from Pandapipes, one thousand synthetic networks for robustness and [mutation report](../science/validation/mutations/l4-pipe.md). On [GasLib-4197 passive](../science/validation/benchmarks/gaslib4197-passive/README.md), four cold iterations and two hot iterations. On eight cores, 76.1 / 42.0 ms in GERG direct and 46.9 / 37.0 ms in table. The initial scenario remains tested for pressure incompatibility. |
+| L5a | Validated in CI | [57fc9fe](https://github.com/Improba/gazflow/commit/57fc9fe82d68ded9fd9b112fd153f3b99dd5a584) | 2026-12-05 | 21 network tests, including departures from incorrect operating modes, floating zones, and undetermined shared regions. |
+| L5b | Validated in CI | [99df2d1](https://github.com/Improba/gazflow/commit/99df2d15528a76918822e2f8b12164d85b5391b2) | 2026-12-05 | GasLib-11 point, aspiration model and exact variant via inversion of GERG entropy and enthalpy |
+| L5c | Validated in CI | [122520b](https://github.com/Improba/gazflow/commit/122520b10e2f4ec9a5b316ca61f4f70e4513a21b) | 2026-12-05 | [Compression studies 11 and 24](../science/validation/stations/service.md), [GasModels 40 vs 135 comparison](../science/validation/stations/README.md). [Counter-test GasLib-582](../science/validation/diagnostics/compressor-bypass-582/README.md) |
+| L6 | CI green, open qualification | [bfc1b37](https://github.com/Improba/gazflow/commit/bfc1b37c3c900c67d6dc9c650c0e32515eab9be8) | 2026-12-05 | On GasLib-135 complete network, 2 factorizations for 288 time steps rejected. Simulated runtime of 24 h remains outside target. [Measurements on complete networks](../science/model/07-numerics.md#budget-d14-on-complete-networks). [Scope of Cha09, TRR154 and Osiadacz](../science/validation/transient/README.md). |
+| L7a | Validated in CI | [7450b68](https://github.com/Improba/gazflow/commit/7450b6881e9c5f7fa10c71a38fdea7724d747854) | 2026-12-05 | [Enthalpy-hydraulic coupling](../science/model/05-thermal.md), expansion against CoolProp, reversal of direction and station balance |
+| L7b | Validated in CI | [8434ddc](https://github.com/Improba/gazflow/commit/8434ddcb1d30e17b42f3e4c60aefe0bce8bdb8f0) | 2026-12-05 | Thermal transient validated in CI with tests, mutations, and Docker construction |
+| L8a | Validated in CI | [6195411](https://github.com/Improba/gazflow/commit/6195411ed39e94b2ca44c68c3e7c085a8d531a27) | 2026-12-05 | [Mixing, counting references, and energy nomenclature](../science/model/06-quality-energy.md) |
+| L8b | Validated in CI | [1a5463b](https://github.com/Improba/gazflow/commit/1a5463b25e32b605fbda620a523c9ed29d0881d7) | 2026-12-05 | Mass coordinate slices, molar balance, shifted EOS, restart and acceptance test schedule. Eleven quality tests and fifteen successful hydraulic regressions in Docker. |
+| L9 | Validated in CI | [ba934b5](https://github.com/Improba/gazflow/commit/ba934b58eabae47231e369fef0a68c94609499c8) | 2026-12-05 | NLP IPOPT, replay, outlet capacity and locally controlled unavailability. [Complete nominations and independent comparison](../science/validation/nominations/) on 11, 40, 135 and 582 nodes. |
+| L10 | Validated in CI | [9badc9d](https://github.com/Improba/gazflow/commit/9badc9dfc8f5ff8fc5fae77679a39f3acb9383ac) | 2026-12-05 | [Twin experiment, rank and efficiency](../science/model/09-calibration.md#validation) |
+| L11 | Switch and contracts validated; performance monitored in L12 | [103ccde](https://github.com/Improba/gazflow/commit/103ccde0cc0b05c689e34db92bbba8c4cf47d232) | 2026-12-05 | Routes and archives v2 validated with and without IPOPT. Day and peak periods replayed in Chrome, both without a verified point. Transient thermal behavior and quality verified via WebSocket; Workproba contract validated over HTTP. The binary retains the sensor `/api/health`. Docker tests, validation, and mutations pass in CI. On the differential benchmark L11, binary and ternary composition cache readings have exceeded the 20% threshold. |
+| L12 | Candidate version selected with reserves L2, L6 and D14 | [8512eb9](https://github.com/Improba/gazflow/commit/8512eb91b180aa1d8eaf5514557c12519aaa3313) | 2026-12-05 | Historical solver removed, three crates at 1.0.0-rc. Twenty-four cases validated and a fully quantified inter-model comparison. [Matrix](../science/validation/README.md), [benchmarks on complete networks](../science/validation/benchmarks/d14-full-networks/README.md). |
 
-**Complément L11 du 15 décembre 2026.** Les [sorties transitoires à la demande](../architecture/api-v2.md#transitoire-http-et-websocket) du lot 2A sont disponibles en HTTP, WebSocket, archive et dans l’interface. Le mode complet reste le défaut.
+**L11 Supplement of December 15, 2026.** The [on-demand transient outputs](../architecture/api-v2.md#transient-calculations-over-http-and-websocket) from work package 2A are available via HTTP, WebSocket, archive, and the interface. The full mode remains the default.
 
-## 4. Revue de conformité du 5 décembre 2026
+## 4. Compliance review of December 5, 2026
 
-Relecture du noyau contre ce plan après la clôture de L12. Aucune erreur de formule, de signe ou d'unité relevée. Corrections intégrées :
+Core re-read against this plan after closure of L12. No formula, sign, or unit errors identified. Integrated corrections:
 
-| Lot | Correction | Vérification |
+| Lot | Correction | Verification |
 |---|---|---|
-| L4 | Newton ne déclare plus la convergence sans avoir calculé une direction. Perte fixe régularisée, nulle à débit nul et indépendante de l'orientation de l'arc. Avertissements de vitesse et de Mach évalués à l'extrémité basse pression. Avertissement nommé quand une pression publiée sort de la plage de la table EOS. | `parallel_laminar_split_follows_the_fourth_power_of_the_diameter`, `fixed_loss_antenna_without_demand_is_orientation_invariant`, `mach_warning_uses_the_low_pressure_end_of_the_cell`, `pressures_outside_the_eos_table_range_are_named_in_the_warnings` |
-| L5c | Commande de station écrite en complémentarité avec le débit livré : débit inverse exclu, fermeture par la loi quand aucune limite de port ne s'annule à débit positif, entraînement arrêté à puissance nulle. | Essais de fermeture de `steady_l5c` et table de vérité de `station_law` |
-| L6, L7b | Fusion des tranches thermiques selon la tolérance de température du pas, à masse, moles et enthalpie conservées. Dépassement de TR-BDF2 derrière un front raide mesuré. | `weak_ground_exchange_keeps_the_parcel_count_bounded`, `tr_bdf2_closure_front_overshoot_is_measured_and_bounded` |
-| L9 | Paliers de relaxation décroissants, produits jugés contre leur palier. Différentiel maximal des vannes fermées contraint dans le NLP. Consignes distinctes pour des régulateurs en parallèle. Alternatives portant sur l'ouvrage indisponible écartées. Îlotage qualifié en N-1 à commandes figées. | `nova_nlp`, `nova_verify`, essais `api_v2` avec IPOPT |
-| L11, L12 | Modules du moteur 0.2.x retirés de `gazflow-io`. Empreinte du stationnaire étendue au gaz, à la température et au maillage. Lecture d'archive hors de l'exécuteur. Estampille de repli de NoVa alignée sur la table configurée. | Essais `gazflow-io` et `api_v2` |
+| L4 | Newton no longer declares convergence without computing a search direction. Fixed loss regularized, zero at zero flow and independent of arc orientation. Speed and Mach warnings evaluated at the low-pressure end. A warning is triggered when a published pressure exits the EOS table range. | `parallel_laminar_split_follows_the_fourth_power_of_the_diameter`, `fixed_loss_antenna_without_demand_is_orientation_invariant`, `mach_warning_uses_the_low_pressure_end_of_the_cell`, `pressures_outside_the_eos_table_range_are_named_in_the_warnings` |
+| L5c | Station control written in complement to delivered flow: inverse flow excluded, closure by law when no port limit vanishes at positive flow, drive stopped at zero power. | Shutdown tests of `steady_l5c` and truth table of `station_law` |
+| L6, L7b | Thermal slices fusion according to the temperature tolerance of the time step, mass, mole, and enthalpy conserved. TR-BDF2 overshoot detected behind a stiff front measured. | `weak_ground_exchange_keeps_the_parcel_count_bounded`, `tr_bdf2_closure_front_overshoot_is_measured_and_bounded` |
+| L9 | Decreasing relaxation levels, judged against their own level. Maximum differential of closed valves constrained in the NLP. Separate setpoints for parallel regulators. Alternatives involving unavailable facilities rejected. N-1 islanding qualified with fixed controls. | `nova_nlp`, `nova_verify`, `api_v2` tests with IPOPT |
+| L11, L12 | Modules from the 0.2.x engine removed from `gazflow-io`. Steady-state fingerprint extended to gas, temperature, and mesh. Archive reading outside the executor. NoVa rollback stamp aligned with configured table. | `gazflow-io` and `api_v2` tests |
 
-### Écarts ouverts au 6 décembre 2026
+### Open discrepancies as of December 6, 2026
 
-Ces écarts au plan restent ouverts après la campagne d’amélioration (section 5). Ils sont décrits dans [les limites](../science/limitations.md) et les fiches de modèle.
+These discrepancies in the plan remain open after the improvement campaign (section 5). They are described in [limits](../science/limitations.md) and model sheets.
 
-- §5.1, équilibrage des lignes et des colonnes : les lignes de conduite sont rapportées à une pression de référence globale.
-- §5.2, remontée d'ordre après une discontinuité : un seul pas d'Euler précède la reprise de TR-BDF2, dont le plancher de monotonie ne garantit pas l'absence de dépassement. Le lot B3, qui devait traiter ce point, n'est pas commencé.
-- L6 tâche 2, règle de maillage : l'API v2 déduit une longueur de maille par défaut (`Δx = 2·c·f·Δt`, 1 000 mailles au plus par conduite), mais le noyau garde une maille par conduite sans valeur fournie. Au-delà de la borne de mailles, l'étude peut encore échouer par « cannot fit a step ».
-- L6 et D14, budget du transitoire : 24 h de GasLib-135 au pas maximal de 300 s prennent environ 11,5 s pour une cible de 2 s. L'estimateur embarqué reste une option et le doublement de pas reste le défaut (lot B1 non abouti).
-- L9, tolérance des enveloppes au rejeu : le NLP vise au plus la tolérance relative du solveur, que le rejeu applique ; elle reste absente des tolérances déclarées (`Tolerance`).
-- L9, nominations publiées : GasLib-582 (`mild_618`) et GasLib-135 restent `not_found`. Sur 582, les 76 combinaisons publiées sont jugées avec une raison nommée. Le premier étage mixte (MILP) proposé pour le choix des décisions discrètes reste une décision d’architecture non prise ; le classement actuel ordonne les essais sans relaxation convexe (lot A6 partiel).
-- L5c, configuration mixte de la station 5 de GasLib-582 (`config_3`, un piston et un turbo-compresseur sur deux arbres dans le même étage) : la répartition entre les deux arbres garde un degré de liberté. Le calcul direct exige une vitesse imposée sur l’un des arbres, et NoVa ne la calcule pas encore.
-- L5a, régulateur fermé seule alimentation d'un nœud sans stockage : corrigé en décembre 2026. La zone fermée sans stockage garde sa pression du début de pas (limite à volume nul), et une zone qui porte un soutirage passe par la continuation pseudo-transitoire. Le test `closed_regulator_feeding_a_zone_without_storage_holds_its_pressure_then_reopens` remplace l'ancien constat de singularité. Le défaut des pertes terminales fixes (pente `ξ/ε`) est corrigé par le lot 1B du plan de parité SIMONE : la perte est constante sur la branche en service.
-- L6/L7, stockage à relaxation thermique (loi par défaut depuis le 24 décembre 2026) : la voie sans EOS lit des lignes thermiques de la table tous les 1 K jusqu'à 6 K, sous 5·10⁻⁹ de ρ ([fiche](../science/model/02-pipe.md#stockage-à-relaxation-thermique)). Avec `thermal` (25 décembre 2026), l'étage hydraulique suit la même relaxation avec l'échange du modèle thermique de l'étude (`τ = ρ c_p D/(4U)` vers le sol, ou film radial vers la paroi), à partir des lots déplacés sans travail ni échange ; le repli isotherme et la normalisation de l'estampille sont supprimés, `isothermal` explicite garde l'ancien comportement. Remplissage adiabatique exact : 25 Pa à 15 s (125 Pa auparavant), refroidissement à volume constant : 9,3·10⁻⁵ K (7,3·10⁻⁴ K), ordre deux ; écart de masse volumique au départ du pas suivant de 6·10⁻⁶ à 3 s contre 1,6·10⁻³ en isotherme ([thermique couplée](../science/model/02-pipe.md#thermique-couplée)). Fiches recalculées avec la relaxation le 25 décembre 2026 : C03, C04, couplage56 (thermique couplée), B02, B03, B04, matin55 et estime56 (stock de clôture jugé à la température de référence et par son enjeu face à la marge de décision, choix confirmé) ; les autres fiches transitoires et de planification portent une note datée de calcul en stockage isotherme. Relecture du 25 décembre 2026 : un dossier d'étude antérieur sans loi de stockage était rejoué avec la relaxation ; il l'est désormais en isotherme, et le dossier nomme toujours sa loi.
-- L6, GasLib-582 sur 24 h à pas imposé (`gaslib582_day_imposed_step_integrates_without_stopping`) : défaut cumulé de bilan de 1,51·10⁻⁷ kg avec la relaxation par défaut (3,0·10⁻⁸ kg en isotherme, 2,16·10⁻⁷ kg avec la forme exacte, 6,9·10⁻⁹ kg en adiabatique), chaque pas sous 5,5 ε du stock de 4,7·10⁷ kg. Le seuil absolu de 10⁻⁷ kg (10 ε du stock) était plus serré que la marche aléatoire de l'arrondi sur 288 pas ; l'essai est désormais borné par le plafond relatif de `transient_mass_carry` (4·10⁻¹⁴ du stock, 1,9·10⁻⁶ kg ici), décision du 25 décembre 2026.
-- Fermeture des stations sur inversion de pression (lot A9) : la détection d’une suite de modes qui se répète n’a pas de test.
-- C1, GasLib-4197 : le réseau ne publie aucune composition. Les sources sont transportées comme pseudo-constituants (grandeurs globales) et le réseau complet de `hot_2476` converge sous des hypothèses d'étude déclarées (commandes « tout ouvert », pression de référence à la borne haute publiée, gaz des injections hors sources repris de la source la plus proche : `QualityInput::injection_gas`, `gazflow_io::v2::gaslib::study`, test `steady_gaslib4197_global`) ; 698 pressions sur 4 197 dépassent leur borne publiée. Restent des commandes et un gaz d'injection qualifiés, et la base de densité si des compositions sont fournies.
+- §5.1, line and column balancing: pipe lines are referenced to a global reference pressure.
+- §5.2, order recovery after a discontinuity: a single Euler step precedes TR-BDF2 restart, whose monotonicity floor does not guarantee overshoot avoidance. The B3 work package, intended to address this point, has not started.
+- L6 task 2, mesh rule: API v2 derives a default cell length (`Δx = 2·c·f·Δt`, up to 1,000 cells per pipe), but the core retains one cell per pipe without provided value. Beyond the cell limit, the study may still fail with "cannot fit a step".
+- L6 and D14, transient budget: a GasLib-135 simulation of 24 hours at a maximum time step of 300 s takes approximately 11.5 s for a target of 2 s. The embedded estimator remains an option, and doubling the time step remains the deficiency (B1 work package not completed).
+- L9, envelope tolerances during replay: the NLP targets at most the solver's relative tolerance, which is applied by replay; it remains absent from declared tolerances (`Tolerance`).
+- L9, published nominations: GasLib-582 (`mild_618`) and GasLib-135 remain `not_found`. For 582, the 76 published combinations are assessed with a named rationale. The proposed mixed-stage (MILP) approach for discrete decision selection remains an unimplemented architectural decision; the current ranking orders the trials without convex relaxation (partial lot A6).
+- L5c, mixed configuration of station 5 in GasLib-582 (`config_3`, one piston and one turbo-compressor on two shafts within the same stage): the distribution between the two shafts retains a degree of freedom. The direct calculation requires an imposed speed on one of the shafts, and NoVa does not yet compute this.
+- L5a, closed regulator supplying a node without storage: corrected in December 2026. The closed zone without storage maintains its initial time-step pressure (limited to zero volume), and a zone with a draw-off passes through pseudo-transient continuation. Test `closed_regulator_feeding_a_zone_without_storage_holds_its_pressure_then_reopens` replaces the previous singularity assertion. The defect of fixed terminal losses (slope `ξ/ε`) is fixed by SIMONE parity plan work package 1B: the loss is constant on the operational branch.
+- L6/L7, storage with thermal relaxation (default law since 24 December 2026). The path without EOS evaluation reads temperature rows from the table at intervals of 1 K up to 6 K, with an error below 5·10⁻⁹ of ρ ([technical note](../science/model/02-pipe.md#thermal-relaxation-storage)). With `thermal` (25 December 2026), the hydraulic stage follows the same relaxation using the study's thermal model for heat transfer (`τ = ρ c_p D/(4U)` to the soil or a radial film to the wall), starting from parcels transported without work or heat transfer. The isothermal fallback and stamp normalization have been removed. Explicit `isothermal` retains the previous behavior. The error against exact adiabatic filling is 25 Pa at 15 s (previously 125 Pa). For constant-volume cooling it is 9.3·10⁻⁵ K (7.3·10⁻⁴ K), with second-order convergence. The density difference at the start of the next step is 6·10⁻⁶ at 3 s versus 1.6·10⁻³ for isothermal storage ([thermal coupling](../science/model/02-pipe.md#coupled-thermal-analysis)). The studies recalculated with relaxation on 25 December 2026 were C03, C04, couplage56 (thermal coupling), B02, B03, B04, matin55 and estime56 (closing inventory assessed at the reference temperature and by its impact relative to the decision margin, confirming the choice). The other transient and planning reports carry a dated note identifying calculations with isothermal storage. The review on 25 December 2026 found that an earlier study package with no storage law specified was replayed using relaxation. It now replays with isothermal storage, and the package always identifies its law.
+- L6, GasLib-582 over 24 hours at imposed step (`gaslib582_day_imposed_step_integrates_without_stopping`): cumulative balance defect of 1.51·10⁻⁷ kg with default relaxation (3.0·10⁻⁸ kg in isothermal condition, 2.16·10⁻⁷ kg with exact form, 6.9·10⁻⁹ kg in adiabatic condition), each step below 5.5 ε of a 4.7·10⁷ kg storage inventory. The absolute threshold of 10⁻⁷ kg (10 ε of inventory) was tighter than the random rounding step over 288 steps; the test is now bounded by the relative ceiling of `transient_mass_carry` (4·10⁻¹⁴ of inventory, 1.9·10⁻⁶ kg here), decision of December 25, 2026.
+- Closure of stations on pressure inversion (lot A9): detection of a repeating mode sequence lacks a test.
+- C1, GasLib-4197: the network publishes no composition. Sources are transported as pseudo-components (global quantities) and the full `hot_2476` network converges under declared study assumptions (control commands "all open", reference pressure at the upper boundary published, injected gas outside sources taken from the nearest source: `QualityInput::injection_gas`, `gazflow_io::v2::gaslib::study`, test `steady_gaslib4197_global`); 698 pressures out of 4,197 exceed their published bounds. Remaining commands and injection gas are qualified, and the density database is retained if compositions are provided.
 
-### Historique des écarts et relevés datés
+### History of differences and dated recordings
 
-Les relevés ci-dessous sont conservés tels qu’ils ont été écrits. Ils décrivent des états antérieurs ou intermédiaires de la campagne du 6 décembre ; l’état courant figure dans la liste ci-dessus et dans la section 5.
+The recordings below are preserved as they were written. They describe previous or intermediate states of the campaign of December 6; the current state is listed above and in section 5.
 
-Écarts fermés pendant la campagne :
+Closed differences during the campaign:
 
-- L9, démo de pointe GasLib-11 : le dépassement d'indice de `assembly/system/nlp.rs` est corrigé (la marge de puissance d'un entraînement arrêté au point de départ est désormais toujours présente dans le bloc de la station ; une erreur typée remplace tout dépassement). La démo de pointe conserve son point vérifié (`feasible`) avec `entry01` comme avec `entry02`. La démo du jour reste `feasible` avec les deux ancres (deux stations en by-pass forcé).
-- L11, démos du front (15 décembre 2026). La page d’étude lit les stations dans `network.edges` et propose la commande publiée et le by-pass forcé de chacune (quatre configurations). Le test HTTP avec IPOPT vérifie les deux démos GasLib-11 avec G20, les deux stations en by-pass le jour et en service en pointe. Le gaz H par défaut reste vérifié le jour. Le rejeu sans coordonnées complètes s’ouvre sur le schéma. [Parcours de démonstration](../quickstart.md#4-valider-une-nomination)
+- L9, peak demo GasLib-11: the `assembly/system/nlp.rs` index overrun is corrected (the power margin of a stopped drive at the starting point remains present in the station block; a typed error replaces any overrun). The peak demo retains its verified point (`feasible`) with `entry01` as with `entry02`. The daily demo remains `feasible` with the two anchors (two stations in forced bypass).
+- L11, front demos (December 15, 2026). The study page reads stations in `network.edges` and proposes the published command and forced bypass for each (four configurations). The HTTP test with IPOPT verifies both GasLib-11 demos with G20, the two stations in forced bypass during the day and in service at peak. Default gas H remains verified during the day. The replay without complete coordinates opens on the schematic. [Demonstration Path](../quickstart.md#4-validate-a-nomination)
 
-#### Relevés antérieurs à la campagne d’amélioration du 6 décembre
+#### Recordings prior to the December 6 improvement campaign
 
-Suite du 6 décembre 2026 (NoVa sur GasLib-582 et 135). Journal `attempts` : 582 avec la première topologie échoue à l'assemblage du NLP en 2 s (`valve_1` ouverte court-circuite `compressorStation_1` : « active station ports take the same pressure in a contracted group »). La topologie reconfigurée (`valve_1`, `valve_9`, `valve_10`, `valve_20`, `valve_25` fermées) atteint IPOPT : à 160 itérations, statut -1 (maximum d'itérations, somme 118) ; à 2 000, statut 0 vers un point localement infaisable (somme 2,41, 2,14 avec la station 5 en by-pass, 2,13 arrêtée). Violations dominantes : pression minimale nominée de `sink_122` (0,33), débits maximaux de sources, `innode_3`, `controlValve_9`. 135 : une configuration, statut 0, somme 0,103 portant sur les bornes de débit nominées, en accord avec GasModels. Aucun point n'atteint le rejeu, donc ni les stations en parallèle ni l'ordre d'énumération (premier mélange avant « toutes en by-pass » : l'odomètre varie d'abord la dernière station) ne sont en cause pour ces deux jeux. Corrections faites : commandes de rejeu à partage de débit pour des stations en parallèle (sans elles le rejeu refuse le point, `replay_flow_error` sur chaque station) et statut `ill_posed` nommant ces stations à l'échec de factorisation du stationnaire. Non faite : le diagnostic de zone sans référence de pression (dépend de l'itéré). Statut final : 582 et 135 `not_found`.
+Continuation of December 6, 2026 (NoVa on GasLib-582 and 135). Journal `attempts`: Case 582 with the first topology fails to assemble the NLP within 2 s (`valve_1` opened short-circuits `compressorStation_1`: "active station ports take the same pressure in a contracted group"). The reconfigured topology (`valve_1`, `valve_9`, `valve_10`, `valve_20`, `valve_25` closed) reaches IPOPT: at 160 iterations, status -1 (maximum iterations reached, sum 118); at 2,000 iterations, status 0 converging to a locally infeasible point (sum 2.41, 2.14 with station 5 in bypass, 2.13 with station stopped). Dominant violations: minimum nominated pressure of `sink_122` (0.33), maximum flow rates from sources, `innode_3`, `controlValve_9`. Case 135: one configuration, status 0, sum 0.103 on nominated flow bounds, consistent with GasModels. No point reaches replay, thus neither parallel stations nor enumeration order (first mixture before "all in bypass": the odometer first varies the last station) are responsible for these two cases. Corrections made: replay commands for flow splitting in parallel stations (without them, replay rejects the point, `replay_flow_error` on each station) and status `ill_posed` naming these stations at steady-state factorization failure. Not implemented: zone without pressure reference diagnosis (depends on iteration). Final status: 582 and 135 `not_found`.
 
-Transitoire GasLib-135, suite du 6 décembre 2026 (poste partagé, 8 fils, 1 728 étages) : le post-traitement complet limité au dernier étage de l'état publié ramène 12,6 à 13,3 s à 11,2 à 11,7 s, résultats identiques au bit près (`transient_reference` inchangé). L'estimateur d'erreur embarqué de TR-BDF2, ajouté en option (`step_control.error_estimator`, défaut `step_doubling`), donne 3,5 s (580 étages, zéro rejet, écart maximal 0,7 % de la tolérance) ; il reste en option faute de robustesse au plancher de Courant sur le réseau de `transient_reference` (voir [07-numerics](../science/model/07-numerics.md)). Budget D14 (< 2 s) toujours dépassé au pas maximal de 300 s du banc, tenu à 1,77 s (doublement de pas) avec un pas maximal de 1 800 s.
+Transient GasLib-135, continuation of December 6, 2026 (shared post, 8 threads, 1,728 stages): full post-processing limited to the last stage of the published state reduces 12.6 to 13.3 s to 11.2 to 11.7 s, results identical to the bit (`transient_reference` unchanged). The embedded error estimator of TR-BDF2, added as an option (`step_control.error_estimator`, default `step_doubling`), gives 3.5 s (580 stages, zero rejection, maximum error 0.7% of tolerance); it remains an option due to lack of robustness at the Courant floor on network `transient_reference` (see [07-numerics](../science/model/07-numerics.md)). Budget D14 (< 2 s) is still exceeded at the maximum step of 300 s of the benchmark, maintained at 1.77 s (doubled step) with a maximum step of 1,800 s.
 
-Transitoire GasLib-135 du 6 décembre 2026 (poste calme, 8 fils) : 20,8 s avant, 11,3 à 11,8 s après réemploi de la structure du système entre étages et évaluation parallèle ordonnée, résultats identiques au bit près ; l'ancienne valeur d'environ 80 s venait d'un poste chargé ; le post-traitement est ensuite limité à l'état publié (gain d'environ 10 %, mesuré sur poste partagé) ; reste le coût de Newton. Avec l'estimateur embarqué en option : 580 étages au lieu de 1 728, 3,5 s. Budget de 2 s non tenu dans le mode par défaut au pas maximal de 300 s.
+GasLib-135 transient run on December 6, 2026 (calm post, 8 threads): 20.8 s before, 11.3 to 11.8 s after reusing the system structure between stages and ordered parallel evaluation, results identical bit by bit; the previous value of about 80 s came from a loaded post; post-processing is then limited to the published state (gain of approximately 10%, measured on shared post); the Newton cost remains. With embedded estimator option: 580 stages instead of 1,728, 3.5 s. Budget of 2 s not met in default mode at maximum step of 300 s.
 
-Suite du 6 décembre 2026 (décisions `.cdf` et combustible dans NoVa) : l'exemple `nominated_study` lit le `.cdf` de GasLib-582 et en fait des groupes d'alternatives (76 combinaisons, journal `attempts` avec `choices`) ; l'option `FuelAllowance::AnchorCoversFuel` borne l'ancre par `nomination ≤ débit ≤ nomination + combustible` dans le NLP et le rejeu (défaut `fixed` ; GasLib-11 jour et pointe inchangés ; non exposée par l'API serveur, dont seul le contrat porte `choices`). 582 `mild_618` : `not_found`, meilleure somme 1,348 (2,41 avant) avec 4 décisions assemblables sur 76 ; 135 : `not_found`, 0,0794 (0,1034 avant). Restent le mode actif des régulateurs à perte fixe GasLib (21 régulateurs imposés en by-pass), le premier étage discret et une configuration mixte de stations pour 135. [Étude](../science/validation/diagnostics/gaslib582-nomination-feasibility/README.md)
+Follow-up on 6 December 2026 (`.cdf` decisions and fuel in NoVa). The `nominated_study` example reads the `.cdf` file for GasLib-582 and turns it into groups of alternatives (76 combinations, `attempts` log with `choices`). The `FuelAllowance::AnchorCoversFuel` option bounds the anchor by `nomination ≤ débit ≤ nomination + combustible` in the NLP and replay (default `fixed`, GasLib-11 day and peak unchanged, option unavailable through the server API, which includes `choices` only in its contract). For 582 `mild_618`, the result is `not_found` with a best sum of 1.348 (previously 2.41) and 4 of 76 decisions that can be assembled. For 135, the result is `not_found`, 0.0794 (previously 0.1034). Outstanding items include active mode for GasLib fixed-loss regulators (21 regulators forced into bypass), the first discrete stage and a mixed station configuration for 135. [Study](../science/validation/diagnostics/gaslib582-nomination-feasibility/README.md)
 
-## 5. Campagne d’amélioration du 6 décembre 2026
+## 5. Improvement campaign on December 6, 2026
 
-Les travaux suivent le [plan d’amélioration](plan-ameliorations-2026-12.md). Le tableau ci-dessous décrit l’état du dépôt après la campagne.
+The work follows the [improvement plan](plan-ameliorations-2026-12.md). The table below describes the deposit state after the campaign.
 
-| Lots | État technique |
+| Lots | Technical status |
 |---|---|
-| A1, A2 | Les régulateurs GasLib actifs acceptent leurs pertes terminales publiées. NoVa traite les composantes isolées selon leur bilan et documente les références de rejeu. À budget identique sur `mild_618`, le nombre de phases 1 calculées passe de 4 à 16 après A1, puis à 52 après A2. |
-| A3, A4 | Le partage entre stations du réseau suit leurs poids et les stations effectivement en régulation. Les alternatives respectent les modes du `.cdf` et les configurations du `.cs`. La configuration interne mixte de la station 5 de GasLib-582 garde un degré de liberté entre deux arbres différents. [Modèle de station](../science/model/04-station-control.md) Le correctif est estimé à deux ou trois jours : une préparation dédiée au NLP conserverait le degré de vitesse libre, les bilans et les contraintes de chaque compresseur, déclarerait dans `fixed_machine_speed_per_s` la vitesse calculée sur l'un des deux arbres, et le solveur direct rejouerait cette commande avec la consigne de station en contrôlant indépendamment la répartition et les deux enveloppes. Les essais couvriraient une station synthétique à machines dissemblables et la configuration publiée. |
-| A5, A6 | Le filtre de bilan et le score de pression organisent les essais. Sur GasLib-11, les démos jour et pointe sont vérifiées dès le premier essai non linéaire avec les deux ancres. Sur `mild_618`, les 76 combinaisons publiées sont examinées. Les filtres en écartent 70, cinq passent en phase 1 et une reste bloquée à l’assemblage. Le filtre n’est qu’une condition nécessaire ; sa coupe sur `d3`/`d1_4` a été vérifiée par dualité (déficit de 8,555 kg/s). Le score ordonne les essais sans être une relaxation convexe : A6 n’est que partiellement réalisé. [Banc NoVa](../science/validation/nominations/README.md) |
-| A7, A8, A9 | L’API et le front publient le combustible et le journal. Le stationnaire nomme la zone en demande qui perd sa référence et traite l’inversion de pression des stations sous consigne d’aspiration, de débit ou de vitesse. La détection d’une suite de modes qui se répète n’a pas de test. |
-| B1, B3 | Correction d’arrondi du raccord de pas intégrée. Un prototype de filtre de raideur a été essayé puis retiré : il n'est pas dans le dépôt, et ses chiffres (11 rejets contre 4 au scénario serré) ne sont pas reproductibles depuis le dépôt. Le lot B1 reste donc ouvert et B3 n'est pas commencé. Le doublement reste le défaut et la reprise progressive après discontinuité est différée. |
-| B2 | Réemploi du résidu entre Newton et sa recherche linéaire. Sur GasLib-135 (D14, 24 h, pas maximal de 300 s, 8 fils Rayon), la médiane de trois passages est de 11,492 s contre 12,217 s avant réemploi, avec 1 728 étages et la même trajectoire bit à bit. Une série intégrée antérieure avait donné 11,744 s ; les deux séries ne sont pas confondues, et la valeur de référence est celle de la fiche de mesures. La cible de 2 s reste ouverte. [Mesures](../science/model/07-numerics.md) |
-| C1 | Lot incomplet. Les nominations volumiques sont utilisables avec les compositions sources et pressions imposées de l’étude. GasLib-4197 est calculable de bout en bout sous des hypothèses d'étude déclarées (voir C1 des écarts) mais hors des bornes de pression publiées en 698 nœuds ; avec des compositions fournies les sources gardent la `normDensity` GasLib tandis que les sorties prennent la masse volumique EOS, deux bases qui peuvent diverger. Commandes, pressions et enveloppes volumiques restent à qualifier. |
-| C2 | L’option convective du stationnaire aligne l’initialisation de l’API transitoire sur la même loi de conduite. [Loi de conduite](../science/model/02-pipe.md) |
+| A1, A2 | Active GasLib regulators accept their published terminal losses. NoVa handles isolated components based on their balance and documents replay references. At identical budget on `mild_618`, the number of calculated phase 1s increases from 4 to 16 after A1, then to 52 after A2. |
+| A3, A4 | The split between network nodes follows their weights and the nodes actually under regulation. The alternatives respect the operating modes of `.cdf` and the configurations of `.cs`. The internal mixed configuration of station 5 in GasLib-582 retains a degree of freedom between two different trees. [Station Model](../science/model/04-station-control.md) The correction is estimated to take two or three days: a dedicated preparation for the NLP would preserve the degree of freedom, the balances, and the constraints of each compressor, declare in `fixed_machine_speed_per_s` the calculated speed on one of the two trees, and the direct solver would replay this command with the station setpoint while independently controlling the distribution and the two envelopes. Tests would cover a synthetic station with dissimilar machines and the published configuration. |
+| A5, A6 | The balance filter and pressure score organize the tests. On GasLib-11, the daily and peak demos are verified at the first nonlinear trial with both anchors. On `mild_618`, the 76 published combinations are examined. The filters exclude 70, five pass in phase 1 and one remains blocked at assembly. The filter is only a necessary condition; its cut on `d3`/`d1_4` has been verified by duality (deficit of 8.555 kg/s). The score orders the tests without being a convex relaxation: A6 is only partially realized. [Bench NoVa](../science/validation/nominations/README.md) |
+| A7, A8, A9 | The API and the front publish the fuel and the log. The steady-state component identifies the demand zone that loses its reference and handles pressure inversion at stations under suction setpoint, flow rate, or speed control. Detection of a repeated sequence of operating modes lacks a test. |
+| B1, B3 | Rounding correction at the time step interface has been integrated. A prototype stiffness filter was tested and then withdrawn: it is not in the repository, and its figures (11 rejections versus 4 in the tight scenario) are not reproducible from the repository. Lot B1 remains open and B3 has not started. Duplication remains the defect, and progressive restart after discontinuity is deferred. |
+| B2 | Reuse of residual between Newton and its linear solver. On GasLib-135 (D14, 24 h, maximum time step of 300 s, 8 Rayon threads), the median of three iterations is 11.492 s compared to 12.217 s before residual reuse, with 1,728 stages and the same bit-by-bit trajectory. A previous integrated series yielded 11.744 s; the two series are not overlapping, and the reference value is that from the measurement sheet. The 2 s target remains open. [Measurements](../science/model/07-numerics.md) |
+| C1 | Incomplete lot. Volumetric nominations are usable with source compositions and imposed pressures from the study. GasLib-4197 is computable end-to-end under declared study assumptions (see C1 of discrepancies) but outside the published pressure bounds at 698 nodes; with provided compositions, the source retains `normDensity` GasLib while outputs adopt EOS density, two bases that may diverge. Commands, pressures, and volumetric envelopes remain to be qualified. |
+| C2 | The convective steady-state option aligns the transient API initialization with the same flow law. [Flow law](../science/model/02-pipe.md) |
 
-Sur GasLib-582, `mild_618`, `mild_2` et `cold_5` restent à `not_found`. Le journal de `cold_5` couvre toutes les décisions publiées sans blocage d’assemblage. Le scénario de référence `mild_618` garde un blocage avec les décisions publiées et 12 dans la recherche élargie, qui a atteint son budget. Le premier étage mixte proposé dans le plan demeure une décision d’architecture. [Résultats des nominations](../science/validation/nominations/README.md#rejeu-du-6-décembre-2026)
+On GasLib-582, `mild_618`, `mild_2` and `cold_5` remain at `not_found`. The `cold_5` journal covers all published decisions without assembly blocking. The reference scenario `mild_618` maintains a block with the published decisions and 12 in the extended search, which has reached its budget. The first mixed stage proposed in the plan remains an architectural decision. [Nominations Results](../science/validation/nominations/README.md#replay-of-december-6-2026)

@@ -1,25 +1,25 @@
-# Recette C10 du plan J/J+1
+# Acceptance test C10 for the J/J+1 plan
 
-Chaque variante est rejouée par une intégration transitoire depuis le même état daté. Les journées sont définies en heure civile dans le fuseau choisi. Les profils et les commandes suivent l’axe physique en secondes écoulées. L’état doit être daté exactement au début de J.
+Each variant is replayed via a transient integration from the same dated state. Days are defined in civil hours within the selected time zone. Profiles and commands follow the physical timeline in elapsed seconds. The state must be exactly dated at the beginning of day J.
 
-## Entrées et dossier
+## Inputs and documentation
 
-- **État de départ daté** charge un fichier JSON `gazflow-plan-initial/v1`. Il contient `schema_version`, `network_sha256`, `time_utc`, `source`, `initial` et `model`. Le modèle contient un préréglage ou les options explicites `model_options`, `solver_options` et `closure`. Avec `initial.method: supplied`, toutes les pressions nodales et le profil de chaque conduite sur le maillage du solveur sont fournis, ainsi que les conditions de frontière. Avec `initial.method: steady`, le solveur reconstruit l’état à l’instant déclaré à partir de `initial.conditions`. Cette seconde option est requise pour le suivi des constituants et la valorisation qui en dépend.
-- **Nomination J, J+1 ou renomination** charge un fichier JSON `gazflow-plan-nomination/v1`. Il contient `schema_version`, `id`, `source`, `from_utc`, `until_utc` et `mass_profiles_kg_s`. Chaque clé de la dernière carte est un nœud. Ses valeurs sont des points `{time_s, value}` dont le premier est à zéro. Les débits sont positifs à l’injection. Les nominations priment sur la prévision aux nœuds qu’elles désignent. Les débits imposés au début de J doivent correspondre à ceux de l’état daté.
-- **Prévision de soutirage datée** complète les soutirages au format `gazflow-plan-forecast/d03-v1` décrit ci-dessous. Elle couvre les deux journées physiques sans trou. Le dossier garde les créneaux, la méthode, les unités, l’affectation, le PCS et les dates de réception déclarées.
-- **Dossier de plan** conserve au format `gazflow-transport-dossier/v1` les entrées, la coupure, la référence et les variantes. Le dossier calculé conserve aussi les requêtes mises en file, les identifiants et empreintes B11 et les rapports terminaux, notamment l’audit de livraisons et la valorisation C09 quand ils sont disponibles. La réouverture requiert le réseau d’origine à la révision déclarée. La mise en file refuse une révision différente. La relecture vérifie l’empreinte de requête publiée par le serveur.
+- **Dated initial state** loads a JSON file `gazflow-plan-initial/v1`. It contains `schema_version`, `network_sha256`, `time_utc`, `source`, `initial`, and `model`. The model includes a pre-tuning or explicit options `model_options`, `solver_options`, and `closure`. With `initial.method: supplied`, all nodal pressures and the profile of each pipe on the solver mesh are provided, along with boundary conditions. With `initial.method: steady`, the solver reconstructs the state at the declared instant from `initial.conditions`. This second option is required for constituent tracking and valuation that depends on it.
+- **Nominations J, J+1, or re-nominations** load a JSON file `gazflow-plan-nomination/v1`. It contains `schema_version`, `id`, `source`, `from_utc`, `until_utc`, and `mass_profiles_kg_s`. Each key of the last map is a node. Its values are points `{time_s, value}`, with the first point at zero. Flows are positive at injection points. Nominations take precedence over node forecasts they designate. The imposed flows at the start of day J must match those in the dated state.
+- **Dated withdrawal forecast** completes the withdrawal data in the `gazflow-plan-forecast/d03-v1` format described below. It covers both physical days without gaps. The documentation retains the time slots, method, units, allocation, PCS, and declared reception dates.
+- **Project folder** stores inputs, cuts, references, and variants in `gazflow-transport-dossier/v1` format. The computed folder also retains queued requests, identifiers, and fingerprints B11, as well as terminal reports, including delivery audits and value assessment C09 when available. Reopening requires the original network at the declared revision. Queuing rejects a different revision. Re-reading verifies the server-published request fingerprint.
 
-Une renomination prend effet à la coupure. Seuls ses points déclarés sont modifiés pendant sa fenêtre et le profil de référence reprend à sa fin. Les variantes conservent les commandes du passé, l’état initial et la grille de sortie commune qui inclut la coupure. Une indisponibilité utilise un organe manœuvrable, distinct d’une conduite stockée. Une commande manuelle peut utiliser une configuration de station existante, l’arrêt ou la dérivation. Les capacités déclarées et la présence de références aux frontières sont contrôlées avant le calcul, puis le solveur vérifie les contraintes physiques.
+A renomination takes effect at the cut. Only its declared points are modified during its window, and the reference profile resumes at its end. Variants preserve past commands, the initial state, and the common output grid that includes the cut. An unavailability uses a maneuverable component, distinct from a stored pipe. A manual command may use an existing station configuration, shutdown, or diversion. Declared capacities and references to boundaries are checked prior to computation, and then the solver verifies physical constraints.
 
-Lorsqu’une émission est déclarée, les nominations de référence doivent avoir été émises au plus tard au début de J et la renomination au plus tard à la coupure. D08 exige l’émission et vérifie la renomination à l’instant de décision. En C10, une nomination sans émission reste admise et son antériorité documentaire reste inconnue.
+When an emission is declared, reference nominations must have been issued no later than the start of J and renomination no later than the cut. D08 requires emission and verifies renomination at the decision instant. In C10, a nomination without emission remains accepted, and its documentary precedence remains unknown.
 
-Les nouveaux calculs C10 lient la provenance au SHA-256 du plan et de la sélection. À l’ouverture d’un dossier calculé, GazFlow reconstruit les requêtes et contrôle leur correspondance avec la référence et les variantes. Les lignes importées restent marquées **À relire**. Les montants, stocks et diagnostics inscrits dans le fichier sont ignorés. **Relire les calculs** consulte le service et rétablit uniquement les valeurs des calculs retrouvés et vérifiés. **Tous les pas concordent jusqu’à la coupure** vérifie les sorties, les temps de calcul et les empreintes des pas acceptés, coupure incluse. Si un bloc contient aussi des pas futurs, l’interface utilise l’empreinte arrêtée à la sortie de coupure dans `output_prefix_sha256`. Elle ignore le futur de ce bloc. Pour une ancienne étude, les empreintes de blocs entiers suffisent si la coupure coïncide avec une fin de bloc. Sinon, le détail reste lisible et les écarts de stock et de coût sont suspendus. Utiliser **Rejouer les plans** pour produire les empreintes manquantes. Les dossiers C10 historiques sans empreinte de plan peuvent être relus avec leurs résultats bruts. Le rapprochement avec un résultat C10 par sa provenance reste déclaratif du côté serveur.
+The new C10 calculations link origin to the SHA-256 hash of the plan and selection. When opening a calculated folder, GazFlow reconstructs the queries and checks their consistency with the reference and variants. Imported lines remain marked **To be read again**. Amounts, inventories, and diagnostics recorded in the file are ignored. **Read calculations** queries the service and restores only the values of recovered and verified calculations. **All steps are consistent up to the cut-off** checks outputs, computation times, and hashes of accepted steps, including the cut-off. If a block contains future steps, the interface uses the hash at the end of the cut-off in `output_prefix_sha256` and ignores the future of that block. For an older study, full-block hashes suffice if the cut-off coincides with a block end. Otherwise, detailed information remains readable and inventory and cost deviations are suspended. Use **Replay plans** to generate missing hashes. Historical C10 folders without plan hashes can be read with their raw results. Matching with a C10 result via origin remains declarative from the server side.
 
-## Prévision D03 à émission fixe
+## D03 Forecast with fixed emission
 
-L’export `scripts/forecast-d03/export_c10.py` lit les exports ODRÉ figés par le protocole D03. Il fige la limite de réception à **l’émission du plan** et applique la méthode choisie à chacun des créneaux futurs. L’export journalise le scénario de disponibilité et les empreintes des fichiers qui identifient les sources et le protocole. Les quatre méthodes de D03 peuvent être sélectionnées explicitement. L’export refuse un créneau sans prévision. Il ne transfère aucun intervalle calibré à une heure vers une échéance plus longue. Les scores D03 portent sur la prévision du créneau courant et ne qualifient pas le plan à deux jours. [Protocole D03](forecast-d03/README.md)
+The export `scripts/forecast-d03/export_c10.py` reads the fixed ODRÉ exports defined by protocol D03. It fixes the reception limit at **the issuance of the plan** and applies the selected method to each future period. The export logs the availability scenario and the fingerprints of the files that identify the sources and the protocol. The four methods of D03 can be explicitly selected. The export rejects a period without forecast. It does not transfer any calibrated interval to a longer delivery period. The D03 scores relate to the current period forecast and do not qualify the two-day plan. [Protocol D03](forecast-d03/README.md)
 
-Exemple d’une hypothèse d’affectation à la sortie `aval`. L’empreinte à fournir est celle du document réseau v2. Les heures de début et de fin sont les bornes UTC affichées dans la référence du plan.
+Example of an assignment hypothesis at `aval` output. The hash to provide is that of network document v2. The start and end hours are the UTC bounds displayed in the plan reference.
 
 ```bash
 python3 -B scripts/forecast-d03/export_c10.py /chemin/exports-odre d03-plan.json \
@@ -28,15 +28,15 @@ python3 -B scripts/forecast-d03/export_c10.py /chemin/exports-odre d03-plan.json
   --map aval distribution-idf calendar_residual 0.001 55.5
 ```
 
-Chaque `--map` déclare le nœud de sortie, la série, la méthode, la part de série comprise entre 0 exclu et 1 inclus et le PCS massique à 0 °C en MJ/kg. Les parts d’une même série ne dépassent pas 1 au total. Dans cet exemple, 0,1 % d’une série régionale est affecté à la sortie et 55,5 MJ/kg est un PCS déclaré. Pour chaque créneau de 3 600 s, le débit en kg/s vaut l’énergie prévue en MWh PCS 0 °C multipliée par la part et divisée par le PCS en MJ/kg, avec un signe négatif pour le soutirage. Cette conversion impose un débit constant sur le créneau. La distribution infrarégionale et la valeur du PCS doivent être justifiées pour le réseau réel.
+Each `--map` declares the outlet node, the series, the method, the share of the series between 0 excluded and 1 included, and the mass energy content at 0 °C in MJ/kg. The shares of a single series do not exceed 1 in total. In this example, 0.1 % of a regional series is assigned to the outlet and 55.5 MJ/kg is declared as the energy content. For each time interval of 3 600 s, the flow rate in kg/s equals the forecasted energy in MWh at PCS 0 °C multiplied by the share and divided by the energy content in MJ/kg, with a negative sign for suction. This conversion imposes a constant flow rate over the time interval. The regional distribution and the value of the energy content must be justified for the actual network.
 
-Le JSON exporté contient `issued_at_utc`, `network_sha256`, `id`, `source` et `nodes`. Chaque nœud comporte `series`, `method`, `allocation_fraction`, `pcs_0c_mj_per_kg` et des `slots` avec `start_utc`, `prediction_mwh_pcs_0c` et `last_input_receipt_utc`. À l’import, l’interface refuse toute réception postérieure à l’émission. Au gel, elle vérifie la révision, l’émission au plus tard au début de J, la continuité des créneaux et leur couverture des deux jours. Ces contrôles s’appuient sur les dates déclarées du fichier. Les séries publiques d’évaluation n’ont ni horaire de réception certifié ni valeur nodale.
+The exported JSON contains `issued_at_utc`, `network_sha256`, `id`, `source` and `nodes`. Each node comprises `series`, `method`, `allocation_fraction`, `pcs_0c_mj_per_kg` and several `slots` with `start_utc`, `prediction_mwh_pcs_0c` and `last_input_receipt_utc`. At import, the interface rejects any reception issued after emission. Upon freezing, it verifies the revision, the emission at latest at the beginning of J, the continuity of time slots and their coverage over two days. These checks rely on the dates declared in the file. The public evaluation series neither have certified reception times nor nodal values.
 
-## Comparaison des coûts
+## Cost comparison
 
-Le stock final est la valeur publiée à la fin de J+1 dans un calcul convergé. L’énergie d’entraînement est estimée par trapèzes sur les observations disponibles, avec sa durée de couverture. La valorisation C09 utilise le bilan de provenance intégré par le moteur sur les pas acceptés. L’électricité et les frais d’exploitation sont des valeurs déclarées sur l’horizon, distinctes de l’estimation graphique d’énergie. [Règle C09](../science/validation/transient/c09/README.md)
+The final inventory is the value published at the end of day J+1 in a converged calculation. The driving energy is estimated using trapezoidal integration on available observations, with its coverage duration. The C09 valuation uses the integrated source balance provided by the engine on accepted time steps. Electricity and operating costs are declared values over the horizon, distinct from the graphical energy estimation. [Rule C09](../science/validation/transient/c09/README.md)
 
-Pour valoriser le plan, choisir l’initialisation `steady` avec `model_options.quality: true` et fournir `closure.quality` avec les compositions molaires des sources. Dans **Hypothèses de coût**, charger un fichier tel que celui ci-dessous. Les prix et la définition des retraits sont communs au plan. Les charges de ce fichier s’appliquent à la référence.
+To value the plan, select initialization `steady` with `model_options.quality: true` and provide `closure.quality` with the molar compositions of the sources. In **Cost Assumptions**, load a file such as the one below. Prices and withdrawal definitions are common to the plan. The charges of this file apply to the reference.
 
 ```json
 {
@@ -58,7 +58,7 @@ Pour valoriser le plan, choisir l’initialisation `steady` avec `model_options.
 }
 ```
 
-Pour chaque variante valorisée, charger un fichier **Charges de transport**. Les zéros sont explicites, par exemple pour une conduite sans entraînement électrique.
+For each valued scenario, load a **Transport Charges** file. Zeros are explicitly stated, for example for a pipe without electrical driving.
 
 ```json
 {
@@ -69,17 +69,17 @@ Pour chaque variante valorisée, charger un fichier **Charges de transport**. Le
 }
 ```
 
-Le tableau affiche le montant alloué, la part du stock de clôture et la masse, l’énergie PCS et le coût alloué par client. Les injections et retraits massiques imposés doivent être compris dans l’audit. Pour afficher un écart, l’interface attend deux résultats à l’horizon, le passé publié concordant et l’absence de violation ou d’intervalle non résolu dans les constats disponibles. Elle vérifie les prix, les bases de livraison et les masses et énergies livrées par client entre chaque sortie. Les soutirages des clients doivent aussi être imposés en débit massique et correspondre à chaque changement de consigne.
+The table displays the allocated amount, the closing inventory share, mass, PCS energy, and allocated cost per customer. The imposed mass injections and withdrawals must be included in the audit. To display a discrepancy, the interface expects two results at the horizon: the published past result in agreement and the absence of any violation or unresolved interval in the available findings. It verifies prices, delivery bases, and mass and energy delivered per customer between each outlet. Customer withdrawals must also be imposed as mass flow rates and must correspond to each change in setpoint.
 
-Les stocks de départ doivent concorder et les stocks de clôture doivent être équivalents entre plans, en masse et en énergie PCS. Chaque plan doit conserver au moins la masse et l’énergie PCS de son stock de départ. Le bilan d’énergie brute cumulé C04 à la dernière sortie fournit l’énergie PCS du stock initial et final. L’écart reste indisponible si le bilan n’est pas publié ou si une de ces valeurs est invalide. Ce contrôle porte sur l’inventaire énergétique total du réseau. Une baisse de coût exige aussi qu’aucun client ne supporte une hausse de coût alloué. Après une coupure, une baisse des charges déclarées requiert une ventilation temporelle que le format actuel ne porte pas. Quand l’écart est refusé, le tableau conserve les montants bruts et indique le motif.
+Initial inventories must be consistent and closing inventories must be equivalent across plans, both in mass and PCS energy. Each plan must retain at least its initial mass and PCS energy from the starting inventory. The cumulative gross energy balance C04 at the last outlet provides the initial and final PCS energy of the inventory. A discrepancy remains unavailable if the balance is not published or if one of these values is invalid. This control covers the total energy inventory of the network. A cost reduction also requires that no customer bears an increase in allocated cost. After a disruption, a reduction in declared loads requires a time-based ventilation that the current format does not support. When a discrepancy is rejected, the table retains the gross amounts and indicates the reason.
 
-Après une modification du plan, le tableau indique que les résultats affichés se rapportent au dernier dossier calculé. **Rejouer les plans** applique les modifications. **Exporter le dossier calculé** conserve la version effectivement rejouée.
+After a plan modification, the table indicates that the displayed results refer to the last calculated dossier. **Replay plans** applies the modifications. **Export the calculated dossier** preserves the version actually replayed.
 
-La comparaison des quantités utilise la tolérance relative `1e-8` avec un plancher d’unité. Les intervalles entre sorties valent généralement une heure et peuvent être plus courts à la coupure et au changement de jour. Le suivi de l’énergie n’observe pas les écarts compensés à l’intérieur d’un intervalle. La valorisation C09 est une allocation intégrale. C11 compare des achats, de l’électricité et des frais d’exploitation sur ses créneaux. Le tableau C10 compare les variantes saisies par l’ingénieur. [Banc de recherche C11](../science/validation/planning/c11.md)
+Quantity comparisons use the relative tolerance `1e-8` with a unit floor. Intervals between outlets are generally one hour and may be shorter during a disruption or at a daily change. Energy tracking does not observe compensated discrepancies within an interval. Valuation C09 is an integral allocation. C11 compares purchases, electricity, and operating expenses across time slots. Table C10 compares the variants entered by the engineer. [Research benchmark C11](../science/validation/planning/c11.md)
 
-## Vérification
+## Verification
 
-Démarrer un front et une API v2 de recette avec la file B11 et une base jetable, puis utiliser la commande ci-dessous.
+Start a front and an API v2 acceptance test with queue B11 and a disposable base, then use the command below.
 
 ```bash
 GAZFLOW_FRONT_URL=http://127.0.0.1:9000 \
@@ -88,19 +88,17 @@ GAZFLOW_FRONT_URL=http://127.0.0.1:9000 \
   node scripts/test-c10-browser.cjs
 ```
 
-Le premier témoin vise deux journées de 25 h puis 24 h. Il charge un état uniforme initialement sans débit, deux nominations et des prévisions synthétiques avec la structure D03. La recette refuse une réception future, contrôle le débit issu du PCS, compare une renomination et une indisponibilité, vérifie les sorties communes jusqu’à la coupure puis rouvre le dossier et relit les calculs. Le second témoin utilise une conduite au méthane initialisée en stationnaire. Son retrait constant de 0,5 kg/s sur 49 h donne 88 200 kg livrés. Une variante augmente de 3 € les charges d’exploitation pour le même service et l’autre laisse les charges indisponibles. Les contre-tests refusent une réécriture du passé dans le dossier, puis vérifient que le montant C09 déclaré reste hors comparaison jusqu’à la relecture du montant original. Les tests de calendrier couvrent aussi le cas de 23 h.
+The first benchmark targets two periods of 25 h followed by 24 h. It initializes a uniform state with zero flow, includes two nominations and synthetic forecasts using structure D03. The acceptance test rejects a future reception, checks the flow derived from the PCS, compares a re-nomination and an unavailability, verifies common outputs until the cut-off, then reopens the case and re-reads the calculations. The second benchmark uses a methane pipe initialized in steady state. Its constant withdrawal of 0.5 kg/s over 49 h results in 88,200 kg delivered. A variant increases operational costs by 3 € for the same service, while the other leaves unavailable charges unchanged. The reverse tests reject rewriting the past in the case file, and then verify that the declared amount C09 remains outside comparison until the original amount is re-read. The calendar tests also cover the case of 23 h.
 
 ```bash
 python3 -B -m unittest discover -s scripts/forecast-d03 -v
 ```
 
-Dans le conteneur front, `npm test -- src/utils/transportPlan.spec.ts src/utils/transportPlanComparison.spec.ts` vérifie les refus avant mise en file, une vidange commune, une baisse de l’énergie PCS à masse constante, un bilan énergétique absent ou invalide, un transfert de livraison entre clients compensé plus tard, une hausse de coût pour un client et la concordance du passé. Les tests du service vérifient le passage à une configuration choisie à l’instant prescrit et le rejet d’une cible ou d’une frontière incompatible.
+In the front container, `npm test -- src/utils/transportPlan.spec.ts src/utils/transportPlanComparison.spec.ts` checks rejections before entry into the queue, a common draining, a constant-mass PCS energy drop, an absent or invalid energy balance, a delivery transfer between customers compensated later, an increased cost for a customer, and consistency of the past. Service tests verify the transition to a selected configuration at the prescribed time and reject an incompatible target or boundary.
 
-## Rapprochement des deux journées
+## Comparison between the two days
 
-Lancer la recette précédente sur les services de test avec un répertoire vide.
-Les deux exports contiennent des historiques détaillés. Le navigateur écrit
-les fichiers en création exclusive et imprime les empreintes à conserver.
+Run the previous acceptance test on the test services with an empty directory. Both exports contain detailed histories. The browser writes files in exclusive creation mode and prints fingerprints to retain.
 
 ```bash
 export GAZFLOW_C10_EVIDENCE=$(mktemp -d)
@@ -109,66 +107,24 @@ python3 -B scripts/plan49/audit_c10.py "$GAZFLOW_C10_EVIDENCE"
 python3 -B scripts/plan49/contre_epreuves.py "$GAZFLOW_C10_EVIDENCE"
 ```
 
-Le 20 décembre 2026 avec le serveur et l’interface de 6e80ed9, deux passages
-retrouvent les mêmes six historiques. Chaque passage détecte les quinze
-altérations du lecteur. Les heures de 02 h locales du 26 octobre 2025
-commencent à 00 h et 01 h UTC. La coupure à 05 h UTC suit 25 h de calcul.
+The 20 December 2026 occurs with the server and the 6e80ed9 interface; two passes retrieve the same six historical records. Each pass detects fifteen reader alterations. The local 02 h times of the 26 October 2025 start at 00 h and 01 h UTC. The cut at 05 h UTC follows 25 h of calculation.
 
-1. Le premier plan utilise une prévision synthétique au format D03.
-   La part de 25 % de 100 MWh avec un PCS de 50 MJ/kg donne 0,5 kg/s
-   après la première heure à zéro. Sur J+1 la prévision de 120 MWh
-   donnerait 0,6 kg/s. Les nominations priment, avec 0,5 kg/s pour
-   la référence et 0,7 kg/s après révision. Les 25 états publiés
-   jusqu’à la coupure incluse sont identiques. Les 147 débits observés
-   en fin d’heure concordent à 10⁻⁵ kg près après multiplication par
-   3 600 s. Ce contrôle ponctuel ne mesure pas une intégrale et les
-   services distincts interdisent de comparer les coûts.
-2. Sur un autre plan à débit constant, chaque variante livre 88 200 kg
-   de méthane en 49 h. La masse est vérifiée à 10⁻⁵ kg par heure et
-   sur l’horizon, le stock à 10⁻⁸ en relatif avec plancher de 1 kg.
-   Le coût inclut le stock initial à 0,40 €/kg, les achats à 0,50 €/kg
-   et les charges. Les deux montants de 45 679,665264 et 45 682,665264 €
-   concordent à 10⁻⁶ € près. La troisième variante reste sans montant.
-3. Le [lecteur E04](comptage-e04.md) associe les différences de volumes
-   de référence C04 au PCS volumique du nœud. Les bases sont 15 °C
-   et 101 325 Pa pour le volume sec et 0 °C pour la combustion. Le cumul
-   de 1 363 664,924207 kWh est retrouvé à environ 10⁻⁸ kWh près,
-   sous la tolérance relative de 10⁻⁸. Les mêmes propriétés physiques
-   alimentent les deux calculs. La suppression de la deuxième heure
-   de 02 h interdit le total et le rapprochement pour les trois variantes.
+1. The first plan uses a synthetic forecast in D03 format. A 25 % share of 100 MWh with a gross calorific value (PCS) of 50 MJ/kg gives 0.5 kg/s after the first hour at zero. On J+1, the forecast of 120 MWh would give 0.6 kg/s. Nominations take precedence, with 0.5 kg/s for the reference and 0.7 kg/s after revision. The 25 states published up to and including the cutoff are identical. The 147 flows observed at the end of each hour agree to within 10⁻⁵ kg after multiplication by 3 600 s. This pointwise check does not measure an integral and the different levels of service preclude comparing costs.
+2. In another scenario with constant flow, each variant delivers 88,200 kg of methane over 49 hours. Mass is verified at 10⁻⁵ kg per hour, and over the horizon, the inventory remains at 10⁻⁸ relative to a floor of 1 kg. The cost includes the initial inventory at 0.40 €/kg, purchases at 0.50 €/kg, and charges. The two amounts of 45,679.665264 € and 45,682.665264 € agree within 10⁻⁶ €. The third variant remains without a value.
+3. The [E04 reader](comptage-e04.md) associates reference volume differences C04 with the volumetric PCS at the node. The bases are 15 °C and 101,325 Pa for dry volume and 0 °C for combustion. The cumulative value of 1,363,664.924207 kWh is recovered within approximately 10⁻⁸ kWh, under a relative tolerance of 10⁻⁸. The same physical properties feed both calculations. Removing the second hour at 02 h prevents the total and the reconciliation for the three variants.
 
-Ces essais vérifient la cohérence interne sur les témoins synthétiques.
-Les incertitudes de comptage sont inconnues. Sur le réseau de 40 nœuds,
-le [compte des achats sur 49 h](../science/validation/planning/plan49.md#achats-aux-trois-entrées)
-utilise les débits calculés et des prix fictifs. Il se lit hors interface.
-Le coût C09 par client reste indisponible sur ce réseau.
-Le [témoin d’optimisation C11](../science/validation/planning/c11.md)
-porte sur un autre problème.
+These tests verify internal consistency on synthetic benchmarks. Counting uncertainties are unknown. On the 40-node network, the [49-hour purchase count](../science/validation/planning/plan49.md#purchases-at-the-three-inputs) uses computed flows and fictitious prices. It is read outside the interface. Cost C09 per customer remains unavailable on this network. The [optimization benchmark C11](../science/validation/planning/c11.md) pertains to a different problem.
 
-### Contrôles hors navigateur
+### Controls outside the browser
 
-Le lecteur rapproche chaque requête de l’état initial, du modèle et du
-calendrier du dossier. Il vérifie la convergence à 176 400 s et la concordance
-des 25 sorties publiées jusqu’à la coupure dans les deux témoins. Sur le
-premier réseau, il rapproche l’indisponibilité de la vanne auxiliaire des
-deux événements envoyés au solveur, fermeture à 91 000 s et ouverture à
-92 000 s. Le navigateur contrôle les empreintes des pas acceptés jusqu’à
-la coupure. Les historiques exportés ont une observation par heure.
+The reader aligns each request with the initial state, the model, and the document schedule. It checks convergence at 176,400 s and consistency of the 25 published outputs up to the cut-off across both reference cases. On the first network, it matches the auxiliary valve unavailability with the two events sent to the solver: closure at 91,000 s and opening at 92,000 s. The browser checks the fingerprints of accepted steps up to the cut-off. Exported histories have one observation per hour.
 
-Sur le témoin valorisé, le lecteur retrouve chaque poste du coût C09 à partir
-des masses par origine du bilan C04, des prix déclarés et de la ventilation
-des charges entre le client et le stock final. Les montants des postes sont
-contrôlés à 10⁻⁶ € près. La hausse de 3 € sur l’ensemble de la variante se
-répartit selon cette même règle. Le rapport du lecteur présente l’allocation
-au client séparément du total de l’étude.
+On the validated reference case, the reader reconstructs each cost item of C09 from the origin-based mass balances of C04, declared prices, and load distribution between the customer and the final inventory. The cost items are controlled to within 10⁻⁶ €. The 3 € increase across the entire variant is distributed according to the same rule. The reader's report presents the customer allocation separately from the total study cost.
 
-| Plan | Coût alloué à `aval-c10` (€) | Coût unitaire (€/MWh PCS) |
+| Plan | Cost allocated to `aval-c10` (€) | Unit cost (€/MWh PCS) |
 |---|---:|---:|
-| Référence | 43 706,411574 | 32,050697 |
-| Variante avec charges déclarées | 43 709,283091 | 32,052803 |
-| Variante avec charges en attente | Indisponible | Indisponible |
+| Reference | 43 706.411574 | 32.050697 |
+| Variant with declared loads | 43 709.283091 | 32.052803 |
+| Variant with pending loads | Unavailable | Unavailable |
 
-La relecture des deux témoins existants détecte 26 altérations isolées,
-notamment une fermeture avant la coupure, la divergence d’une pression
-passée et la falsification d’un montant client qui laisse le coût total
-inchangé.
+Re-reading the two existing reference cases detects 26 isolated alterations, including a closure before the cut-off, a divergence in a past pressure value, and a falsified customer amount that leaves the total cost unchanged.

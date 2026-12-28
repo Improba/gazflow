@@ -1,72 +1,37 @@
-# D03 · La correction de niveau résiste-t-elle aux pointes réelles ?
+# D03 · Does the level correction withstand real-time peaks?
 
-**La conserver au stade expérimental.** L’erreur absolue moyenne baisse
-sur cinq des dix comparaisons. En pointe elle augmente dans neuf cas.
-Seule la distribution en Île-de-France avec réception rapide s’améliore
-sur les deux mesures. La sélection des méthodes reste inchangée.
+**Keep it at the experimental stage.** The mean absolute error decreases on five out of ten comparisons. At peak loads, it increases in nine cases. Only the Île-de-France distribution with rapid reception improves on both measurements. The method selection remains unchanged.
 
-La [réserve synthétique](variation-reserve/resultats.md) donne un autre
-résultat. La correction suit bien les décalages de plusieurs heures, avec
-un risque de prolonger les pointes brèves. Les profils construits à la
-main ne représentent pas la diversité des consommations publiées.
+The [synthetic reserve](variation-reserve/resultats.md) yields a different result. The correction well follows several-hour delays, but carries a risk of extending short peaks. The manually constructed profiles do not reflect the diversity of published consumption patterns.
 
-## Comparaisons heure par heure
+## Hourly comparisons
 
-Les nombres sont des erreurs absolues moyennes en MWh PCS par créneau d’une
-heure. Plus le chiffre est petit, meilleure est la prévision. Chaque ligne
-comprend 7 248 heures comparables sur les 7 296 heures de janvier à octobre
-2026 inclus. Les pointes sont le sous-ensemble où la valeur réelle atteint
-ou dépasse le 95e centile fixé sur les valeurs de 2024 reçues au premier
-minuit de 2025. Les deux calendriers peuvent donc avoir des seuils distincts.
+The numbers are mean absolute errors in MWh PCS per hour slot. The smaller the figure, the better the forecast. Each line covers 7,248 comparable hours out of the 7,296 hours from January to October 2026 inclusive. Peaks are the subset where the actual value reaches or exceeds the 95th percentile set on 2024 values received at the first minute of 2025. Thus, the two calendars may have distinct thresholds.
 
 <!-- chiffres:demande -->
-| Réception | Série | Pointes | MAE réf. | MAE variante | En pointe réf. | En pointe variante |
+| Receipt | Series | Peaks | Baseline MAE | Variant MAE | Baseline peak MAE | Variant peak MAE |
 |---|---|---:|---:|---:|---:|---:|
-| Rapide | Distribution hors Teréga | 202 | 1655,57 | 1413,32 | 1852,59 | 1954,98 |
-| Rapide | Distribution Teréga | 255 | 170,84 | 147,95 | 231,44 | 255,37 |
-| Rapide | Île-de-France | 212 | 440,06 | 350,22 | 698,99 | 599,59 |
-| Rapide | Occitanie | 268 | 113,71 | 100,98 | 154,64 | 179,91 |
-| Rapide | Centrales | 303 | 916,55 | 1095,67 | 1121,29 | 1750,93 |
-| Tardive | Distribution hors Teréga | 211 | 2610,21 | 5688,30 | 5279,57 | 15435,73 |
-| Tardive | Distribution Teréga | 266 | 252,55 | 479,39 | 578,66 | 1647,12 |
-| Tardive | Île-de-France | 228 | 723,04 | 1386,79 | 1705,70 | 4590,09 |
-| Tardive | Occitanie | 280 | 165,97 | 333,26 | 408,44 | 1106,24 |
-| Tardive | Centrales | 303 | 2353,93 | 1950,97 | 3846,16 | 7045,83 |
+| Fast | Distribution excluding Teréga | 202 | 1655.57 | 1413.32 | 1852.59 | 1954.98 |
+| Fast | Teréga distribution | 255 | 170.84 | 147.95 | 231.44 | 255.37 |
+| Fast | Île-de-France | 212 | 440.06 | 350.22 | 698.99 | 599.59 |
+| Fast | Occitanie | 268 | 113.71 | 100.98 | 154.64 | 179.91 |
+| Fast | Power plants | 303 | 916.55 | 1095.67 | 1121.29 | 1750.93 |
+| Late | Distribution excluding Teréga | 211 | 2610.21 | 5688.30 | 5279.57 | 15435.73 |
+| Late | Teréga distribution | 266 | 252.55 | 479.39 | 578.66 | 1647.12 |
+| Late | Île-de-France | 228 | 723.04 | 1386.79 | 1705.70 | 4590.09 |
+| Late | Occitanie | 280 | 165.97 | 333.26 | 408.44 | 1106.24 |
+| Late | Power plants | 303 | 2353.93 | 1950.97 | 3846.16 | 7045.83 |
 <!-- fin:demande -->
 
-Le scénario rapide place la réception deux heures après le début du
-créneau. Le scénario tardif la place 24 h après la fin de la ligne
-journalière. Les dates réelles de disponibilité sont inconnues. Dans ce
-second cas, la [variante](variation.md) ne reçoit aucun des trois écarts
-récents requis dans sa fenêtre de huit heures. Elle utilise donc son
-profil brut sans correction. Les réseaux de distribution et les régions
-se recouvrent, les dix lignes ne sont pas dix essais indépendants.
+The rapid scenario places reception two hours after the start of the peak period. The late scenario places it 24 h after the end of the daily period. The actual availability dates are unknown. In this second case, the [variant](variation.md) does not receive any of the three recent deviations required within its eight-hour window. It thus uses its raw profile without correction. The distribution networks and regions overlap, and the ten lines are not ten independent trials.
 
-La référence est celle du [plan D03-26](plan26.json), fixée avant
-l’examen de 2026 à partir de la sélection de 2024. C’est le calendrier
-avec correction récente pour les quatre séries de distribution et la
-persistance pour les centrales. Les diagnostics d’intervalle utilisent
-les bornes originales de chaque méthode, avec la cible nominale de 90 %.
-Le [rapport complet](variation-odre.json) donne aussi le biais, la largeur,
-la couverture et le score de Winkler pour chaque sous-ensemble.
+The reference is that of [plan D03-26](plan26.json), fixed prior to the 2026 review based on the 2024 selection. It is the calendar with recent corrections for the four distribution series and persistence for the power plants. Interval diagnostics use the original bounds of each method, with a nominal target of 90%. The [full report](variation-odre.json) also provides the bias, width, coverage, and Winkler score for each subset.
 
-## Traçabilité
+## Traceability
 
-Cette analyse rétrospective réutilise des consommations **déjà examinées**.
-Les prévisions de référence viennent de l’archive vérifiée du
-[protocole 2026](resultats26.md). Les six exports et le journal compressé
-des prévisions sont vérifiés par empreinte. Les mesures sont celles des
-[producteurs ODRÉ](README.md), dans les trois jeux indiqués par le
-[manifeste](sources.json). Les cibles incomplètes ou ambiguës restent
-absentes. Le [lecteur](../../../scripts/forecast-d03/variation_odre.py)
-vérifie l’égalité des heures, des réceptions et des cibles avant de
-calculer les 72 480 paires. Chaque prévision doit être disponible sans
-lecture ultérieure à l’émission.
+This retrospective analysis reuses consumption data **already examined**. Reference forecasts come from the verified archive of the [2026 protocol](resultats26.md). Hashes are checked for all six exports and the compressed forecast log. The measurements come from the [ODRÉ data providers](README.md) in the three datasets listed in the [manifest](sources.json). Incomplete or ambiguous targets remain excluded. The [reader](../../../scripts/forecast-d03/variation_odre.py) verifies that hours, receipt times and targets match before computing the 72 480 pairs. Each forecast must be available without any readings taken after issuance.
 
-Depuis la racine du dépôt, après avoir reproduit les
-[prévisions D03-26](resultats26.md#reproduire-sans-modifier-le-gel)
-avec les répertoires HIST, NEW et PROOF indiqués dans la procédure, lancer
-la commande suivante.
+Starting from the root of the repository, after reproducing the [D03-26 forecasts](resultats26.md#reproduce-without-modifying-the-freeze) using the HIST, NEW, and PROOF directories specified in the procedure, launch the following command.
 
 ```sh
 python3 -B scripts/forecast-d03/variation_odre.py "$HIST" "$NEW" \

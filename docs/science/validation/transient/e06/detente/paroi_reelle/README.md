@@ -1,199 +1,191 @@
-# R21 · Le frottement améliore-t-il aussi les petites baisses en gaz réel ?
+# R21 · Does friction also improve predictions for small pressure drops in real gas?
 
-**Oui pour HEOS dans cet essai. Pour Peng-Robinson, l’erreur augmente
-encore à 2 bar.** À 5,13 MPa, le frottement réduit l’erreur absolue
-moyenne (EAM) sur les 42 délais mesurés de 2,339 à 0,994 ms en HEOS et de
-2,163 à 0,861 ms en Peng-Robinson (PR). La plus petite moyenne globale
-ne garantit donc pas une amélioration à chaque niveau.
+**Yes for HEOS in this test. For Peng-Robinson, the error still increases
+at 2 bar.** At 5.13 MPa, friction reduces the mean absolute error (MAE)
+over the 42 measured delays from 2.339 to 0.994 ms for HEOS and from
+2.163 to 0.861 ms for Peng-Robinson (PR). The lowest overall mean
+therefore does not guarantee improvement at every level.
 
-**Une baisse de 15 bar prévue à PT213 manque toujours dans les mesures.**
-Avec frottement à 5,13 MPa, HEOS la prévoit à 158,655 ms depuis PT201,
-PR à 160,318 ms. La fenêtre observée se ferme à 169,603 ms. À PT212
-aucune des deux lois ne prévoit encore les 20 bar, mais la baisse
-maximale dans la fenêtre atteint 19,734 bar pour HEOS et 19,668 bar pour
-PR. La [baisse mesurée reste inférieure à 18,8 bar](../trajet/README.md).
-À 5,23 MPa, les deux lois prévoient même un passage à 20 bar à PT212
-avant la limite de 169,531 ms, à 166,065 ms pour HEOS et 167,868 ms
-pour PR.
+**A predicted 15 bar drop at PT213 is still absent from the measurements.**
+With friction at 5.13 MPa, HEOS predicts it 158.655 ms after PT201,
+and PR predicts it at 160.318 ms. The observation window ends at
+169.603 ms. At PT212 neither model yet predicts a 20 bar drop, but
+the maximum drop in the window reaches 19.734 bar for HEOS and
+19.668 bar for PR. The [measured drop remains below 18.8 bar](../trajet/README.md).
+At 5.23 MPa, both models even predict a 20 bar crossing at PT212
+before the 169.531 ms limit, at 166.065 ms for HEOS and 167.868 ms
+for PR.
 
-Ces résultats ne qualifient aucune des lois pour une rupture. Ils
-proviennent de 55 couples position et baisse corrélés d’un seul essai.
-Le [protocole](protocole.md) a été fixé après consultation des travaux
-précédents et avant les simulations, sans ajustement. Le débit de sortie
-et les efforts de paroi ne sont pas mesurés ici. La sortie est sonique.
-Le [refus E06](../../README.md) reste en vigueur. Aucun changement dans
-le moteur de réseau.
+These results do not qualify either model for rupture simulations.
+They come from 55 correlated position and pressure-drop pairs in a
+single test. The [protocol](protocole.en.md) was fixed after reviewing prior work
+and before running the simulations, without fitting. Neither outlet
+flow nor wall forces were measured here. Flow at the outlet is sonic.
+The [E06 rejection](../../README.md) remains in force. The network engine is unchanged.
 
-## Délais sur la grille de 2 048 cellules
+## Delays on the 2,048-cell grid
 
-Les 42 passages observés sont prévus dans toutes les variantes. Sur les
-13 autres couples, la colonne « Prédits seuls » dénombre les passages
-prévus sans passage observé. Les autres sont censurés des deux côtés.
-Les EAM et le biais sont en ms. La dernière colonne dénombre les
-prévisions avant et après les [plages de sensibilité](../trajet/protocole.md).
+All variants predict the 42 observed crossings. For the other 13 pairs,
+the “Predicted only” column counts predicted crossings with no observed
+crossing. The rest are censored on both sides. MAE and bias are in ms.
+The last column counts predictions before and after the
+[sensitivity ranges](../trajet/protocole.en.md).
 
-| MPa absolus | Loi | Darcy | EAM plafonnée sur 55 | EAM sur 42 | Biais sur 42 | Prédits seuls | Avant / après |
+| Absolute MPa | Model | Darcy | Capped MAE over 55 | MAE over 42 | Bias over 42 | Predicted only | Before / after |
 |---:|:---|---:|---:|---:|---:|---:|---:|
-| 5,13 | PR | 0 | 4,523 | 2,163 | −1,995 | 4 | 13 / 0 |
-| 5,13 | PR | 0,010 | 0,826 | 0,861 | −0,621 | 1 | 1 / 0 |
-| 5,13 | HEOS | 0 | 4,726 | 2,339 | −2,333 | 4 | 13 / 0 |
-| 5,13 | HEOS | 0,010 | 0,958 | 0,994 | −0,977 | 1 | 1 / 0 |
-| 5,23 | PR | 0 | 4,775 | 2,335 | −2,208 | 4 | 14 / 0 |
-| 5,23 | PR | 0,010 | 1,180 | 1,116 | −0,963 | 2 | 2 / 0 |
-| 5,23 | HEOS | 0 | 5,009 | 2,550 | −2,550 | 4 | 15 / 0 |
-| 5,23 | HEOS | 0,010 | 1,398 | 1,321 | −1,321 | 2 | 3 / 0 |
+| 5.13 | PR | 0 | 4.523 | 2.163 | −1.995 | 4 | 13 / 0 |
+| 5.13 | PR | 0.010 | 0.826 | 0.861 | −0.621 | 1 | 1 / 0 |
+| 5.13 | HEOS | 0 | 4.726 | 2.339 | −2.333 | 4 | 13 / 0 |
+| 5.13 | HEOS | 0.010 | 0.958 | 0.994 | −0.977 | 1 | 1 / 0 |
+| 5.23 | PR | 0 | 4.775 | 2.335 | −2.208 | 4 | 14 / 0 |
+| 5.23 | PR | 0.010 | 1.180 | 1.116 | −0.963 | 2 | 2 / 0 |
+| 5.23 | HEOS | 0 | 5.009 | 2.550 | −2.550 | 4 | 15 / 0 |
+| 5.23 | HEOS | 0.010 | 1.398 | 1.321 | −1.321 | 2 | 3 / 0 |
 
-La comparaison par baisse à 5,13 MPa porte sur les seuls passages
-communs. Chaque colonne donne l’EAM en ms sans puis avec frottement.
-Le témoin parfait emploie la même reconstruction que les deux gaz réels.
+The comparison by pressure drop at 5.13 MPa covers common crossings
+only. Each model column gives the MAE in ms without and then with
+friction. The ideal gas reference uses the same reconstruction as both
+real gas models.
 
-| Baisse (bar) | Passages | Gaz parfait | PR | HEOS |
+| Drop (bar) | Crossings | Ideal gas | PR | HEOS |
 |---:|---:|---:|---:|---:|
-| 2 | 10 | 1,234 → 1,290 | 0,318 → 0,340 | 0,209 → 0,162 |
-| 5 | 10 | 0,597 → 0,947 | 0,776 → 0,422 | 1,051 → 0,625 |
-| 10 | 9 | 2,955 → 1,029 | 3,598 → 1,553 | 3,935 → 1,871 |
-| 15 | 7 | 2,440 → 0,582 | 2,984 → 0,931 | 3,204 → 1,127 |
-| 20 | 6 | 3,849 → 0,729 | 4,439 → 1,342 | 4,632 → 1,523 |
+| 2 | 10 | 1.234 → 1.290 | 0.318 → 0.340 | 0.209 → 0.162 |
+| 5 | 10 | 0.597 → 0.947 | 0.776 → 0.422 | 1.051 → 0.625 |
+| 10 | 9 | 2.955 → 1.029 | 3.598 → 1.553 | 3.935 → 1.871 |
+| 15 | 7 | 2.440 → 0.582 | 2.984 → 0.931 | 3.204 → 1.127 |
+| 20 | 6 | 3.849 → 0.729 | 4.439 → 1.342 | 4.632 → 1.523 |
 
-Le critère fixé exige les 42 passages, une réduction des deux moyennes
-globales et aucune hausse de l’EAM à 2 et à 5 bar. Les deux pressions
-donnent la même réponse par loi. À 5,23 MPa, l’EAM à 2 bar passe de
-0,282 à 0,303 ms pour PR et de 0,267 à 0,220 ms pour HEOS. À 5 bar,
-elle diminue pour les deux lois. À 5,13 MPa, le biais à 2 bar passe de
-+0,209 à +0,261 ms pour PR. Le frottement accentue un retard moyen.
-À ce même niveau, HEOS avec frottement conserve une avance moyenne de
-0,145 ms.
+The predefined criterion requires all 42 crossings, a reduction in both
+overall means and no increase in MAE at 2 or 5 bar. Both pressures give
+the same verdict for each model. At 5.23 MPa, the MAE at 2 bar changes
+from 0.282 to 0.303 ms for PR and from 0.267 to 0.220 ms for HEOS.
+At 5 bar it decreases for both models. At 5.13 MPa, the bias at 2 bar
+changes from +0.209 to +0.261 ms for PR. Friction increases the mean
+lag. At the same level, HEOS with friction retains a mean lead of
+0.145 ms.
 
-## Pourquoi le minimum à la sortie résiste-t-il au raffinement ?
+## Why does the outlet minimum persist under refinement?
 
-Le [contrôle de l’amorçage](../amorcage/README.md) distingue les deux
-étages de Heun et les instants physiques. Les essais sans frottement
-réduisent le creux initial, mais dégradent certains temps de passage.
-La campagne historique ci-dessous reste inchangée.
+The [startup check](../amorcage/README.md) distinguishes the two Heun stages from physical
+times. The frictionless tests reduce the initial dip but worsen some
+crossing times. The historical campaign below remains unchanged.
 
-## Effet du maillage et de la table
+## Mesh and table effects
 
-Un [contrôle supplémentaire](raffinement.py), décidé après la campagne
-en raison du faible écart à 2 bar, reprend aussi les deux petites baisses
-sur les deux premières grilles. Le [relevé en µs](raffinement.csv) donne
-l’EAM avec frottement moins l’EAM sans frottement. À 5,13 MPa et 2 bar,
-les écarts valent +23,5, +21,7 puis +22,3 µs pour PR et −20,9, −34,1
-puis −46,9 µs pour HEOS. Le signe se maintient aux deux pressions et
-sur les trois grilles. L’amplitude en HEOS reste sensible au maillage.
+An [additional check](raffinement.py), chosen after the campaign because of the small
+difference at 2 bar, repeats the two small drops on the first two grids
+as well. The [record in µs](raffinement.csv) reports MAE with friction minus MAE
+without friction. At 5.13 MPa and 2 bar, the differences are +23.5,
++21.7 and +22.3 µs for PR and −20.9, −34.1 and −46.9 µs for HEOS.
+The sign persists at both pressures on all three grids. The magnitude
+for HEOS remains sensitive to the mesh.
 
-Le [rapport complet](resultats.json) inclut les maillages de 512,
-1 024 et 2 048 cellules. Écarts absolus moyens et maximaux en µs entre
-les 55 délais plafonnés à 5,13 MPa. Sans frottement, la solution par
-similitude provient d’une [quadrature directe en pression](../gaz_reel.md).
+The [full report](resultats.json) includes meshes of 512, 1,024 and 2,048 cells.
+The table gives mean and maximum absolute differences in µs across
+the 55 capped delays at 5.13 MPa. Without friction, the similarity
+solution comes from [direct pressure quadrature](../gaz_reel.md).
 
-| Loi | Darcy | 512 → 1 024 | 1 024 → 2 048 | 2 048 contre similitude |
+| Model | Darcy | 512 → 1,024 | 1,024 → 2,048 | 2,048 vs. similarity solution |
 |:---|---:|---:|---:|---:|
-| PR | 0 | 25,08 / 134,56 | 10,93 / 66,85 | 6,31 / 29,37 |
-| PR | 0,010 | 27,68 / 117,42 | 12,37 / 54,16 | |
-| HEOS | 0 | 24,85 / 133,47 | 10,82 / 66,10 | 6,24 / 28,98 |
-| HEOS | 0,010 | 27,33 / 116,55 | 12,18 / 53,59 | |
+| PR | 0 | 25.08 / 134.56 | 10.93 / 66.85 | 6.31 / 29.37 |
+| PR | 0.010 | 27.68 / 117.42 | 12.37 / 54.16 | |
+| HEOS | 0 | 24.85 / 133.47 | 10.82 / 66.10 | 6.24 / 28.98 |
+| HEOS | 0.010 | 27.33 / 116.55 | 12.18 / 53.59 | |
 
-Les deux pressions conservent les mêmes classements entre passages et
-censures d’une grille à la suivante. Sans frottement, à 5,23 MPa en PR,
-le nombre de prédictions avant la borne basse passe cependant de 13 à
-14. Le front reste diffusé. En HEOS à 5,13 MPa sans frottement, le
-passage à 2 bar à PT201 arrive à 192,3 µs sur la grille fine, avant même
-la tête théorique à environ 227 µs. La pression sonique au repos est
-retrouvée à 0,006 Pa près dans les cinq contrôles, mais le minimum
-dynamique à la sortie tombe à 1,355 MPa en HEOS contre 1,397 MPa par
-similitude. L’écart persiste sur les trois grilles. Les délais relatifs
-et les intégrales ne sont donc pas représentatifs de tous les extrema.
+At both pressures, the classification of crossings and censored cases
+remains the same across grids. However, without friction at 5.23 MPa
+for PR, the number of predictions before the lower bound rises from 13
+to 14. The front remains smeared. For HEOS at 5.13 MPa without friction,
+the 2 bar crossing at PT201 occurs at 192.3 µs on the fine grid, even
+before the theoretical wave head at about 227 µs. All five checks recover
+the sonic pressure from rest to within 0.006 Pa, but the dynamic outlet
+minimum falls to 1.355 MPa for HEOS compared with 1.397 MPa from the
+similarity solution. The discrepancy persists on all three grids. Relative
+delays and integrals therefore do not represent all extrema.
 
-Sur 16 384 points distincts des nœuds par loi, les écarts relatifs
-maximaux contre CoolProp restent sous 8,1 × 10⁻¹⁰ pour p et 2,1 × 10⁻⁹
-pour c. À 512 cellules, diviser par deux le nombre d’intervalles de
-table sur chaque axe déplace les délais plafonnés de moins de 0,0002 µs.
-À 2 048 cellules, en gaz parfait à 5,13 MPa, les deux implémentations
-avec reconstruction de e ou de p diffèrent d’au plus 1,7 µs sur ces
-délais. Aucun de ces contrôles ne change les censures.
+Across 16,384 off-grid points per model, maximum relative differences
+from CoolProp remain below 8.1 × 10⁻¹⁰ for p and 2.1 × 10⁻⁹ for c.
+At 512 cells, halving the number of table intervals along each axis
+shifts capped delays by less than 0.0002 µs. At 2,048 cells for ideal
+gas at 5.13 MPa, the two implementations reconstructing e or p differ
+by at most 1.7 µs on these delays. None of these checks changes the
+censoring classifications.
 
-## Bilans à 171 ms
+## Balances at 171 ms
 
-Grille fine à 5,13 MPa. Les sorties de masse et d’énergie sont positives
-dans le tableau. Les impulsions suivent l’axe du tube, de la sortie vers
-le fond. Leur somme donne la quantité de mouvement finale en kg·m/s.
+Fine grid at 5.13 MPa. The table treats mass and energy outflows as
+positive. Impulses follow the tube axis from the outlet toward the
+closed end. Their sum gives final momentum in kg·m/s.
 
-| Loi | Darcy | Masse sortie (kg) | Énergie sortie (kJ) | Frontières (N·s) | Paroi (N·s) | Quantité de mouvement finale |
+| Model | Darcy | Mass discharged (kg) | Energy discharged (kJ) | Boundaries (N·s) | Wall (N·s) | Final momentum |
 |:---|---:|---:|---:|---:|---:|---:|
-| PR | 0 | 1,59221 | 367,722 | −389,161 | 0 | −389,161 |
-| PR | 0,010 | 1,22100 | 289,500 | −558,109 | +310,847 | −247,262 |
-| HEOS | 0 | 1,58339 | 368,246 | −389,735 | 0 | −389,735 |
-| HEOS | 0,010 | 1,21318 | 289,692 | −559,199 | +311,942 | −247,257 |
+| PR | 0 | 1.59221 | 367.722 | −389.161 | 0 | −389.161 |
+| PR | 0.010 | 1.22100 | 289.500 | −558.109 | +310.847 | −247.262 |
+| HEOS | 0 | 1.58339 | 368.246 | −389.735 | 0 | −389.735 |
+| HEOS | 0.010 | 1.21318 | 289.692 | −559.199 | +311.942 | −247.257 |
 
-Les 34 trajectoires, dont huit avec la table réduite et deux en gaz
-parfait, ferment leurs bilans discrets à moins de 2 × 10⁻¹³ kg,
-9 × 10⁻¹² N·s et 4,3 × 10⁻⁸ J avant arrondi, sous 1,7 × 10⁻¹³ de
-chaque contribution nette des frontières en valeur absolue. Ces bilans
-emploient les flux du schéma. Sans frottement, sur grille fine, les
-écarts aux [flux par similitude](../trajet/bilans.json) ramenés à
-171 ms restent sous 0,087 g, 0,024 N·s et 3,11 J aux deux pressions.
+All 34 trajectories, including eight with the reduced table and two with
+ideal gas, close their discrete balances to within 2 × 10⁻¹³ kg,
+9 × 10⁻¹² N·s and 4.3 × 10⁻⁸ J before rounding, below 1.7 × 10⁻¹³ of
+the absolute value of each net boundary contribution. These balances
+use the numerical scheme's fluxes. Without friction on the fine grid,
+differences from [similarity fluxes](../trajet/bilans.json) scaled to 171 ms remain below
+0.087 g, 0.024 N·s and 3.11 J at both pressures.
 
-## Hypothèses et sources
+## Assumptions and sources
 
-Les [premiers passages archivés](../trajet/delais.json) proviennent de
-l’essai 11 de S. T. Munkejord, A. Austegard, H. Deng, M. Hammer,
-H. G. J. Stang et S. W. Løvseth ([SINTEF, 2020](https://doi.org/10.5281/zenodo.3928227),
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). L’étude
-réutilise ces dates interpolées et leurs bornes, sans retraiter les
-signaux. Du capteur PT201 à chacune des voies PT206 à PT216, on
-soustrait la date à PT201 pour la même baisse, séparément côté calcul
-et côté mesure. Le [score du témoin parfait](../paroi/paroi.py) conserve
-le premier passage même si la pression remonte ensuite. La durée maximale
-est 169,999 ms moins la date mesurée à PT201 pour ce seuil. On plafonne
-les deux délais à cette durée. L’écart absolu plafonné vaut donc zéro
-si les deux passages manquent. Cela n’établit aucun accord au-delà de
-la fenêtre. Biais signé calcul moins mesure. Les bornes des délais
-reflètent la sensibilité à ±1,2 bar et à la cadence d’acquisition, sans
-niveau de confiance.
+The [archived first crossings](../trajet/delais.json) come from test 11 by S. T. Munkejord,
+A. Austegard, H. Deng, M. Hammer, H. G. J. Stang and S. W. Løvseth
+([SINTEF, 2020](https://doi.org/10.5281/zenodo.3928227), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). This study reuses the interpolated
+times and their bounds without reprocessing the signals. To obtain delays from sensor PT201 to each
+channel from PT206 through PT216, we subtract the time at PT201 for the
+same drop, separately for calculations and measurements. The [ideal gas reference score](../paroi/paroi.py) retains the first
+crossing even if pressure subsequently rises. The maximum duration is
+169.999 ms minus the measured time at PT201 for that threshold. Both delays
+are capped at this duration. The capped absolute difference is therefore
+zero if both crossings are missing. This provides no evidence of agreement
+beyond the window. Signed bias is calculated minus measured. Delay bounds
+reflect sensitivity to ±1.2 bar and to the acquisition rate, without a
+confidence level.
 
-Tube de longueur 61,654 m et de diamètre intérieur 40,8 mm. L’azote pur
-est initialement au repos à 283,15 K. La pression de 5,13 MPa du
-[tableau 6](https://www.pvv.ntnu.no/~stm/dring/depress-co2-exp.pdf#page=12)
-est supposée absolue. La variante à 5,23 MPa teste l’effet de cette
-convention. Chaque loi et chaque pression exigent un calcul distinct.
-Les [deux facteurs de Darcy](../paroi/README.md) restent imposés.
-La valeur 0,010 correspond à un ordre de grandeur en régime turbulent
-établi dans un tube lisse. Le développement de la couche limite et
-l’histoire du cisaillement sont ignorés. On ne simule ni le disque ni
-le jet ni le transfert thermique avec la paroi.
+The tube is 61.654 m long with an inside diameter of 40.8 mm. Pure
+nitrogen is initially at rest at 283.15 K. The pressure of 5.13 MPa in
+[Table 6](https://www.pvv.ntnu.no/~stm/dring/depress-co2-exp.pdf#page=12) is assumed absolute. The 5.23 MPa variant tests the effect
+of this convention. Each model and pressure requires a separate run.
+The [two Darcy factors](../paroi/README.md) remain prescribed. The value 0.010 is
+representative in magnitude of fully developed turbulent flow in a
+smooth tube. Boundary layer development and shear history are ignored.
+The simulation omits the disk, jet and heat transfer with the wall.
 
-### Énergie et célérité
+### Energy and sound speed
 
-Le [calcul de propriétés](lois.py) utilise dans CoolProp les modèles
-[Peng-Robinson](https://coolprop.org/coolprop/Cubics.html) et
-[HEOS pour N₂, équation de référence de Span et al.](https://coolprop.org/fluid_properties/fluids/Nitrogen.html).
-Pour un état de masse volumique ρ et d’énergie interne massique e, on
-interpole p(ρ,e). Le long d’une isentrope, de = p dρ/ρ². On utilise donc
-la [célérité des équations d’Euler pour une loi générale](https://ammar-hakim.org/sj/euler-eigensystem.html).
+The [property calculation](lois.py) uses the CoolProp models
+[Peng-Robinson](https://coolprop.org/coolprop/Cubics.html) and [HEOS for N₂, the reference equation of Span et al.](https://coolprop.org/fluid_properties/fluids/Nitrogen.html).
+For a state with density ρ and specific internal energy e, the calculation
+interpolates p(ρ,e). Along an isentrope, de = p dρ/ρ². We therefore use
+the [sound speed for the Euler equations with a general equation of state](https://ammar-hakim.org/sj/euler-eigensystem.html).
 
 ```text
 e = E/ρ − v²/2
 c² = (∂p/∂ρ)ₑ + (p/ρ²) (∂p/∂e)ᵨ
 ```
 
-La table propre à cette étude couvre 2 à 70 kg/m³ et 110 à 245 kJ/kg.
-À chaque sommet, CoolProp fournit p, ses deux dérivées premières et sa
-[dérivée mixte](https://coolprop.org/coolprop/LowLevelAPI.html#partial-derivatives).
-Une [interpolation bicubique](https://coolprop.org/coolprop/Tabular.html#bicubic-interpolation)
-d’Hermite utilise ces quatre grandeurs aux quatre sommets, en
-coordonnées locales normalisées. Les deux dérivées de la formule de c²
-sont celles du même polynôme que la pression. Les températures aux
-nœuds et aux points de contrôle dépassent la température critique.
-Le code rejette la sortie du rectangle tabulé. Le test hors nœuds
-évalue l’approximation de la loi de CoolProp sur un échantillon, sans
-donner de borne uniforme ni estimer l’incertitude de la loi physique.
+The table for this study spans 2 to 70 kg/m³ and 110 to 245 kJ/kg.
+At each vertex, CoolProp supplies p, its two first derivatives and its
+[mixed derivative](https://coolprop.org/coolprop/LowLevelAPI.html#partial-derivatives). [Bicubic Hermite interpolation](https://coolprop.org/coolprop/Tabular.html#bicubic-interpolation) uses
+these four quantities at the four vertices in normalized local coordinates.
+The two derivatives in the formula for c² come from the same polynomial
+as pressure. Temperatures at grid nodes and check points exceed the
+critical temperature. The code rejects states outside the tabulated
+rectangle. The off-grid test assesses the approximation to the CoolProp
+model on a sample. It provides neither a uniform bound nor an estimate
+of the physical model's uncertainty.
 
-### Intégration et frontières
+### Integration and boundaries
 
-Le [solveur du tube](tube.cpp) prend pour sens positif celui de la
-sortie vers le fond. Il résout les trois équations conservatives
-suivantes en unités SI, avec D le diamètre intérieur et f le facteur
-de Darcy.
+The [tube solver](tube.cpp) takes the positive direction from the outlet toward
+the closed end. It solves the following three conservation equations in SI
+units, where D is the inside diameter and f is the Darcy factor.
 
 ```text
 ∂t U + ∂x F = S
@@ -201,51 +193,48 @@ U = (ρ, ρv, E)       F = (ρv, ρv²+p, (E+p)v)
 S = (0, −fρv|v|/(2D), 0)
 ```
 
-Pendant chaque demi-pas de freinage de durée τ, v devient
-v/(1 + τf|v|/(2D)) à ρ et E fixes. L’énergie interne augmente de la
-perte d’énergie cinétique. Le flux d’énergie inclut le travail de
-pression. Les références énergétiques sont celles par défaut de chaque
-loi. Une translation de e modifie l’énergie exportée du produit du
-décalage et de la masse sortie. Seuls les écarts à référence commune
-sont interprétables.
+During each friction half-step of duration τ, v becomes
+v/(1 + τf|v|/(2D)) at fixed ρ and E. Internal energy increases by the
+loss of kinetic energy. The energy flux includes pressure work. Energy
+references are the defaults for each model. Shifting e changes exported
+energy by the shift multiplied by the discharged mass. Only differences
+with a common reference are meaningful.
 
-À la sortie, l’[équation 3 de Munkejord et al.](https://www.pvv.ntnu.no/~stm/dring/depress-co2-exp.pdf#page=16)
-donne dv = dp/(ρc) avec notre convention de signe. À partir de la
-première cellule, on intègre une détente isentropique jusqu’à v+c = 0.
-En posant z = ln(ρ/ρ₁), le système devient
+At the outlet, [equation 3 of Munkejord et al.](https://www.pvv.ntnu.no/~stm/dring/depress-co2-exp.pdf#page=16) gives dv = dp/(ρc)
+under our sign convention. Starting from the first cell, the solver
+integrates an isentropic expansion to v+c = 0. With z = ln(ρ/ρ₁),
+the system becomes
 
 ```text
 d(ρ,v,e)/dz = (ρ, c, p/ρ).
 ```
 
-Runge-Kutta d’ordre quatre avance par pas de −0,02 en z. La dernière
-fraction du pas est résolue par interpolation sécante entre les deux
-signes, avec réintégration jusqu’à |v+c| < 10⁻⁹ m/s. Le calcul exige
-une cellule de sortie subsonique et une pression sonique au-dessus de
-0,1 MPa. Cette détente locale néglige le frottement entre le centre
-de la première cellule et le débouché. L’ensemble de la conduite avec
-frottement ne suit pas une isentrope. Au fond, le flux de Rusanov
-utilise une image à vitesse opposée.
+Fourth-order Runge-Kutta advances in steps of −0.02 in z. Secant
+interpolation between opposite signs resolves the final fraction of
+the step, with reintegration until |v+c| < 10⁻⁹ m/s. The calculation
+requires a subsonic outlet cell and sonic pressure above 0.1 MPa.
+This local expansion neglects friction between the first cell center
+and the outlet. Flow along the full pipe with friction does not follow
+an isentrope. At the closed end, the Rusanov flux uses a mirror state
+with reversed velocity.
 
-Le maillage, la limitation minmod, les deux étages de Heun, le CFL
-maximal de 0,45 et les interpolations de pression entre centres puis
-en temps reprennent le [calcul en gaz parfait](../paroi/README.md).
-Les faces intérieures reconstruisent ici ρ, v et e. Le fond n’est pas
-atteint par la tête théorique de la détente à 171 ms. Cela ne garantit
-pas l’absence de réflexion dans l’essai.
+The mesh, minmod limiter, two Heun stages, maximum CFL of 0.45 and
+pressure interpolation between centers and then in time follow the
+[ideal gas calculation](../paroi/README.md). Here the interior faces reconstruct ρ, v
+and e. The theoretical expansion wave head has not reached the closed
+end at 171 ms. This does not rule out reflection in the experiment.
 
-## Rejeu
+## Replay
 
-Depuis ce dossier, avec Python 3.12, NumPy 2.4.3, CoolProp 8.1.0 et
-g++ compatible C++17. Le programme C++ temporaire échange des doubles
-natifs avec Python sur la même machine. Aucun classeur ni service de
-réseau requis. Conserver les dossiers frères et les archives de
-référence. L’[étude](etude.py) contrôle leurs empreintes et celle du
-protocole. Les [tests](test_reel.py) confrontent aussi la sortie depuis
-une cellule en mouvement à une intégration directe en pression avec
-CoolProp. La commande finale compare les résultats dans le même
-environnement. Les derniers chiffres, notamment ceux des résidus,
-peuvent varier sur une autre plateforme.
+Run from this directory with Python 3.12, NumPy 2.4.3, CoolProp 8.1.0 and
+a C++17-compatible g++. The temporary C++ program exchanges native doubles
+with Python on the same machine. No workbook or network service is required.
+Keep the sibling directories and reference archives. The [study](etude.py)
+checks their fingerprints and the protocol fingerprint. The [tests](test_reel.py)
+also compare discharge from a moving cell against direct pressure
+integration with CoolProp. The final command compares results in the
+same environment. The last digits, especially those of residuals, may
+vary on another platform.
 
 ```sh
 set -eu

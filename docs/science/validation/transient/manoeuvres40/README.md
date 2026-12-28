@@ -1,72 +1,35 @@
-# R03 et R05, autonomie après une pointe de cinq secondes
+# R03 and R05, autonomy after a five-second peak
 
-**Une pointe de 7 kg/s maintenue jusqu'à 6 s est refusée sur les trois
-grilles. La ramener à 3 kg/s à 5 s permet de servir les 68 kg demandés
-sur 16 s.** Dans les deux cas, le régulateur atteint sa limite de 5 kg/s.
-La baisse de demande à la cuve arrive trop tard au régulateur pour
-éviter la butée. Il faut quatre secondes à l'onde pour remonter la conduite.
+**A peak of 7 kg/s sustained until 6 s is rejected on all three grids. Reducing it to 3 kg/s at 5 s allows serving the 68 kg demand over 16 s.** In both cases, the regulator reaches its 5 kg/s limit. The demand reduction at the tank arrives too late at the regulator to avoid the bump. It takes four seconds for the wave to propagate back up the pipe.
 
-Le [protocole](criteres.md) fixe le scénario, les seuils et une référence
-par caractéristiques avant le calcul des trois grilles. Son empreinte
-SHA-256 est `1249e87a113b0dbd3716704011436e2ca11869dce272ec76cedf4156430dbec9`.
+The [protocol](criteres.en.md) defines the scenario, thresholds, and a reference based on characteristics before the calculation of the three grids. Its SHA-256 fingerprint is `1249e87a113b0dbd3716704011436e2ca11869dce272ec76cedf4156430dbec9`.
 
-## Résultats du 21 décembre 2026
+## Results from December 21, 2026
 
-| Mailles | Pas (s) | Dernier instant servi à 7 kg/s (s) | Fin du pas refusé (s) | Contact B07 (s) | Butée des deux scénarios (s) | Retour en pression après réduction (s) |
+| Cells | Time step (s) | Last served instant at 7 kg/s (s) | End of rejected step (s) | Contact B07 (s) | Bump occurrence in both scenarios (s) | Pressure recovery after reduction (s) |
 |---:|---:|---:|---:|---:|---:|---:|
-| 64 | 0,0625 | 5,5625 | 5,625 | 5,588275 | 5,1875 | 13,75 |
-| 128 | 0,03125 | 5,5625 | 5,59375 | 5,566796 | 5,1875 | 13,78125 |
-| 256 | 0,015625 | 5,546875 | 5,5625 | 5,555993 | 5,171875 | 13,78125 |
+| 64 | 0.0625 | 5.5625 | 5.625 | 5.588275 | 5.1875 | 13.75 |
+| 128 | 0.03125 | 5.5625 | 5.59375 | 5.566796 | 5.1875 | 13.78125 |
+| 256 | 0.015625 | 5.546875 | 5.5625 | 5.555993 | 5.171875 | 13.78125 |
 
-Les trois grilles passent les critères. **Même la borne basse du crochet
-est tardive** face à la limite exacte de 5,545177 s. Sur 256 mailles,
-le contact B07 accuse un retard de 10,8 ms et la fin du pas refusé
-un retard de 17,3 ms. Employer le dernier instant servi par le solveur
-comme une garantie d'autonomie conduirait ici à dépasser la limite.
-La date de retour en pression, attendue à 13,74992 s, ne s'améliore
-pas systématiquement avec le raffinement.
+All three grids pass the criteria. **Even the lower bound of the curve is late** compared to the exact 5.545177 s limit. On 256 cells, contact B07 detects a delay of 10.8 ms and the end of the rejected step a delay of 17.3 ms. Using the last served instant by the solver as a guarantee of autonomy would here lead to exceeding the limit. The expected pressure recovery time, at 13.74992 s, does not systematically improve with mesh refinement.
 
-| Mailles | Stock de cuve à 16 s (kg) | Écart maximal de stock aux caractéristiques (kg) | Défaut maximal du bilan global cumulé en reprise (kg) |
+| Cells | Tank inventory at 16 s (kg) | Maximum inventory deviation from characteristics (kg) | Maximum defect in the cumulative global balance during restart (kg) |
 |---:|---:|---:|---:|
-| 64 | 11 249,2629768 | 0,4387404 | 3,362 × 10⁻¹⁰ |
-| 128 | 11 249,2555446 | 0,2361429 | 3,497 × 10⁻¹⁰ |
-| 256 | 11 249,2751860 | 0,1246880 | 2,666 × 10⁻⁹ |
+| 64 | 11 249.2629768 | 0.4387404 | 3.362 × 10⁻¹⁰ |
+| 128 | 11 249.2555446 | 0.2361429 | 3.497 × 10⁻¹⁰ |
+| 256 | 11 249.2751860 | 0.1246880 | 2.666 × 10⁻⁹ |
 
-L'écart maximal de stock sur la trajectoire après décision de réduction
-diminue à chaque raffinement. Il représente 49,9 Pa au plus sur la grille
-fine. Le stock à 16 s reste inférieur au départ, comme dans la référence.
+The maximum inventory deviation along the trajectory after the reduction decision decreases with mesh refinement. It reaches a maximum of 49.9 Pa on the fine grid. The inventory at 16 s remains below its initial value, as in the reference case.
 
-## Raccordement et lecture des dates
+## Connection and reading of timestamps
 
-Le [test Rust](../../../../../back/crates/gazflow-core/tests/manoeuvres40.rs)
-couple le réseau transitoire et la cuve B07. À chaque pas il propose
-le débit d'entrée de la cuve, simule son stock et résout le réseau
-avec la pression finale correspondante. Le débit de sortie mesuré sur
-le réseau alimente l'essai suivant. Seule une solution satisfaisant
-les deux bilans et la demande peut avancer l'horloge de service.
-À 5 s, le calcul conserve l'état complet et essaie les deux décisions
-en repartant du même profil dans la conduite.
+The [Rust test](../../../../../back/crates/gazflow-core/tests/manoeuvres40.rs) couples the transient network and the B07 tank. At each step, it proposes the inlet flow to the tank, simulates its inventory, and solves the network with the corresponding final pressure. The measured outlet flow on the network feeds into the next test. Only a solution satisfying both balances and the demand advances the service clock. At 5 s, the calculation preserves the complete state and attempts both decisions, restarting from the same profile in the pipe.
 
-Le crochet de refus va du dernier pas servi jusqu'à la fin du premier
-pas non servi. Dans ce dernier pas B07 donne aussi une date en supposant
-constant le débit de raccordement implicite. La cuve est alors au
-minimum, avec du gaz encore présent. Cette date intérieure n'est pas
-une résolution du réseau sur un pas raccourci. Le crochet discrétisé
-ne garantit pas l'encadrement de la solution continue. Les bascules
-sont datées au premier état accepté dans le nouveau mode.
+The rejection interval extends from the last served step to the end of the first unserved step. In this final step, B07 also provides a date assuming constant implicit connection flow. The tank is then at its minimum, with gas still present. This internal date is not a network solution on a shortened step. The discretized interval does not guarantee the enclosure of the continuous solution. Switches are dated at the first accepted state in the new mode.
 
-## Rejeu et limites
+## Replay and limits
 
-Dans le conteneur de validation, depuis `back`, sous le
-[budget de calcul](../../../../testing/cpu-budget.md) du projet, exécuter
-`cargo test --locked --profile validation -p gazflow-core --test manoeuvres40 -- --include-ignored --nocapture`.
-Le test ordinaire couvre les deux décisions à 64 mailles. Le test étendu
-rejoue les trois grilles avec contrôle de la décroissance des erreurs.
+In the validation container, since `back`, under the [computation budget](../../../../testing/cpu-budget.md) of the project, execute `cargo test --locked --profile validation -p gazflow-core --test manoeuvres40 -- --include-ignored --nocapture`. The standard test covers both decisions at 64 cells. The extended test replays the three grids with error decay control.
 
-Ce banc synthétique sans frottement vérifie un retour d'onde et un
-régulateur idéal à action instantanée sur un réseau en série. La cuve
-est raccordée par le test aux fonctions publiques du noyau. Aucun nouvel
-élément de catalogue ni parcours HTTP n'est livré. La manœuvre correspond
-au retour volontaire à la demande de base, sans suivi d'une fermeture
-mécanique, d'une loi d'actionneur ou d'une saturation prolongée.
-L'essai de 16 s ne valide ni une journée d'exploitation ni un site réel.
+This synthetic tankless network with no friction verifies a wave reflection and an ideal regulator with instantaneous action on a serial network. The tank is connected by the test to the public functions of the core. No new catalog element or HTTP path is delivered. The maneuver corresponds to a voluntary return to the base demand, without following a mechanical closure, an actuator law, or prolonged saturation. The 16 s test neither validates a day of operation nor a real site.

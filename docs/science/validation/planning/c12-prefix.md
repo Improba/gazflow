@@ -1,88 +1,26 @@
-# C12 et B13 · Reprise à la fin de la minute gelée
+# C12 and B13 · Restart at the end of the frozen minute
 
-**Note du 25 décembre 2026.** Les calculs transitoires de cette fiche ont été faits en stockage isotherme des conduites, la loi par défaut de l'époque. La loi par défaut est désormais la [relaxation thermique](../../model/02-pipe.md#stockage-à-relaxation-thermique). La fiche n'a pas été recalculée et l'écart n'a pas été mesuré ; `pipe_storage: isothermal` rétablit la loi de stockage du calcul publié.
+**Note of December 25, 2026.** The transient calculations for this sheet were performed using isothermal pipe storage, the default law of the era. The default law is now the [thermal relaxation](../../model/02-pipe.md#thermal-relaxation-storage). The sheet has not been recalculated and the deviation has not been measured; `pipe_storage: isothermal` restores the storage law from the published calculation.
 
-Cette expérience compare deux calculs des [huit scénarios C12](c12.md) à
-un seul CPU. Le candidat doit restituer les mêmes sorties, les mêmes
-décisions et les mêmes coûts que le recalcul. Les seuils de la recette C11
-et le cas de refus `strict` sont conservés. Le code est réservé à la
-fonctionnalité Cargo `c12-prefix`, désactivée par défaut. Aucun service
-ne conserve de point de reprise entre deux études.
+This experiment compares two simulations of [eight scenarios C12](c12.md) performed on a single CPU. The candidate must reproduce the same outputs, the same decisions, and the same costs as the recalculation. The thresholds from recipe C11 and the rejection case `strict` are preserved. The code is reserved for the Cargo `c12-prefix` functionality, which is disabled by default. No service retains a checkpoint between two studies.
 
-## Domaine
+## Domain
 
-Chaque scénario effectue les deux recherches C11 avec un budget de 32
-transitions et un candidat par recherche. Les deux commandes peuvent
-diverger dès la deuxième minute. Le dernier instant commun de la famille
-est donc 60 s, même si deux de ses candidats peuvent coïncider davantage.
-Les sept premières variantes utilisent les mêmes seuils. La huitième
-impose une tolérance de 0,1 kg pour le rapprochement du calendrier et du
-stock au lieu de 1 kg. Elle ouvre sa propre famille et paie le calcul
-initial de ses six pas.
+Each scenario performs the two searches C11 with a budget of 32 transitions and one candidate per search. The two commands may diverge as early as the second minute. The last common time point of the family is therefore 60 s, even though two of its candidates may coincide more closely. The first seven variants use the same thresholds. The eighth variant imposes a tolerance of 0.1 kg for the alignment between schedule and inventory instead of 1 kg. It establishes its own family and pays the initial computation cost for its six steps.
 
-Le [noyau expérimental](../../../../back/crates/gazflow-core/src/transient/prefix.rs)
-est limité à un gaz idéal direct, trois nœuds, trois arcs, des mailles
-d’au plus 1 km et 180 s à pas imposé TR-BDF2 de 10 s au plus. Le début
-doit comporter exactement six pas détaillés de 10 s sans rejet, réduction,
-changement de mode, redémarrage, saut à la coupure ou essai supplémentaire.
-Les événements conditionnels, l’adaptatif, les sorties à la demande, le
-transport de composition et la thermique sont refusés. Le contrôleur
-vérifie l’absence d’historique de parcelles et d’état thermique. Une
-expérience sur le mélange nécessitera de conserver et de contrôler ces
-états en plus. La fermeture de la vanne à 120 s est traitée par
-l’intégrateur habituel.
+The [experimental kernel](../../../../back/crates/gazflow-core/src/transient/prefix.rs) is limited to an ideal gas model, three nodes, three arcs, mesh cells of at most 1 km in length and 180 s in duration, with a prescribed time step of at most 10 s using TR-BDF2. The initial phase must contain exactly six detailed steps of 10 s with no rejection, no reduction, no mode change, no restart, no jump to a cut, or any additional trial. Conditional events, adaptive behavior, on-demand outputs, composition transport, and thermal effects are rejected. The controller verifies the absence of parcel and thermal state history. An experiment involving mixtures will require preserving and controlling these states in addition. The valve closure at 120 s is handled by the standard integrator.
 
-## Preuves et comptabilité
+## Evidence and accounting
 
-1. La [famille](../../../../back/crates/gazflow-study/src/planning/prefix.rs)
-   lie le réseau, le modèle complet de départ, les sources, les bornes
-   de stock, le premier créneau verrouillé, le budget et les seuils. Une
-   seconde empreinte lie ces paramètres à l’état initial effectif, au
-   diagnostic d’équilibre, à la fermeture physique et au calendrier des
-   deux premiers nœuds temporels, limite gauche incluse. La suite du
-   plan peut changer. Le rapport C11 conserve sa propre empreinte du
-   calendrier complet.
-2. Le noyau ne mémorise que les échantillons acceptés et déjà remis à
-   l’observateur. Il conserve le dernier pas, le prochain pas proposé,
-   le nombre d’étages et les valeurs nécessaires au redémarrage, dont le
-   plancher de Courant, les modes et les cumuls. Les champs du contrôleur
-   incompatibles avec une reprise dans ce domaine doivent être inactifs.
-   L’empreinte du point de reprise lie ces pas, l’historique sérialisé et
-   les paramètres. Les facteurs numériques de Newton restent en mémoire,
-   partagés en lecture seule. La structure de maillage est reconstruite.
-   Les facteurs ne sont ni sérialisés ni inclus dans l’empreinte.
-3. Avec reprise, le contrôleur vérifie l’empreinte avant toute restitution.
-   Les six échantillons passent à nouveau dans l’observateur ordinaire,
-   dans le même ordre et aux mêmes temps. Celui-ci reconstitue le journal,
-   les extrema avec leurs dates et emplacements, les couvertures et les
-   bilans. Le premier calcul hydraulique propre à la branche commence à
-   60 s. Une interruption d’intégration invalide la session.
-4. Le lecteur compare les empreintes des pas détaillés et des diagnostics
-   chaînés, le bilan à 60 s et le bilan final, la liste des instants
-   acceptés, le nombre de rejets et les rapports complets C11. Il
-   reprend aussi le [contrôle indépendant](../../../../scripts/c12/cases.py)
-   des achats, du service, de l’écart de bilan et du stock. Toute
-   divergence invalide la paire. Le candidat guidé de `strict` doit rester
-   refusé sans économie publiable. Une interruption numérique ou externe
-   empêche de conclure sur le temps.
-5. Le témoin `ordinary` exécute la voie C11 habituelle dans le même binaire.
-   Le témoin instrumenté `full` recalcule et vérifie le préfixe à chaque
-   passage. Le mode `reuse` le calcule deux fois sur les seize candidats.
-   Il doit restituer 14 × 6 = 84 pas acceptés et éviter 168 résolutions d’étage.
-   Le compteur d’étages de la trajectoire comprend les étages du préfixe.
-   Seul `solved_stages` en déduit les étages réutilisés. Les deux modes
-   mesurés paient les contrôles d’identité. Les temps incluent les
-   recherches et l’observation des pas.
+1. The [family](../../../../back/crates/gazflow-study/src/planning/prefix.rs) links the network, the complete initial model, the sources, the inventory terminals, the first locked time interval, the budget, and the thresholds. A second fingerprint links these parameters to the effective initial state, the equilibrium diagnosis, the physical closure, and the schedule of the first two temporal nodes, including the left boundary. The remainder of the plan may change. Report C11 preserves its own fingerprint of the complete schedule.
+2. The kernel only stores accepted samples and those already returned to the observer. It retains the last step, the next proposed step, the number of stages, and the restart-required values, including the Courant floor, operating modes, and cumulative quantities. Controller fields incompatible with restart in this domain must be inactive. The restart fingerprint links these steps, the serialized history, and the parameters. Newton numerical factors remain in memory, shared read-only. The mesh structure is reconstructed. The factors are neither serialized nor included in the fingerprint.
+3. Upon restart, the controller verifies the fingerprint before any delivery. The six samples are again sent to the ordinary observer in the same order and at the same times. It reconstructs the log, extrema with their dates and locations, coverages, and balances. The first proper hydraulic calculation for the branch starts at 60 s. An invalid integration interruption invalidates the session.
+4. The reader compares the fingerprints of detailed steps and chained diagnostics, the 60 s balance and final balance, the list of accepted instants, the number of rejections, and the complete C11 reports. It also re-executes the [independent check](../../../../scripts/c12/cases.py) for purchases, service, balance deviation, and inventory. Any divergence invalidates the pair. The guided candidate from `strict` must remain rejected without any publicly publishable savings. A numerical or external interruption prevents a conclusion on time.
+5. The reference case `ordinary` executes the usual path C11 in the same binary. The instrumented reference case `full` recalculates and verifies the prefix at each passage. The mode `reuse` computes it twice across the sixteen candidates. It must deliver 14 × 6 = 84 accepted steps and avoid 168 stage resolutions. The stage counter of the trajectory includes the stages of the prefix. Only `solved_stages` deduces the reused stages. The two measured modes perform identity checks. The times include both searches and step observations.
 
 ## Reproduction
 
-Utiliser le conteneur borné de [C12](c12.md#exécution), avec la capacité
-hôte mesurée avant la réservation, le dépôt et les scripts montés, et un
-répertoire de journaux persistant vide. Les seuls prérequis sont les
-sources Rust du projet et `scripts/c12/{cases,campaign,prefix}.py` avec
-`scripts/cpu/budget.py`. Le jeu d’entrée est généré localement, sans
-corpus externe ni IPOPT. Depuis `/app/back`, exécuter successivement les
-commandes suivantes.
+Use the bounded container of [C12](c12.md#execution), with the host capacity measured prior to reservation, the deposit, and mounted scripts, and an empty persistent journal directory. The only prerequisites are the Rust sources of the project and `scripts/c12/{cases,campaign,prefix}.py` with `scripts/cpu/budget.py`. The input set is generated locally, without external corpus or IPOPT. Starting from `/app/back`, execute the following commands sequentially.
 
 ```bash
 cargo test --locked --release -p gazflow-study --features c12-prefix --test multi_period_planning c12_prefix -- --nocapture --test-threads=1
@@ -93,70 +31,34 @@ python3 -B "$D/prefix.py" /out/prefix.jsonl --binary target/release/examples/c12
 python3 -B "$D/prefix.py" /out/prefix.jsonl
 ```
 
-Le [lanceur](../../../../scripts/c12/prefix.py) vérifie le quota Docker et
-l’affinité, épingle chaque enfant au même CPU et fixe Rayon et les
-bibliothèques natives à un fil. Un seul enfant est actif. Le délai
-maximal est de 20 s par processus, avec 256 Mio de réserve mémoire
-et au moins 128 Mio disponibles pour le calcul au lancement. Les
-contrôles négatifs changent séparément le seuil externe, la tolérance
-du solveur, le profil initial, le réseau, le premier tarif ou le
-contrôleur. Le témoin ordinaire, ces six refus attendus et une paire de
-chauffe sont exclus des statistiques. L’ordre de chaque paire mesurée
-alterne. Deux paires constituent un contrôle exploratoire.
+The [launcher](../../../../scripts/c12/prefix.py) checks Docker quota and affinity, pins each child to the same CPU, and sets Rayon and native libraries to a single thread. Only one child is active. The maximum delay is 20 s per process, with 256 MiB reserved memory and at least 128 MiB available for computation at launch. Negative controls separately modify the external threshold, solver tolerance, initial profile, network, first tariff, or controller. The standard reference case, these six expected rejections, and a pair of warm-up runs are excluded from statistics. The order of each measured pair alternates. Two pairs constitute an exploratory check.
 
-Le résumé distingue le temps interne du lot, la durée de processus
-incluant les échanges JSON, le temps CPU et le maximum de mémoire
-résidente. `history_json_bytes` mesure la taille sérialisée des six
-pas détaillés. Il exclut les facteurs et la mémoire auxiliaire. Ce
-banc ne qualifie ni la reprise durable B11, ni le transport de mélange,
-ni les réseaux à 135, 582 ou 4 197 nœuds. Il ne chiffre aucun gain de
-production.
+The summary distinguishes internal lot time, process duration including JSON exchanges, CPU time, and maximum resident memory. `history_json_bytes` measures the serialized size of the six detailed steps. It excludes factors and auxiliary memory. This benchmark neither qualifies the durable restart B11, nor mixture transport, nor networks with 135, 582, or 4,197 nodes. It records no production gain.
 
-## Premier passage du 17 décembre 2026
+## First run on December 17, 2026
 
-Le binaire optimisé a parcouru les huit variantes dans un conteneur
-limité au CPU 0, quota 1 et plafond mémoire de 4 Gio, sur un poste
-partagé. Après une paire de chauffe, **deux paires mesurées** ont
-alterné l’ordre des essais. Chaque mesure couvre les deux recherches
-de chacune des huit variantes.
+The optimized binary traversed the eight variants within a container limited to CPU 0, quota 1, and a memory ceiling of 4 GiB, on a shared host. After a warm-up pair, **two measured pairs** alternated the order of trials. Each measurement covers both searches for each of the eight variants.
 
-| Mesure par lot | Recalcul intégral | Reprise à 60 s |
+| Measurement per lot | Full recalculation | Restart at 60 s |
 |---|---:|---:|
-| Médiane du calcul instrumenté (ms) | 22,305 | 18,442 |
-| p95 et maximum du calcul (ms) | 23,515 | 18,529 |
-| Médiane de bout en bout (ms) | 26,101 | 23,661 |
-| Médiane CPU du processus (ms) | 24,013 | 20,370 |
-| Pic résident maximal (Kio) | 18 896 | 18 896 |
-| Étages réellement résolus | 592 | 424 |
-| Pas restitués depuis l’historique | 0 | 84 |
+| Median of instrumented computation (ms) | 22.305 | 18.442 |
+| p95 and maximum of computation (ms) | 23.515 | 18.529 |
+| Median end-to-end duration (ms) | 26.101 | 23.661 |
+| Median CPU process duration (ms) | 24.013 | 20.370 |
+| Maximum resident peak (Kio) | 18 896 | 18 896 |
+| Actual stages solved | 592 | 424 |
+| Steps recovered from history | 0 | 84 |
 
-Le calcul interne inclut la recherche des plans, les intégrations,
-les contrôles et la construction des preuves. La durée de bout en bout
-va du lancement du processus à la constatation de sa fin. Elle inclut
-la lecture de l’entrée et la sérialisation des résultats, hors lecture
-du journal par Python. Avec deux mesures, le p95 au rang supérieur est
-le maximum. L’historique de six pas représente 18 622 octets en JSON par
-famille, hors facteurs. Les pics résidents identiques ne permettent pas
-d’en déduire le coût mémoire marginal.
+Internal computation includes plan search, integrations, checks, and proof construction. End-to-end duration spans from process launch to detection of completion. It includes input reading and result serialization, excluding Python journal reading. With two measurements, the upper p95 is the maximum. The history of six steps represents 18,622 octets in JSON per family, excluding factors. Identical resident peaks do not allow inferring the marginal memory cost.
 
-Les deux modes reproduisent le rapport C11 ordinaire. Les empreintes
-des sorties détaillées, des diagnostics et des bilans concordent entre
-modes. Les sept paires économiquement comparables conservent leurs
-décisions. Dans `strict`, le plan guidé atteint les 360 kg demandés et
-reste refusé pour un écart de 0,583 kg contre 0,1 kg autorisé. Aucune
-économie n’est affichée pour cette paire.
+The two modes reproduce the ordinary ratio C11. The fingerprints of detailed outputs, diagnostics, and balances are consistent between modes. The seven economically comparable pairs retain their decisions. In `strict`, the guided plan reaches the requested 360 kg but is rejected for a deviation of 0.583 kg against an authorized limit of 0.1 kg. No cost saving is displayed for this pair.
 
-Les six contre-épreuves ont chacune obtenu le refus attendu. Les
-douze tests Python C12 ont réussi, y compris les contrôles d’altération
-du journal, des extrema et des compteurs. Le calcul et le processus
-complet ont été plus courts avec reprise dans ce passage. Le faible
-effectif et les autres charges du poste ne permettent pas une décision
-de performance en production.
+The six counter-tests each achieve the expected rejection. Twelve Python C12 tests pass, including checks on log alteration, extrema, and counters. The computation and full process are shorter with restart in this section. The small sample size and other loads at the site prevent a performance decision in production.
 
-| Preuve | SHA-256 |
+| Proof | SHA-256 |
 |---|---|
-| Binaire | `ce805a5b87c240b1a2dd979a3631ee2a8608ddd95a1b8a1f69f1619d9770d9a1` |
-| Journal de campagne | `46681a279feedda6ff1f3b35bb5d621bc7cb06ef83d034d650f029317adc4d7f` |
-| Résumé | `8297c7cfdf83f1e17bc15d03caf53f8df73d851c98415096d608d645e1309221` |
-| Rapports économiques et hydrauliques C11 | `2749ecfaa222fd66934296352cea6e6d7269526ea4c27df6f933c24b9dfc5f51` |
-| Preuve commune des trajectoires et contrôles | `dab5a0ce86f3f0b48d6d1f20cb99ab66ff862e2a20aed85c7117ad4dd534110d` |
+| Binary | `ce805a5b87c240b1a2dd979a3631ee2a8608ddd95a1b8a1f69f1619d9770d9a1` |
+| Campaign log | `46681a279feedda6ff1f3b35bb5d621bc7cb06ef83d034d650f029317adc4d7f` |
+| Summary | `8297c7cfdf83f1e17bc15d03caf53f8df73d851c98415096d608d645e1309221` |
+| Economic and hydraulic reports C11 | `2749ecfaa222fd66934296352cea6e6d7269526ea4c27df6f933c24b9dfc5f51` |
+| Common proof of trajectories and controls | `dab5a0ce86f3f0b48d6d1f20cb99ab66ff862e2a20aed85c7117ad4dd534110d` |

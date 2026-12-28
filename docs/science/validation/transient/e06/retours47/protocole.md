@@ -1,60 +1,14 @@
-# R21 · Protocole de lecture des retours
+# R21 · Protocol for reading feedbacks
 
-Les [premières lectures](../te46/README.md), les trois figures entières
-et les prédictions acoustiques sans pertes sont connues. Fixer les règles
-suivantes avant la nouvelle extraction numérique et le calcul dissipatif.
-Il s’agit de discrimination exploratoire, sans seuil de qualification.
+The [first readings](../te46/README.md), the entire three figures, and the acoustic predictions without losses are known. Set the following rules prior to the next numerical extraction and the dissipative calculation. This is exploratory discrimination, without qualification threshold.
 
-1. Reprendre le cadrage, les états et les longueurs de te46. Calculer tous
-   les trajets jusqu’à 70 ms. Garder la chambre rigide dans les trois
-   montages. Traiter les bouts aval ouverts à pression constante ou
-   fermés à débit nul. Comparer l’acoustique sans pertes à la correction
-   thermovisqueuse de [ondes45](../ondes45/methode.md) appliquée à chaque
-   trajet, avec le diamètre de calcul de la reprise de 2019 (10 mm),
-   puis deux fois ce diamètre en sensibilité. Aucune estimation sur courbe.
-2. Isoler l’effet du premier retour du bras 4 en retranchant l’ouvert
-   (figure 6) du fermé (figure 7), **sans recaler les axes**. Avant les
-   autres retours des sorties, seul le bout 4 distingue les calculs.
-   Les deux tracés par panneau imposent un intervalle par colonne.
-   À chaque centième de ms, considérer toutes les marques à ±2 pixels
-   horizontalement et élargir de 2 pixels verticalement. Former les
-   différences extrêmes. Dans la fenêtre de −1 à +1 ms autour de l’arrivée
-   géométrique, relever le premier passage possible puis le premier passage
-   certain au-dessus de la moitié du contraste idéal. Signaler une absence
-   de passage ou un passage dès le bord. Comparer les amplitudes de +0,8 à
-   +1,5 ms (avant l’écho suivant du bras 4 au raccord pour les tubes 1 à 3,
-   avant celui au capteur 4 pour ce tube). Refaire avec 1 et 3 pixels.
-   Ce contrôle mélange mesures et simulation publiée, pas de chronométrage
-   expérimental attribuable à une voie individuelle.
-3. Séparer les marques sans contact à huit voisins avec le trait continu.
-   Prendre toutes les boîtes de composantes isolées de 20 à 65 ms, à
-   l’intérieur de ±10 kPa (hors libellés), sur les onze voies. Ne pas
-   confondre une marque et un échantillon de mesure. Rapporter l’écart
-   absolu moyen au centre des boîtes et la distance moyenne entre
-   intervalles en élargissant la boîte de deux pixels dans les deux axes.
-   Distinguer 20 à 40 et 40 à 65 ms. Montrer la sensibilité à une vitesse
-   commune de 330 et 355 m/s, comme pour les fonds de ondes45, sans
-   choisir de célérité après lecture. La sélection est biaisée vers les
-   écarts au calcul publié.
-4. Contrôler la conservation au nœud, les signes et les temps géométriques,
-   les conditions aux limites et la causalité. Sur les deux détentes
-   d’air de [ondes46](../ondes46/README.md), contrôler les séries calculées
-   par rapport à la solution indépendante en fréquence et comparer aussi
-   les intervalles entre creux aux [lectures](../ondes45/fonds.py).
+1. Re-establish the setup, states, and lengths of te46. Calculate all paths up to 70 ms. Keep the rigid chamber in the three setups. Treat downstream open ends at constant pressure or closed ends at zero flow. Compare the acoustics without losses to the thermoviscous correction of [waves45](../ondes45/methode.md) applied to each path, using the 2019 restart diameter (10 mm), then twice this diameter for sensitivity analysis. No curve estimation is performed.
+2. Isolate the effect of the first echo from branch 4 by removing the open (figure 6) case from the closed (figure 7) case, **without recalibrating the axes**. Before any other echoes from outlets, only the end 4 distinguishes the calculations. The two traces per panel impose an interval per column. At each hundredth of a ms, consider all marks within ±2 pixels horizontally and expand by 2 pixels vertically. Form the extreme differences. In the window from −1 to +1 ms around the geometric arrival, record the first possible passage and the first certain passage above half the ideal contrast. Signal an absence of passage or a passage at the edge. Compare amplitudes from +0.8 to +1.5 ms (before the next echo from branch 4 at the junction for tubes 1 to 3, before that echo at sensor 4 for this tube). Repeat with 1 and 3 pixels. This check blends measurements and published simulations, no experimental timing attributable to a single channel.
+3. Separate the contactless marks with eight neighbors using a solid line. Take all component boxes isolated from 20 to 65 ms, within ±10 kPa (excluding labels), across the eleven pathways. Do not confuse a mark with a measurement sample. Report the absolute mean deviation from the center of the boxes and the mean distance between intervals by expanding the box by two pixels in both axes. Distinguish 20 to 40 and 40 to 65 ms. Show sensitivity to a common velocity of 330 and 355 m/s, as for the wave bottoms 45, without selecting a wave speed after reading. The selection is biased toward deviations from the published calculation.
+4. Check node conservation, signs, geometric times, boundary conditions, and causality. For the two air expansions of [waves46](../ondes46/README.md), compare the computed series against the independent frequency solution and also examine the intervals between troughs at the [readings](../ondes45/fonds.py).
 
-## Erratum de cadrage et complément sur les fonds
+## Correction of alignment and supplementary information on wave fundamentals
 
-La première extraction de 856 boîtes incluait des fragments de lettres
-et les soulignements de 108 pixels de cinq légendes. Après ce constat,
-abaisser le plafond de +10 à +7,5 kPa pour toutes les marques tardives.
-Ce changement élimine 14 boîtes. Vérifier l’absence de trait sur ces deux
-bords en pression et l’existence d’un chemin de gauche à droite en huit
-voisins. Le contraste précoce est en dehors des légendes et reste inchangé.
+The first extraction of 856 boxes included fragments of letters and underlines of 108 pixels from five legends. After this observation, lower the upper threshold from +10 to +7.5 kPa for all late markers. This change eliminates 14 boxes. Verify the absence of a line on both pressure edges and the existence of a left-to-right path through eight neighbors. Early contrast remains outside the legends and unchanged.
 
-Les deux courbes de chaque oscillogramme japonais se lisent sur un
-quadrillage commun. Avant le calcul par trajets sur ces réseaux, ajouter
-le décalage entre les creux homologues de P3 et P2 dans le repère du
-quadrillage, sous hypothèse de synchronisme. Les événements et les
-fenêtres sont ceux de ondes46, y compris les bords. Propager les marges
-de ±5 pixels sur les creux et de ±2 pixels sur chaque ligne de grille.
-Ce complément ne modifie ni les séries ni le choix des cycles.
+The two curves of each Japanese oscillogram are read on a common grid. Before path-based calculations on these networks, add the phase shift between corresponding troughs of P3 and P2 in the grid reference, under the assumption of synchronism. Events and windows are those of waves46, including the boundaries. Propagate margins of ±5 pixels on the troughs and ±2 pixels on each grid line. This addition does not modify the series or the cycle selection.

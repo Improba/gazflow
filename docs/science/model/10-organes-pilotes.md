@@ -1,254 +1,254 @@
-# Organes pilotés : consigne, limites et sélection du mode
+# Actuated components: setpoint, limits, and mode selection.
 
-Fiche de conception de l'étape 3 du [plan de parité SIMONE](../../plans/plan-parite-simone.md). Elle fixe la logique de modes des régulateurs et des stations, en stationnaire et en transitoire, et les cas d'école qui servent de tests d'acceptation. Les lois locales existantes restent celles des fiches [éléments](03-elements.md), [station pilotée](station-local-law.md) et [commandes de station](04-station-control.md). La dynamique mécanique des machines et celle des contrôleurs (temps de réponse, anti-pompage dynamique) sont hors périmètre.
+Design specification for step 3 of the [SIMONE parity plan](../../plans/plan-parite-simone.md). It defines the logic of regulator and station operating modes in both steady state and transient conditions, and the acceptance test cases. The existing local laws remain those defined in the [elements](03-elements.md), [pilot station](station-local-law.md), and [station controls](04-station-control.md) sheets. The mechanical dynamics of machines and controller dynamics (response time, anti-pumping dynamics) are outside the scope.
 
-**État.** Les lots 3A à 3D de l'étape 3 sont réalisés : consigne amont et limites actives du régulateur, limites de station, station en service en transitoire, hystérésis de détection des changements de mode, fermeture sur inversion en transitoire, recyclage au niveau réseau, marche et arrêt par rampe. Les sections 1, 3 et 6 sont conservées dans leur rédaction de conception : l'inventaire de la section 1 décrit l'état du 6 décembre 2026, avant ces lots, et les mentions « nouveau » ou « à prouver » y désignent ce qui a été réalisé depuis. Les champs et les tests actuels sont dans [03-elements.md](03-elements.md), [04-station-control.md](04-station-control.md) et [station-local-law.md](station-local-law.md).
+**Status.** The lots 3A to 3D of step 3 have been implemented: upstream setpoint and active regulator limits, station limits, station in transient operation, hysteresis for mode change detection, transient reverse closure, network-level recycling, start/stop by ramp. Sections 1, 3, and 6 are retained in their original design formulation: the section 1 inventory describes the state as of December 6, 2026, prior to these lots, and the mentions "new" or "to be proven" refer to what has been implemented since. Current fields and tests are located in [03-elements.md](03-elements.md), [04-station-control.md](04-station-control.md), and [station-local-law.md](station-local-law.md).
 
-## 1. Ce qui existait (inventaire du 6 décembre 2026, avant les lots 3A à 3D)
+## 1. What existed (inventory as of December 6, 2026, prior to lots 3A to 3D)
 
-| Comportement | Régulateur | Station |
+| Behavior | Regulator | Station |
 |---|---|---|
-| Consigne de pression aval | `RegulatorService::pressure_setpoint_pa_abs`, statisme `droop_pa_per_kg_s` | `StationSetpoint::OutletPressurePaAbs`, aussi `PressureRatio` |
-| Consigne de pression amont | **absente** | `StationSetpoint::InletPressurePaAbs` |
-| Consigne de débit | `flow_setpoint_kg_s`, plafond `max_flow_kg_s` | `StationSetpoint::InletMassFlowKgS`, `SpeedPerS` |
-| Pression amont minimale, aval maximale | `ServiceLimits` : **contrôle a posteriori seulement** (mode `OutsideTechnicalLimits`), pas une limite active | `ActiveLimits::inlet_min_pressure_pa_abs`, `outlet_max_pressure_pa_abs` : **limites actives** |
-| Débit maximal | plafond `min(max_flow, flow_setpoint)` dans la complémentarité à borne (`box_bound`) | `link.mass_flow_bounds_kg_s.max` (marge `MaximumInletFlow`) |
-| Puissance, vitesse, étouffement, pompage | sans objet | marges `MaximumPower`, `MaximumSpeed`, `Choke`, `MinimumSpeed`, `Surge` (`station/law.rs`) |
-| Sélection du mode | dans Newton : `a − Proj[0,u](a − b)` avec `b = (p₂ − min(p_ouvert, p_régulation))/p_échelle` (`regulator.rs::margins`, `residual_with_open_loss`) | dans Newton : `0 ≤ m ⟂ −c ≥ 0`, `c = min` des marges normalisées (`station/law.rs`, ligne de commande) |
-| Fermeture sur inversion de pression | complémentarité (mode `AutomaticClosed`) | consigne de pression : complémentarité ; consignes d'aspiration, débit, vitesse : **boucle hors Newton, stationnaire seulement** (`steady/station_modes.rs`, marge de réouverture 1e-6, 32 bascules au plus, cycle détecté) |
-| Recyclage | sans objet | dans Newton : débit de recyclage complémentaire à la plus petite marge basse (`compression_domain`, rôle `MachineLower`) ; testé **localement seulement** (`station_law.rs::declared_recycle_adds_internal_flow_without_changing_the_ports`) |
-| Gaz combustible | sans objet | prélèvement à l'aspiration ou sur un nœud déclaré, PCI déclaré ou calculé (`steady_l5c.rs::station_fuel_uses_the_local_suction_or_external_recipe_without_an_override`) ; suivi en qualité transitoire (`transient/quality.rs`) |
-| Marche et arrêt | commandes `ForcedClosed`, `ForcedBypass` ; rampes de consignes `InService → InService` par le calendrier | commandes `Stopped`, `ForcedBypass` ; le calendrier **refuse** une rampe entre `Stopped` et `InService` (`schedule.rs::blend`, erreur « incompatible ») |
-| Partage en parallèle | statisme | `assembly/system/sharing.rs` : meneur et poids, recalculés à chaque itéré |
-| Transitoire | même loi locale à chaque étage implicite ; changement de mode détecté par comparaison exacte des `ModeSnapshot` (`study.rs::modes_changed`), essai rejeté (`Trial::ModeChange`), reprise par Euler implicite sur un pas divisé par le rapport maximal (`step_control.rs`) | idem ; **aucun test transitoire avec une station en service** (seul `transient_network.rs::forced_open_station_bypasses_preserve_balance_when_contracted`, by-pass forcé) |
+| Downstream pressure setpoint | `RegulatorService::pressure_setpoint_pa_abs`, staticity `droop_pa_per_kg_s` | `StationSetpoint::OutletPressurePaAbs`, also `PressureRatio` |
+| Upstream pressure setpoint | **Absent** | `StationSetpoint::InletPressurePaAbs` |
+| Flow rate setpoint | `flow_setpoint_kg_s`, ceiling `max_flow_kg_s` | `StationSetpoint::InletMassFlowKgS`, `SpeedPerS` |
+| Minimum upstream pressure, maximum downstream pressure | `ServiceLimits`: **posterior control only** (mode `OutsideTechnicalLimits`), not an active limit | `ActiveLimits::inlet_min_pressure_pa_abs`, `outlet_max_pressure_pa_abs`: **active limits** |
+| Maximum flow rate | Ceiling `min(max_flow, flow_setpoint)` in bound complementarity (`box_bound`) | `link.mass_flow_bounds_kg_s.max` (margin `MaximumInletFlow`) |
+| Power, speed, choking, pumping | Not applicable | Margins `MaximumPower`, `MaximumSpeed`, `Choke`, `MinimumSpeed`, `Surge` (`station/law.rs`) |
+| Mode selection | In Newton: `a − Proj[0,u](a − b)` with `b = (p₂ − min(p_ouvert, p_régulation))/p_échelle` (`regulator.rs::margins`, `residual_with_open_loss`) | In Newton: `0 ≤ m ⟂ −c ≥ 0`, `c = min` of normalized margins (`station/law.rs`, control line) |
+| Pressure inversion closure | Complementarity (mode `AutomaticClosed`) | Pressure setpoint: complementarity; suction setpoints, flow rate, velocity: **Newton loop excluded, steady-state only** (`steady/station_modes.rs`, reopening margin 1e-6, at most 32 switches, cycle detected) |
+| Recycling | Not applicable | In Newton: recycling flow rate complementary to the smallest low margin (`compression_domain`, role `MachineLower`); tested **locally only** (`station_law.rs::declared_recycle_adds_internal_flow_without_changing_the_ports`) |
+| Combustible gas | Not applicable | Suction withdrawal or at a declared node, declared or calculated PCI (`steady_l5c.rs::station_fuel_uses_the_local_suction_or_external_recipe_without_an_override`); transient quality tracking (`transient/quality.rs`) |
+| Start and stop | Controls `ForcedClosed`, `ForcedBypass`; setpoint ramps `InService → InService` by schedule | controls `Stopped`, `ForcedBypass`; the schedule **rejects** a ramp between `Stopped` and `InService` (`schedule.rs::blend`, error "incompatible") |
+| Parallel sharing | Static behavior | `assembly/system/sharing.rs`: leader and weight, recalculated at each iteration |
+| Transient | Same local law at each implicit stage; mode change detected by exact comparison of `ModeSnapshot` (`study.rs::modes_changed`); attempt rejected (`Trial::ModeChange`); restart via implicit Euler on a step divided by the maximal ratio (`step_control.rs`) | Same; **no transient test with a station in service** (only `transient_network.rs::forced_open_station_bypasses_preserve_balance_when_contracted`, forced bypass) |
 
-Ce qui manquait alors (réalisé depuis, voir l’état ci-dessus) :
+What was missing then (implemented since, see above state):
 
-1. Régulateur : consigne de pression amont, et pression amont minimale ou aval maximale comme **limites actives** de commande.
-2. Station : la fermeture sur inversion hors Newton n'existe pas en transitoire.
-3. Transitoire : la détection de changement de mode compare des énumérations exactes ; une lecture de frontière (`FlowPressureBoundary`, `Coincident`, limites simultanées) qui oscille avec le bruit du solveur rejette un pas à chaque oscillation. Aucune hystérésis.
-4. Station : marche et arrêt par rampe de durée déclarée.
-5. Preuves manquantes : station en service en transitoire, recyclage au niveau réseau et en transitoire, bilan de masse transitoire avec combustible.
+1. Regulator: upstream pressure setpoint, and upstream minimum or downstream maximum pressure as **active control limits**.
+2. Station: pressure inversion closure does not exist in transient.
+3. Transient: mode change detection compares exact enumerations; a boundary reading (`FlowPressureBoundary`, `Coincident`, simultaneous limits) that oscillates with solver noise rejects each step upon oscillation. No hysteresis.
+4. Station: start and stop via declared duration ramp.
+5. Missing proofs: station in service in transient, network-level and transient recycling, transient mass balance with combustible gas.
 
-## 2. Modèle de données
+## 2. Data model
 
-Principe : **les limites sont dures, la consigne est molle.** L'organe tient sa consigne tant qu'aucune limite n'est atteinte ; une limite atteinte remplace la consigne ; si aucun point à débit positif ne respecte toutes les limites, l'organe se ferme et nomme la limite en cause. Aucune priorité déclarée n'est nécessaire entre limites : à la solution, toutes sont respectées simultanément, et les limites atteintes ensemble sont toutes publiées. Un champ de priorité serait contradictoire avec des limites dures ; il n'est pas introduit. Pour les égalités, l'ordre de publication est celui de l'énumération (`StationEquation`, `PressureBranch`).
+Principle: **limits are hard, setpoint is soft.** The component holds its setpoint as long as no limit is reached; once a limit is reached, it replaces the setpoint; if no point with positive flow satisfies all limits, the component closes and identifies the limiting constraint. No declared priority between limits is required: at solution, all limits are simultaneously respected, and all jointly reached limits are published. A priority field would be contradictory with hard limits; it is not introduced. For equalities, the publication order follows enumeration (`StationEquation`, `PressureBranch`).
 
-### Régulateur (ajouts, tous optionnels, absents par défaut)
+### Regulator (additions, all optional, absent by default)
 
-Dans `network::regulation::ServiceControl` (commande de scénario, sérialisée) et `elements::regulator::RegulatorService` :
+In `network::regulation::ServiceControl` (scenario control, serialized) and `elements::regulator::RegulatorService`:
 
-| Champ | Rôle | Excès normalisé `e_k` (positif = violation) |
+| Field | Role | Normalized excess `e_k` (positive = violation) |
 |---|---|---|
-| `pressure_setpoint_pa_abs` (existant) | consigne aval | `(p₂ − p_régulation)/p_s` |
-| (existant) pression grande ouverte | physique | `(p₂ − p_ouvert)/p_s` |
-| `max_outlet_pressure_pa_abs` (nouveau) | limite aval | `(p₂ − p₂_max)/p_s` |
-| `inlet_pressure_setpoint_pa_abs` (nouveau) | consigne amont (détendeur « amont ») | `(p₁_cons − p₁)/p_s` |
-| `min_inlet_pressure_pa_abs` (nouveau) | limite amont | `(p₁_min − p₁)/p_s` |
-| `flow_setpoint_kg_s`, `max_flow_kg_s` (existants) | plafond `u = min(...)` | borne de la boîte |
+| `pressure_setpoint_pa_abs` (existing) | Downstream setpoint | `(p₂ − p_régulation)/p_s` |
+| (existing) large opening pressure | Physical | `(p₂ − p_ouvert)/p_s` |
+| `max_outlet_pressure_pa_abs` (new) | Downstream limit | `(p₂ − p₂_max)/p_s` |
+| `inlet_pressure_setpoint_pa_abs` (new) | Upstream setpoint (upstream pressure regulator) | `(p₁_cons − p₁)/p_s` |
+| `min_inlet_pressure_pa_abs` (new) | Upstream limit | `(p₁_min − p₁)/p_s` |
+| `flow_setpoint_kg_s`, `max_flow_kg_s` (existing) | Ceiling for `u = min(...)` | Box bound |
 
-Les limites techniques du réseau (`ActiveLimits::inlet_min_pressure_pa_abs`, `outlet_max_pressure_pa_abs`, `ServiceLimits`) **gardent leur sens actuel** de contrôle a posteriori : les importer comme limites actives changerait les résultats GasLib et NoVa. Seuls les nouveaux champs de commande sont actifs. Une consigne amont et une consigne aval peuvent coexister ; la plus restrictive gouverne (sélecteur min/max classique des postes de détente).
+The network technical limits (`ActiveLimits::inlet_min_pressure_pa_abs`, `outlet_max_pressure_pa_abs`, `ServiceLimits`) **retain their current meaning** of post-hoc control: importing them as active limits would alter GasLib and NoVa results. Only new control fields are active. An upstream and downstream setpoint can coexist; the more restrictive one governs (classic min/max selector for pressure regulators).
 
-### Station (ajout)
+### Station (addition)
 
-Dans `network::station::StationService` : `ramp_fraction: Option<f64>`, dans `[0, 1]`, absent ≡ 1. Il module la consigne (section 5.3). Les limites de station existantes ne changent pas.
+In `network::station::StationService`: `ramp_fraction: Option<f64>`, in `[0, 1]`, absent ≡ 1. It modulates the setpoint (section 5.3). Existing station limits remain unchanged.
 
-Compatibilité : champs `#[serde(default, skip_serializing_if = "Option::is_none")]` ; les littéraux de structure existants doivent recevoir les nouveaux champs ou `..Default::default()` (voir le plan, pièges). Les types OpenAPI du front sont régénérés (`npm run generate:api-v2`, contrôlé par `scripts/ci.sh` étape 5b).
+Compatibility: fields `#[serde(default, skip_serializing_if = "Option::is_none")]`; existing structural literals must receive the new fields or `..Default::default()` (see plan, pitfalls). OpenAPI types at the front end are regenerated (`npm run generate:api-v2`, controlled by `scripts/ci.sh` step 5b).
 
-## 3. Règle de sélection du mode
+## 3. Rule for mode selection
 
 ### 3.1 Formulation
 
-Régulateur en service, `a = ṁ/ṁ_s`, `u = min(flow_setpoint, max_flow)/ṁ_s` (ou `+∞`) :
+Regulator in service, `a = ṁ/ṁ_s`, `u = min(flow_setpoint, max_flow)/ṁ_s` (or `+∞`):
 
 ```text
 b = max_k e_k      (sur les excès déclarés, dont toujours p₂ − p_ouvert)
 r = a − Proj_[0,u](a − b) = 0     (ou r = min(a, b) sans plafond)
 ```
 
-Lecture : `a = 0, b > 0` fermé ; `0 < a < u, b = 0` le mode est `argmax_k e_k` ; `a = u, b < 0` débit au plafond ; `b = 0` avec deux `e_k` nuls, frontière publiée avec les deux. Pour les seuls excès existants, `b` coïncide avec l'actuel `p₂ − min(p_ouvert, p_régulation)` : la loi actuelle est le cas particulier, au bit près.
+Reading: `a = 0, b > 0` closed; `0 < a < u, b = 0` mode is `argmax_k e_k`; `a = u, b < 0` flow at ceiling; `b = 0` with two `e_k` nulls, boundary published with both. For existing excesses only, `b` coincides with current `p₂ − min(p_ouvert, p_régulation)`: the current law is a particular case, bit by bit.
 
-Station en service (existant, inchangé) : `0 ≤ m ⟂ −c ≥ 0`, `c = min_k r_k`, `r_k` marges normalisées (positives = admissibles). C'est la même règle avec `c = −b`.
+Station in service (existing, unchanged): `0 ≤ m ⟂ −c ≥ 0`, `c = min_k r_k`, `r_k` margins normalized (positive = acceptable). The same rule applies to `c = −b`.
 
-### 3.2 Bien-posé (argument, pas une preuve générale)
+### 3.2 Well-posed (argument, not a general proof)
 
-Pour un organe seul entre deux réseaux passifs, augmenter `ṁ` abaisse `p₁` et élève `p₂` : chaque `e_k` est croissant en `ṁ`, donc `b(ṁ)` l'est aussi (maximum de fonctions croissantes), et la complémentarité scalaire à borne a une solution unique. Même argument pour la station avec `c` décroissant en `m`, sauf les marges de machine dont la monotonie n'est garantie que dans le domaine usuel des cartes. Pour plusieurs organes pilotés en maillage, l'unicité n'est pas démontrée (deux régulateurs en parallèle sans statisme sont indéterminés : c'est la raison du statisme et du partage de charge existants). **Une preuve générale d'unicité pour un réseau maillé avec plusieurs organes pilotés relève de la recherche** ; le code doit signaler l'indétermination (jacobienne singulière nommée) plutôt que choisir.
+For a single organ between two passive networks, increasing `ṁ` lowers `p₁` and raises `p₂`: each `e_k` increases with `ṁ`, so `b(ṁ)` does too (maximum of increasing functions), and the scalar complementarity with bound has a unique solution. The same argument applies to the station with `c` decreasing in `m`, except for machine margins whose monotonicity is only guaranteed in the usual map domain. For multiple organs controlled in a mesh, uniqueness is not proven (two regulators in parallel without inertia are indeterminate: this is the reason for existing inertia and load sharing). **A general proof of uniqueness for a meshed network with multiple controlled organs remains an open research issue**; the code must signal indeterminacy (singular Jacobian named) rather than choosing a solution.
 
-### 3.3 Dans Newton ou hors de Newton
+### 3.3 In Newton or outside Newton
 
-Le plan demandait un changement de mode hors de Newton sur le modèle de `station_modes.rs`. L'inventaire montre que la sélection consigne/limites est déjà résolue **dans** Newton par `min`/projection, semi-lisse, testée, et que la fonction de sélection est **continue** en l'état : il n'y a pas de saut de loi à la bascule, donc rien à hystérer dans la résolution. La sortir de Newton (ensemble actif itéré) serait une régression : plus de résolutions, cycles possibles. Décision :
+The plan required a mode change outside Newton based on model `station_modes.rs`. The inventory shows that the selection of consigne/limits is already solved **in** Newton via `min`/projection, semi-smooth, tested, and that the selection function is **continuous** in current state: there is no law jump at switching, so no hysteresis in solution. Exiting Newton (iterated active set) would be a regression: more solutions, possible cycles. Decision:
 
-| Décision | Lieu | Raison |
+| Decision | Location | Reason |
 |---|---|---|
-| Consigne ou limite active, frontière, plafond de débit, fermeture par complémentarité, recyclage | dans Newton | sélection continue (`min`, `max`, projection) ; méthode `Min` ou `FischerBurmeister` (`NcpMethod`) |
-| Fermeture d'une station sur inversion de pression (consignes d'aspiration, de débit, de vitesse) | hors Newton | le signe de la hauteur n'est pas une propriété locale ; loi discontinue |
-| Marche, arrêt, fin de rampe (`Stopped` ↔ `InService`) | calendrier | décision datée, pas une fonction de l'état |
-| Détection d'un changement de mode pour le contrôle du pas transitoire | hors Newton, entre essais | hystérésis de lecture, section 4 |
+| Active consigne or limit, boundary, flow ceiling, closure by complementarity, recycling | in Newton | Continuous selection (`min`, `max`, projection); method `Min` or `FischerBurmeister` (`NcpMethod`) |
+| Station shutdown via pressure inversion (suction consignes, flow, speed constraints) | outside Newton | The sign of height is not a local property; discontinuous law |
+| Operation, stop, ramp end (`Stopped` ↔ `InService`) | Schedule | Decision dated, not a function of state |
+| Detection of a mode change for transient step control | Outside Newton, between trials | Hysteresis of reading, section 4 |
 
-### 3.4 Hystérésis des décisions discrètes
+### 3.4 Hysteresis of discrete decisions
 
-Fermeture sur inversion (existant en stationnaire ; portée au transitoire par le lot 3B2, fusionné ; état du plan dans `plan-parite-simone.md` §5) : fermer si `p₁ − p₂ > ε_N·max(p₁, p₂)` ; rouvrir si `p₂ − p₁ > max(ε_N·max(p₁,p₂), 10⁻⁶·p₁)`, où `ε_N` est la tolérance relative du solveur. Non-oscillation : entre une fermeture et une réouverture, `p₂ − p₁` doit traverser une bande de largeur au moins `10⁻⁶·p₁ > 0` ; une suite de décisions qui se répète est détectée (ensemble déjà vu) et signalée comme mal posée ; 32 bascules au plus en stationnaire, 2 par pas en transitoire.
+Closure on inversion (existing in steady state; extended to transient by work package 3B2, merged; state of the plan in `plan-parite-simone.md` §5): close if `p₁ − p₂ > ε_N·max(p₁, p₂)`; reopen if `p₂ − p₁ > max(ε_N·max(p₁,p₂), 10⁻⁶·p₁)`, where `ε_N` is the solver's relative tolerance. Non-oscillation: between a closure and a reopening, `p₂ − p₁` must cross a band of width at least `10⁻⁶·p₁ > 0`; a sequence of decisions that repeats is detected (already seen set) and signaled as improperly posed; at most 32 switches in steady state, 2 per transient step.
 
-## 4. Transitoire
+## 4. Transient
 
-### 4.1 Détection du changement de mode dans le pas
+### 4.1 Detection of mode change within the step
 
-À chaque organe on associe l'**ensemble des contraintes actives** `S(x)` lu sur l'état résolu, à la tolérance de lecture existante :
+To each organ we associate the **set of active constraints** `S(x)` read on the solved state, at the existing reading tolerance:
 
-| Mode lu | `S` |
+| Mode read | `S` |
 |---|---|
-| Régulateur `Pressure(branche)` | `{branche}` |
+| Regulator `Pressure(branche)` | `{branche}` |
 | `FlowAtLimit(source)` | `{plafond}` |
 | `FlowPressureBoundary(source, branche)` | `{plafond, branche}` |
 | `ClosingBoundary(branche)` | `{fermé, branche}` |
 | `AutomaticClosed` | `{fermé}` |
 | `Pressure(Coincident)` | `{régulation, grand ouvert}` |
-| Clapet passant, bloqué, frontière | `{égalité}`, `{débit nul}`, `{égalité, débit nul}` |
-| Station | `{active_equation} ∪ {équations de active_limits}` et le mode (`Compression`, `Recycling`, `Stopped`, ...) |
+| Check valve, blocked, boundary | `{égalité}`, `{débit nul}`, `{égalité, débit nul}` |
+| Station | `{active_equation} ∪ {équations de active_limits}` and the mode (`Compression`, `Recycling`, `Stopped`, ...) |
 
-Règle : entre deux états `x_n` et `x_{n+1}`, il y a changement de mode si et seulement si **aucun des deux ensembles ne contient l'autre** (`S_n ⊄ S_{n+1}` et `S_{n+1} ⊄ S_n`), ou si le mode de station change de classe (marche, recyclage, arrêt, by-pass). Passer de `{régulation}` à `{plafond, régulation}` puis à `{plafond}` est un glissement par la frontière, sans rejet ; passer directement de `{régulation}` à `{plafond}` dans un pas est un changement. La frontière joue le rôle de bande d'hystérésis de largeur la tolérance de lecture `δ`.
+Rule: between two states `x_n` and `x_{n+1}`, there is a mode change if and only if **neither set contains the other** (`S_n ⊄ S_{n+1}` and `S_{n+1} ⊄ S_n`), or if the steady-state mode changes class (on, recycling, off, bypass). Transition from `{régulation}` to `{plafond, régulation}` then to `{plafond}` is a slip across the boundary, without rejection; direct transition from `{régulation}` to `{plafond}` in a step is a change. The boundary plays the role of a hysteresis band of width equal to the reading tolerance `δ`.
 
-Classe d'une station hors enveloppe. Une station `OutsideEnvelope` dont l'équation retenue est celle du by-pass (`BypassPressure` ou `BypassClosed`) reste dans la classe by-pass ; une station en marche hors enveloppe garde sa classe à part, et y entrer ou en sortir compte toujours. Justification : les seules marges d'un by-pass sont les bornes de débit du lien (et du sens choisi), qui sont des vérifications et n'entrent dans aucun résidu. De part et d'autre de la borne, la ligne de la station (`p_out − p_in` pour la vanne ouverte GasLib, `min(m, p_out − p_in)` pour le clapet natif) et ses dérivées par rapport aux deux pressions et au débit sont identiques au bit près (`station_law.rs`, `a_gaslib_bypass_has_the_same_residual_and_jacobian_on_both_sides_of_its_flow_bound`). Le verdict `OutsideEnvelope` reste publié dans le résultat. Le compter refuserait des pas sur le signe d'un débit, et un pas plus court ne peut pas trancher ce signe. Cas réel : sur GasLib-4197 « tout ouvert », `compressorStation_6` et `compressorStation_7` sont en by-pass, en série avec deux conduites, et en parallèle avec un chemin sans perte (vanne ouverte et régulateur en by-pass). Leur débit est nul au stationnaire (borne basse publiée : 0). En transitoire, il ne vaut que quelques 10⁻⁶ kg/s (de −2·10⁻⁵ à +7·10⁻⁶ kg/s vers 6 h, pour une échelle de 98,7 kg/s), de part et d'autre du seuil `−δ·échelle = −9,9·10⁻⁷ kg/s`. Avant cette règle, la classe changeait d'un état résolu à l'autre et chaque pas était refusé. Test : `transient_mode_hysteresis.rs`, `a_bypass_flow_changing_sign_at_its_link_bound_rejects_no_step` (débit de ±1 kg/s alterné toutes les 600 s : 19 rejets avant la règle, 0 après).
+Classification of a station outside its operating envelope. A `OutsideEnvelope` station whose selected equation is the bypass equation (`BypassPressure` or `BypassClosed`) stays in the bypass class. A running station outside its envelope keeps its own class, and entering or leaving it still counts. The only bypass margins are the link's flow bounds and the bounds for the chosen direction. These are checks and do not enter any residual. On either side of the bound, the station row (`p_out − p_in` for the open GasLib valve, `min(m, p_out − p_in)` for the native check valve) and its derivatives with respect to the two pressures and the flow are bitwise identical (`station_law.rs`, `a_gaslib_bypass_has_the_same_residual_and_jacobian_on_both_sides_of_its_flow_bound`). The `OutsideEnvelope` verdict is still published in the result. Counting it would cause step rejections based on the sign of a flow whose sign cannot be resolved by shortening the step. In the actual GasLib-4197 all-open case, `compressorStation_6` and `compressorStation_7` are in bypass, in series with two pipes and in parallel with a lossless path (an open valve and a regulator in bypass). Their steady-state flow is zero (published lower bound 0). In the transient, it is only a few 10⁻⁶ kg/s (from −2·10⁻⁵ to +7·10⁻⁶ kg/s around 6 h, on a scale of 98.7 kg/s), spanning the threshold `−δ·échelle = −9,9·10⁻⁷ kg/s`. Before this rule, the class changed from one solved state to the next and every step was rejected. The tests are `transient_mode_hysteresis.rs` and `a_bypass_flow_changing_sign_at_its_link_bound_rejects_no_step` (alternate a flow of ±1 kg/s every 600 s, with 19 rejections before the rule and 0 after).
 
-Non-oscillation : la loi de sélection étant continue (section 3.3), l'état est continu en temps hors des discontinuités déclarées, et chaque marge `r_k(t)` est lipschitzienne de constante `L` le long de la solution. Un changement compté exige qu'une contrainte passe de « active » (`|r_k| ≤ δ`) à « relâchée » (`r_k > δ`) ou l'inverse en sautant la frontière ; deux changements comptés successifs de sens opposés sur la même contrainte sont séparés d'au moins `δ/L`. Sur `[0, T]`, avec `K` contraintes, le nombre de changements comptés est au plus `K·(1 + L·T/δ)`, fini : pas de rafale de rejets ni d'effondrement du pas. Chaque changement compté coûte un rejet au plus, car le pas d'Euler de reprise est accepté sans nouveau test de mode (`step_control.rs`, branche `restart`).
+Non-oscillation: since the selection law is continuous (section 3.3), the state is continuous in time outside declared discontinuities, and each margin `r_k(t)` is Lipschitzian with constant `L` along the solution. A counted switch requires a constraint to go from "active" (`|r_k| ≤ δ`) to "released" (`r_k > δ`) or vice versa by crossing the boundary; two successive counted switches of opposite senses on the same constraint are separated by at least `δ/L`. On `[0, T]`, with `K` constraints, the number of counted switches is at most `K·(1 + L·T/δ)`, finite: no burst of rejections nor collapse of the step. Each counted switch costs at most one rejection, as the Euler restart step is accepted without a new mode test (`step_control.rs`, branch `restart`).
 
-### 4.2 Reprise après un changement de mode
+### 4.2 Restart after a mode change
 
-Un changement compté suit le chemin `Trial::ModeChange`. Le moteur rejette l’essai, réinitialise les facteurs et propose un pas divisé par `max_step_ratio`, puis applique Euler implicite dans les limites de pas admissibles. Ce changement seul n’arme pas la suite de pas d’Euler de la [reprise après discontinuité](07-numerics.md#reprise-après-discontinuité). Cette suite peut démarrer sur un saut du calendrier, une incompatibilité de débit [au départ ou à la reprise](ruptures57.md#convention-de-calendrier-et-de-reprise) ou une bascule de station hors Newton.
+A counted change follows the path `Trial::ModeChange`. The solver rejects the trial, resets the factors, proposes a step divided by `max_step_ratio`, and then applies implicit Euler within allowable step limits. This change alone does not trigger the sequence of Euler steps from the [restart after discontinuity](07-numerics.md#restart-after-discontinuity). This sequence may start on a calendar jump, a flow rate [incompatibility at start or restart](ruptures57.md#calendar-convention-and-restart-procedure), or a station switch outside Newton.
 
-Une transition observée entre deux états acceptés reste datée à la résolution de cet intervalle. Le [témoin du régulateur](ruptures57.md#pression-conservée-au-seuil-de-fermeture-dun-régulateur) montre comment un écart de pression à l’isolement peut persister après fermeture. Les événements conditionnels déclarés ont une procédure de localisation distincte.
+A transition observed between two accepted states remains dated to the resolution of this interval. The [regulator reference case](ruptures57.md#pressure-preserved-at-the-regulator-closure-threshold) shows how a pressure deviation at isolation can persist after closure. Conditional events have distinct localization procedures.
 
-### 4.3 Fermeture hors Newton d'une station en transitoire
+### 4.3 Newton-free closure of a station in transient operation
 
-Les consignes d’aspiration, de débit d’entrée et de vitesse relèvent de la [règle d’inversion de pression](04-station-control.md#fermeture-sur-inversion-en-transitoire). Un essai convergé qui change l’ensemble des stations arrêtées engage la recherche d’un intervalle plus court sous la loi précédente. La bascule entraîne une reprise Euler. Le noyau conserve les deux dates acceptées et l’état de la fermeture logique dans `station_switch_intervals`. La largeur de cet intervalle dépend du calendrier, de la méthode et du plancher admissible. [Protocole et vérification](ruptures57.md#fermeture-de-station)
+The suction setpoints, inlet flow rate, and speed are governed by the [pressure inversion rule](04-station-control.md#closure-on-pressure-inversion-in-transient-mode). A converged trial that modifies all stopped stations triggers a search for a shorter interval under the previous rule. The switch results in an Euler restart. The core preserves both accepted timestamps and the logical closure state in `station_switch_intervals`. The width of this interval depends on the calendar, the method, and the allowable lower bound. [Protocol and verification](ruptures57.md#station-closure)
 
 ## 5. Station
 
-### 5.1 Enveloppe
+### 5.1 Envelope
 
-Inchangée : vitesse haute, étouffement, puissance disponible, couple et taux du piston sont des marges du minimum de commande ; la vitesse basse et le pompage sont des marges basses qui pilotent le recyclage s'il est installé, sinon donnent `OutsideEnvelope` avec la marge nommée.
+Unchanged: high speed, choking, available power, torque, and piston rate are margins above the minimum setpoint; low speed and pumping are low margins that drive recycling if installed, otherwise yield `OutsideEnvelope` with the named margin.
 
-### 5.2 Recyclage quasi stationnaire
+### 5.2 Quasi-steady-state recycling
 
-Inchangé dans la loi : `0 ≤ q_r ⟂ min(marges basses) ≥ 0`, débit machine `m + q_r`, mélange enthalpique à l'aspiration après détente isenthalpique. En transitoire, le recyclage reste algébrique à chaque étage : il est quasi stationnaire par construction (aucun volume ni retard dans la boucle). C'est une hypothèse publiée, pas une limite cachée : un anti-pompage réel a une dynamique de vanne et un volume de boucle que ce modèle ignore.
+Unchanged in law: `0 ≤ q_r ⟂ min(marges basses) ≥ 0`, machine flow rate `m + q_r`, enthalpic mixture at suction after isenthalpic expansion. In transient operation, recycling remains algebraic at each stage: it is quasi-steady-state by construction (no volume or delay in the loop). This is a published assumption, not a hidden limit: a real anti-pumping device has a valve dynamics and a loop volume that this model ignores.
 
-### 5.3 Marche et arrêt par rampe
+### 5.3 Start and stop by ramp
 
-`ramp_fraction = w ∈ [0, 1]` module la marge de consigne (`station/law.rs::setpoint_margin`) avec une cible neutre de hauteur nulle :
+`ramp_fraction = w ∈ [0, 1]` modulates the setpoint margin (`station/law.rs::setpoint_margin`) with a neutral target of zero height:
 
-| Consigne | Marge à `w` |
+| Setpoint | Margin at `w` |
 |---|---|
 | `OutletPressurePaAbs p*` | `p₁ + w(p* − p₁) − p₂` |
 | `PressureRatio ρ*` | `(1 + w(ρ* − 1))·p₁ − p₂` |
 | `InletPressurePaAbs p*` | `p₁ − (p₂ + w(p* − p₂))` |
 | `InletMassFlowKgS q*` | `w·q* − m` |
-| `SpeedPerS` | refusé si `w` est déclaré (erreur nommée : pas de carte à vitesse nulle) |
+| `SpeedPerS` | rejected if `w` is declared (error named: no zero-speed map) |
 
-À `w = 1` les marges actuelles sont retrouvées au bit près. À `w = 0` la cible est sans hauteur : avec `p₂ ≥ p₁`, la marge est négative et la complémentarité ferme la station à débit nul, sans singularité. Une **marche** de durée `T` à `t₀` s'écrit : nœud `Hold` à `t₀` de `Stopped` vers `InService` avec `w = 0` (saut sans effet hydraulique, débit nul des deux côtés), puis nœud `Linear` à `t₀ + T` avec `w = 1`. La station s'ouvre seule quand la cible dépasse la pression aval. Un **arrêt** est la rampe inverse, puis un nœud `Hold` vers `Stopped` à `t₀ + T` ; si la station est déjà fermée par la loi, ce saut est sans effet. Le calendrier interpole `w` (`schedule.rs::blend`, valeur absente ≡ 1). Ce modèle ne représente pas la montée en vitesse ni le temps de démarrage d'une turbine.
+At `w = 1`, the existing margins are recovered bit for bit. At `w = 0`, the target produces no head. With `p₂ ≥ p₁`, the margin is negative and complementarity closes the station at zero flow without a singularity. A **startup** lasting `T` at `t₀` is specified by knot `Hold` at `t₀` from `Stopped` to `InService` with `w = 0` (a jump with no hydraulic effect and zero flow on either side), followed by knot `Linear` at `t₀ + T` with `w = 1`. The station opens on its own when the target exceeds the downstream pressure. A **shutdown** uses the reverse ramp, followed by a knot from `Hold` to `Stopped` at `t₀ + T`. If the station is already closed by the control law, this jump has no effect. The schedule interpolates `w` (`schedule.rs::blend`, missing value ≡ 1). Turbine acceleration and startup time are outside the scope of this model.
 
-### 5.4 Gaz combustible
+### 5.4 Combustible gas
 
-Le [témoin C9](../../../back/crates/gazflow-core/tests/transient_station.rs) contrôle le prélèvement à l’aspiration, la différence de débit entre les deux ports et le bilan cumulé à chaque pas d’un maintien de 3 600 s. Les variations simultanées de la charge, du combustible et des modes demandent une vérification complémentaire.
+The [reference case C9](../../../back/crates/gazflow-core/tests/transient_station.rs) controls the suction withdrawal, the flow rate difference between the two ports, and the cumulative balance at each time step of a steady-state maintenance of 3 600. Simultaneous variations in load, fuel, and operating modes require additional verification.
 
-## 6. Cas d'école et valeurs attendues
+## 6. Example cases and expected values
 
-Hypothèses communes : gaz idéal `R_s = 500 J/(kg·K)`, `c_p = 1750 J/(kg·K)` (`IdealGas::with_specific_gas_constant(1750.0, 500.0)`), donc `κ = 1,4` et `e = (κ−1)/κ = 2/7` ; `T = 300 K`, `χ = R_s T = 1,5·10⁵ m²/s²` ; frottement constant `λ = 0,02` (`PipeFriction::Constant(0.02)`) ; conduites horizontales ; `convective_term = false`. Conduite `L = 10 km`, `D = 0,5 m` : à frottement et `χ` constants, la loi des mailles se compose exactement ([conduites](02-pipe.md)), et
+Common assumptions: ideal gas `R_s = 500 J/(kg·K)`, `c_p = 1750 J/(kg·K)` (`IdealGas::with_specific_gas_constant(1750.0, 500.0)`), thus `κ = 1,4` and `e = (κ−1)/κ = 2/7`; `T = 300 K`, `χ = R_s T = 1,5·10⁵ m²/s²`; constant friction `λ = 0,02` (`PipeFriction::Constant(0.02)`); horizontal pipes; `convective_term = false`. Pipe `L = 10 km`, `D = 0,5 m`: with constant friction and `χ`, the mesh law is exactly composed ([pipes](02-pipe.md)), and
 
 ```text
 p_amont² − p_aval² = K ṁ²,   K = χ λ L / (D A²) = 1,556 293 381·10⁹ Pa²/(kg/s)²
 ```
 
-Les valeurs ci-dessous sont calculées avec cette formule (calcul indépendant à refaire dans le test, pas de constante recopiée sans la formule).
+The values below are calculated using this formula (independent calculation to be redone in the test, no constant copied without the formula).
 
-### C1. Régulateur : consigne de débit puis limite amont minimale (nouveau)
+### C1. Regulator: flow setpoint followed by minimum upstream limit (new)
 
-Nœud `s` à pression imposée `p_s`, conduite `s → a`, régulateur `a → b` avec `flow_setpoint_kg_s = 50` et `min_inlet_pressure_pa_abs = 50 bar`, `b` imposé à 30 bar, pas de perte terminale.
+Node `s` at imposed pressure `p_s`, pipe `s → a`, regulator `a → b` with `flow_setpoint_kg_s = 50` and `min_inlet_pressure_pa_abs = 50 bar`, `b` set to 30 bar, no terminal loss.
 
 | `p_s` | Mode | `ṁ` (kg/s) | `p_a` (Pa) |
 |---|---|---|---|
-| 60 bar | plafond de débit (`FlowAtLimit(Setpoint)`) | 50 | √(p_s² − K·50²) = 5 666 503,909 |
-| 52 bar | limite amont (`Pressure(InletMinimum)`) | √((p_s² − p_min²)/K) = 36,205 066 | 5 000 000 |
-| bascule | frontière | 50 | 5 000 000 à `p_s* = √(p_min² + K·50²) = 5 375 010,089 Pa` |
+| 60 bar | Flow upper limit (`FlowAtLimit(Setpoint)`) | 50 | √(p_s² − K·50²) = 5 666 503.909 |
+| 52 bar | Upstream limit (`Pressure(InletMinimum)`) | √((p_s² − p_min²)/K) = 36.205 066 | 5 000 000 |
+| Switching | Boundary | 50 | 5 000 000 at `p_s* = √(p_min² + K·50²) = 5 375 010,089 Pa` |
 
-Tolérance des cas C1 à C3 en stationnaire (`regulator_limits.rs`) : débit à `10⁻⁹` kg/s au plafond, `10⁻⁸` en relatif lorsqu'une condition de pression intervient (branche de pression, point de bascule) ; pression à 1 Pa. Écart mesuré sur le débit : 3,4·10⁻⁹ kg/s sur 50 kg/s (7·10⁻¹¹ en relatif). Les points maintenus du transitoire (C5 à 7 200 s : 2·10⁻¹² en relatif ; C6 : 8·10⁻¹⁰) suivent la même tolérance de `10⁻⁸`.
+Steady-state case tolerances C1 to C3 (`regulator_limits.rs`): flow rate up to `10⁻⁹` kg/s at the ceiling, `10⁻⁸` in relative when a pressure condition occurs (pressure branch, switching point); pressure at 1 Pa. Measured flow deviation: 3.4·10⁻⁹ kg/s on 50 kg in absolute (7·10⁻¹¹ in relative). The transient maintained points (C5 to 7 200 s: 2·10⁻¹² in relative; C6: 8·10⁻¹⁰) follow the same tolerance of `10⁻⁸`.
 
-### C2. Régulateur : consigne de débit puis limite aval maximale (nouveau champ ; comportement déjà atteignable aujourd'hui avec une consigne de pression)
+### C2. Regulator: setpoint flow rate followed by downstream maximum limit (new field; behavior already achievable today with a pressure setpoint).
 
-`a` imposé à 60 bar, régulateur `a → b` avec `flow_setpoint_kg_s = 50` et `max_outlet_pressure_pa_abs = 45 bar`, conduite `b → c`, `c` imposé.
+`a` set to 60 bar, regulator `a → b` with `flow_setpoint_kg_s = 50` and `max_outlet_pressure_pa_abs = 45 bar`, pipe `b → c`, `c` imposed.
 
 | `p_c` | Mode | `ṁ` | `p_b` |
 |---|---|---|---|
-| 40 bar | plafond de débit | 50 | √(p_c² + K·50²) = 4 459 902,852 |
-| 43 bar | limite aval (`Pressure(OutletMaximum)`) | √((p_max² − p_c²)/K) = 33,628 740 | 4 500 000 |
-| bascule | frontière | 50 | à `p_c* = 4 044 659,015 Pa` |
+| 40 bar | Flow rate upper limit | 50 | √(p_c² + K·50²) = 4 459 902.852 |
+| 43 bar | Downstream limit (`Pressure(OutletMaximum)`) | √((p_max² − p_c²)/K) = 33.628 740 | 4 500 000 |
+| Switching | Boundary | 50 | at `p_c* = 4 044 659,015 Pa` |
 
-Contrôle de non-régression : C2 avec `pressure_setpoint_pa_abs = 45 bar` à la place de la limite donne les mêmes `ṁ` et `p_b` (mode `Pressure(Regulating)`).
+Non-regression check: C2 with `pressure_setpoint_pa_abs = 45 bar` instead of the limit yields the same `ṁ` and `p_b` (mode `Pressure(Regulating)`).
 
-### C3. Régulateur : consigne amont seule (nouveau)
+### C3. Regulator: upstream setpoint only (new).
 
-Montage C1 sans plafond de débit, `inlet_pressure_setpoint_pa_abs = 55 bar`, `p_s = 60 bar` : `p_a = 55 bar`, `ṁ = √((60² − 55²)·10¹⁰/K) = 60,783 848` kg/s. Avec `p_s = 54 bar` : `p_a ≥ p_s > p_cons` impossible à débit positif, fermé (`AutomaticClosed`), `ṁ = 0`, `p_a = 54 bar`.
+Assembly C1 without flow rate upper limit, `inlet_pressure_setpoint_pa_abs = 55 bar`, `p_s = 60 bar`: `p_a = 55 bar`, `ṁ = √((60² − 55²)·10¹⁰/K) = 60,783 848` kg/s. With `p_s = 54 bar`: `p_a ≥ p_s > p_cons` impossible at positive flow, closed (`AutomaticClosed`), `ṁ = 0`, `p_a = 54 bar`.
 
-### C4. Station : consigne de débit puis refoulement maximal (existant en stationnaire, à prouver)
+### C4. Station: setpoint flow rate followed by maximum pumping (existing in steady state, to be proven).
 
-`a` imposé à 30 bar, station `a → b`, piston `operating_volume_m3 = 0,5`, vitesses `[0,5 ; 8]` tr/s, `adiabatic_efficiency = 0,8`, moteur électrique de capacité ≥ 5 MW, `electric_efficiency = 1`, `outlet_max_pressure_pa_abs = 45 bar`, consigne `InletMassFlowKgS 40`, conduite `b → c`, `c` imposé. À l'aspiration `ρ₁ = 20 kg/m³`, `ṁ = 20·0,5·n`.
+`a` set to 30 bar, station `a → b`, piston `operating_volume_m3 = 0,5`, speeds `[0,5 ; 8]` tr/s, `adiabatic_efficiency = 0,8`, electric motor with capacity ≥ 5 MW, `electric_efficiency = 1`, `outlet_max_pressure_pa_abs = 45 bar`, setpoint `InletMassFlowKgS 40`, pipe `b → c`, `c` imposed. At suction `ρ₁ = 20 kg/m³`, `ṁ = 20·0,5·n`.
 
-| `p_c` | Mode, équation | `ṁ` | `p_b` | vitesse | puissance |
+| `p_c` | Mode, equation | `ṁ` | `p_b` | Speed | Power |
 |---|---|---|---|---|---|
-| 40 bar | `Compression`, `Setpoint` | 40 | 4 300 008,071 | 4,0 tr/s | `ṁH/η` = 2 843 781 W |
-| 43,5 bar | `Compression`, `MaximumOutletPressure` | 29,205 963 | 4 500 000 | 2,920 6 tr/s | 2 354 101 W |
-| bascule | frontière | 40 | 4 500 000 à `p_c* = 4 214 253,266 Pa` | | |
+| 40 bar | `Compression`, `Setpoint` | 40 | 4 300 008.071 | 4.0 tr/s | `ṁH/η` = 2 843 781 W |
+| 43.5 bar | `Compression`, `MaximumOutletPressure` | 29.205 963 | 4 500 000 | 2.920 6 tr/s | 2 354 101 W |
+| Switching | Boundary | 40 | 4 500 000 at `p_c* = 4 214 253,266 Pa` | | |
 
-avec `H = χ (r^e − 1)/e`, `r = p_b/p_a`.
+With `H = χ (r^e − 1)/e`, `r = p_b/p_a`.
 
-### C5. Transitoire : aller et retour sans oscillation (acceptation commune de l'étape)
+### C5. Transient: forward and backward without oscillation (common acceptance of the step).
 
-**Lecture des essais actuels.** Le [régulateur C5](../../../back/crates/gazflow-core/tests/transient_mode_hysteresis.rs) rejoue le montage C2, avec consigne aval de 45 bar et plafond de 50 kg/s. Le [montage C1 à limite amont](../validation/transient/b14/regularite.md) possède son propre domaine adaptatif. La [station C4](../../../back/crates/gazflow-core/tests/transient_station.rs) garde le plafond historique de quatre rejets en stockage isotherme. Le test séparé avec relaxation thermique en observe huit. Les valeurs de conception ci-dessous se lisent avec ces distinctions.
+**Reading current tests.** The [regulator C5](../../../back/crates/gazflow-core/tests/transient_mode_hysteresis.rs) replays assembly C2, with downstream setpoint of 45 bar and flow upper limit of 50 kg/s. The [assembly C1 with upstream limit](../validation/transient/b14/regularite.md) has its own adaptive domain. The [station C4](../../../back/crates/gazflow-core/tests/transient_station.rs) retains the historical upper limit of four isothermal storage releases. The separate test with thermal relaxation observes eight. The design values below are read with these distinctions.
 
-C1 et C4 rejoués en transitoire, la pression imposée variable suivant : maintien jusqu'à 0, rampe linéaire jusqu'à la valeur du second régime à 3 600 s, maintien jusqu'à 7 200 s, rampe de retour jusqu'à 10 800 s, maintien jusqu'à 14 400 s. Le temps acoustique de la conduite est `L/√χ ≈ 26 s` et le temps de relaxation par frottement de l'ordre de 10² s : après 3 000 s de maintien, l'état est le stationnaire.
+C1 and C4 replayed in transient mode, with pressure set as follows: held constant until 0, linear ramp to the second steady-state value at 3 600 s, held constant until 7 200 s, ramp back to 10 800 s, held constant until 14 400 s. The acoustic time of the pipe is `L/√χ ≈ 26 s` and the friction relaxation time is on the order of 10² s: after 3 000 s of holding, the state reaches steady state.
 
-- À 7 200 s et 14 400 s : valeurs des tableaux C1 et C4, débit à `10⁻⁴` en relatif, pressions à 50 Pa.
-- Suite des modes lue sur les échantillons acceptés : exactement deux changements comptés (aller, retour), dans cet ordre.
-- Rejets en adaptatif : quatre pour le régulateur à 500 m et quatre pour la station à 250 m, avec les deux changements de mode et les valeurs de palier aux tolérances des fiches. Le pas imposé de 60 s garde quatre rejets et zéro réduction de pas pour chaque cas. [Diagnostic du régulateur C5](../validation/transient/b02-c5-pressure-slope.md) · [Diagnostic de la station C4](../validation/transient/b03-c4-station-restart.md)
-- Bilan de masse cumulé : critère des tests transitoires existants (`cumulative_balance_error_kg`, `linepack_relative_imbalance`, voir `transient_network.rs`), repris sans relâchement.
+- At 7 200 s and 14 400 s: values from tables C1 and C4, flow rate at `10⁻⁴` in relative terms, pressures at 50 Pa.
+- Sequence of operating modes read from accepted samples: exactly two mode changes counted (upward, downward), in this order.
+- Adaptive rejections: four for the regulator at 500 m and four for the station at 250 m, with both mode changes and threshold values from the tolerance sheets. The imposed time step of 60 s retains four rejections and zero step reduction for each case. [Regulator C5 Diagnosis](../validation/transient/b02-c5-pressure-slope.md) · [Station C4 Diagnosis](../validation/transient/b03-c4-station-restart.md)
+- Mass balance cumulative: criterion from existing transient test cases (`cumulative_balance_error_kg`, `linepack_relative_imbalance`, see `transient_network.rs`), repeated without relaxation.
 
-La date de bascule n'est pas testée contre la valeur quasi stationnaire (le stock de la conduite la décale de plusieurs centaines de secondes) : elle doit seulement tomber dans la rampe correspondante.
+The switching time is not tested against the quasi-steady value (the pipe inventory shifts it by several hundred seconds): it must only fall within the corresponding ramp period.
 
-### C6. Transitoire : maintien sur la frontière
+### C6. Transient: holding at the boundary
 
-C1 avec `p_s` maintenue à `p_s* = 5 375 010,089 Pa` pendant 7 200 s, depuis le stationnaire à cette pression. Attendu : au plus 1 rejet `ModeChange`, nombre de pas acceptés au plus 1,1 fois celui du même montage à `p_s = 60 bar` (régulateur franchement au plafond), débit à 50 kg/s à `10⁻⁶` en relatif. Sans la règle de la section 4.1, ce cas peut rejeter des pas à répétition : il sert de test de régression de l'hystérésis.
+C1 with `p_s` maintained at `p_s* = 5 375 010,089 Pa` during 7 200 s, since the steady state at this pressure. Expected: at most 1 rejection of `ModeChange`, number of steps accepted at most 1.1 times that of the same setup at `p_s = 60 bar` (regulator truly at ceiling), flow rate at 50 kg/s at `10⁻⁶` in relative terms. Without the section rule 4.1, this case may reject repeated steps: it serves as a regression test for hysteresis.
 
-### C7. Recyclage au niveau réseau
+### C7. Network-level recycling
 
-`a` imposé à 30 bar, station `a → b` piston `operating_volume_m3 = 0,1`, vitesses `[1 ; 8]` tr/s, `recycle_installed = true`, consigne `OutletPressurePaAbs p* = 30·1,1^3,5 bar = 4 187 893,731 Pa`, conduite courte `b → c` (1 km, `D = 0,5 m`), soutirage `q` en `c`. `ρ₁ = 20 kg/m³`, débit machine minimal `20·0,1·1 = 2 kg/s`, `H = χ·0,1/e = 52 500 J/kg`.
+`a` imposed at 30 bar, station `a → b` piston `operating_volume_m3 = 0,1`, speeds `[1 ; 8]` tr/s, `recycle_installed = true`, setpoint `OutletPressurePaAbs p* = 30·1,1^3,5 bar = 4 187 893,731 Pa`, short pipe `b → c` (1 km, `D = 0,5 m`), suction `q` at `c`. `ρ₁ = 20 kg/m³`, minimum machine flow rate `20·0,1·1 = 2 kg/s`, `H = χ·0,1/e = 52 500 J/kg`.
 
-| `q` | Mode | net | recyclage | débit machine | puissance |
+| `q` | Mode | net | recycling | machine flow rate | Power |
 |---|---|---|---|---|---|
 | 3 kg/s | `Compression` | 3 | 0 | 3 | 196 875 W |
 | 1 kg/s | `Recycling` | 1 | 1 | 2 | 131 250 W |
 
-En transitoire, rampe de `q` de 3 à 1 puis 1 à 3 kg/s : à chaque échantillon, identité algébrique `q_r = max(0, 2 − m_net)` à `10⁻⁶` kg/s et puissance `(m_net + q_r)·H/0,8` à `10⁻⁶` en relatif.
+In transient mode, ramp of `q` from 3 to 1 then from 1 to 3 kg/s: at each sample, algebraic identity `q_r = max(0, 2 − m_net)` to `10⁻⁶` kg/s and power `(m_net + q_r)·H/0,8` to `10⁻⁶` in relative terms.
 
-### C8. Marche par rampe
+### C8. Ramp-based operation
 
-`a` imposé à 30 bar, station `a → b` (piston `0,5 m³`, vitesses `[0,5 ; 8]`, recyclage installé), consigne `OutletPressurePaAbs 40 bar`, conduite `b → c` de C1, `c` imposé à 35 bar. État initial : `Stopped`, `p_b = 35 bar`, débit nul. Marche à `t₀ = 600 s`, `T = 600 s`. Tant que la station est fermée, `p_b = 35 bar` exactement (aucun débit dans `b → c`), donc l'ouverture a lieu à `w* = (35 − 30)/(40 − 30) = 0,5`, soit `t* = 900 s`.
+`a` set to 30 bar, station `a → b` (piston `0,5 m³`, velocities `[0,5 ; 8]`, recycling installed), setpoint `OutletPressurePaAbs 40 bar`, pipe `b → c` from C1, `c` set to 35 bar. Initial state: `Stopped`, `p_b = 35 bar`, zero flow. Start at `t₀ = 600 s`, `T = 600 s`. While the station is closed, `p_b = 35 bar` exactly (zero flow in `b → c`), so opening occurs at `w* = (35 − 30)/(40 − 30) = 0,5`, i.e., at `t* = 900 s`.
 
-- Avant `t*` moins un pas : débit station nul, mode `Stopped`.
-- Après `t*` plus un pas : débit positif.
-- À 7 200 s : `p_b = 40 bar` à 50 Pa, `ṁ = √((40² − 35²)·10¹⁰/K) = 49,087 385` kg/s à `10⁻⁴` en relatif.
-- Arrêt symétrique de 7 200 à 7 800 s : fermeture par la loi à `w = 0,5` à pression aval tenue, débit nul à 7 800 s, saut vers `Stopped` sans rejet.
-- Rejets en pas imposé de 60 s, maille de 250 m (mesurés, `c8_the_station_starts_by_ramp_at_900_s_and_closes_at_7500_s`) : 11 pas rejetés au total, dont 3 réductions de pas de Newton (7 440 s, puis deux fois 7 470 s) : la fermeture provoque des réductions de pas de Newton au coude de fermeture, où le débit délivré atteint zéro. Les 8 autres rejets sont des changements de mode : 1 à la mise en marche (entre 600 s et 1 200 s), aucun de 1 200 s à 7 200 s, 7 dans la fenêtre de fermeture. L'absence de rejet ne vaut donc que de 1 200 s à 7 200 s et pour le saut final vers `Stopped`. Bornes du test : au plus 3 réductions de pas et 8 rejets de mode.
+- One time step before `t*`: zero flow at station, mode `Stopped`.
+- One time step after `t*`: positive flow.
+- At 7 200 s: `p_b = 40 bar` at 50 Pa, `ṁ = √((40² − 35²)·10¹⁰/K) = 49,087 385` kg/s at `10⁻⁴` relative.
+- Symmetric shutdown from 7 200 to 7 800 s: closure by law at `w = 0,5` with downstream pressure held, zero flow at 7 800 s, jump to `Stopped` without rejection.
+- Rejections with a prescribed 60 s step and 250 m cells (measured, `c8_the_station_starts_by_ramp_at_900_s_and_closes_at_7500_s`). Of 11 rejected steps in total, 3 required Newton step reductions (at 7 440 s, then twice at 7 470 s). Closure causes Newton step reductions at the bend in the closure curve where delivered flow reaches zero. The other 8 rejections arise from mode changes, with 1 at startup (between 600 s and 1 200 s), none from 1 200 s to 7 200 s and 7 in the closure window. The absence of rejections therefore applies only from 1 200 s to 7 200 s and to the final jump to `Stopped`. The test allows at most 3 step reductions and 8 mode rejections.
 
-### C9. Combustible en transitoire
+### C9. Fuel in transient operation
 
-C4 à 40 bar avec une turbine à gaz (mesures de consommation de `steady_l5c.rs::station_fuel_uses_the_local_suction_or_external_recipe_without_an_override`), prélèvement à l'aspiration. Maintien 3 600 s depuis le stationnaire : à chaque échantillon `m_in − m_out = fuel_kg_s` à `10⁻⁹` kg/s, `fuel_kg_s` égal à la valeur stationnaire à `10⁻⁶` en relatif, bilan cumulé dans la tolérance existante.
+C4 at 40 bar with a gas turbine (consumption measurements of `steady_l5c.rs::station_fuel_uses_the_local_suction_or_external_recipe_without_an_override`), suction sampling. Maintained for 3 600 s since steady state: at each sample, `m_in − m_out = fuel_kg_s` at `10⁻⁹` kg/s, `fuel_kg_s` equal to the steady-state value at `10⁻⁶` relative, cumulative balance within existing tolerance.
 
-### C10. Fermeture hors Newton en transitoire
+### C10. Closure outside Newton in transient operation
 
-Le [témoin transitoire](../../../back/crates/gazflow-core/tests/transient_station_closure.rs) impose 30 bar en `a` et une consigne de débit à l’aspiration de 40 kg/s pour la station `a → b`. Une conduite de 10 km relie `b` à `c`. La pression imposée en `c` descend de 35 à 20 bar en 3 600 s puis revient à 35 bar en 3 600 s. La station passe en `Stopped` avec `active_equation = BelowSuction`, puis rouvre. Deux bascules sont attendues et aucun pas accepté en service ne doit présenter une inversion au-delà de la tolérance de Newton. Le [contrôle de résolution](ruptures57.md#fermeture-de-station) garde le même plafond de 60 s pour deux minima de pas.
+The [transient benchmark](../../../back/crates/gazflow-core/tests/transient_station_closure.rs) imposes 30 bar at `a` and a suction flow setpoint of 40 kg/s for station `a → b`. A 10 km pipe connects `b` to `c`. The pressure imposed at `c` decreases from 35 to 20 bar over 3 600 s, then returns to 35 bar over another 3 600 s. The station enters `Stopped` with `active_equation = BelowSuction`, then reopens. Two switches are expected, and no step in operation shall exhibit inversion beyond the Newton tolerance. The [resolution check](ruptures57.md#station-closure) maintains the same ceiling of 60 s for two minimum step sizes.
 
-## 7. Ce que le modèle ne fait pas
+## 7. What the model does not do
 
-- Dynamique des contrôleurs : la bascule est instantanée ; pas de constante de temps PI, pas de dépassement de régulation.
-- Anti-pompage dynamique, inertie des machines, temps de démarrage : hors périmètre ; le recyclage est quasi stationnaire.
-- Les bascules de mode sont observées à la résolution des pas acceptés. Une inversion de pression peut entraîner un raccourcissement du pas. Les [événements conditionnels](07-numerics.md#événements-conditionnels-étape-4b) ont leur propre critère de tolérance temporelle.
-- Unicité garantie dans un maillage avec plusieurs organes pilotés : non démontrée (section 3.2).
+- Controller dynamics: switching is instantaneous; no PI time constant, no regulation overshoot.
+- Anti-pumping dynamics, machine inertia, startup time: out of bounds; recycling is quasi-steady state.
+- Mode switches are observed at the resolution of accepted steps. A pressure inversion may cause a step shortening. The [conditional events](07-numerics.md#conditional-events-step-4b) have their own temporal tolerance criterion.
+- Uniqueness guaranteed in a mesh with multiple controlled components: not proven (section 3.2).

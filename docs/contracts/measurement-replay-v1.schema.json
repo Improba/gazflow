@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Archive de mesures GazFlow v1",
-  "description": "Rejeu hors ligne. Les instants UTC sont exprimés en millisecondes depuis l’époque Unix.",
+  "title": "GazFlow v1 measurement archive",
+  "description": "Offline replay. UTC times are expressed in milliseconds since the Unix epoch.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema_version", "source", "window_start_utc_ms", "window_end_utc_ms", "replay_end_utc_ms", "sensors", "events"],

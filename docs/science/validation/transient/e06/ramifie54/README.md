@@ -1,25 +1,12 @@
-# E06 · Rupture à deux lèvres sur un réseau de méthane à 51,3 bar
+# E06 · Two-branch rupture on a methane network at 51.3 bar
 
-**Le côté à trois piquages rejette 44,9 g de plus que le tube droit à
-stock initial égal.** À 310,60 ms, son débit est pourtant déjà inférieur
-de 0,061 kg/s. Le bilan cumulé garde la trace des débits plus forts
-pendant la première partie de la décharge. Ce résultat décrit une
-simulation de recherche sur du méthane pur. Il n'existe ici aucune
-mesure de rupture à deux lèvres sur ce réseau. Le [refus E06](../README.md)
-reste en vigueur dans le moteur.
+**The three-branch side rejects 44.9 g more than the straight pipe with equal initial inventory.** At 310.60 ms, its flow rate is nevertheless already 0.061 kg/s lower. The cumulative balance retains records of higher flows during the initial discharge phase. This result describes a methane pure search simulation. There is no measured two-branch rupture on this network. The [rejection E06](../README.md) remains active in the solver.
 
-[Scénario modifiable](methane.json) · [Interface et méthode](methode.md) ·
-[Résultats et bilans](resultats.json) · [Contrôles](test_ramifie.py) ·
-[Rejeu](#rejeu)
+[Modifiable scenario](methane.json) · [Interface and method](methode.md) · [Results and balances](resultats.json) · [Controls](test_ramifie.py) · [Replay](#replay)
 
-## Qu'apporte le gaz des dérivations ?
+## What does the gas from branches contribute?
 
-Le [calcul autonome](simuler.py) réunit les propriétés du gaz réel et
-la paroi d'acier de [tube49](../tube49/paroi/README.md), les piquages
-latéraux de [branches50](../branches50/methode.md) et les deux lèvres
-indépendantes de [rupture40](../rupture40/methode.md). Le méthane et
-l'acier sont initialement à 283,15 K. Le gaz est au repos. Tous les
-tubes ont le même diamètre intérieur de 40,8 mm.
+The [autonomous calculation](simuler.py) combines the properties of real gas and the steel wall of [tube49](../tube49/paroi/README.md), lateral branchings from [branches50](../branches50/methode.md), and two independent lips from [rupture40](../rupture40/methode.md). Methane and steel are initially at 283.15 K. The gas is at rest. All pipes have the same internal diameter of 40.8 mm.
 
 ```text
 fond G               sortie G    sortie D                          fond D
@@ -29,124 +16,62 @@ fond G               sortie G    sortie D                          fond D
     distances depuis la sortie D          L/8      3L/8     5L/8    3L/4
 ```
 
-La coupure est instantanée, de pleine section et à sorties soniques.
-Le tableau donne les grandeurs à 310,598 ms sur la grille de 512 cellules
-par L, avec 16 couches d'acier. Le troisième cas garde le tronc D
-sans ses dérivations. Toutes les pressions sont absolues.
+The cut is instantaneous, full-section, and sonic at the outlet. The table provides values at 310.598 ms on a mesh of 512 cells per L, with 16 steel layers. The third case retains trunk D without its branches. All pressures are absolute.
 
-| Côté | Stock initial (kg) | Masse sortie (kg) | Débit final (kg/s) | Pression à la lèvre (bar) | Pression au fond du tronc (bar) |
+| Side | Initial inventory (kg) | Mass outlet (kg) | Final flow rate (kg/s) | Pressure at lip (bar) | Pressure at bottom of trunk (bar) |
 |---|---:|---:|---:|---:|---:|
-| G droit | 3,14408 | 1,53701 | 3,566 | 8,010 | 27,898 |
-| D ramifié | 3,14408 | 1,58193 | 3,505 | 7,841 | 26,029 |
-| D sans bras | 2,35806 | 1,45771 | 2,769 | 6,201 | 20,405 |
+| G right | 3.14408 | 1.53701 | 3.566 | 8.010 | 27.898 |
+| Branch flow | 3.14408 | 1.58193 | 3.505 | 7.841 | 26.029 |
+| Flow without branches | 2.35806 | 1.45771 | 2.769 | 6.201 | 20.405 |
 
-Les trois bras fournissent au tronc 107,35, 85,50 et 152,58 g nets.
-Les pressions à leurs fonds respectifs atteignent 19,26, 24,94 et
-27,54 bar. Sur les **345,43 g** fournis au total, seuls **124,22 g**
-correspondent à un supplément de rejet par rapport au tronc sans bras.
-Le solde, **221,21 g**, est l'excédent de stock restant dans le tronc.
-Cette comparaison à tronc identique change aussi la surface d'échange
-et le stock initial. La comparaison G contre D garde ces deux quantités
-fixes et change la répartition des longueurs.
+The three branches supply trunk with net masses of 107.35, 85.50, and 152.58 g. The pressures at their respective bottoms reach 19.26, 24.94, and 27.54 bar. Out of the total **345.43 g** supplied, only **124.22 g** correspond to a rejection surplus relative to the trunk without branches. The remainder, **221.21 g**, is the excess linepack remaining in the trunk. This comparison with an identical trunk also alters the heat exchange surface and the initial inventory. The comparison between G and D keeps these two quantities fixed and modifies the distribution of lengths.
 
-![Différences de débit et de masse rejetée entre les deux sorties](courbes.svg)
+![Difference in flow and mass rejected between the two outlets](courbes.svg)
 
-Sur les 121 dates enregistrées, le plus grand écart cumulé en faveur
-du côté ramifié atteint 54,24 g à 235,54 ms. Le débit de D vient
-de repasser sous celui de G. Les dates d'affichage n'identifient pas
-l'instant exact du croisement et ne bornent pas un maximum entre dates.
+Over the 121 recorded time steps, the largest cumulative difference in favor of the branched side reaches 54.24 g at 235.54 ms. The flow rate of D has now dropped below that of G. The display timestamps do not identify the exact instant of crossing and do not define a maximum between timestamps.
 
-## Effet de la chaleur et du maillage
+## Effect of heat and mesh
 
-Les deux calculs conservent le même frottement. Sans chaleur reçue,
-la masse totale rejetée vaut 3,13293 kg à la date finale. Avec la
-paroi en acier elle vaut 3,11894 kg, soit 14,0 g de moins. Pourtant
-le débit total des deux sorties à cet instant passe de 6,958 à 7,071 kg/s.
-La chaleur nette reçue par le gaz atteint 145,25 kJ sur G et
-133,58 kJ sur D, dont 7,69 kJ dans les bras. La première couronne
-d'acier refroidit localement jusqu'à 9,30 K sous sa température initiale.
-Le calcul ne mesure pas un minimum de température de surface réelle.
+Both calculations maintain the same friction. Without heat input, the total mass rejected amounts to 3.13293 kg at the final time step. With the steel wall, it is 3.11894 kg, a difference of 14.0 g. Nevertheless, the total flow rate from both outlets increases from 6.958 to 7.071 kg/s at that instant. The net heat received by the gas reaches 145.25 kJ on G and 133.58 kJ on D, with 7.69 kJ in the branches. The first steel layer locally cools down to 9.30 K below its initial temperature. The calculation does not measure the actual minimum surface temperature.
 
-N est le nombre de cellules par L. Les moyennes absolues portent sur
-les 121 dates communes, tous les fonds de D ayant le même poids.
-L'écart de masse est évalué à l'arrêt. Le pas de temps et la maille
-axiale diminuent ensemble. Le dernier couple de lignes fait varier
-uniquement le nombre de couches sur N = 512.
+N is the number of cells per L. Absolute averages are computed over the 121 common dates, with all D bottoms having equal weight. Mass deviation is evaluated at termination. The time step and axial cell size decrease simultaneously. The last pair of lines varies only the number of layers for N = 512.
 
-| Paroi | Raffinement | Écart lèvre G (Pa) | Écart lèvre D (Pa) | Écart fonds D (Pa) | Masse G (g) | Masse D (g) |
+| Wall | Refinement | Lip gap G (Pa) | Lip gap D (Pa) | Bottom gap D (Pa) | Mass G (g) | Mass D (g) |
 |---|---|---:|---:|---:|---:|---:|
-| Adiabatique | N 128 → 256 | 2 172 | 2 202 | 4 081 | 1,804 | 2,988 |
-| Adiabatique | N 256 → 512 | 1 117 | 1 217 | 1 941 | 0,821 | 1,516 |
-| Acier, 16 couches | N 128 → 256 | 1 968 | 2 612 | 3 429 | 2,092 | 4,450 |
-| Acier, 16 couches | N 256 → 512 | 1 026 | 1 408 | 1 796 | 0,928 | 2,191 |
-| Acier | 8 → 16 couches | 214 | 223 | 655 | 0,035 | 0,041 |
-| Acier | 16 → 32 couches | 53 | 56 | 167 | 0,008 | 0,010 |
+| Adiabatic | N 128 → 256 | 2 172 | 2 202 | 4 081 | 1.804 | 2.988 |
+| Adiabatic | N 256 → 512 | 1 117 | 1 217 | 1 941 | 0.821 | 1.516 |
+| Steel, 16 layers | N 128 → 256 | 1 968 | 2 612 | 3 429 | 2.092 | 4.450 |
+| Steel, 16 layers | N 256 → 512 | 1 026 | 1 408 | 1 796 | 0.928 | 2.191 |
+| Steel | 8 → 16 layers | 214 | 223 | 655 | 0.035 | 0.041 |
+| Steel | 16 → 32 layers | 53 | 56 | 167 | 0.008 | 0.010 |
 
-Sur D avec acier, les deux derniers maillages axiaux diffèrent encore
-de **51,27 kPa** au maximum sur les fonds et de 9,43 kPa à la lèvre.
-L'écart moyen plus petit ne garantit donc pas les extrema locaux.
-Sur les deux grilles les plus fines, le surplus de rejet D moins G
-passe de 46,18 à 44,92 g. Il reste positif sur les trois grilles.
-Le CFL maximal reste sous 0,411 et le plus grand résidu normalisé
-sous 1,64 × 10⁻¹³. Les contrôles portent sur chaque conduite, les
-échanges de masse et d'énergie aux tés, les impulsions selon les deux
-axes et la conservation gaz plus métal. Ils ne valident pas la loi de té.
+On D with steel, the two finest axial meshes still differ by up to **51.27 kPa** at the bottoms and by 9.43 kPa at the lip. The smallest average deviation does not guarantee local extrema. On the two finest meshes, the D rejection surplus over G decreases from 46.18 to 44.92 g. It remains positive on all three meshes. The maximum CFL remains below 0.411 and the largest normalized residual below 1.64 × 10⁻¹³. Checks are performed on each pipe, mass and energy exchanges at tees, impulses along both axes, and gas plus metal conservation. They do not validate the tee law.
 
-## Quels contrôles utilisent des mesures ?
+## Which checks use measurements?
 
-**Uniquement le témoin droit à l'azote.** On réutilise les
-[16 capteurs de l'essai 11](../tube49/mesures/README.md) et les 51
-dates de 181,18 à 310,60 ms sans ajustement d'horloge ni de coefficient.
-Les 189 couples après le retour théorique suivent le classement du
-témoin idéal de tube49. Le maillage uniforme diffère de la grille
-resserrée près de la sortie de [tube49](../tube49/paroi/README.md).
-La dernière colonne concerne un calcul distinct sans sources à 100 ms,
-comparé à la masse par similitude avant réflexion.
+**Only the right-hand probe at nitrogen.** The [16 sensors from test 11](../tube49/mesures/README.md) and 51 dates from 181.18 to 310.60 ms are reused, without clock or coefficient adjustment. The 189 pairs after theoretical return follow the ranking of the ideal reference tube49 probe. The uniform mesh differs from the refined mesh near the outlet of [tube49](../tube49/paroi/README.md). The last column refers to a separate calculation without sources at 100 ms, compared to mass by similarity before reflection.
 
-| N | Erreur absolue moyenne, 816 baisses (bar) | Après retour, 189 (bar) | Maximum, 816 (bar) | Masse sans source moins référence (g) |
+| N | Mean absolute error, 816 drops (bar) | After return, 189 (bar) | Maximum, 816 (bar) | Mass without source minus reference (g) |
 |---:|---:|---:|---:|---:|
-| 128 | 0,763 | 0,564 | 3,177 | −5,089 |
-| 256 | 0,537 | 0,514 | 2,183 | −2,588 |
-| 512 | 0,413 | 0,491 | 1,471 | −1,305 |
+| 128 | 0.763 | 0.564 | 3.177 | −5.089 |
+| 256 | 0.537 | 0.514 | 2.183 | −2.588 |
+| 512 | 0.413 | 0.491 | 1.471 | −1.305 |
 
-Données dérivées de S. T. Munkejord, A. Austegard, H. Deng, M. Hammer,
-H. G. J. Stang et S. W. Løvseth, [SINTEF, 2020](https://doi.org/10.5281/zenodo.3928227),
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Les baisses
-sont calculées par rapport à la médiane locale précédant l'ouverture.
-Les observations sont corrélées et déjà connues.
+Derived data from S. T. Munkejord, A. Austegard, H. Deng, M. Hammer, H. G. J. Stang and S. W. Løvseth, [SINTEF, 2020](https://doi.org/10.5281/zenodo.3928227), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Drops are calculated relative to the median of the preceding local interval before opening. Observations are correlated and already known.
 
-En méthane, la sortie calculée au repos vaut 14,9903 bar et 7,2529 kg/s
-par lèvre. Les écarts à la quadrature directe sont sous 0,004 Pa et
-10⁻⁸ kg/s. Aux centres des 8 192 rectangles de la table méthane, les
-erreurs relatives maximales contre HEOS restent sous 1,37 × 10⁻⁹ pour
-p et 6,23 × 10⁻¹⁰ pour c. Le nombre de Prandtl reste sous 0,442 % d'écart
-après [réduction du domaine](complement.md). Ces contrôles utilisent la
-même loi thermodynamique. Aucun capteur ne vérifie ici une sortie
-de méthane, un débit de branche ou l'échange de chaleur au raccord.
+For methane, the computed outlet value at steady state is 14.9903 bar and 7.2529 kg/s at the outlet. The deviations from direct quadrature are below 0.004 Pa and 10⁻⁸ kg/s. At the centers of the 8,192 rectangles in the methane table, the maximum relative errors against HEOS remain below 1.37 × 10⁻⁹ for pressure and 6.23 × 10⁻¹⁰ for density. The Prandtl number remains within 0.442% deviation after [domain reduction](complement.en.md). These checks use the same thermodynamic law. No sensor verifies here a methane outlet, a branch flow rate, or heat exchange at the connection.
 
-Le réseau est synthétique. Il manque en particulier un essai à deux
-lèvres avec débits aux sorties, géométrie des tés, températures,
-pressions synchronisées et loi d'ouverture connues. Ni le mélange de
-gaz naturel, ni les changements de phase, ni les effets des jets ne
-sont couverts. Aucune parité de prédiction d'accident n'est établie.
+The network is synthetic. It lacks particularly a two-outlet test with outlet flows, tee geometries, synchronized temperatures, pressures, and known valve opening laws. Natural gas mixtures, phase changes, and jet effects are not covered. No accident prediction parity is established.
 
-## Rejeu
+## Replay
 
-Depuis ce dossier, le contrôle rapide des données archivées n'exige
-que la bibliothèque standard de Python 3.11 ou 3.12.
+Since this folder, rapid archival data validation requires only the standard Python 3.11 or 3.12 library.
 
 ```sh
 python3 -B -m unittest -v test_ramifie.py
 ```
 
-Rejeu complet dans le même environnement numérique. Préparer les tables
-avec CPython 3.12, CoolProp 8.1.0, NumPy 2.4.3 sous Linux x86-64.
-Les tables temporaires en doubles natifs et les sources E06 sont
-contrôlées par empreinte. Les tests comparent aussi la table azote
-à celle de tube49. Un autre environnement peut produire une empreinte
-différente. L'exécutable C++17 est construit et exécuté dans le conteneur
-backend. Les tests de simulation utilisent aussi un réseau à vingt
-piquages décalés des centres et une coupure symétrique.
+Full replay in the same numerical environment. Prepare the tables using CPython 3.12, CoolProp 8.1.0, NumPy 2.4.3 under Linux x86-64. Native double-precision temporary tables and E06 sources are controlled by fingerprint. Tests also compare the nitrogen table to tube49. A different environment may produce a different fingerprint. The C++17 executable is built and executed within the backend container. Simulation tests also use a network with twenty staggered nodes and a symmetric cut.
 
 ```sh
 set -eu
@@ -165,11 +90,6 @@ docker compose run --rm --no-deps -T --user "$(id -u):$(id -g)" -v "$out:/out" b
 '
 ```
 
-Pour une autre géométrie, adapter une copie de [methane.json](methane.json)
-selon les [champs autorisés](methode.md#interface-expérimentale) et la
-transmettre à `simuler.py`. Le tracé comparatif et la campagne publiés
-sont réservés au scénario de référence. Les derniers chiffres des bilans
-peuvent dépendre du compilateur et de la plateforme.
+For another geometry, adapt a copy of [methane.json](methane.json) according to the [authorized fields](methode.md#experimental-interface) and transmit it to `simuler.py`. The comparative plot and published campaign are reserved for the reference scenario. The last digits of the balances may depend on the compiler and platform.
 
-[Plan de calcul](protocole.md) · [Témoin complémentaire](temoin.md) ·
-[Campagne](campagne.py) · [Vérifications](test_ramifie.py)
+[Calculation Plan](protocole.en.md) · [Complementary Benchmark](temoin.md) · [Campaign](campagne.py) · [Verifications](test_ramifie.py)

@@ -1,48 +1,26 @@
-# GasLib-40 · Rouvrir trois études sur un service vierge
+# GasLib-40 · Open three studies on a clean service
 
-**Les 864 fins de pas sont retrouvées.** La pointe abaisse la pression à
-`sink_12` de 37 480,95 Pa par rapport au nominal après 7 h 40. C’est le plus
-grand écart en valeur absolue aux 288 instants comparables. L’indisponibilité
-est ensuite rejouée et rouverte par son lien. Un fichier altéré doit être
-rejeté, même si les trois calculs précédents ont réussi.
+**The 864 time steps are recovered.** The peak reduces pressure to `sink_12` of 37,480.95 Pa below nominal after 7 h 40. This is the largest absolute deviation among the 288 comparable instants. The unavailability is then replayed and reopened via its link. A corrupted file must be rejected, even if the three prior calculations succeeded.
 
-| Dossier | Durée du rejeu local (s) | Marge nodale minimale (bar) | Nœud | Instant |
+| Folder | Local replay duration (s) | Minimum nodal margin (bar) | Node | Time instant |
 |---|---:|---:|---|---|
-| Nominal | 2,300 | 20,821 | innode_7 | 21 h 20 |
-| Pointe | 2,314 | 20,828 | innode_7 | 22 h 00 |
-| Indisponibilité | 2,301 | 21,013 | source_1 | 0 h 05 |
+| Nominal | 2.300 | 20.821 | innode_7 | 21 h 20 |
+| Peak | 2.314 | 20.828 | innode_7 | 22 h 00 |
+| Unavailability | 2.301 | 21.013 | source_1 | 0 h 05 |
 
-Les calculs portent sur toutes les bornes nodales, de 1,01325 à 81,01325 bar
-absolus, aux 288 fins de pas par étude. Le premier instant est à 300 s.
-La pression à la livraison et la marge à la borne la plus proche répondent
-à deux questions différentes. L’écart par rapport au nominal ne suffit pas
-pour affirmer qu’une borne est franchie.
+The calculations cover all nodal boundaries, from 1.01325 to 81.01325 bar absolute, at 288 time steps per study. The first instant is at 300 s. The delivery pressure and the margin at the nearest boundary address two distinct questions. The deviation from nominal is insufficient to assert that a boundary has been crossed.
 
-## Contrôles de passation
+## Passage controls
 
-L’[essai Chromium](../../../scripts/test-passation40-browser.cjs) emploie une
-base vide et un compte éditeur sur un service local protégé. Le navigateur
-et le serveur disposent chacun d’au plus un CPU sans affinité. Les durées
-du [relevé](navigateur.json) vont de la demande de rejeu à la lecture JSON
-dans le pilote, une fois par cas. Elles excluent le démarrage du service,
-la sélection du fichier et le rendu complet de l’écran.
+The [Chromium test](../../../scripts/test-passation40-browser.cjs) uses an empty database and an editor account on a local protected service. The browser and the server each have at most one CPU with no affinity. The durations of the [log](navigateur.json) span from the request for replay to JSON reading in the pilot, once per case. These durations exclude service startup, file selection, and full screen rendering.
 
-Le pilote contrôle chaque marge sur les 40 pressions, l’instant, la couverture,
-le stock à 24 h, le rapport comparatif exporté et le catalogue des calculs.
-Deux contrôles de refus et une étude complémentaire suivent sur cette instance.
+The pilot monitors each margin on the 40 pressures, at the instant, the coverage, the inventory at 24 h, the comparative export report, and the calculation catalog. Two rejection controls and a supplementary study follow for this instance.
 
-* La durée altérée d’une seconde dans le ZIP sans mise à jour du manifeste
-  conduit à HTTP 400. L’ancien résultat et son lien sont retirés de la vue.
-* Le résultat CLI de GasLib-11 est interrompu à 60 s sur 60,001 s demandées.
-  Le dépassement à 30 s est conservé. La dernière milliseconde passe sous
-  la durée minimale d’un pas.
-* Le [calcul de 48 h](../../science/validation/transient/b13/pointes/campagne/stock/README.md)
-  révèle la baisse du deuxième jour. [Capture du tableau](../../assets/stock-48h.png).
+* A duration altered by one second in the ZIP without updating the manifest results in HTTP 400. The previous result and its link are removed from view.
+* The CLI result of GasLib-11 is interrupted at 60 s out of 60.001 s requested. The overrun at 30 s is preserved. The last millisecond falls below the minimal duration of a time step.
+* The [48-hour calculation](../../science/validation/transient/b13/pointes/campagne/stock/README.md) reveals the drop on the second day. [Table capture](../../assets/stock-48h.png).
 
-Aucun de ces trois contrôles n’ajoute d’exécution au catalogue. Exécuter
-la [recette avec preuves](grille-operateur.md#conserver-le-rapport-produit-sur-un-service-vierge)
-avec les variables supplémentaires suivantes pour les contrôles de refus.
-Le fichier de 48 h est facultatif.
+None of these three controls adds execution to the catalog. Run the [acceptance test with evidence](grille-operateur.md#keep-the-generated-report-on-a-clean-service) with the following additional variables for the rejection controls. The 48-hour file is optional.
 
 ```sh
 export GAZFLOW_PASSATION40_TAMPERED="$DOSSIER/complement.zip"
@@ -50,40 +28,20 @@ export GAZFLOW_PASSATION40_PARTIAL="$DOSSIER/partiel.json"
 export GAZFLOW_PASSATION40_CYCLE="$DOSSIER/deux-jours-out.json"
 ```
 
-Le [contrôle ZIP](../../../scripts/passation40/alterer.py) produit le complément.
-Pour le cas partiel, reprendre le [témoin CLI et HTTP](../../../back/crates/gazflow-server/tests/offline_transient.rs)
-avec la dernière rupture de pente à 60 s. Le binaire de cet essai a rendu
-le code 3 et un résultat lisible.
+The [ZIP control](../../../scripts/passation40/alterer.py) produces the complement. For the partial case, restart the [CLI and HTTP reference case](../../../back/crates/gazflow-server/tests/offline_transient.rs) with the last slope break at 60 s. The binary of this test produced the code 3 and a readable result.
 
-## Changement de moteur
+## Engine change
 
-Les dossiers d’origine datent de `fb7224f`. La comparaison stricte du
-[lecteur](../../../scripts/passation40/rapport_reprise.py) refuse bien de
-déclarer les ZIP identiques. La [migration contrôlée](migration.json)
-utilise une option explicite, ajoutée à la commande de la grille opérateur.
+The original folders date back to `fb7224f`. The strict comparison of the [reader](../../../scripts/passation40/rapport_reprise.py) fails to declare the ZIPs identical. The [controlled migration](migration.json) uses an explicit option added to the operator grid command.
 
 ```sh
 --moteur-cible-sha256 8b940a8a4d142750177e93c7b26987d084afd0fb295e090c27b0e4fb24be82e5
 ```
 
-Fournir le condensat du binaire testé indépendamment du ZIP. Le binaire
-local utilisé ne porte pas de révision Git embarquée. Si le binaire en porte
-une, préciser aussi `--revision-cible`. La version de départ reste obligatoire
-pour ces archives. Chaque manifeste est vérifié. Réseau, scénario, calendrier
-et publication concordent octet par octet. Le profil de compilation, les
-options et le verrou de dépendances restent inchangés. Le seul enrichissement
-admis de la synthèse est le bilan nodal, recalculé à partir de chaque
-pression. Les états publiés, le modèle, le diagnostic d’équilibre et les
-autres valeurs de la synthèse coïncident. Le calendrier du rejeu est contrôlé
-contre celui du scénario. Ce lecteur vise ces trois journées sans violation.
+Provide the condensate of the tested binary independently of the ZIP. The locally used binary does not carry an embedded Git revision. If the binary carries one, also specify `--revision-cible`. The starting version remains mandatory for these archives. Each manifest is verified. Network, scenario, schedule, and publication match byte by byte. The compilation profile, options, and dependency lock remain unchanged. The only allowed enrichment of the synthesis is the nodal balance, recalculated from each pressure. The published states, the model, the equilibrium diagnosis, and other synthesis values coincide. The replay schedule is checked against the scenario schedule. This reader targets these three days without violation.
 
-Le test de logiciel ne vaut pas passation humaine. La [fiche à remettre](fiche-ingenieur.md)
-et la grille d’observation restent séparées de ce corrigé.
+The software test does not constitute human approval. The [submission form](fiche-ingenieur.md) and the observation grid remain separate from this correction.
 
-## Contrôle de la semaine
+## Weekly control
 
-Un second passage complet contrôle également la [semaine pilotée](../../science/validation/transient/b13/pointes/campagne/stock/grilles.md#une-semaine-continue).
-La variable `GAZFLOW_PASSATION40_WEEK` désigne le fichier CLI de 1 092 pas
-sur la grille resserrée. Chromium relit les sept stocks et les sept variations
-et vérifie l’absence de création d’un calcul. Le [tableau complet](../../assets/stock-168h.png)
-provient de ce passage supplémentaire.
+A second full pass also performs a check on the [pilot week](../../science/validation/transient/b13/pointes/campagne/stock/grilles.md#a-continuous-week). The variable `GAZFLOW_PASSATION40_WEEK` refers to the CLI file consisting of 1,092 time steps on the refined mesh. Chromium re-reads the seven linepacks and the seven variations, and verifies the absence of a new calculation. The [complete table](../../assets/stock-168h.png) originates from this additional pass.

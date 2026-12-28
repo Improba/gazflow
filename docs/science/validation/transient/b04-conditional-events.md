@@ -1,18 +1,18 @@
-# B04 · Événements et franchissements
+# B04 · Events and crossings
 
-Le banc utilise un réseau maillé construit de cinq nœuds, quatre conduites et deux vannes. Les manœuvres de la journée sont la fermeture de `w` à 02:00, sa réouverture à 06:00, puis la fermeture conditionnelle de `v` durant la montée de soutirage de 08:00 à 10:00. Le test vérifie les débits de part et d'autre des manœuvres, l'encadrement de la troisième, l'ordre et le bilan de masse, aux pas imposés de 150 s et 300 s.
+The benchmark uses a meshed network composed of five nodes, four pipes, and two valves. The daily maneuvers are the closure of `w` at 02:00, its reopening at 06:00, followed by the conditional closure of `v` during the suction ramp from 08:00 to 10:00. The test verifies flow rates on both sides of the maneuvers, the bounds of the third, the sequence, and the mass balance, at prescribed time steps of 150 s and 300 s.
 
-## Résolution des signaux courts
+## Resolution of short signals
 
-| Cas construit | Attente fixée par le scénario |
+| Constructed case | Fixed waiting time according to the scenario |
 |---|---|
-| Pression imposée à `a` de 5,00 à 4,94 MPa entre 120 et 150 s, puis retour à 5,00 MPa à 180 s | Pour le seuil de 4,95 MPa, le signal passe sous le seuil à 145 s et redevient sûr à 155 s. Un pas nominal de 100 s doit retrouver un déclenchement dans cet intervalle avec la tolérance de 10 s. |
-| Même signal, tolérance de 1 s | Le plancher instantané du schéma boîte empêche de ramener l'intervalle à 1 s. Le résultat doit garder le franchissement constaté, déclarer `tolerance_met: false` et rattacher l'intervalle `time_tolerance` à l'événement. |
-| Soutirage à `c` de 6 à 40 kg/s en 60 s puis retour à 6 kg/s en 60 s, pas strict de 60 s | Dans la trajectoire numérique obtenue avec le stockage par défaut (relaxation thermique), pour le seuil de 4 965 000 Pa à `b`, l'étage vers 95,147 s lit environ 4 963 500 Pa. Les deux états acceptés à 60 et 120 s sont du côté sûr, à environ 4 966 216 et 4 981 031 Pa. Avec ce pas imposé, il faut signaler `interior_witness` sur [60 s, 120 s] et garder la vanne ouverte. Pour mémoire, en stockage isotherme, avant le 25 décembre 2026 : pointe de 22 kg/s, seuil de 4 978 000 Pa, étage à 4 977 337 Pa, états acceptés à 4 979 582 et 4 986 247 Pa ; la pointe a été relevée pour que l'étage franchisse encore le seuil. |
+| Imposed pressure at `a` from 5.00 to 4.94 MPa between 120 and 150 s, then restored to 5.00 MPa at 180 s | For a threshold of 4.95 MPa, the signal drops below the threshold at 145 s and returns to safe at 155 s. A nominal step of 100 s must trigger a detection within this interval with a tolerance of 10 s. |
+| Same signal, tolerance of 1 s | The instantaneous lower bound of the box diagram prevents reducing the interval to 1 s. The result must retain the detected crossing, declare `tolerance_met: false`, and attach the `time_tolerance` interval to the event. |
+| Suction at `c` from 6 to 40 kg/s over 60 s, then return to 6 kg/s over another 60 s, with a strict step of 60 s | In the numerical trajectory obtained with default storage (thermal relaxation), for a threshold of 4 965 000 Pa at `b`, the stage approaching 95.147 s reads approximately 4 963 500 Pa. The two accepted states at 60 and 120 s are on the safe side, at approximately 4 966 216 and 4 981 031 Pa, respectively. With this imposed time step, `interior_witness` must be signaled on [60 s, 120 s] and the valve must remain open. For reference, in isothermal storage, prior to December 25, 2026: peak load of 22 kg/s, threshold of 4 978 000 Pa, stage at 4 977 337 Pa, accepted states at 4 979 582 and 4 986 247 Pa; the peak was increased to ensure the stage still crosses the threshold. |
 
-Le premier signal fournit un instant de franchissement exact par interpolation de la commande. Le troisième cas éprouve uniquement le comportement du diagnostic sur des états d'étage, dont la valeur peut dépendre de la discrétisation.
+The first signal provides an exact crossing instant through interpolation of the control command. The third case only tests the diagnostic behavior on stage states, whose values may depend on discretization.
 
-L'hystérésis est vérifiée sur trois excursions successives. Le seuil distinct de réarmement conserve le premier déclenchement. Quand les deux seuils coïncident, les trois déclenchements sont retrouvés. Pour deux actions contradictoires simultanées, le test inverse les déclarations, compare les temps et valeurs des déclenchements, puis vérifie l'organe dans l'état qui suit. Un test du calendrier couvre deux commandes arrivées au même instant après des déclenchements enregistrés dans l'ordre inverse de leurs déclarations.
+Hysteresis is verified over three successive excursions. The distinct rearm threshold preserves the first triggering event. When both thresholds coincide, all three triggering events are recovered. For two conflicting actions occurring simultaneously, the test inverts the declarations, compares the triggering times and values, and then verifies the component in the state that follows. A calendar test covers two commands arriving at the same instant after recorded triggering events in reverse declaration order.
 
 ```sh
 docker compose run --rm --no-deps back cargo test --locked -p gazflow-core --lib --test transient_events
@@ -20,33 +20,18 @@ docker compose run --rm --no-deps back cargo test --locked -p gazflow-server \
   --test api_v2 transient_conditional_events_publish_their_trigger_and_action_instants
 ```
 
-## Reprise après un saut
+## Restart after a jump
 
-Les [tests de reprise](../../../../back/crates/gazflow-core/tests/transient_events.rs)
-imposent à 12 s un saut de 5,00 à 4,94 MPa au nœud `a`. La pression franchit
-le seuil de 4,95 MPa, avec une tolérance demandée de 1 s. Avec le stockage par
-défaut, les planchers de CFL inverse des mailles de 1 000 m suivent la célérité
-adiabatique `c_s = 458,3 m/s` : environ 1,09 s pour la reprise Euler et 7,45 s
-pour le pas TR-BDF2 adaptatif qui la suit.
+The [restart tests](../../../../back/crates/gazflow-core/tests/transient_events.rs) impose at 12 s a jump from 5.00 to 4.94 MPa at node `a`. The pressure crosses the 4.95 MPa threshold with a required tolerance of 1 s. With default storage, the CFL inverse floor of 1 000 m mesh cells follows the adiabatic wave speed `c_s = 458,3 m/s`: approximately 1.09 s for Euler restart and 7.45 s for the subsequent adaptive TR-BDF2 step.
 
-`restart_cannot_bisect_when_the_next_tr_step_would_not_fit` finit à 20 s. Les
-8 s restantes contiennent une reprise Euler, mais pas cette reprise suivie de
-la réserve du pas TR-BDF2 (8,54 s). Le test exige un franchissement unique sur
-[12 s, 20 s], `tolerance_met: false` et le signalement `time_tolerance`. La
-détection à 20 s ne donne pas une localisation à la seconde.
+`restart_cannot_bisect_when_the_next_tr_step_would_not_fit` ends at 20 s. The remaining 8 s contain an Euler restart, but not this restart followed by the TR-BDF2 step reserve (8.54 s). The test requires a single crossing on [12 s, 20 s], at `tolerance_met: false`, and the signaling of `time_tolerance`. The detection at 20 s does not provide a second-level localization.
 
-`a_restart_bisection_leaves_a_tail_that_the_next_tr_step_reaches` finit à
-21,5 s. Une bissection arrêtée au plancher Euler laisserait 8,41 s, hors de
-portée du pas suivant (quatre fois 1,09 s, relevé à son plancher de 7,45 s) et
-plus court que deux tels pas. Le pas de reprise est allongé à 9,5/5 = 1,9 s,
-et le franchissement est daté à 13,9 s, toujours avec `tolerance_met: false`.
+`a_restart_bisection_leaves_a_tail_that_the_next_tr_step_reaches` ends at 21.5 s. A bisection stopped at the Euler floor leaves 8.41 s, outside the reach of the next step (four times 1.09 s, raised to its floor of 7.45 s) and shorter than two such steps. The restart step is extended to 9.5/5 = 1.9 s, and the crossing is dated at 13.9 s, still with `tolerance_met: false`.
 
-Pour mémoire, en stockage isotherme, avant le 25 décembre 2026 : horizon de
-21,5 s, retour à TR-BDF2 exigeant environ 8,82 s et pas Euler minimal
-d'environ 1,29 s ; le franchissement était daté à 21,5 s.
+For reference, in isothermal storage, before December 25, 2026: horizon of 21.5 s, return to TR-BDF2 requiring approximately 8.82 s and a minimal Euler step of about 1.29 s; the crossing was dated at 21.5 s.
 
-## Résultat v2
+## Result v2
 
-`conditional_monitoring` est transmis par la réponse de calcul et par les trames terminales directes et rejouées. Le champ reste disponible en sortie réduite et lors d'un arrêt après calcul d'un préfixe. Il est absent des anciens résultats et des études sans événement conditionnel surveillé. Chaque intervalle non résolu contient l'identifiant de l'événement, les instants de début et de fin en secondes et sa raison. L’absence de la grandeur suivie à une extrémité est explicitement signalée par `missing_observation`. Le test efface le débit d'entrée à l'état initial, comme dans un profil maillé fourni, et vérifie que le premier débit observé du côté déclenché ne commande pas la vanne.
+`conditional_monitoring` is transmitted via the calculation response and via directly terminated and replayed frames. The field remains available in reduced output and during a stop after calculation of a prefix. It is absent from previous results and studies without a monitored conditional event. Each unresolved interval contains the event identifier, start and end times in seconds, and its reason. The absence of a tracked quantity at an endpoint is explicitly signaled by `missing_observation`. The test clears the inlet flow at the initial state, as in a meshed profile provided, and verifies that the first observed flow on the triggered side does not command the valve.
 
-`sampled` qualifie la seule observation numérique disponible. La couverture des extrema dans `summary` s'applique aux pas acceptés et reste distincte. Un franchissement hors des états examinés demeure possible. Même sur un horizon convergé, la réponse ne fournit pas de verdict de respect continu des limites. [Règles de déclenchement](../../model/07-numerics.md#événements-conditionnels-étape-4b) · [Contrat OpenAPI v2](../../../contracts/openapi-v2.yaml)
+`sampled` qualifies the only available numerical observation. The coverage of extrema in `summary` applies to accepted steps and remains distinct. A crossing outside the examined states remains possible. Even on a converged horizon, the response does not provide a continuous verdict of limit compliance. [Trigger Rules](../../model/07-numerics.md#conditional-events-step-4b) · [OpenAPI v2 Contract](../../../contracts/openapi-v2.yaml)

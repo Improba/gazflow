@@ -1,0 +1,7 @@
+> English translation. [Original evidence file](protocole.md) preserved verbatim.
+
+# Sensitivity to precision on the 11th.
+
+Before running the calculation, fix the nominal and peak [service schedules](../service11.md) with pressure and speed support, along with the [rejected reference case](../pointe11-bis.md) for peak demand with pressure support alone. Retain their fingerprints. For each pair, repeat the steady-state calculation and the 24 h run with identical controls, 28 cells per pipe and 288 TR-BDF2 steps of 300 s. Compare the service settings (10⁻¹⁰, 10⁻¹²) with those of C (2 × 10⁻¹³, 10⁻¹⁴). The second pair allows active refinement. Both tolerances change together from the steady-state calculation onward. The test measures the overall effect of the settings on the same solver version.
+
+Require two identical cold starts. Preserve stops, diagnostics, and rejections. Restart [criteria B14](../journee.md), and additionally verify speed setpoints and the three suction flows at each published time step, with tolerances of 10⁻⁶ rad/s and 10⁻⁶ kg/s. For each completed pair, report the maximum deviations in pressure, flow rate, fuel, and inventory at the same dates, along with balance margins and imbalance defects. A scientific stop or a violation remains a rejection. The pressure-only reference case must retain its deficit at outlets 02 and 03. Neither schedules nor thresholds are to be modified based on results. No economic conclusions.

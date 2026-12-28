@@ -1,101 +1,45 @@
-# Réseau dérivé du 135, trois journées avec loi synthétique sur CS2
+# Network derived from 135, three days with synthetic law on CS2
 
-Cette expérience de sensibilité porte exclusivement sur une copie en mémoire
-du réseau. Les deux matrices publiques B14 et B14-BIS restent refusées sur
-le 135. Leur fichier de commandes, leurs coefficients d’entraînement et les
-[preuves de puissance](power135.md) sont conservés. Une réussite ici ne
-valide ni l’entraînement réel ni une journée sur le réseau public.
+This sensitivity experiment exclusively concerns a memory copy of the network. The two public matrices B14 and B14-BIS remain rejected on 135. Their command files, training coefficients, and [power proofs](power135.md) are preserved. Success here neither validates the actual training nor a day on the public network.
 
-## Sélection avant intégration
+## Selection prior to integration
 
-Le [tri des hypothèses](commandes135.md) a produit 30 enregistrements.
-Le premier candidat commun est le 11, avec équilibre à froid en service
-et en indisponibilité, à une maille par conduite et à 2 km au plus.
-Le candidat et les réglages ci-dessous sont figés pour toute la suite.
+The [hypothesis filtering](commandes135.md) has produced 30 records. The first common candidate is 11, with cold balance in operation and unavailability, at one parcel per pipe and within 2 km. The candidate and the settings below are fixed for the remainder of the experiment.
 
-| Objet | Identité |
+| Object | Identity |
 |---|---|
-| Réseau public vérifié avant copie | `8ad00a5844050f5a129b01439edeba835d613c2f136888bf4afab5a3fa87d4b5` |
-| Réseau synthétique simulé | `d175a3627b57001d9939069f8e18b92194fbf4474a39fadf0d8b35b49e373353` |
-| Marqueur de chaque ligne | `B14-DERIVED135` |
-| Candidat réservé à cette copie | `synthetic-CS2-11` |
+| Public network verified before copying | `8ad00a5844050f5a129b01439edeba835d613c2f136888bf4afab5a3fa87d4b5` |
+| Synthetic network simulated | `d175a3627b57001d9939069f8e18b92194fbf4474a39fadf0d8b35b49e373353` |
+| Marker for each line | `B14-DERIVED135` |
+| Candidate reserved for this copy | `synthetic-CS2-11` |
 
-Les coefficients de consommation de `drive_2` passent de (0,01, 0, 0)
-à (0, 3, 0) dans la copie. La puissance chimique y vaut trois fois la
-puissance à l’arbre. Le PCI reste à 50 MJ/kg. Les 28 autres stations
-restent en dérivation avec leur loi publique. Le banc vérifie les deux
-empreintes après construction et refuse d’appliquer deux fois la dérivation.
-Les contrôles de pression, de débit, de machines, de stock, de convergence
-et du bilan signé limité à 10⁻⁷ kg sont ceux de la [journée B14](journee.md).
-Il n’y a pas de changement de précision pour ces trois calculs.
+The consumption coefficients of `drive_2` evolve from (0.01, 0, 0) to (0.3, 0) in the copy. The chemical power is three times the shaft power. The PCI remains at 50 MJ/kg. The other 28 stations remain in derivation with their public law. The benchmark checks both fingerprints after construction and rejects applying derivation twice. Pressure, flow, machine, inventory, convergence, and signed balance controls (limited to 10⁻⁷ kg) are those of the [day B14](journee.md). There is no change in precision for these three calculations.
 
-La seule station commandée en compression est `compressorStation_2`,
-configuration `config_1`, à 61 bar absolus au refoulement. `source_4`
-reste à 50 bar absolus et fournit le complément de débit. Les autres
-injections en kg/s sont 28,6, 49,6, 28, 79,6 et 119,6 aux sources 1, 2,
-3, 5 et 6. Pendant l’indisponibilité, la source 2 fournit zéro et la
-source 5 fournit 129,2 kg/s dès le départ. Les 99 soutirages valent chacun
-40 % de la [nomination](nomination135.md) avant modulation. Le retrait
-global de base est de 345,4 kg/s. Modulation horaire de ±1 % au nominal
-et en indisponibilité, pointe à +3 % à 6 h. Le maillage maximal est de
-2 km, avec TR-BDF2 et un pas imposé plafonné à 300 s.
+The only station commanded for compression is `compressorStation_2`, configuration `config_1`, at 61 bar absolute at the discharge. `source_4` remains at 50 bar absolute and provides the complementary flow. The other injection rates in kg/s are 28.6, 49.6, 28, 79.6, and 119.6 at sources 1, 2, 3, 5, and 6 respectively. During unavailability, source 2 provides zero and source 5 provides 129.2 kg/s from the outset. The 99 withdrawals each amount to 40% of the [nomination](nomination135.md) prior to modulation. The base withdrawal total is 345.4 kg/s. Hourly modulation of ±1% at nominal and unavailability, with a peak at +3% at 6 h. The maximum mesh length is 2 km, with TR-BDF2 and a time step capped at 300 s.
 
-## Mesures et contrôles indépendants
+## Independent measurements and checks
 
-Le [test Rust](../../../../../back/crates/gazflow-io/tests/support/synthetic_days.rs)
-conserve le stock recalculé par intégration des densités, la masse nette
-entrée cumulée par le schéma et le résidu signé, à l’origine et à chaque
-pas accepté. Il relève les six injections, les extrema des 99 soutirages
-uniformes, le flux local à `sink_71`, celui à l’entrée de `pipe_125`, le
-débit livré, la loi active de CS2, la machine et la turbine. Le journal de
-chaque cas conserve aussi les extrema et couvertures du bilan B14, les
-marges de toutes les bornes, les motifs de refus et l’empreinte des états.
+The [Rust test](../../../../../back/crates/gazflow-io/tests/support/synthetic_days.rs) preserves the recalculated inventory by integrating densities, the cumulated net mass input via the scheme, and the signed residual, both at the origin and at each accepted step. It records the six injections, the extrema of the 99 uniform withdrawals, the local flow rate at `sink_71`, the flow rate at the inlet of `pipe_125`, the delivered flow rate, the active law of CS2, the machine, and the turbine. The log of each case also retains the extrema and coverage of balance B14, the margins of all bounds, the reasons for rejections, and the fingerprint of the states.
 
-Le [lecteur](check_drive135_days.py) confronte le premier point au tri
-stationnaire sur la même maille. Il reconstitue la demande à chaque pas
-par interpolation horaire. La tolérance de 10⁻¹² kg/s sur la demande
-prescrite reprend le contrôle de nomination. Les débits imposés ne
-constituent pas des mesures de livraison. Pour chaque observation, il
-vérifie ces relations supplémentaires.
+The [reader](check_drive135_days.py) compares the first point against the steady-state triage on the same cell. It reconstructs the demand at each step by hourly interpolation. A tolerance of 10⁻¹² kg/s on the prescribed demand takes control of the naming check. Imposed flows do not constitute delivery measurements. For each observation, it verifies these additional relations.
 
-* La différence entre stock recalculé et stock initial, diminuée du flux
-  intégré, concorde avec le résidu cumulé à 10⁻⁷ kg plus 10⁻¹⁰ du stock
-  initial près. Les extrema hors état initial doivent retrouver le bilan
-  des seuls pas acceptés à la précision relative de sommation de 10⁻¹⁰.
-* Pour la machine unique, la puissance à l’arbre doit retrouver le produit
-  du débit massique par la hauteur divisé par le rendement. La turbine doit
-  déclarer cette puissance et une entrée chimique triple. Le lecteur
-  conserve les tolérances du tri, 10⁻⁹ en relatif ou 10⁻⁶ W en absolu.
-  Les contrôles de débit et de combustible restent à 10⁻⁶ kg/s.
-* La conduite 125 est orientée de `sink_71` vers `source_4`. L’opposé du
-  débit à son premier port doit égaler le soutirage 71 plus la livraison
-  de CS2 plus son combustible. Le prélèvement s’effectue à l’aspiration.
-  Il entre déjà dans le débit entrant de la station et le rapport ne
-  déclare donc aucun nœud de combustible externe. À l’équilibre seulement,
-  la source 4 doit fournir 40 kg/s plus le combustible. Imposer cette
-  égalité en transitoire ignorerait le stock de la conduite.
-* Lorsque la consigne est active, le refoulement doit atteindre 61 bar à
-  1 Pa près. Les limites actives et les violations restent consignées.
+* The difference between recalculated inventory and initial inventory, reduced by the integrated flow, agrees with the accumulated residual at 10⁻⁷ kg plus 10⁻¹⁰ of the initial inventory, within a tolerance. The extrema outside the initial state must recover the balance of only accepted steps with a relative summation precision of 10⁻¹⁰.
+* For the single machine, the shaft power must recover the product of the mass flow rate by the head divided by the efficiency. The turbine must declare this power and a triple chemical input. The reader preserves the triage tolerances, 10⁻⁹ relative or 10⁻⁶ W absolute. Flow and fuel controls remain at 10⁻⁶ kg/s.
+* Pipe 125 is oriented from `sink_71` to `source_4`. The negative of the flow at its first port must equal withdrawal 71 plus CS2 delivery plus its fuel input. The draw is taken at the suction. It is already included in the inlet flow of the station, and thus the ratio declares no external fuel node. At equilibrium only, source 4 must supply 40 kg/s plus fuel input. Imposing this equality in transient mode would ignore the pipe inventory.
+* When the setpoint is active, the discharge must reach 61 bar with a precision of 1 Pa. Active limits and violations remain recorded.
 
-Cette vérification utilise les observations publiées par le moteur.
-Elle ne reproduit pas indépendamment l’intégration hydraulique ou la
-quadrature des débits entre les pas. Un arrêt laisse un dernier état
-observé, sans stock final de journée.
+This check uses observations published by the engine. It does not independently recompute the hydraulic integration or the flow rate quadrature between time steps. A stop leaves the last observed state, without a final daily linepack.
 
-## Lancement en deux phases
+## Launch in two phases
 
-Reprendre le journal du [tri dérivé](commandes135.md) identifié par
-`TRI`. Depuis `/app/back` dans le conteneur limité du banc, exécuter
-la première commande puis la seconde deux fois dans des processus
-distincts. Conserver les statuts et les flux stderr intégraux dans deux
-fichiers neufs `N1` et `N2`. Chaque ligne JSON peut dépasser 400 ko.
+Resume the log from the [derived tri](commandes135.md) identified by `TRI`. Starting from `/app/back` in the limited container of the benchmark, execute the first command, then the second command twice in separate processes. Preserve the full status and stderr flows in two new files `N1` and `N2`. Each JSON line may exceed 400 kB.
 
 ```sh
 cargo test --locked --release -p gazflow-io --test transient_day_active active135::synthetic_days::separate_network_and_controls -- --exact --test-threads=1
 cargo test --locked --release -p gazflow-io --test transient_day_active active135::synthetic_days::nominal -- --ignored --exact --nocapture --test-threads=1
 ```
 
-Depuis la racine du dépôt, contrôler les journaux, même en cas de refus.
+From the repository root, check the logs, even in case of rejection.
 
 ```sh
 A=docs/science/validation/transient/b14
@@ -103,64 +47,44 @@ python3 -B "$A/test_drive135_days.py"
 python3 -B "$A/check_drive135_days.py" --screen "$TRI" --nominal "$N1" "$N2"
 ```
 
-Après réussite des tests, du nominal et de son rejeu seulement, exécuter
-la paire suivante deux fois depuis `/app/back`, avec les mêmes limites,
-et conserver les flux stderr `PO1` et `PO2`.
+After successful execution of the nominal test and its replay only, execute the following pair twice from `/app/back`, with the same limits, and preserve the stderr flows `PO1` and `PO2`.
 
 ```sh
 cargo test --locked --release -p gazflow-io --test transient_day_active active135::synthetic_days::peak_outage -- --ignored --exact --nocapture --test-threads=1
 ```
 
-Depuis la racine, contrôler l’ensemble.
+From the root, check the entire suite.
 
 ```sh
 python3 -B "$A/check_drive135_days.py" --screen "$TRI" --nominal "$N1" "$N2" --others "$PO1" "$PO2"
 ```
 
-Le lecteur compare chaque ligne complète hors durée de calcul. Le code
-0 suppose une copie identique et un résultat admis sur le seul périmètre
-fourni. Le code 1 signale un refus numérique ou scientifique. Le code 2
-signale une preuve absente, incohérente ou un rejeu différent. Conserver
-les échecs sans ajuster les hypothèses sur les journées observées.
+The reader compares each complete line excluding the computation duration. A code 0 assumes identical copy and accepted result on the provided scope only. A code 1 signals a numerical or scientific rejection. A code 2 signals missing, inconsistent, or differing replay evidence. Preserve failures without adjusting assumptions about observed daily data.
 
-## Résultat des deux passages par variante
+## Results from two passes per variant
 
-Le lecteur a admis la paire nominale avant les deux autres journées.
-Les six intégrations ont atteint 86 400 s en 288 pas acceptés sans
-rejet. Les 289 enregistrements par cas incluent l’équilibre initial.
-Les trois paires de lignes sont identiques hors durée de calcul.
-La plus petite marge de pression vaut 2 001 325 Pa dans chaque cas,
-avec la borne haute de `innode_1` atteignant cette marge dès le départ.
-Le tableau présente le stock total des conduites et la masse nette
-entrée, combustible compris dans le bilan.
+The reader accepted the nominal pair before the other two days. The six integrations reached 86 400 s in 288 accepted steps with no rejection. The 289 records per case include the initial equilibrium. The three line pairs are identical except for the computation duration. The smallest pressure margin is 2 001 325 Pa in each case, with the upper bound of `innode_1` achieving this margin at the start. The table presents the total linepack in pipes and the net mass input, including fuel, in the balance.
 
-| Variante | Stock initial, kg | Stock final, kg | Flux net intégré, kg | Résidu signé, kg |
+| Variant | Initial inventory, kg | Final inventory, kg | Net integrated flow, kg | Signed residual, kg |
 |---|---:|---:|---:|---:|
-| Nominal | 207 760 789,379 | 207 785 035,457 | +24 246,078 | −1,522 × 10⁻⁹ |
-| Pointe | 207 760 789,379 | 207 679 426,062 | −81 363,317 | +6,376 × 10⁻⁹ |
-| Indisponibilité | 207 758 591,453 | 207 782 817,730 | +24 226,277 | +1,226 × 10⁻⁸ |
+| Nominal | 207 760 789.379 | 207 785 035.457 | +24 246.078 | −1.522 × 10⁻⁹ |
+| Peak | 207 760 789.379 | 207 679 426.062 | −81 363.317 | +6.376 × 10⁻⁹ |
+| Unavailability | 207 758 591.453 | 207 782 817.730 | +24 226.277 | +1.226 × 10⁻⁸ |
 
-Les bornes de débit ci-dessous incluent le départ. Elles décrivent
-la station 2, seule en compression.
+The following flow bounds include the start. They describe station 2, which is the only compression station.
 
-| Variante | Débit livré minimal et maximal, kg/s | Combustible minimal et maximal, kg/s |
+| Variant | Minimum and maximum delivered flow, kg/s | Minimum and maximum fuel flow, kg/s |
 |---|---:|---:|
-| Nominal | 36,268308 à 37,221027 | 0,070204 à 0,072141 |
-| Pointe | 36,511111 à 38,614312 | 0,070696 à 0,074996 |
-| Indisponibilité | 36,268404 à 37,220576 | 0,070204 à 0,072140 |
+| Nominal | 36.268308 to 37.221027 | 0.070204 to 0.072141 |
+| Peak | 36.511111 to 38.614312 | 0.070696 to 0.074996 |
+| Unavailability | 36.268404 to 37.220576 | 0.070204 to 0.072140 |
 
-La pointe consomme 81,36 t du stock des conduites tandis que le nominal
-le reconstitue de 24,25 t. La compensation de l’indisponibilité déplace
-des injections dès l’initialisation et change le stock de départ. Ces
-journées ne démontrent donc ni la répétabilité physique d’une succession
-de pointes ni une économie de combustible à stock final commun.
+The peak load consumes 81.36 t of the pipe inventory while the nominal case replenishes 24.25 t. The compensation for unavailability shifts injections from the initialization phase and alters the initial inventory. Therefore, these days neither demonstrate the physical repeatability of a sequence of peaks nor show a fuel saving with a common final inventory level.
 
-| Variante | Empreinte SHA-256 des états acceptés et rapports de stations |
+| Variant | SHA-256 fingerprint of accepted states and station ratios |
 |---|---|
 | Nominal | `903324e52b56276bda7c895033d97cd2d1e3c387e5cb6e47cc3c5258d79f1125` |
-| Pointe | `3eb753ada0970441ebad28ef7e4e3f8f85898d3539dcfc0446b9ed291e4b5f53` |
-| Indisponibilité | `e466c10c6efc76ddf0d17b36f5bda10a46ebc192710d5a57537e6a42f54d6586` |
+| Peak | `3eb753ada0970441ebad28ef7e4e3f8f85898d3539dcfc0446b9ed291e4b5f53` |
+| Unavailability | `e466c10c6efc76ddf0d17b36f5bda10a46ebc192710d5a57537e6a42f54d6586` |
 
-Ces résultats portent uniquement sur `synthetic-CS2-11`, avec
-`drive_2` modifié. Les hypothèses énergétiques publiques et les refus
-sur les deux matrices d’origine demeurent inchangés.
+These results pertain only to `synthetic-CS2-11`, with `drive_2` modified. The public energy assumptions and rejections on the two original matrices remain unchanged.

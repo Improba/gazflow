@@ -1,15 +1,15 @@
-# Relire un profil d’hydrates R23
+# Re-read an R23 hydrate profile
 
-Le [profil d’exemple](../science/validation/hydrates-e08/profil.json) couvre les 20 km de la conduite orientée `pipe` à l’instant du 15 janvier 2026 à 12 h UTC. L’ouverture locale contrôle les champs du rapport et la couverture de chaque conduite par au plus 1 000 tronçons cumulés. Elle restitue les états et la provenance déclarés dans le fichier. [Hypothèses du diagnostic](../science/model/hydrates-e08.md)
+The [example profile](../science/validation/hydrates-e08/profil.json) covers the 20 km of the oriented pipe from `pipe` to 15 January 2026 at 12 h UTC. The local opening controls the report fields and ensures each pipe is covered by at most 1 000 cumulative segments. It restores the stated states and origins declared in the file. [Diagnostic assumptions](../science/model/hydrates-e08.md)
 
-1. Dans **Dossiers → Archives d’étude**, joindre `profil.json` à **Lire un fichier JSON GazFlow**. Le titre **Eau libre et hydrates · R23** reçoit le focus.
-2. Relever un tronçon où les hydrates sont possibles, quatre indéterminés et un au-dessus de la frontière. À 4 000 m, la condensation est possible et le verdict sur les hydrates est indéterminé. De 17 000 à 20 000 m, les deux mesures sont indisponibles.
-3. Choisir **Hydrates indéterminés** dans **État des hydrates**. Retrouver les quatre motifs déclarés. Ouvrir **Provenance déclarée**, puis télécharger l’original.
-4. Répéter à 390 pixels de large et atteindre le filtre au clavier. Dans une copie du JSON, avancer la deuxième borne `from_m` d’un mètre. Ouvrir cette copie et vérifier que le panneau cède la place à un message d’incohérence.
+1. In **Folders → Study Archives**, attach `profil.json` to **Read a GazFlow JSON file**. The title **Free Water and Hydrates · R23** receives focus.
+2. Identify a segment where hydrates are possible, four undetermined cases, and one above the threshold. At 4,000 m, condensation is possible and the hydrate verdict is undetermined. Between 17,000 and 20,000 m, both measurements are unavailable.
+3. Select **Undetermined Hydrates** in **Hydrate Status**. Retrieve the four declared patterns. Open **Declared Origin**, then download the original file.
+4. Repeat at 390 pixels wide and reach the keyboard filter. In a JSON copy, advance the second bound `from_m` by one meter. Open this copy and verify that the panel yields to an inconsistency message.
 
 ```bash
 docker compose run --rm --no-deps front npm test -- src/utils/hydratesProfile.spec.ts
 GAZFLOW_FRONT_URL=http://127.0.0.1:9000 node scripts/test-hydrates-e08-browser.cjs
 ```
 
-Lancer le scénario dans l’environnement de recette Playwright avec Chromium et l’application déjà démarrée. `PLAYWRIGHT_MODULE` permet de fournir le chemin du module Playwright. Sur une instance protégée, fournir le jeton de recette par `GAZFLOW_HYDRATES_TOKEN`. Si nécessaire, `GAZFLOW_HYDRATES_PROFILE` permet de donner le chemin du fichier d’exemple. Le scénario vérifie aussi la pagination, le filtre par conduite, l’absence d’envoi du rapport à l’API et l’identité des octets téléchargés.
+Launch the scenario in the Playwright acceptance environment with Chromium and the already running application. `PLAYWRIGHT_MODULE` provides the Playwright module path. On a protected instance, supply the acceptance token via `GAZFLOW_HYDRATES_TOKEN`. If necessary, `GAZFLOW_HYDRATES_PROFILE` provides the path to the example file. The scenario also verifies pagination, pipe filtering, absence of report submission to the API, and the integrity of downloaded bytes.

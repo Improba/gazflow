@@ -1,38 +1,38 @@
-# R12 et D02, transfert du débit masqué MFS3 sur H₂-SimNet
+# R12 and D02: transfer of masked mass flow rate MFS3 to H₂-SimNet
 
-[Témoin distinct de débit moyen sur une horloge synthétique](stock-horodate/README.md)
+[Distinct reference for average flow rate on a synthetic clock](stock-horodate/README.md)
 
-**Le transfert échoue au plafond d’erreur de 0,5 kg/s.** L’erreur maximale atteint 1,173 kg/s à 14,4 s. Sur les 22 223 dates de `up`, la moyenne est de 0,04043 kg/s et l’intervalle couvre 97,35 % des références. Les 2 223 valeurs de pointe sont toutes couvertes.
+**The transfer fails at an error ceiling of 0.5 kg/s.** The maximum error reaches 1.173 kg/s at 14.4 s. Over the 22,223 time points of `up`, the mean error is 0.04043 kg/s and the interval covers 97.35% of the references. All 2,223 peak values are covered.
 
-Le banc réserve la réalisation nominale `up` au complet. Il estime le débit de la branche G3 à partir de la seule pression amont PS1. Les paramètres et l’intervalle sont obtenus sur la réalisation `center`. Les deux trajectoires simulent une décharge à des endroits différents du réseau ramifié. Le débit masqué reste le même port de mesure sur les deux schémas. La [fiche d’essai](protocole.md) fixe le calcul, les seuils et la séparation des données. [Écoulement isentropique et débit critique, NASA Glenn](https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/mass-flow-rate-equations/)
+The benchmark preserves the full nominal realization of `up`. It estimates the flow rate in branch G3 solely from upstream pressure PS1. Parameters and interval are obtained from realization `center`. The two trajectories simulate discharge at different locations within the branched network. The masked flow rate remains the same measurement port across both schemes. The [test sheet](protocole.en.md) defines the calculation, thresholds, and data separation. [Isentropic flow and critical flow, NASA Glenn](https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/mass-flow-rate-equations/)
 
-## Résultats sur `up`
+## Results on `up`
 
-| Périmètre | Dates | MAE | MAE du maintien | P95 absolu | Erreur maximale | Couverture |
+| Scope | Dates | MAE | Maintenance MAE | Absolute P95 | Maximum error | Coverage |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Trajectoire entière | 22 223 | 0,04043 | 0,94132 | 0,30255 | 1,17297 | 21 633 / 22 223 |
-| Pointe à partir de 6,94594 kg/s | 2 223 | 0,00582 | 1,01333 | 0,00584 | 0,00603 | 2 223 / 2 223 |
+| Full trajectory | 22 223 | 0.04043 | 0.94132 | 0.30255 | 1.17297 | 21 633 / 22 223 |
+| Peak from 6.94594 kg/s | 2 223 | 0.00582 | 1.01333 | 0.00584 | 0.00603 | 2 223 / 2 223 |
 
-Les erreurs du tableau sont en kg/s. L’intervalle a une demi-largeur fixe de 0,46228 kg/s. Le biais moyen est de +0,02864 kg/s sur la trajectoire et de −0,00582 kg/s en pointe. À son maximum de débit absolu, à 16 999,2 s, `up` atteint 6,94616 kg/s et l’estimation vaut 6,94032 kg/s. Ce maximum se situe sous le seuil descriptif de pointe de `center`, à 6,95238 kg/s. La couverture de 100 % concerne donc les pointes propres à `up`. Dix-neuf pressions de `up` sortent de la plage de l’ajustement, aucune en pointe.
+Table errors are in kg/s. The interval has a fixed half-width of 0.46228 kg/s. The mean bias is +0.02864 kg. s on the trajectory and −0.00582 kg/s at peaks. At its absolute flow maximum, at 16,999.2 s, `up` reaches 6.94616 kg/s and the estimation is 6.94032 kg/s. This peak occurs below the descriptive peak threshold of `center`, at 6.95238 kg/s. Thus, 100% coverage applies to the peaks inherent to `up`. Nineteen pressures from `up` fall outside the calibration range; none at peak values.
 
-Après notation, le [diagnostic des dépassements](demarrage.json) relève 44 erreurs absolues supérieures à 0,5 kg/s sur les 67 dates de la première minute, puis 435 sur les 22 156 dates restantes. Le premier dépassement est à 0 s, le dernier à 19 999,8 s, à la fin de la trajectoire.
+After annotation, the [overrun diagnosis](demarrage.json) identifies 44 absolute errors exceeding 0.5 kg/s over the first 67 time points, then 435 over the remaining 22,156 time points. The first overrun occurs at 0 s, the last at 19,999.8 s, at the end of the trajectory.
 
-Le [résultat scellé](resultats.json) conserve le premier verdict, les métriques et les empreintes. Huit tests contrôlent la projection sans cible, le choix du membre brut, l’horloge, le calcul causal et les seuils de notation. La prédiction a pris 0,076 s pour les 22 223 dates sous un quota CPU équivalent à un cœur, hors lecture et écriture des fichiers.
+The [sealed result](resultats.json) retains the initial verdict, metrics, and fingerprints. Eight tests control the projection without target, the selection of raw member, the clock, causal computation, and annotation thresholds. Prediction takes 0.076 s for the 22,223 time points under a CPU quota equivalent to one core, excluding file reading and writing.
 
-## Provenance et horloge
+## Origin and clock
 
-L’archive publiée contient, sous `MATLAB_SIMSCAPE_Simulation/normality_scenarios/normality_datasets`, un export brut distinct pour `center` et pour `up`. Chaque export a un homonyme de même taille et CRC dans le dossier parent. L’expérience retient la première entrée par offset local, dans `normality_datasets` à côté de l’exporteur. Les exports bruts ont les 10 pressions et 3 débits produits par les scripts `save_model_data_center.m` et `save_model_data_up.m`. Les fichiers de diffusion bruités et propres comportent 12 pressions et 4 débits. L’archive est vérifiée par son SHA-256. [Publication H₂-SimNet V2 et licence CC BY 4.0](https://zenodo.org/records/17871393) · [Article des auteurs](https://doi.org/10.1016/j.dib.2026.112520)
+The published archive contains, under `MATLAB_SIMSCAPE_Simulation/normality_scenarios/normality_datasets`, a distinct raw export for `center` and for `up`. Each export has a counterpart of identical size and CRC in the parent folder. The experiment retains the first entry by local offset, located in `normality_datasets` next to the exporter. The raw exports contain the 10 pressures and 3 flow rates generated by scripts `save_model_data_center.m` and `save_model_data_up.m`. The noisy and clean diffusion files contain 12 pressures and 4 flow rates. The archive is verified by its SHA-256. [Publication H₂-SimNet V2 and license CC BY 4.0](https://zenodo.org/records/17871393) · [Authors' article](https://doi.org/10.1016/j.dib.2026.112520)
 
-| Membre brut | Offset retenu | CRC-32 | Pas natif | Dates | Dernière date |
+| Raw member | Retained offset | CRC-32 | Native step | Dates | Last date |
 | --- | ---: | --- | ---: | ---: | ---: |
-| `normality_gest_center.csv` | 481 647 137 | `ec8bfdfc` | 0,8 s | 25 001 | 20 000 s |
-| `normality_gest_up.csv` | 485 614 176 | `8333e3aa` | 0,9 s | 22 223 | 19 999,8 s |
+| `normality_gest_center.csv` | 481 647 137 | `ec8bfdfc` | 0.8 s | 25 001 | 20 000 s |
+| `normality_gest_up.csv` | 485 614 176 | `8333e3aa` | 0.9 s | 22 223 | 19 999.8 s |
 
-Le [certificat de provenance](simnet-inventaire.json) relie les colonnes CSV à leurs variables MATLAB, aux convertisseurs et aux blocs Simscape. PS1 relève la pression absolue à l’entrée de la restriction G3. MFS3 relève le débit signé à sa sortie, vers le réservoir atmosphérique. La restriction fixe de 0,001 m² et le réservoir sont communs aux deux modèles. Le branchement de la décharge, en amont du bloc 453, passe de la sortie de P7 à la sortie de P3. Le lanceur déclare le solveur `ode14x` et des pas cohérents avec les CSV bruts. L’exporteur donne à chaque ligne l’heure simulée de PS1 et associe MFS3 par rang, sans horloge séparée pour le débit. Le journal d’exécution effectif reste absent. [Capteur de débit massique Simscape](https://www.mathworks.com/help/simscape/ref/flowratesensorg.html) · [Restriction Simscape](https://www.mathworks.com/help/simscape/ref/localrestrictiong.html)
+The [provenance certificate](simnet-inventaire.json) links the CSV columns to their MATLAB variables, converters, and Simscape blocks. PS1 records the absolute pressure at the inlet of restriction G3. MFS3 records the signed flow rate at its outlet, toward the atmospheric reservoir. The fixed restriction of 0.001 m² and the reservoir are common to both models. The discharge connection, upstream of block 453, is redirected from the outlet of P7 to the outlet of P3. The launcher declares solver `ode14x` and time steps consistent with the raw CSV files. The exporter assigns to each row the simulated time of PS1 and associates MFS3 by rank, without a separate clock for the flow rate. The effective execution log remains absent. [Mass flow rate sensor Simscape](https://www.mathworks.com/help/simscape/ref/flowratesensorg.html) · [Restriction Simscape](https://www.mathworks.com/help/simscape/ref/localrestrictiong.html)
 
 ## Reproduction
 
-Utiliser Python 3.11+ avec sa bibliothèque standard. Depuis ce dossier, définir `A` comme chemin absolu de l’archive originale et `O` comme chemin d’un dossier de travail encore absent. La notation renvoie 0 si tous les critères passent ou 1 si un verdict est négatif. Une erreur technique rend la commande sans rapport exploitable.
+Use Python 3.11+ with its standard library. From this directory, define `A` as the absolute path of the original archive and `O` as the path of a working directory still absent. The notation returns 0 if all criteria pass or 1 if a verdict is negative. A technical error renders the command unexploitable.
 
 ```sh
 sha256sum -c protocole.sha256
@@ -46,14 +46,14 @@ printf '%s\n' "$C"
 python3 -B experience.py score "$O" "$A" "$C" > "$O/resultats.json"
 ```
 
-Après notation, le diagnostic descriptif de la première minute se reproduit sur les prédictions déjà scellées.
+After notation, the descriptive diagnosis of the first minute is reproduced on already sealed predictions.
 
 ```sh
 python3 -B diagnostic_demarrage.py "$O" "$A" "$C" > "$O/demarrage.json"
 ```
 
-La recopie des fichiers d’entrée suffit au processus de prédiction. Il reçoit `up` sans débit et ne prend aucun chemin vers l’archive. Le processus d’évaluation relit MFS3 après scellement des prédictions. Le premier passage a séparé les processus et leurs entrées sur le même hôte. Le scellement lie les pièces et permet de détecter une modification. La durée de prédiction incluse dans l’artefact peut changer son empreinte au rejeu.
+Copying the input files is sufficient for the prediction process. It receives `up` without flow and takes no path toward the archive. The evaluation process re-reads MFS3 after sealing the predictions. The first run separated the processes and their inputs on the same host. Sealing links the components and enables detection of modifications. The prediction duration included in the artifact may alter its fingerprint upon replay.
 
-## Limites
+## Limits
 
-Chaque point est une sortie de simulation nominale au temps natif, avec réception immédiate. Les variantes brutes représentent deux réalisations d’un même banc. Le modèle d’estimation utilise une relation locale et une pression aval prescrite. L’intervalle provient de résidus sériels en développement, sans garantie de couverture hors de ces trajectoires. Aucun capteur réel, bruit distribué, défaut de capteur, période de lacune ou transfert vers une autre installation n’est évalué ici. Les conclusions antérieures du [banc `down`](../h2-simnet-d02/physique/README.md), des [variantes perturbées](../h2-simnet-d02/physique/provenance/README.md) et le verdict global de R12 gardent leur portée.
+Each point is a nominal simulation output at native time, with immediate reception. The raw variants represent two runs of the same benchmark. The estimation model uses a local relation and a prescribed downstream pressure. The interval comes from serial residuals in development, without guarantee of coverage outside these trajectories. No real sensor, distributed noise, sensor fault, gap period, or transfer to another installation is evaluated here. Previous conclusions from the [bench `down`](../h2-simnet-d02/physique/README.md), the [perturbed variants](../h2-simnet-d02/physique/provenance/README.md), and the overall verdict of R12 remain valid.

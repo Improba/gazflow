@@ -9,12 +9,12 @@ HERE = Path(__file__).parent
 DATA = json.loads((HERE / "mesures.json").read_text(encoding="utf-8"))
 TEXT = (HERE / "README.md").read_text(encoding="utf-8")
 LIMITS = {"pressure_pa_abs": 100, "mass_flow_kg_s": .01, "linepack_kg": 10}
-METHODS = {"default": "Doublement", "embedded": "Embarqué"}
-PEAKS = {"1.0001": "0,01 %", "1.01": "1 %", "1.10": "10 %"}
+METHODS = {"default": "Step doubling", "embedded": "Embedded"}
+PEAKS = {"1.0001": "0.01%", "1.01": "1%", "1.10": "10%"}
 
 
 def fmt(x, digits=3):
-    return f"{x:.{digits}f}".replace(".", ",")
+    return f"{x:.{digits}f}"
 
 
 def triple(values, field):
@@ -40,7 +40,7 @@ class PublishedResults(unittest.TestCase):
                 self.assertEqual(max(min(peak["left"], peak["right"]) - peak["value"],
                                      peak["value"] - max(peak["left"], peak["right"]), 0),
                                  peak["excess"])
-            self.assertIn(f'| {PEAKS[factor]} | {triple(ramp["reference"], "absolute")} | oui |', TEXT)
+            self.assertIn(f'| {PEAKS[factor]} | {triple(ramp["reference"], "absolute")} | yes |', TEXT)
             self.assertIn(f'| {PEAKS[factor]} | {triple(ramp["hourly_sampling"], "excess")} |', TEXT)
         window = DATA["inventory_window"]
         peak = DATA["ramps"][window["factor"]]["hourly_sampling"]["linepack_kg"]
@@ -56,7 +56,7 @@ class PublishedResults(unittest.TestCase):
                     prefix = f"| {PEAKS[factor]} | {ceiling} | {name} | "
                     if factor == "1.10":
                         self.assertIn("43200.000000000 s", row["failure"])
-                        self.assertIn(prefix + "- | - | - | - | - | incomplet |", TEXT)
+                        self.assertIn(prefix + "- | - | - | - | - | incomplete |", TEXT)
                         continue
                     self.assertLessEqual(abs(row["balance_kg"]), .001)
                     self.assertTrue(row["passed"])
@@ -64,7 +64,7 @@ class PublishedResults(unittest.TestCase):
                         self.assertTrue(0 <= row["maxima"][k]["absolute"] <= limit)
                     self.assertIn(prefix + f'{row["accepted"]} / {row["rejected"]} | '
                                   f'{triple(row["maxima"], "absolute")} | '
-                                  f'{fmt(abs(row["balance_kg"]) * 1000, 4)} | oui |', TEXT)
+                                  f'{fmt(abs(row["balance_kg"]) * 1000, 4)} | yes |', TEXT)
         for ceiling in ("300", "3600"):
             diag = DATA["diagnostic"][ceiling]
             self.assertIn("43200.000000000 s", diag["embedded"]["failure"])
@@ -85,5 +85,5 @@ class PublishedResults(unittest.TestCase):
                 self.assertEqual(len(times), 5)
                 self.assertTrue(all(0 < a <= b for a, b in zip(times, elapsed, strict=True)))
                 self.assertIn(f"| {PEAKS[factor]} | {name} | {fmt(median(times))} | "
-                              f"{fmt(min(times))} à {fmt(max(times))} | {sum(t < 2 for t in times)}/5 | "
+                              f"{fmt(min(times))} to {fmt(max(times))} | {sum(t < 2 for t in times)}/5 | "
                               f"{fmt(median(elapsed))} |", TEXT)

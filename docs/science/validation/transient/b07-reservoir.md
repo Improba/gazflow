@@ -1,38 +1,38 @@
-# B07 · Réservoir agrégé et temps de tenue
+# B07 · Aggregated reservoir and holding time
 
-Le module Rust public `gazflow_core::reservoir` simule le stock d'un réservoir indépendant, à volume fixe, rempli d'un seul gaz idéal parfaitement mélangé et maintenu à température constante. Il calcule la pression absolue, les quantités transférées, les demandes de débit non satisfaites et le premier instant auquel une limite est atteinte. L'appelant fournit des demandes successives à débit constant. Une coupure puis une reprise s'expriment par des changements de demande entre phases. Un [banc séparé](r05/README.md) étudie le couplage à deux nœuds reliés par une résistance sans volume.
+The public Rust module `gazflow_core::reservoir` simulates the inventory of an independent reservoir with fixed volume, filled with a single ideal gas perfectly mixed and maintained at constant temperature. It computes the absolute pressure, transferred quantities, unsatisfied flow demands, and the first instant at which a limit is reached. The caller provides successive constant-flow demands. A cut and restart are expressed by demand changes between phases. A [separate benchmark](r05/README.md) studies the coupling between two nodes connected by a resistance with no volume.
 
-## Loi et limites d'exploitation
+## Operating laws and limits
 
-Avec le stock `m` en kg, le volume `V` en m³, la température `T` en K et la constante spécifique `R` en J/(kg·K), la pression absolue vaut `p = mRT/V`. Les noeuds d'inventaire de l'enveloppe sont strictement croissants. Le premier et le dernier définissent le domaine d'exploitation. La borne inférieure est positive et représente un stock résiduel. Un seuil de pression peut être saisi comme stock équivalent `pV/(RT)`. Ce modèle idéal ne représente ni l'échange thermique, ni la pression nécessaire à un transfert, ni le comportement d'un gaz réel. [Équation d'état du gaz idéal, NASA Glenn](https://www.nasa.gov/aeronautics/aeronautics-stem/bga/equation-of-state-ideal-gas/)
+Given the inventory `m` in kg, the volume `V` in m³, the temperature `T` in K, and the specific heat capacity `R` in J/(kg·K), the absolute pressure is equal to `p = mRT/V`. The inventory nodes of the envelope are strictly increasing. The first and last define the operational domain. The lower bound is positive and represents a residual inventory. A pressure threshold can be specified as an equivalent inventory `pV/(RT)`. This ideal model does not represent thermal exchange, the pressure required for transfer, or the behavior of a real gas. [Ideal gas equation of state, NASA Glenn](https://www.nasa.gov/aeronautics/aeronautics-stem/bga/equation-of-state-ideal-gas/)
 
-Les capacités d'injection et de soutirage sont des magnitudes non négatives interpolées linéairement entre noeuds. Chaque débit réalisé est plafonné par la capacité considérée. À la borne minimale, le soutirage est limité au débit d'injection disponible si le stock devrait diminuer. À la borne maximale, l'injection est limitée au soutirage réalisé si le stock devrait augmenter. Le stock reste continu et les transferts bruts vérifient `Δm = m_injecté − m_soutiré`. Les sorties donnent également les masses demandées et non admises à l'injection ou non servies au soutirage par différence avec les transferts réalisés.
+Injection and withdrawal capacities are non-negative magnitudes interpolated linearly between nodes. Each achieved flow is capped by the considered capacity. At the minimal boundary, withdrawal is limited to the available injection flow if the inventory would decrease. At the maximal boundary, injection is limited to the achieved withdrawal if the inventory would increase. The inventory remains continuous and raw transfers satisfy `Δm = m_injecté − m_soutiré`. Outputs also provide the requested and rejected masses for injection and the unsatisfied withdrawals by difference with achieved transfers.
 
-Le premier contact compte comme contrainte, y compris si le débit demandé positif égale la capacité et reste entièrement servi. Une demande nulle ne déclenche pas de contrainte de débit. Une borne de stock atteinte est signalée même si le débit net devient nul. Les demandes de la phase qui atteint la limite déterminent les contraintes simultanées rapportées. L'absence de premier contact signifie que le calcul ne l'a pas atteint dans l'horizon fourni.
+The first contact is counted as a constraint, including if the positive requested flow equals the capacity and remains fully served. A zero demand does not trigger a flow constraint. An inventory boundary reached is signaled even if the net flow becomes zero. The demands from the phase that reaches the limit determine the simultaneous constraints reported. The absence of a first contact means the calculation did not reach it within the provided time horizon.
 
-## Calcul du premier contact
+## First contact calculation
 
-Pour une phase, le modèle coupe chaque segment de l'enveloppe aux intersections entre la capacité et la demande de chaque port. Entre deux valeurs de stock ainsi délimitées, le débit net suit `v(m) = v₀ + b(m−m₀)`. Pour `b = 0`, la durée entre `m₀` et la borne atteignable `m₁` vaut `(m₁−m₀)/v₀`. Sinon, elle vaut `ln(v(m₁)/v₀)/b` lorsque les vitesses ont le même signe. Une vitesse nulle ou opposée à la cible indique un équilibre asymptotique avant cette cible ou à celle-ci. Le calcul n'annonce donc pas de franchissement fondé sur les seuls instants de sortie. L'intégrale des débits bruts utilise la moyenne analytique du stock sur chaque segment de la trajectoire.
+For a phase, the model cuts each segment of the envelope at the intersections between capacity and demand at each port. Between two such inventory values, the net flow follows `v(m) = v₀ + b(m−m₀)`. For `b = 0`, the duration between `m₀` and the attainable boundary `m₁` is `(m₁−m₀)/v₀`. Otherwise, it is `ln(v(m₁)/v₀)/b` when the velocities have the same sign. A zero or opposite velocity to the target indicates an asymptotic equilibrium before or at this target. The calculation therefore does not announce any crossing based solely on exit instants. The integral of gross flows uses the analytical average of inventory over each segment of the trajectory.
 
-Le résultat donne l'instant calculé et un intervalle à la résolution de restitution demandée, centré sur l'instant calculé et limité à l'horizon. Un contact déjà présent au début d'une phase porte l'instant de cette phase. Le calcul refuse une résolution plus petite que sa capacité de représentation en temps flottant. L'intervalle localise le contact pour les données du modèle. Il ne chiffre pas l'incertitude sur les débits, les capacités et la loi de pression.
+The result provides the calculated instant and an interval for the requested restitution resolution, centered on the calculated instant and bounded by the horizon. A contact already present at the start of a phase carries the instant of that phase. The calculation rejects a resolution smaller than its floating-point representation capacity. The interval localizes the contact for model data. It does not quantify uncertainty on flows, capacities, or pressure law.
 
-## Références et contrôles
+## References and checks
 
-Le jeu R05 de Castier, Vechot, Soares et Jawad (version 1, 12 janvier 2020, CC BY 4.0, DOI `10.17632/7vny6sh8j2.1`) décrit des séries de pression et de température dans deux enceintes initialement déséquilibrées, avec de l'air ou de l'hélium. Les deux enceintes et la conduite de liaison sont thermiquement isolées. Les mesures de ce transfert couplé ne servent pas à calibrer l'enveloppe ni à valider la trajectoire du réservoir isotherme. La sélection des références repose sur les métadonnées et le protocole public. Aucune série de cette publication n'est utilisée par les tests. [Jeu Mendeley Data](https://data.mendeley.com/datasets/7vny6sh8j2/1) · [Article associé](https://doi.org/10.1016/j.psep.2019.11.032)
+The R05 dataset by Castier, Vechot, Soares and Jawad (version 1, January 12, 2020, CC BY 4.0, DOI `10.17632/7vny6sh8j2.1`) describes pressure and temperature series in two initially unbalanced enclosures, filled with air or helium. Both enclosures and the connecting pipe are thermally insulated. Measurements of this coupled transfer are not used to calibrate the envelope nor to validate the isothermal reservoir trajectory. Reference selection is based on metadata and public protocol. No series from this publication are used in the tests. [Mendeley Data Dataset](https://data.mendeley.com/datasets/7vny6sh8j2/1) · [Associated Article](https://doi.org/10.1016/j.psep.2019.11.032)
 
-Le témoin R05 part de 18 000 kg avec 2 kg/s injectés et 5 kg/s demandés. Le bilan `18 000 − 3t = 7 200` fixe le premier contact à 3 600 s. Avec `V = 1 000 m³`, `R = 500 J/(kg·K)` et `T = 300 K`, les pressions initiale et minimale attendues valent 2 700 000 et 1 080 000 Pa absolus. À 4 000 s, le résultat de référence donne 8 000 kg injectés, 18 800 kg soutirés, 1 200 kg non servis et 7 200 kg en stock.
+The R05 benchmark starts with 18,000 kg and has 2 kg/s injected and 5 kg/s demanded. Balance `18 000 − 3t = 7 200` sets the first contact at 3,600 s. With `V = 1 000 m³`, `R = 500 J/(kg·K)` and `T = 300 K`, the expected initial and minimum pressures are 2,700,000 and 1,080,000 Pa absolute, respectively. At 4,000 s, the reference result shows 8,000 kg injected, 18,800 kg withdrawn, 1,200 kg unserved, and 7,200 kg in inventory.
 
-Un second cas fixe le premier contact avec la limite de soutirage à 10 000 kg. Au-delà du contact, `dm/dt = 2 − m/2000`. Après `2000 ln(2)` secondes, le stock attendu vaut 7 000 kg. Les autres contrôles couvrent la coupure et la reprise à partir d'un équilibre, le bilan des deux débits quand ils dépendent du stock, la saturation haute et le retour au soutirage, l'approche asymptotique d'une borne et les données hors domaine.
+A second case fixes the first contact with the withdrawal limit at 10 000 kg. Beyond this contact, `dm/dt = 2 − m/2000`. After `2000 ln(2)` seconds, the expected inventory reaches 7 000 kg. The other checks cover the cut and restart from equilibrium, the balance of the two flows when they depend on the inventory, high saturation, return to withdrawal, asymptotic approach to a bound, and out-of-domain data.
 
 ```sh
 docker compose run --rm --no-deps back cargo test --locked -p gazflow-core --test reservoir
 ```
 
-## Utilisation par HTTP
+## HTTP usage
 
-La route `POST /api/v2/studies/reservoir` appelle le même service Rust que le calcul autonome. Elle ne modifie aucun réseau. Le résultat ne crée pas de dossier transitoire et la demande de gaz non servie ne se propage pas à un nœud hydraulique. Les phases commencent à la fin de la précédente. Les quantités intégrées sont propres à chaque phase. La valeur `first_constraint: null` indique l’absence de contact dans l’horizon fourni.
+The `POST /api/v2/studies/reservoir` route calls the same Rust service as the autonomous calculation. It modifies no network. The result does not create a transient folder, and unserved gas demand does not propagate to a hydraulic node. Phases start at the end of the previous one. Integrated quantities are specific to each phase. The value `first_constraint: null` indicates no contact within the provided horizon.
 
-Depuis la racine du dépôt, après avoir démarré le serveur, rejouer le [cas R05](reservoir-r05.json).
+From the root of the depot, after starting the server, replay the [case R05](reservoir-r05.json).
 
 ```sh
 curl -fsS -H 'Content-Type: application/json' \
@@ -40,21 +40,8 @@ curl -fsS -H 'Content-Type: application/json' \
   http://localhost:3001/api/v2/studies/reservoir
 ```
 
-## Du calcul à la reprise de l’étude
+## From calculation to study restart
 
-Dans **Étude transitoire**, ouvrir **Autonomie d’un réservoir**, puis
-**Charger le témoin R05** et **Calculer la tenue**. Le [contrôle dans
-le navigateur](../../../../scripts/test-reservoir-browser.cjs) utilise
-l’URL du front local dans `GAZFLOW_FRONT_URL`. En mode protégé, fournir
-les jetons éphémères d’édition et de lecture dans
-`GAZFLOW_D06_EDITOR_TOKEN` et `GAZFLOW_D06_READER_TOKEN`. Lancer
-`node scripts/test-reservoir-browser.cjs` avec Playwright disponible.
+In **Transient Study**, open **Reservoir Autonomy**, then **Load the reference case R05** and **Perform the integrity check**. The [check in the browser](../../../../scripts/test-reservoir-browser.cjs) uses the local front-end URL in `GAZFLOW_FRONT_URL`. In protected mode, provide the ephemeral edit and read tokens in `GAZFLOW_D06_EDITOR_TOKEN` and `GAZFLOW_D06_READER_TOKEN`. Launch `node scripts/test-reservoir-browser.cjs` with Playwright available.
 
-Le 18 décembre 2026, le volet sur la copie de travail et le serveur de
-`ce23221` ont donné le premier contact à 3 600 s et un défaut de
-livraison de 1 200 kg à 4 000 s. L’export des paramètres puis sa
-réouverture reproduisent le calcul. Le second scénario équilibré ne
-touche aucune limite avant la fin. Un dépassement de capacité numérique
-rend 400 et retire l’ancien résultat. Le rôle Lecture ne peut lancer le
-calcul, y compris par la route directe qui rend 403. Ce cas ne valide
-ni la courbe réelle pression-stock ni le couplage à un réseau.
+On December 18, 2026, the work copy and `ce23221` server section reported the first contact at 3 600 s and a delivery failure of 1 200 kg at 4 000 s. Exporting parameters and then reopening reproduces the calculation. The second balanced scenario touches no limit before the end. A numerical capacity overflow results in 400 and removes the previous result. The Read role cannot launch the calculation, even via the direct route which returns 403. This case neither validates the real pressure-inventory curve nor the network coupling.

@@ -1,150 +1,73 @@
-# R21 · Effet du frottement sur le premier trajet d’une détente d’azote
+# R21 · Effect of friction on the first leg of an nitrogen expansion
 
-**Le frottement retarde les fortes baisses, mais dégrade les délais des
-baisses de 2 et 5 bar.** À 5,13 MPa, l’erreur absolue moyenne sur les
-42 mêmes passages mesurés passe de 2,026 à 0,954 ms. À PT212, le
-témoin avec frottement ne franchit plus 20 bar de baisse dans la fenêtre.
-Il atteint pourtant **19,264 bar** contre moins de **18,8 bar** mesurés.
-La disparition d’un passage prématuré ne garantit donc pas que la
-pression soit bien reproduite.
+**Friction delays sharp drops, but degrades the timing of 2 and 5 bar drops.** At 5.13 MPa, the mean absolute error over the same 42 measured passages decreases from 2.026 to 0.954 ms. At PT212, the reference case with friction no longer reaches 20 bar drop within the window. It still achieves **19.264 bar** compared to less than **18.8 bar** measured. The disappearance of an early passage thus does not guarantee that pressure is accurately reproduced.
 
-Les [74 ms d’avance minimale observés en HEOS](../trajet/README.md)
-motivent l’essai. Ici les deux calculs utilisent le gaz parfait. Aucune
-conclusion sur l’effet quantitatif du frottement en HEOS ni sur
-l’origine unique de l’écart ne peut en être tirée.
+The [74 ms minimum advance observed in HEOS](../trajet/README.md) justify the test. Here, both calculations use the ideal gas law. No conclusion can be drawn regarding the quantitative effect of friction in HEOS nor the unique origin of the discrepancy.
 
-## Comparaison des délais
+## Comparison of delay times
 
-Les [résultats détaillés](resultats.json) incluent les trois maillages.
-Sur le plus fin (2 048 cellules), les 42 passages observés sont aussi
-prédits dans chaque variante. Sur les 13 autres cas, une prédiction
-avant la fin de fenêtre compte comme une avance minimale. Une double
-censure contribue pour zéro à l’erreur absolue moyenne (EAM) plafonnée
-sur 55. L’EAM et le biais sur 42 utilisent seulement les passages communs.
-Le biais est signé calcul moins mesure. Toutes les durées sont en ms.
+The [detailed results](resultats.json) include the three meshes. On the finest mesh (2,048 cells), the 42 observed passages are predicted in each variant. For the 13 other cases, a prediction before the end of the window counts as a minimal advance. A double censure contributes zero to the mean absolute error (EAM) capped at 55. The EAM and bias for 42 cases use only common passages. The bias is signed as calculated minus measured. All durations are in ms.
 
 <!-- chiffres:paroi -->
-| MPa absolus | Darcy | EAM sur 55 plafonnée | EAM sur 42 | Biais sur 42 | Prédits seuls | Doubles censures | Avant / après les bornes |
+| Absolute pressure (MPa) | Darcy | Clipped MAE over 55 | MAE over 42 | Bias over 42 | Predicted only | Both censored | Before / after bounds |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| 5,13 | 0 | 4,208 | 2,026 | −1,092 | 4 | 9 | 9 / 11 |
-| 5,13 | 0,010 | 0,728 | 0,954 | +0,465 | 0 | 13 | 0 / 13 |
-| 5,23 | 0 | 4,411 | 2,137 | −1,284 | 4 | 9 | 12 / 7 |
-| 5,23 | 0,010 | 0,893 | 1,030 | +0,125 | 1 | 12 | 1 / 9 |
+| 5.13 | 0 | 4.208 | 2.026 | −1.092 | 4 | 9 | 9 / 11 |
+| 5.13 | 0.010 | 0.728 | 0.954 | +0.465 | 0 | 13 | 0 / 13 |
+| 5.23 | 0 | 4.411 | 2.137 | −1.284 | 4 | 9 | 12 / 7 |
+| 5.23 | 0.010 | 0.893 | 1.030 | +0.125 | 1 | 12 | 1 / 9 |
 <!-- fin:paroi -->
 
-À 5,13 MPa, les treize retards hors des [plages de sensibilité
-de ±1,2 bar](../trajet/protocole.md) avec frottement portent sur les
-deux baisses les plus faibles. Ces plages ne sont pas des intervalles
-de confiance. Les retours au-dessus du seuil ne retirent pas le premier
-passage. La ventilation suivante isole les délais réellement comparables.
+At 5.13 MPa, the thirteen delays outside the [sensitivity ranges of ±1.2 bar](../trajet/protocole.en.md) with friction pertain to the two weakest drops. These ranges are not confidence intervals. Returns above the threshold do not exclude the first passage. The subsequent ventilation isolates genuinely comparable delays.
 
-| Baisse (bar) | Passages communs | EAM sans frottement (ms) | EAM avec frottement (ms) | Retards hors plage avec frottement |
+| Drop (bar) | Common passages | EAM without friction (ms) | EAM with friction (-than (ms) | Delays outside range with friction |
 |---:|---:|---:|---:|---:|
-| 2 | 10 | 1,234 | 1,290 | 8 |
-| 5 | 10 | 0,597 | 0,946 | 5 |
-| 10 | 9 | 2,954 | 1,028 | 0 |
-| 15 | 7 | 2,440 | 0,582 | 0 |
-| 20 | 6 | 3,849 | 0,729 | 0 |
+| 2 | 10 | 1.234 | 1.290 | 8 |
+| 5 | 10 | 0.597 | 0.946 | 5 |
+| 10 | 9 | 2.954 | 1.028 | 0 |
+| 15 | 7 | 2.440 | 0.582 | 0 |
+| 20 | 6 | 3.849 | 0.729 | 0 |
 
-Les quatre prédictions sans passage mesuré deviennent quatre doubles
-censures à 5,13 MPa. Sans frottement, à PT212 le calcul prédit 20 bar
-à 98,173 ms depuis PT201. À PT213 les délais sont de 122,642 et
-147,463 ms pour 15 et 20 bar. À PT214 la baisse de 15 bar vient à
-163,644 ms. Les limites correspondantes sont 169,603 ms pour 15 bar
-et 169,531 ms pour 20 bar. Avec frottement à 5,23 MPa, la prédiction
-de 15 bar à PT213 réapparaît à 163,729 ms. À PT212, la baisse maximale
-calculée atteint alors 19,639 bar sur la fenêtre du seuil de 20 bar.
+The four predictions without measured passage become four double censures at 5.13 MPa. Without friction, at PT212 the calculation predicts 20 bar at 98.173 ms from PT201. At PT213, the delays are 122.642 and 147.463 ms for 15 and 20 bar, respectively. At PT214, the 15 bar drop occurs at 163.644 ms. The corresponding limits are 169.603 ms for 15 bar and 169.531 ms for 20 bar. With friction at 5.23 MPa, the 15 bar prediction at PT213 reappears at 163.729 ms. At PT212, the maximum calculated drop reaches 19.639 bar on the 20 bar threshold window.
 
-## Convergence et bilans
+## Convergence and balances
 
-Écarts absolus entre les 55 délais plafonnés à 5,13 MPa, en µs.
-Le témoin sans frottement est aussi comparé à la solution par similitude.
-Pour chacune des deux pressions et des deux valeurs de Darcy,
-aucun classement entre passage et censure ne change avec le maillage.
+Absolute differences between the 55 delayed values capped at 5.13 MPa, in µs. The frictionless reference case is also compared to the similarity solution. For each of the two pressures and two Darcy values, no ranking between passage and censure changes with mesh.
 
-| Cellules | Darcy | Moyenne / maximum contre la grille précédente | Moyenne / maximum contre la solution exacte |
+| Cells | Darcy | Mean / maximum versus previous mesh | Mean / maximum versus exact solution |
 |---:|---:|---:|---:|
-| 512 | 0 | | 35,45 / 234,52 |
-| 1 024 | 0 | 24,07 / 138,44 | 16,05 / 96,08 |
-| 2 048 | 0 | 10,44 / 66,36 | 6,26 / 29,72 |
-| 512 | 0,010 | | |
-| 1 024 | 0,010 | 28,31 / 111,82 | |
-| 2 048 | 0,010 | 12,49 / 53,58 | |
+| 512 | 0 | | 35.45 / 234.52 |
+| 1 024 | 0 | 24.07 / 138.44 | 16.05 / 96.08 |
+| 2 048 | 0 | 10.44 / 66.36 | 6.26 / 29.72 |
+| 512 | 0.010 | | |
+| 1 024 | 0.010 | 28.31 / 111.82 | |
+| 2 048 | 0.010 | 12.49 / 53.58 | |
 
-Ces écarts décroissent sans borner l’erreur de la solution avec
-frottement. **Le front est encore diffusé.** Sans frottement, à PT201,
-le niveau de 2 bar arrive à 198,2 µs sur la grille fine, avant même
-la tête analytique à 233,2 µs. Une partie de cette erreur se retranche
-dans les délais. Le nombre de retards hors plage sans frottement à
-5,13 MPa vaut 11, 12 puis 11 contre 9 en solution exacte. La pression
-minimale à la sortie sans frottement reste proche de 1,387 MPa sur les
-trois grilles, contre 1,432 MPa analytiquement. Le raffinement améliore
-les intégrales sans corriger cet extremum du démarrage.
+These errors decrease without bounding the solution error with friction. **The front is still diffused.** Without friction, at PT201, the 2 bar level reaches 198.2 µs on the fine mesh, before even the analytical head at 233.2 µs. A part of this error is accounted for in the time delays. The number of out-of-range delays without friction at 5.13 MPa is 11, 12, then 11, compared to 9 in the exact solution. The minimum outlet pressure without friction remains close to 1.387 MPa on all three meshes, compared to 1.432 MPa analytically. Refined mesh improves integrals but does not correct this startup extremum.
 
-À 171 ms, sur la grille fine à 5,13 MPa, les contributions signées
-aux stocks sont la somme du flux gauche moins le flux droit intégré et
-de l’effort de paroi intégré. L’énergie sortante inclut le travail de
-pression. La convention de signe est précisée plus bas.
+At 171 ms, on the fine mesh at 5.13 MPa, the signed contributions to the inventories are the sum of the left flow integral minus the right flow integral and the wall effort integral. The outgoing energy includes pressure work. The sign convention is specified below.
 
-| Darcy | Masse sortie (kg) | Énergie sortie (kJ) | Impulsion des frontières (N·s) | Impulsion de paroi (N·s) | Quantité de mouvement finale (kg·m/s) |
+| Darcy | Mass outlet (kg) | Energy outlet (kJ) | Boundary impulse (N·s) | Wall impulse (N·s) | Final momentum (kg·m/s) |
 |---:|---:|---:|---:|---:|---:|
-| 0 | 1,56760 | 384,261 | −378,733 | 0 | −378,733 |
-| 0,010 | 1,20279 | 302,395 | −549,995 | +309,508 | −240,487 |
+| 0 | 1.56760 | 384.261 | −378.733 | 0 | −378.733 |
+| 0.010 | 1.20279 | 302.395 | −549.995 | +309.508 | −240.487 |
 
-La solution analytique sans frottement donne 1,56768 kg et 384,264 kJ.
-Les six bilans discrets ferment avant arrondi à moins de 10⁻¹² kg,
-10⁻¹¹ N·s et 10⁻⁷ J. Ils utilisent les flux du schéma et vérifient sa
-comptabilité. Il n’y a ici aucune mesure indépendante de débit sortant,
-de cisaillement ou d’état sonique.
+The analytical solution without friction gives 1.56768 kg and 384.264 kJ. The six discrete balances close to less than 10⁻¹² kg, 10⁻¹¹ N·s, and 10⁻⁷ J before rounding. They use the scheme flows and verify their consistency. There is here no independent measurement of outlet flow rate, shear, or sonic state.
 
-## Périmètre et provenance
+## Perimeter and origin
 
-Le [protocole](protocole.md) a été fixé après consultation des écarts
-précédents et avant le calcul. Les deux valeurs de frottement étaient
-fixées à l’avance. Les onze voies et les cinq baisses proviennent toutes
-du même essai. Les 55 délais sont corrélés. Cette étude autonome ne
-modifie ni le moteur de réseau ni le [refus E06](../../README.md).
+The [protocol](protocole.en.md) was set after reviewing previous errors and before the calculation. The two friction values were fixed in advance. The eleven paths and five drops all come from the same test. The 55 delays are correlated. This autonomous study does not modify the network engine nor the [rejection E06](../../README.md).
 
-Les [premiers passages archivés](../trajet/delais.json) sont dérivés des
-[mesures de S. T. Munkejord, A. Austegard, H. Deng, M. Hammer, H. G. J. Stang
-et S. W. Løvseth, SINTEF, 2020](https://doi.org/10.5281/zenodo.3928227),
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Le calcul
-réutilise les positions à 10 °C, les dates interpolées et leurs plages de
-sensibilité. Aucune lecture des signaux bruts. Le [tableau 6 de l’article](https://www.pvv.ntnu.no/~stm/dring/depress-co2-exp.pdf#page=12)
-donne 5,13 MPa et 10 °C pour l’essai 11. Le [témoin initial](../README.md)
-précise la conversion en pression absolue supposée et les constantes.
+The [archived first passes](../trajet/delais.json) are derived from the [measurements of S. T. Munkejord, A. Austegard, H. Deng, M. Hammer, H. G. J. Stang and S. W. Løvseth, SINTEF, 2020](https://doi.org/10.5281/zenodo.3928227), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The calculation reuses positions at 10 °C, interpolated dates, and their sensitivity ranges. No raw signal readings. The [Table 6 of the article](https://www.pvv.ntnu.no/~stm/dring/depress-co2-exp.pdf#page=12) gives 5.13 MPa and 10 °C for Test 11. The [initial reference case](../README.md) specifies the assumed pressure absolute conversion and constants.
 
-## Choix du frottement
+## Friction selection
 
-Le tube de longueur 61,654 m et de diamètre intérieur 40,8 mm est modélisé
-à section constante. Le [dispositif réel, §2 et tableau 3](https://www.pvv.ntnu.no/~stm/dring/depress-co2-exp.pdf#page=4)
-a une ouverture de diamètre supérieur à celui du tube et une rugosité
-moyenne Ra de 0,2 à 0,3 µm. Ra ne donne pas directement la rugosité
-équivalente en grains de sable. On utilise le tuyau lisse pour estimer
-un ordre de grandeur.
+The pipe of length 61.654 m and internal diameter 40.8 mm is modeled with constant cross-section. The [real device, §2 and Table 3](https://www.pvv.ntnu.no/~stm/dring/depress-co2-exp.pdf#page=4) has an opening diameter larger than that of the pipe and an average roughness Ra of 0.2 to 0.3 µm. Ra does not directly provide the equivalent sand grain roughness. A smooth pipe is used to estimate an order of magnitude.
 
-La masse volumique idéale au repos vaut environ 61 kg/m³. À titre
-d’échelle, 20 m/s avec ce diamètre et 17,8 µPa·s donnent Re ≈ 2,8 × 10⁶.
-Cette vitesse est illustrative et la viscosité est la [limite à faible
-pression à 300 K, Huber, NIST](https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=926439).
-Dans la [corrélation de Colebrook pour écoulement turbulent établi](https://engineering.purdue.edu/~wassgren/teaching/ME30900/NotesAndReading/PipeFlows_PipeSystems_LectureNotes.pdf#page=2),
-la limite lisse donne 1/√f = −2 log₁₀(2,51/(Re √f)). Pour f = 0,010,
-les deux côtés valent environ 10 et 10,1. Ce [facteur de Darcy vaut
-quatre fois celui de Fanning](https://personalpages.manchester.ac.uk/staff/david.d.apsley/lectures/turbbl/friction.pdf#page=6),
-soit ici 0,0025 pour Fanning. Ce choix constant, même au démarrage,
-ignore les variations de régime, le développement de la couche limite
-et les effets instationnaires. La source est nulle au repos. Les auteurs
-de l’[article, §3](https://www.pvv.ntnu.no/~stm/dring/depress-co2-exp.pdf#page=11)
-emploient Friedel et incluent les transferts thermiques. Ce banc ne
-reproduit pas leur calcul.
+The ideal density at rest is approximately 61 kg/m³. For scale, 20 m/s with this diameter and 17.8 µPa·s gives Re ≈ 2.8 × 10⁶. This velocity is illustrative and the viscosity is the [low-pressure limit at 300 K, Huber, NIST](https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=926439). In the [Colebrook correlation for fully turbulent flow](https://engineering.purdue.edu/~wassgren/teaching/ME30900/NotesAndReading/PipeFlows_PipeSystems_LectureNotes.pdf#page=2), the smooth-wall limit gives 1/√f = −2 log₁₀(2.51/(Re √f)). For f = 0.010, both sides are approximately 10 and 10.1. This [Darcy factor is four times the Fanning factor](https://personalpages.manchester.ac.uk/staff/david.d.apsley/lectures/turbbl/friction.pdf#page=6), yielding 0.0025 for Fanning here. This constant choice, even at startup, ignores variations in flow regime, boundary layer development, and transient effects. The source is zero at rest. The authors of the [paper, §3](https://www.pvv.ntnu.no/~stm/dring/depress-co2-exp.pdf#page=11) use Friedel and include thermal transfers. This benchmark does not reproduce their calculation.
 
-## Équations et schéma
+## Equations and scheme
 
-L’[intégrateur](euler.py) oriente x et v de l’ouverture vers le fond.
-La vitesse de décharge est donc négative. Le gaz est parfait,
-monophasique, au repos à 283,15 K, avec γ = 1,4 et R ≈ 296,803 J/(kg K).
-Le modèle ajoute aux [flux d’Euler](https://www.clawpack.org/riemann_book/html/Euler.html)
-un effort de paroi dans l’équation de quantité de mouvement.
+The [integrator](euler.py) drives x and v from the opening toward the bottom. Thus, the discharge velocity is negative. The gas is ideal, single-phase, at rest at 283.15 K, with γ = 1.4 and R ≈ 296.803 J/(kg K). The model adds to the [Euler flows](https://www.clawpack.org/riemann_book/html/Euler.html) a wall effort in the momentum equation.
 
 ```text
 ∂t U + ∂x F = S                  E = p/(γ−1) + ρv²/2
@@ -152,48 +75,17 @@ U = (ρ, ρv, E)                   F = (ρv, ρv²+p, (E+p)v)
 S = (0, −f ρv|v|/(2D), 0)
 ```
 
-La contrainte opposée à v, de module fρv²/8, agit sur un périmètre
-rapporté à l’aire de 4/D. Sur un sous-pas τ, on divise v par
-1 + τf|v|/(2D) à densité constante. L’énergie cinétique perdue accroît
-l’énergie interne. Le tube fixe est adiabatique. L’énergie totale reste
-constante durant ce freinage.
+The force opposing v, of magnitude fρv²/8, acts on a perimeter normalized to area 4/D. Over a sub-step τ, v is divided by 1 + τf|v|/(2D) at constant density. The lost kinetic energy increases internal energy. The fixed pipe is adiabatic. Total energy remains constant during this braking.
 
-L’ouverture totale instantanée déclenche une détente. À chaque étage
-on raccorde la première cellule à la face de sortie par une détente
-isentropique locale. Avec c² = γp/ρ, l’invariant v − 2c/(γ−1) donne
-c* = [2c − (γ−1)v]/(γ+1), v* = −c* et p* = p(c*/c)^(2γ/(γ−1)).
-On exige |v| < c dans cette cellule et p* > 0,1 MPa à la face.
-Cette fermeture approxime le dernier demi-volume. Elle ne modélise
-ni le disque ni le jet. Le fond reçoit le flux de Rusanov contre l’état
-miroir de la dernière cellule.
+The instantaneous total opening triggers an expansion. At each stage, the first cell is connected to the exit face via a local isentropic expansion. With c² = γp/ρ, the invariant v − 2c/(γ−1) gives c* = [2c − (γ−1)v]/(γ+1), v* = −c*, and p* = p(c*/c)^(2γ/(γ−1)). We require |v| < c in this cell and p* > 0.1 MPa at the face. This closure approximates the last half-volume. It neither models the disk nor the jet. The bottom receives the Rusanov flux against the mirror state of the last cell.
 
-Les pentes intérieures de ρ, v et p utilisent minmod sur les différences
-divisées entre centres. Elles sont nulles aux deux extrémités. Aux
-faces intérieures le flux est la moyenne des deux flux reconstruits
-moins la moitié du saut de U multiplié par le maximum local de |v| + c.
-Deux étages de Runge-Kutta explicite (Heun) sont encadrés de deux
-demi-pas de freinage. Le pas fixe est choisi avec 2c₀ et la plus petite
-cellule pour garder le CFL sous 0,45 aux deux étages. Le maillage est
-resserré à la sortie pour résoudre PT201 à 80 mm.
+The interior slopes of ρ, v and p use minmod on divided differences between centers. They are zero at both ends. At internal faces, the flux is the average of the two reconstructed fluxes minus half the jump in U multiplied by the local maximum of |v| + c. Two explicit Runge-Kutta (Heun) stages are enclosed by two half-time steps. A fixed time step is selected using 2c₀ and the smallest cell to keep the CFL below 0.45 at both stages. The mesh is refined at the outlet to resolve PT201 to 80 mm.
 
-La [comparaison](paroi.py) interpole en espace entre centres, puis en
-temps entre deux pas. Pour chaque baisse, les délais ont pour origine
-leur propre passage à PT201 côté mesure et côté calcul. La durée
-observable est 169,999 ms moins la date mesurée à PT201. Le calcul à
-171 ms couvre chaque durée augmentée de la date simulée à PT201 et
-reste en deçà de L/c₀ ≈ 179,744 ms. Pour 5,23 MPa, multiplier ρ, p et E
-par 5,23/5,13 conserve v, c, les flux à ce même facteur près et la
-condition de sortie sonique. Les deux pressions partagent donc le même
-calcul de p/p₀. Les bilans concernent 5,13 MPa.
+The [comparison](paroi.py) interpolates in space between centers, then in time between two time steps. For each drop, the delays originate from their respective passage to PT201 on the measurement and calculation sides. The observable duration is 169.999 ms minus the measured date at PT201. The calculation at 171 ms covers each duration extended from the simulated date at PT201 and remains below L/c₀ ≈ 179.744 ms. For 5.23 MPa, multiplying ρ, p and E by 5.23/5.13 preserves v, c, the flows to the same factor, and the sonic exit condition. The two pressures thus share the same p/p₀ calculation. The balances concern 5.13 MPa.
 
-## Rejeu
+## Replay
 
-Depuis ce dossier, Python 3.12 et NumPy 2.4.3. Les commandes n’exigent
-ni CoolProp ni classeur. Les tests relisent l’archive et recoupent les
-résultats du cas idéal avec [l’étude antérieure](../trajet/README.md).
-La commande suivante recalcule les six trajectoires et compare le JSON
-sur le même environnement. Les derniers chiffres des résidus peuvent
-changer avec les bibliothèques numériques.
+Since this directory, Python 3.12 and NumPy 2.4.3. The commands do not require CoolProp or a spreadsheet. The tests re-read the archive and cross-check results against the ideal case from [the previous study](../trajet/README.md). The following command recalculates the six trajectories and compares the JSON on the same environment. The last digits of the residuals may vary with numerical libraries.
 
 ```sh
 set -eu

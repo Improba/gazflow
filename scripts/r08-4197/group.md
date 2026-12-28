@@ -1,44 +1,44 @@
-# R08 · Une seule extension stationnaire à quatre départs
+# R08 · A single steady-state extension with four outlets
 
-**Trois départs supplémentaires justifient un essai commun.** La présélection utilise les XML de GasLib-4197 et les champs détaillés du [témoin A/B](README.md) sur `hot_2476`. L’état B régule `controlValve_116`. Il a corrigé une sortie et trois conduites sans nouveau dépassement de pression, avec encore 697 nœuds et 2 029 conduites hors limites. La présélection ne démontre aucun effet sur les trois autres départs.
+**Three additional outlets justify a common test.** The pre-selection uses the GasLib-4197 XML files and the detailed fields from the [reference A/B](README.md) on `hot_2476`. State B regulates `controlValve_116`. It corrected one outlet and three pipes without any new pressure overstep, leaving 697 nodes and 2,029 pipes outside limits. The pre-selection shows no effect on the other three outlets.
 
-## Sélection avant calcul
+## Selection before computation
 
-Le [lecteur](group.py) retire un seul régulateur à la fois, sans écarter les autres liaisons, même à débit nul. Sur 120 régulateurs, 103 n’ont pas de dérivation interne. Pour 78 de ces 103, un autre chemin subsiste entre les brides. Parmi les 25 coupures restantes, le côté aval contient une source dans quatre cas. Sans source aval, deux cas n’ont aucune sortie, onze en ont plusieurs, huit en ont exactement une.
+The [reader](group.py) removes one regulator at a time, without disconnecting other connections, even those with zero flow. Among 120 regulators, 103 have no internal derivation. For 78 of these 103, another path remains between the flanges. Among the remaining 25 cuts, the downstream side contains a source in four cases. Without a downstream source, two cases have no outlet, eleven have multiple outlets, and eight have exactly one outlet.
 
-Pour reproduire le choix de B, on retient un arbre de conduites à soutirage positif sans autre appareil aval. La consigne proposée est le milieu exact des bornes de la sortie, appliqué à la bride aval. On vérifie les débits signés sur l’unique chemin, les branches mortes à débit nul et les bornes de la sortie. On vérifie aussi que cette pression, prise comme niveau commun pour la seule présélection, entre dans les plages des nœuds aval et sous les plafonds des conduites. Le différentiel interne calculé avec la pression amont observée en B et les pertes fixes doit rester admissible, strictement positif, et la bride aval garder une marge au plafond de l’appareil.
+To reproduce the selection of B, a pipe tree with positive withdrawal is retained, without any downstream device. The proposed setpoint is the exact midpoint of the outlet bounds, applied at the downstream branch. The signed flows on the unique path, dead branches with zero flow, and outlet nodes are verified. It is also checked that this pressure, taken as a common reference for the sole preselection, falls within the downstream node ranges and remains below the pipe upper limits. The internally calculated pressure drop, based on the observed upstream pressure at B and fixed losses, must remain admissible, strictly positive, and the downstream branch must maintain a margin below the device's upper limit.
 
-| Régulateur | Sortie | Nomination (m³ normaux/h) | Plage de sortie (Pa abs) | Consigne (Pa abs) | Débit du régulateur, min à max (m³ normaux/h) |
+| Regulator | Output | Nomination (m³ normal/h) | Outlet range (Pa abs) | Setpoint (Pa abs) | Regulator flow, min to max (m³ normal/h) |
 | --- | --- | ---: | ---: | ---: | ---: |
-| `controlValve_116` | `sink_926` | 102,770033711 | 131 325 à 152 325 | 141 825 | −1 à 15 000 000 |
-| `controlValve_17` | `sink_616` | 102,929104267 | 451 325 à 501 325 | 476 325 | −1 à 15 000 000 |
-| `controlValve_62` | `sink_349` | 102,847313281 | 201 325 à 351 325 | 276 325 | −1 à 15 000 000 |
-| `controlValve_120` | `sink_970` | 296,470226985 | 201 325 à 401 325 | 301 325 | −1 à 10 000 |
+| `controlValve_116` | `sink_926` | 102.770033711 | 131 325 to 152 325 | 141 825 | −1 to 15 000 000 |
+| `controlValve_17` | `sink_616` | 102.929104267 | 451 325 to 501 325 | 476 325 | −1 to 15 000 000 |
+| `controlValve_62` | `sink_349` | 102.847313281 | 201 325 to 351 325 | 276 325 | −1 to 15 000 000 |
+| `controlValve_120` | `sink_970` | 296.470226985 | 201 325 to 401 325 | 301 325 | −1 to 10 000 |
 
-Les volumes XML sont exprimés en milliers de m³ normaux/h. Les quatre soutirages et leurs conduites acceptent de −15 000 000 à 15 000 000 m³ normaux/h. Le signe est négatif sur `pipe_656` et `pipe_3449` dans le sens XML, et le débit nul sur `pipe_1166`. Les secteurs, brides amont comprises, sont disjoints. Leur réseau amont reste commun.
+The XML volumes are expressed in thousands of m³ normal/h. The four withdrawals and their associated pipes accept values ranging from −15,000,000 to 15,000,000 m³ normal/h. The sign is negative on `pipe_656` and `pipe_3449` in the XML direction, and zero on `pipe_1166`. The sectors, including upstream branches, are disjoint. Their upstream networks remain shared.
 
-Les trois nouveaux régulateurs ont chacun deux pertes fixes de 75 000 Pa. Avec l’amont mesuré en B, leurs différentiels internes aux consignes proposées seraient respectivement de 9,088, 8,939 et 9,129 MPa, dans la plage de 0 à 12 MPa. B laisse ces trois sorties au-dessus de leur plafond et six conduites hors limites, deux sur le départ 62 et quatre sur le 120. Le départ 17 n’a aucune conduite hors limites. La pression de la sortie peut s’écarter de la consigne à cause du relief et des pertes. Les pressions amont doivent aussi être remesurées.
+The three new regulators each have two fixed losses of 75,000 Pa. With the upstream pressure measured at B, their internal pressure drops relative to the proposed setpoints would be respectively 9.088, 8.939, and 9.129 MPa, within the 0 to 12 MPa range. B leaves these three outlets above their upper limits and six pipes out of bounds-two on departure 62 and four on departure 120. Departure 17 has no pipe out of bounds. The outlet pressure may deviate from the setpoint due to topography and losses. The upstream pressures must also be remeasured.
 
-Quatre autres sorties à alimentation unique restent hors de cet essai.
+Four additional outlets with single supply remain outside this test.
 
-| Départ | Motif |
+| Start | Reason |
 | --- | --- |
-| 28, `sink_178` | Sortie directement sur la bride. Le milieu de 2 501 325 Pa excède le plafond de 2 101 325 Pa. |
-| 59, `sink_344` | Soutirage nul et zone à référence flottante en B. |
-| 64, `sink_352` | Le milieu de 901 325 Pa coïncide exactement avec le plafond XML de l’appareil. La présélection compare les décimales XML pour distinguer cette égalité de l’arrondi binaire. Aucune tolérance ajoutée aux mesures. |
-| 119, `sink_967` | Une vanne supplémentaire, `valve_140`, fait partie de la branche. |
+| 28, `sink_178` | Direct outlet to the branch. The midpoint of 2,501,325 Pa exceeds the upper limit of 2,101,325 Pa. |
+| 59, `sink_344` | Zero withdrawal and floating reference zone at B. |
+| 64, `sink_352` | The midpoint of 901,325 Pa exactly coincides with the XML upper limit of the device. The preselection compares XML decimals to distinguish this equality from binary rounding. No additional tolerance is added to measurements. |
+| 119, `sink_967` | An additional valve, `valve_140`, is part of the branch. |
 
-## Expérience et critère d’arrêt
+## Experiment and termination criterion
 
-Un seul état C repart à froid du même cas. Le [banc](../../back/crates/gazflow-io/tests/r08_4197_group.rs) reconstruit B, enregistre son empreinte avant ajout et fixe les trois consignes supplémentaires. Le modèle, la référence à `source_11`, la nomination, les pertes et les seuils restent ceux de [A/B](README.md#critères-fixés-avant-essai). Les commandes sont des hypothèses de calcul.
+A single state C starts cold from the same case. The [benchmark](../../back/crates/gazflow-io/tests/r08_4197_group.rs) reconstructs B, records its fingerprint before addition, and sets three additional setpoints. The model, the reference to `source_11`, the naming, the losses, and the thresholds remain those of [A/B](README.md#criteria-set-prior-to-testing). The controls are computational assumptions.
 
-L’effet groupé exige simultanément les quatre régulateurs actifs en débit direct, les quatre consignes de bride à 1 Pa près, une détente interne positive, le service de chaque sortie à 10⁻¹² relatif en volume et toutes les marges locales non négatives. Cela inclut les limites de débit signées, les nœuds, les brides et les pressions intérieures des conduites. Le bilan et le service sur le réseau complet restent obligatoires. Les huit zones à débit potentiellement nul sont réexaminées. Tout changement de l’ensemble des références flottantes ou nouveau dépassement de pression nodale ou de conduite par rapport à B écarte le verdict groupé.
+The grouped effect requires simultaneously four active flow regulators in direct flow, four setpoints constrained to within 1 Pa, a positive internal expansion, a service level of 10⁻¹² relative by volume at each outlet, and all local margins non-negative. This includes signed flow limits, nodes, valves, and internal pipe pressures. The full network balance and service remain mandatory. The eight zones with potentially zero flow are re-examined. Any change in the floating references or a new pressure node or pipe exceedance relative to B invalidates the grouped verdict.
 
-Arrêt après C, même en cas de refus. Le lecteur conserve les échecs du solveur et les écarts observés. Les autres appareils et la faisabilité globale restent à étudier. Aucune conclusion sur une journée, sur un réglage de terrain ou sur les autres sorties.
+Stop after C, even in case of rejection. The reader preserves solver failures and observed discrepancies. The other devices and overall feasibility remain to be studied. No conclusion is drawn regarding a day, a field setting, or any other outlet.
 
 ## Reproduction
 
-Utiliser le corpus externe `DAT`, le journal A/B complet `AB` de SHA-256 `a786d8a7265d48e47744b56d8c45486d8b36cb8d97f146fa9f5009e02acd3295` et un dossier neuf `OUT` hors dépôt. Le lecteur revérifie le journal A/B et le corpus. Un nouveau lancement A/B ne remplace pas ce témoin archivé. Depuis la racine du dépôt, exécuter les contrôles légers avant de lancer C seul.
+Use the external corpus `DAT`, the complete A/B log `AB` from SHA-256 `a786d8a7265d48e47744b56d8c45486d8b36cb8d97f146fa9f5009e02acd3295`, and a new folder `OUT` outside the repository. The reader verifies the A/B log and the corpus. A new A/B launch does not replace this archived reference case. From the root of the repository, run the light checks before launching C alone.
 
 ```sh
 a=scripts/r08-4197
@@ -52,6 +52,6 @@ printf '%s\n' "$rc" > "$OUT/c.status"
 python3 -B "$a/group.py" "$DAT" "$AB" "$OUT/c.log" "$OUT/c.status" > "$OUT/group.json"
 ```
 
-Sans journal C, le lecteur renvoie uniquement la présélection. Avec le journal et le statut, le code 0 exige `group_effect=true`, le code 2 signale un refus ou un critère non satisfait, le code 1 une preuve invalide. Les deux commandes historiques et leur lecteur restent distincts de C. Les données, les mesures détaillées et les journaux restent hors dépôt. Sources et attribution GasLib dans la [fiche A/B](README.md).
+Without journal C, the reader returns only the pre-selection. With journal and status, code 0 requires `group_effect=true`, code 2 signals a rejection or an unsatisfied criterion, and code 1 indicates an invalid proof. The two historical commands and their reader remain distinct from C. Data, detailed measurements, and journals remain outside the repository. Sources and attribution of GasLib are provided in the [A/B entry](README.md).
 
-Le [refus de C et le témoin D](restart.md) distinguent la sélection des branches, l’échec du solveur au point atteint et les limites techniques du départ 28.
+The [rejection of C and the reference case D](restart.md) distinguishes branch selection, solver failure at the reached point, and technical limits at departure 28.

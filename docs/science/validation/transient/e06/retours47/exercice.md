@@ -1,53 +1,31 @@
-# Exercice corrigé · Quand peut-on interpréter un écho de pression ?
+# Corrected exercise · When can a pressure echo be interpreted?
 
-Une impulsion de compression se propage dans un raccord à quatre branches
-sur un banc d’air. Le capteur 1 est du côté de la source. Les trois autres
-sont sur les sorties. La branche 4 est la plus courte. Les sorties sont
-toutes ouvertes ou toutes fermées. On connaît le montage et l’instant de
-départ, mais on ignore la condition aux extrémités.
+A compression impulse propagates through a four-branch junction on an air bench. Sensor 1 is located at the source side. The other three sensors are located at the outlets. Branch 4 is the shortest. All outlets are either fully open or fully closed. The setup and the initial time are known, but the boundary conditions are unknown.
 
-Pour chaque ligne, choisir **ouvertes**, **fermées** ou **indéterminé**.
-Les valeurs sont des variations de pression simulées en Pa par rapport à
-l’état initial. Une case vide indique une mesure indisponible. Les lignes
-sont des observations séparées, pas les étapes d’une même manœuvre.
+For each line, choose **open**, **closed**, or **undetermined**. The values are simulated pressure variations in Pa relative to the initial state. An empty cell indicates unavailable measurement. The lines represent separate observations, not steps of a single operation.
 
-| Cas | Temps (ms) | Capteur 1 | Capteur 2 | Capteur 3 | Capteur 4 |
+| Case | Time (ms) | Sensor 1 | Sensor 2 | Sensor 3 | Sensor 4 |
 |---|---:|---:|---:|---:|---:|
-| A | 12,50 | −2 398 | 3 138 | 3 164 | 3 193 |
-| B | 14,50 | −354 | 873 | 774 | |
-| C | 14,50 | −354 | 873 | 774 | −2 294 |
-| D | 14,50 | −354 | 873 | 774 | 3 650 |
-| E | 17,00 | 1 401 | 1 619 | 1 636 | |
-| F | 17,00 | −1 352 | −1 082 | −1 117 | |
+| A | 12.50 | −2 398 | 3 138 | 3 164 | 3 193 |
+| B | 14.50 | −354 | 873 | 774 | |
+| C | 14.50 | −354 | 873 | 774 | −2 294 |
+| D | 14.50 | −354 | 873 | 774 | 3 650 |
+| E | 17.00 | 1 401 | 1 619 | 1 636 | |
+| F | 17.00 | −1 352 | −1 082 | −1 117 | |
 
-<details>
-<summary>Afficher le corrigé et le calcul des délais</summary>
+<details> <summary> Show the solution and the delay calculations</summary>
 
-**A et B sont indéterminés.** Le premier écho qui distingue les deux
-montages atteint le capteur 4 après un trajet de
-3,10 + 2 × 0,845 − 0,43 = 4,36 m. À 337,37 m/s, il faut 12,92 ms.
-À 12,50 ms les quatre traces sont donc identiques entre montages.
-À 14,50 ms seul le capteur 4 permet de trancher. Son absence dans B
-rend les deux montages compatibles avec les données.
+**A and B are undetermined.** The first echo that distinguishes the two configurations reaches sensor 4 after a path of 3.10 + 2 × 0.845 − 0.43 = 4.36 m. At 337.37 m/s, this takes 12.92 ms. At 12.50 ms, all four traces are identical between configurations. At 14.50 ms, only sensor 4 can distinguish between them. Its absence in B makes both configurations compatible with the data.
 
-**C correspond aux sorties ouvertes et D aux sorties fermées.**
-La pression réfléchie change de signe à l’extrémité ouverte. Sur ce banc
-et à cet instant, la variation est négative au capteur 4 dans C et positive
-dans D. Les trois autres capteurs donnent encore les mêmes valeurs.
+**C corresponds to open outlets and D to closed outlets.** The reflected pressure changes sign at an open end. On this bench and at this instant, the variation is negative at sensor 4 in C and positive in D. The other three sensors still show identical values.
 
-**E correspond aux sorties fermées et F aux sorties ouvertes.**
-L’écho retraverse la jonction puis parcourt 0,48 m vers les capteurs
-1 et 3, ou 0,52 m vers le capteur 2. Il leur parvient entre 15,62 et
-15,74 ms. À 17 ms les trois capteurs disponibles distinguent les montages.
+**E corresponds to closed outlets and F to open outlets.** The echo retraverses the junction and then travels 0.48 m toward sensors 1 and 3, or 0.52 m toward sensor 2. It reaches them between 15.62 and 15.74 ms. At 17 ms, the three available sensors distinguish the configurations.
 
 </details>
 
-## Reproduire les valeurs
+## Reproduce the values
 
-Depuis ce dossier, avec Python 3.10 ou plus récent, lancer le code suivant.
-Le calcul emploie la correction de diffusion et un diamètre supposé de 10 mm.
-Les figures 6 et 7 correspondent aux deux montages de la [comparaison aux
-mesures](README.md#écho-du-bras-court).
+From this folder, using Python 3.10 or later, run the following code. The calculation employs the diffusion correction and an assumed diameter of 10 mm. Figures 6 and 7 correspond to the two setups in the [comparison with measurements](README.md#echo-from-the-short-arm).
 
 ```sh
 python3 -B - <<'PYTHON'
@@ -60,8 +38,4 @@ for figure in (6, 7):
 PYTHON
 ```
 
-Le [calcul acoustique](trajets.py) permet d’expliquer la propagation du signal.
-Sur le banc publié, l’écho calculé au capteur 4 arrive trop tard et son
-amplitude est trop faible avec le diamètre retenu. Le signe à une date
-donnée dépend du montage. Cet exercice ne qualifie ni une méthode de
-détection des fuites ni une [rupture sur un réseau de transport](../README.md).
+The [acoustic calculation](trajets.py) explains the signal propagation. On the published benchmark, the echo calculated at sensor 4 arrives too late and has an insufficient amplitude with the retained diameter. The sign at a given date depends on the setup. This exercise neither qualifies a method for leak detection nor a [failure on a transport network](../README.md).

@@ -1,68 +1,63 @@
-# D14 · Un ou deux fils sur la version avec densité affinée
+# D14 · One or two threads with the refined density calculation
 
-La [comparaison précédente](optimisation-600bb6e.md) utilisait deux
-versions du moteur à deux fils. Ici, un seul binaire inclut le
-[raffinement GERG](../../cases/gerg-nist-grid/README.md). Seul le nombre
-de fils Rayon change. Les mesures sur poste partagé ne permettent pas
-d’attribuer un gain ou une perte à la correction de densité.
+The [previous comparison](optimisation-600bb6e.md) used two engine versions with two threads each.
+Here a single binary includes the [GERG refinement](../../cases/gerg-nist-grid/README.md). Only the number of
+Rayon threads changes. The shared-workstation measurements cannot attribute
+a gain or loss to the density correction.
 
 <!-- chiffres:fils -->
-| Fils | Simulation médiane (s) | 95e centile (s) | Processus médian (s) | CPU médian (s) | Pic résident médian (Mio) | Sous 2 s |
+| Threads | Median simulation time (s) | 95th percentile (s) | Median process time (s) | Median CPU time (s) | Median peak RSS (MiB) | Under 2 s |
 |---:|---:|---:|---:|---:|---:|---:|
-| 1 | 16,935 | 18,605 | 17,835 | 17,870 | 571,832 | 0/20 |
-| 2 | 11,150 | 11,704 | 12,061 | 19,241 | 571,621 | 0/20 |
+| 1 | 16.935 | 18.605 | 17.835 | 17.870 | 571.832 | 0/20 |
+| 2 | 11.150 | 11.704 | 12.061 | 19.241 | 571.621 | 0/20 |
 <!-- fin:fils -->
 
-La médiane à un fil divisée par celle à deux fils vaut **1,519**.
-Le deuxième fil réduit le temps de simulation dans les vingt paires.
-Le temps CPU cumule le travail des fils du processus. Le pic résident
-est mesuré sur le processus entier. Le 95e centile est la dix-neuvième
-des vingt observations triées. La cible de 2 s porte sur la simulation.
-Aucun chronométrage de SIMONE ne figure dans cet essai.
+The one-thread median divided by the two-thread median is **1.519**.
+The second thread reduces simulation time in all twenty pairs. CPU time
+accumulates work across process threads. Peak resident memory covers the
+whole process. The 95th percentile is the nineteenth of twenty sorted
+observations. The 2 s target applies to simulation. The test contains
+no SIMONE timing.
 
-## Charge et contrôles
+## Workload and checks
 
-Le [relevé compact](parallele.json) identifie le binaire, les entrées, les
-échantillons et l’état terminal. Le [lecteur](measure_d14.py) contrôle les
-42 exécutions, dont deux de chauffe. Chacune couvre 24 h, avec 3 533 cellules,
-288 pas, aucun rejet, 1 728 étages et deux factorisations. La nomination
-publiée est imposée, les 29 stations sont en dérivation forcée. Le pas
-maximal vaut 300 s avec l’estimateur par doublement. Les empreintes et les
-diagnostics physiques concordent entre les deux nombres de fils.
+The [condensed record](parallele.json) identifies the binary, inputs, samples and
+terminal state. The [reader](measure_d14.py) checks all 42 runs, including two warmups.
+Each covers 24 h with 3 533 cells, 288 steps, no rejections, 1 728 stages
+and two factorizations. The run imposes the published nomination, with
+all 29 stations forced into bypass. The maximum step is 300 s with the
+step-doubling estimator. Both thread counts yield matching hashes and
+physical diagnostics.
 
-Les [comparaisons temporelles](../../transient/b13/README.md) utilisent le
-même binaire mais restituent les résultats toutes les heures. Les rapports
-avec plafonds de [300 s](horaire-300.json) et de [3 600 s](horaire-3600.json)
-acceptent les deux estimateurs face aux références à 150 et 75 s, aux
-seuils préétablis. Ils ne mesurent pas les écarts entre deux restitutions.
-Ces trajectoires ne couvrent ni les changements de mode ni les fronts rapides.
+The [time-step comparisons](../../transient/b13/README.md) use the same binary and return hourly results.
+The reports with caps of [300 s](horaire-300.json) and [3 600 s](horaire-3600.json)
+accept both estimators against the 150 and 75 s references at the
+predefined thresholds. They do not measure differences between outputs.
+These trajectories cover neither mode changes nor fast fronts.
 
-## Écarts entre versions
+## Differences between versions
 
-Les trois fichiers GasLib ont les mêmes empreintes. En revanche, la
-[conversion des débits](../../../../../back/crates/gazflow-io/benches/support/full_network.rs)
-utilise la densité normale GERG. Elle passe de 0,7174442220849302 à
-0,7174442220849301 kg/m³ entre `fe2a512` et la version affinée. Cet écart
-d’un rang binaire change les empreintes du réseau et des conditions
-converties en unités SI. Celles des sorties diffèrent aussi. Ces deux
-versions ne forment donc pas une paire à sorties identiques.
+The three GasLib files have identical hashes. However, the [flow conversion](../../../../../back/crates/gazflow-io/benches/support/full_network.rs)
+uses GERG density at normal conditions. It changes from 0.7174442220849302 to
+0.7174442220849301 kg/m³ between `fe2a512` and the refined version. This
+one-unit difference in the last bit changes the hashes of the network and
+conditions converted to SI units. Output hashes also differ. These two
+versions therefore cannot form a pair with identical outputs.
 
-Les [écarts de trajectoire](ecarts-288.json) portent sur les 288 fins
-de pas de la variante B13 par doublement à un fil, plafond de 300 s.
-Le [lecteur](../../transient/b13/compare_builds.py) vérifie séparément les
-quatre trajectoires de chaque campagne. Il compare ensuite, sans
-interpolation, les 135 pressions, 170 débits et le stock de chaque pas
-du doublement. Les écarts absolus maximaux atteignent 1,65 × 10⁻⁷ Pa
-à `sink_30`, 1,19 × 10⁻¹⁰ kg/s à `pipe_140` et 4,17 × 10⁻⁷ kg pour
-le stock. Ils incluent les effets combinés des conversions et du calcul.
-Leur petitesse sur cette journée calme ne garantit rien sur les bascules
-de régime.
+The [trajectory differences](ecarts-288.json) cover the 288 step ends of the single-threaded
+B13 step-doubling variant with a 300 s cap. The [reader](../../transient/b13/compare_builds.py) verifies the four
+trajectories of each campaign separately. It then compares the 135 pressures,
+170 flow rates and linepack at each doubling step without interpolation.
+Maximum absolute differences reach 1.65 × 10⁻⁷ Pa at `sink_30`,
+1.19 × 10⁻¹⁰ kg/s at `pipe_140` and 4.17 × 10⁻⁷ kg for linepack.
+These include the combined effects of conversion and calculation. Their
+small magnitude on this quiet day gives no guarantee for regime changes.
 
 ## Reproduction
 
-Suivre le [lancement partagé](README.md) à deux CPU sans affinité.
-Depuis `back` dans le conteneur, une fois le binaire instrumenté construit
-et le relevé de l’hôte monté, exécuter les commandes suivantes.
+Follow the [shared-machine procedure](README.md) with two CPUs and no pinning.
+From `back` in the container, after building the instrumented binary and
+mounting the host record, run the following commands.
 
 ```sh
 D=../docs/science/validation/benchmarks/d14-full-networks
@@ -70,14 +65,13 @@ python3 -B "$D/measure_d14.py" run "$D14_BINARY" /results/raw.jsonl --host /resu
 python3 -B "$D/compact_scaling.py" /results/raw.jsonl > /results/parallele.json
 ```
 
-Le [lecteur de réduction](compact_scaling.py) vérifie le journal brut
-avant d’extraire les mesures. Rejouer séparément les quatre trajectoires
-par plafond selon le protocole B13. Les durées dépendent de la machine
-et des travaux concurrents.
+The [reduction script](compact_scaling.py) checks the raw log before extracting measurements.
+Replay the four trajectories for each cap separately using the B13 protocol.
+Timings depend on the machine and concurrent work.
 
-Pour comparer les deux conversions après les essais B13, passer dans
-l’ordre le dossier `step300` du binaire de `fe2a512` et celui de cette
-version. Les empreintes des programmes sont indiquées dans le rapport.
+To compare the two conversions after the B13 tests, pass the `step300`
+directory of the `fe2a512` binary first, followed by that of this version.
+The report gives the program hashes.
 
 ```sh
 python3 -B "$D/../../transient/b13/compare_builds.py" /base/step300 /results/step300

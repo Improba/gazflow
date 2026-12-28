@@ -1,32 +1,32 @@
-# R21 · Audit du classeur d’azote de l’essai 11
+# R21 · Nitrogen spreadsheet audit for test 11
 
-**Le classeur permet de relire quantitativement les pressions et températures instrumentées. Trois cadences de pression se succèdent dans les données livrées. R21 reste ouvert.** [Critères E06](../README.md)
+**The spreadsheet enables quantitative re-reading of instrumented pressures and temperatures. Three pressure cadences are sequentially present in the delivered data. R21 remains open.** [Criteria E06](../README.md)
 
-Données de S. T. Munkejord, A. Austegard, H. Deng, M. Hammer, H. G. J. Stang et S. W. Løvseth, SINTEF Energy Research, dépôt v1 du 31 août 2020, DOI `10.5281/zenodo.3928227`. Le classeur `Exp11_N2_51.3bar_10.0C.xlsx` est sous licence CC BY 4.0, indiquée dans `Overview`. Le [résultat dérivé](observations.json) conserve les deux empreintes et les références d’origine. [Notice Zenodo](https://zenodo.org/records/3928227) · [Classeur de l’essai 11](https://zenodo.org/records/3928227/files/Exp11_N2_51.3bar_10.0C.xlsx?download=1) · [Licence CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+Data from S. T. Munkejord, A. Austegard, H. Deng, M. Hammer, H. G. J. Stang, and S. W. Løvseth, SINTEF Energy Research, deposit v1 dated 31 August 2020, DOI `10.5281/zenodo.3928227`. The spreadsheet `Exp11_N2_51.3bar_10.0C.xlsx` is under CC BY 4.0 license, indicated in `Overview`. The [derived result](observations.json) preserves both fingerprints and original references. [Zenodo notice](https://zenodo.org/records/3928227) · [Test 11 spreadsheet](https://zenodo.org/records/3928227/files/Exp11_N2_51.3bar_10.0C.xlsx?download=1) · [CC BY 4.0 license](https://creativecommons.org/licenses/by/4.0/)
 
-## Inventaire et horloges
+## Inventory and clocks
 
-Le classeur indique 51,3 bar et 10 °C à l’état initial, un diamètre intérieur de 40,8 mm et une longueur à 10 °C de 61,654 m. Les 52 voies totalisent 1 468 263 mesures. Chaque mesure a une date sur son axe. Les 15 colonnes temporelles sont strictement croissantes, avec zéro ligne intérieure vide et zéro valeur capteur manquante sur les lignes horodatées. Les cellules vides en fin de série reflètent les longueurs de colonnes distinctes. Les positions nominales et à 10 °C restent associées à chaque capteur intérieur.
+The spreadsheet indicates an initial state of 51.3 bar and 10 °C, an internal diameter of 40.8 mm, and a length at 10 °C of 61.654 m. The 52 paths total 1,468,263 measurements. Each measurement has a date on its axis. The 15 temporal columns are strictly increasing, with zero internal empty rows and zero missing sensor values on timestamped lines. Empty cells at the end of the series reflect distinct column lengths. Nominal and 10 °C positions remain associated with each internal sensor.
 
-| Voies | Échantillons par voie | Pas archivés hors transitions |
+| Pipes | Samples per pipe | Archived time steps outside transitions |
 | --- | ---: | --- |
-| 16 pressions intérieures `tPT`, en bar | 58 197 | 8 à 11 µs jusqu’à 0,348165 s, puis 0,990 à 1,001 ms, puis 33,338 à 33,341 ms |
-| 23 températures fluides `tTT`, en °C | 18 287 | 0,998 à 1,001 ms jusqu’à 7,697103 s, puis 33,998 à 34,001 ms |
-| 11 températures de paroi, en °C | 8 763 | 11,110 à 11,112 ms, puis 44,443 à 44,451 ms |
-| Pression extérieure `PT200B`, en bar | 1 830 | Environ 200 ms, avec un intervalle de 400,090 ms entre 7,769778 et 8,169868 s |
-| Température extérieure `TT200`, en °C | 18 287 | Axe identique à `tTT` |
+| 16 internal pressures `tPT`, in bar | 58 197 | 8 to 11 µs until 0.348165 s, then 0.990 to 1.001 ms, then 33.338 to 33.341 ms |
+| 23 fluid temperatures `tTT`, in °C | 18 287 | 0.998 to 1.001 ms until 7.697103 s, then 33.998 to 34.001 ms |
+| 11 wall temperatures, in °C | 8 763 | 11.110 to 11.112 ms, then 44.443 to 44.451 ms |
+| External pressure `PT200B`, in bar | 1 830 | Approximately 200 ms, with an interval of 400.090 ms between 7.769778 and 8.169868 s |
+| External temperature `TT200`, in °C | 18 287 | Same axis as `tTT` |
 
-`tPT` et `tTT` couvrent environ −0,05 à 366 s et coïncident à 400 dates exactement. Leur première date non négative vaut respectivement +1 et +161 µs. L’origine physique du zéro reste à préciser dans les métadonnées de traitement. Les positions de lignes Excel ne synchronisent pas les mesures. Les transitions de cadence, dont 0,505 et 17,168 ms sur `tPT` et 18,501 ms sur `tTT`, sont conservées dans le JSON. L’intervalle isolé de `PT200B` est compatible avec un échantillon sauté selon la cadence dominante, dont la cause reste indéterminée. La cadence publiée dans l’article décrit l’acquisition et le filtrage. La cadence du classeur est celle à utiliser pour lire les données livrées. [Article des expérimentateurs, §2.2 et §2.4](https://www.pvv.ntnu.no/~stm/dring/depress-co2-exp.pdf)
+`tPT` and `tTT` cover approximately −0.05 to 366 s and coincide at 400 exact dates. Their first non-negative timestamps are respectively +1 and +161 µs. The physical origin of zero remains to be specified in the processing metadata. Excel row positions do not synchronize the measurements. Cadence transitions, occurring at 0.505 and 17.168 ms on `tPT` and at 18.501 ms on `tTT`, are preserved in the JSON. The isolated interval of `PT200B` is compatible with a skipped sample according to the dominant cadence, the cause of which remains undetermined. The cadence described in the article refers to acquisition and filtering. The sheet cadence is the one to use for reading the delivered data. [Article by experimenters, §2.2 and §2.4](https://www.pvv.ntnu.no/~stm/dring/depress-co2-exp.pdf)
 
-## Extrema, métrologie et recevabilité
+## Extrema, metrology, and acceptability
 
-Les pressions intérieures vont de 0,805326 bar (`PT201`, 1,779666 s) à 51,453733 bar (`PT216`, 0,169889 s). Les températures du fluide vont de −77,580596 °C (`TT273`, 2,549143 s) à 10,828296 °C (`TT214`, 365,868416 s). Les minima et maxima par voie sont datés dans le JSON. Le libellé des pressions dans le classeur est `bar`. Une comparaison en pression absolue exige de documenter explicitement la référence instrumentale.
+Internal pressures range from 0.805326 bar (`PT201`, 1.779666 s) to 51.453733 bar (`PT216`, 0.169889 s). Fluid temperatures range from −77.580596 °C (`TT273`, 2.549143 s) to 10.828296 °C (`TT214`, 365.868416 s). The minima and maxima per pipe are timestamped in the JSON. The label for pressures in the sheet is `bar`. A pressure comparison in absolute terms requires explicit documentation of the instrumental reference.
 
-L’article estime l’incertitude de pression à 60 kPa. Il distingue la cadence de la métrologie et documente la réponse des thermocouples sur un autre essai. La précision des chiffres exportés et les intervalles en microsecondes caractérisent le fichier. Les incertitudes sur les dates de passage et les températures de l’essai 11 restent à établir avant comparaison. L’inventaire contient des pressions et des températures, avec des voies fluides, pariétales et externes distinctes. Il reste à démontrer la compatibilité des frontières, du régime de vitesse et des bilans de masse et d’énergie avec E06. La voie externe `PT200B` a une cadence trop faible pour documenter directement le début du transitoire au pas des pressions internes. [Article, §2.4, §4.1 et §4.3](https://www.pvv.ntnu.no/~stm/dring/depress-co2-exp.pdf)
+The article estimates the pressure uncertainty at 60 kPa. It distinguishes the metrology sampling rate and documents thermocouple responses from a separate test. The precision of exported values and microsecond intervals characterize the file. The uncertainties on passage times and temperatures from test 11 remain to be established before comparison. The inventory contains pressures and temperatures, with distinct fluid, wall, and external pathways. It remains to demonstrate the compatibility of boundaries, flow regimes, and mass and energy balances with E06. The external pathway `PT200B` has a sampling rate too low to directly document the onset of the transient at the internal pressure steps. [Article, §2.4, §4.1 and §4.3](https://www.pvv.ntnu.no/~stm/dring/depress-co2-exp.pdf)
 
-## Rejeu et refus
+## Replay and rejection
 
-Depuis la racine du dépôt, définir `AZOTE_XLSX` avec le chemin du classeur original. Le lecteur Python 3.10+ traite le XML en lecture seule et vérifie le SHA-256 et la somme MD5 publiée. Il conserve les dates en microsecondes entières si leur conversion vers les secondes respecte un pas de représentation binaire. Les familles de pas sont descriptives. Les tests exercent les refus d’empreinte, d’unité, de formule, de nombre non fini, de mesure orpheline et de date incohérente. Le lecteur renvoie le code 2 et un motif en cas de refus.
+Starting from the root of the deposit, define `AZOTE_XLSX` with the original folder path. The Python 3.10+ reader processes the XML in read-only mode, verifies the published SHA-256 and MD5 sums, and preserves timestamps in whole microseconds if their conversion to seconds respects binary representation precision. Step families are descriptive. Tests perform rejections for fingerprint mismatch, unit inconsistency, formula error, finite number absence, orphaned measurement, and inconsistent date. The reader returns error code 2 along with a message in case of rejection.
 
 ```sh
 A=docs/science/validation/transient/e06/azote

@@ -1,68 +1,27 @@
-# Premier pas, pourquoi une moyenne exacte peut donner une pression trop basse
+# First step: why an exact average may lead to an unrealistically low pressure
 
-Lors d’une décharge sonique, la première cellule contient à la fois
-du gaz accéléré et du gaz encore au repos. Le solveur en conserve une
-moyenne. Interpréter cette moyenne comme un état uniforme, puis effectuer
-une détente isentropique jusqu’à la sortie, modifie la pression calculée
-à cette face. On peut isoler cet effet sans données de capteur.
+During a sonic discharge, the first cell contains both accelerated gas and gas still at rest. The solver preserves an average. Interpreting this average as a uniform state, then performing an isentropic expansion to the outlet, modifies the calculated pressure at that face. This effect can be isolated without sensor data.
 
-## Une référence analytique indépendante
+## An independent analytical reference
 
-On utilise les [invariants de Riemann pour Euler](https://www.clawpack.org/riemann_book/html/Euler.html)
-et la définition des [moyennes de volume fini](https://www.clawpack.org/riemann_book/html/Approximate_solvers.html)
-de Ketcheson, LeVeque et del Razo. Le gaz parfait est au repos avant
-ouverture instantanée, sans source ni réflexion. Son rapport des capacités
-thermiques vaut 7/5. L’abscisse augmente vers le fond fermé. L’unité de
-pression est la pression initiale p₀, celle des vitesses la célérité initiale
-c₀, celle des densités p₀/c₀². L’énergie par unité de volume se mesure en p₀.
+We use the [Riemann invariants for Euler](https://www.clawpack.org/riemann_book/html/Euler.html) and the definitions of [volume finite averages](https://www.clawpack.org/riemann_book/html/Approximate_solvers.html) by Ketcheson, LeVeque, and del Razo. The perfect gas is at rest before the instantaneous opening, with no source or reflection. Its ratio of specific heats is 7/5. The abscissa increases toward the closed end. Pressure is measured in units of the initial pressure p₀; velocities in units of the initial speed of sound c₀; densities in units of p₀/c₀². Energy per unit volume is measured in units of p₀.
 
-Pour ξ = x/(c₀t) entre 0 et 1, la vitesse v et la célérité c vérifient
-v + c = ξ et v − 5c = −5. On en déduit c = (5 + ξ)/6, v = 5(c − 1),
-ρ = 1,4 c⁵ et p = c⁷. Au-delà de 1, le gaz reste au repos. À la face
-sonique, p★ = (5/6)⁷. La solution concerne uniquement l’intérieur du tube.
+For ξ = x/(c₀t) between 0 and 1, the velocity v and the speed of sound c satisfy v + c = ξ and v − 5c = −5. We deduce c = (5 + ξ)/6, v = 5(c − 1), ρ = 1.4 c⁵, and p = c⁷. Beyond 1, the gas remains at rest. At the sonic face, p★ = (5/6)⁷. The solution applies only to the interior of the pipe.
 
-L’[intégration directe](initial.py) calcule les moyennes des trois quantités
-conservées par intégration de polynômes. Sur une fraction de cellule dans
-l’éventail, si A et B désignent les célérités aux deux bords, la moyenne de
-cᵏ vaut la somme des Aⁱ Bᵏ⁻ⁱ pour i de 0 à k, divisée par k + 1. Cette
-formule ne nécessite pas de soustraire deux puissances voisines. Les trois
-polynômes sont 1,4 c⁵, 7(c⁶ − c⁵) et 20 c⁷ − 35 c⁶ + 17,5 c⁵. Une cellule
-traversée par la tête de la détente est découpée au rayon ξ = 1 et les
-deux moyennes sont pondérées par leurs longueurs.
+The [direct integration](initial.py) computes averages of the three conserved quantities by polynomial integration. On a fractional cell within the domain, if A and B denote the wave speeds at the two ends, the average of cᵏ is given by the sum of AⁱBᵏ⁻ⁱ for i from 0 to k, divided by k + 1. This formula does not require subtracting adjacent powers. The three polynomials are 1.4 c⁵, 7(c⁶ − c⁵), and 20c⁷ − 35c⁶ + 17.5c⁵. A cell crossed by the expansion shock is subdivided at radius ξ = 1, and the two averages are weighted by their respective lengths.
 
-## Quelle part vient du premier étage ?
+## What fraction comes from the first stage?
 
-Soit λ = c₀ Δt/Δx₁, avec Δx₁ la longueur de la première cellule.
-Au premier étage de Heun, la sortie fournit le flux sonique exact du gaz
-initial et la face intérieure reçoit le flux du gaz au repos. Ces deux
-flux sont constants pendant Δt si λ < 1. Sans terme de paroi, le prédicteur
-d’Euler ainsi obtenu représente donc **exactement la moyenne conservative**
-du premier volume au temps Δt, aux erreurs d’arrondi et de résolution du
-bord près.
+Let λ = c₀ Δt / Δx₁, with Δx₁ being the length of the first cell. At the first Heun stage, the output provides the exact sonic flow of the initial gas, and the internal face receives the flow of gas at rest. These two flows remain constant during Δt if λ < 1. Without a wall term, the Euler predictor thus obtained represents **exactly the conservative average** of the first volume at time Δt, up to rounding and boundary resolution errors.
 
-Le calcul historique reconstruit alors les variables primitives à partir
-de cette moyenne. Il utilise à la sortie la pression locale
-p [(5c − v)/(6c)]⁷. Pour le second étage, les pentes limitées de part et
-d’autre de la première face intérieure sont nulles car la deuxième cellule
-et la troisième sont encore identiques. On peut donc calculer directement
-le flux de Rusanov, terminer le premier pas de Heun et réévaluer la sortie
-sur l’état accepté.
+The historical calculation then reconstructs the primitive variables from this average. It outputs the local pressure p [(5c − v)/(6c)]⁷. For the second stage, the slopes limited on both sides of the first internal face are zero because the second and third cells are still identical. The Rusanov flux can thus be computed directly, the first Heun step can be completed, and the output can be reevaluated on the accepted state.
 
-| λ | Écart du bord sur le prédicteur | Écart du bord sur le premier état accepté |
+| λ | Error at the boundary on the predictor | Error at the boundary on the first accepted state |
 |---:|---:|---:|
-| 0,225 | −1,2400 % | −1,1186 % |
-| 0,1125 | −0,6517 % | −0,6185 % |
-| 0,05625 | −0,3333 % | −0,3246 % |
+| 0.225 | −1.2400 % | −1.1186 % |
+| 0.1125 | −0.6517 % | −0.6185 % |
+| 0.05625 | −0.3333 % | −0.3246 % |
 
-Ces écarts sont relatifs à p★. La première colonne de résultats mesure le
-bord utilisé pour le second étage, la suivante le bord réévalué au début
-du pas suivant. Tous deux se rapportent au même instant physique Δt.
-Le minimum sur tous les étages n’est pas nécessairement celui des états
-acceptés. À λ fixé, affiner l’espace réduit la durée du défaut initial
-mais laisse ces deux erreurs relatives inchangées. Ces valeurs ne donnent
-ni le minimum sur toute la trajectoire, ni l’erreur en azote réel.
+These errors are relative to p★. The first column of results measures the boundary used for the second stage, the next one measures the boundary re-evaluated at the beginning of the following step. Both refer to the same physical time Δt. The minimum over all stages is not necessarily achieved by the accepted states. At fixed λ, refining the spatial grid reduces the initial defect duration but leaves these two relative errors unchanged. These values neither give the minimum over the entire trajectory nor the actual error in nitrogen.
 
-Depuis ce répertoire, `python3 -B initial.py` reproduit le tableau avec la
-bibliothèque standard. Le [contrôle croisé](test_initial.py) compare
-l’intégrale à la projection numérique sur des cellules entièrement ou
-partiellement dans l’éventail et vérifie les premiers étages du banc.
+From this directory, `python3 -B initial.py` reproduces the table using the standard library. The [cross-check](test_initial.py) compares the integral to the numerical projection onto cells fully or partially within the domain and verifies the first stages of the benchmark.

@@ -1,13 +1,13 @@
-# D11. Comparer avec des références indépendantes
+# D11. Compare with independent references
 
-## Contexte
+## Context
 
-Une sortie enregistrée du moteur ne peut révéler une erreur de modèle partagée avec la version testée.
+Recorded engine output cannot reveal a modeling error shared with the version under test.
 
-## Décision
+## Decision
 
-Les cas scientifiques utilisent une expression analytique ou un outil externe, avec unités et lois de fermeture alignées.
+Scientific cases use an analytical expression or an external tool with matching units and closure laws.
 
-## Conséquences
+## Consequences
 
-LV conserve l’entrée, les résultats, la provenance et le seuil du cas. Les enregistrements internes servent aux tests de régression.
+LV retains the input, results, provenance and threshold for each case. Internal recordings support regression tests.

@@ -1,53 +1,55 @@
-Critère écrit le 22 décembre 2026 avant tout calcul de ce dossier.
+Criterion written on 22 December 2026 before any calculation in this directory.
 
-Situation. À 6 h de J2, le programme de la veille est en cours (pression à
-48,25 bar). Le client sink_122 annonce le report de sa pointe de 6 h à 9 h.
-Le passé est figé. Il faut choisir la suite, de 6 h à minuit.
+Situation. At 6 am on J2, yesterday’s schedule is in progress (pressure
+48.25 bar). Customer sink_122 announces a shift of the peak from 6 am to
+9 am. The past is fixed. Choose how to continue from 6 am to midnight.
 
-Programmes pour le régulateur 21
-  garder   48,25 bar jusqu'à 9 h, retour à 48 bar à midi (prévu à minuit)
-  retour   descente immédiate, 48 bar dès 9 h
-  decaler  48,25 bar jusqu'à midi, retour à 48 bar à 15 h
+Schedules for regulator 21
+  garder   48.25 bar until 9 am, back to 48 bar at noon (planned at midnight)
+  retour   immediate decline, reaching 48 bar by 9 am
+  decaler  48.25 bar until noon, back to 48 bar at 15 h
 
-Demande. Surplus annoncé : -3,75 kg/s à 6 h, 5,25 à 9 h, 0 à midi.
-Surplus réalisé : même profil avec 5,50 à 9 h. L'écart est inconnu du choix.
-Tarifs inchangés : majoration de 0, 0,02 et 0,018616 €/kg entre 3 et 9 h.
+Demand. Announced excess is -3.75 kg/s at 6 am, 5.25 at 9 am, 0 at noon.
+Actual excess follows the same profile with 5.50 at 9 am. The discrepancy
+is unknown at decision time. Tariffs are unchanged, with surcharges of
+0, 0.02 and 0.018616 €/kg between 3 and 9 am.
 
-Prévisions sur la grille à 100 s, réalisations sur la grille à 90 s.
-Le choix est écrit et son empreinte relevée avant les réalisations.
+Forecasts use the 100 s grid and outcomes the 90 s grid.
+Record the choice and its fingerprint before computing outcomes.
 
- 1. Reprise exacte. Rejouer la suite d'origine depuis l'état de 6 h redonne
-    chaque pas du calcul continu, à l'octet près.
- 2. À chaque pas : bornes, commandes, service aux 129 sorties, régimes.
- 3. Bilan de 6 h à minuit, trois contrôles à 1e-7 kg.
- 4. Mêmes dates pour les trois programmes sur une même grille.
- 5. Stock final égal à 1e-8 près et au moins égal au stock nominal. Un
-    programme qui échoue sort du classement, sans correction de son coût.
- 6. Un choix est confirmé si son regret réalisé reste sous le plancher de
-    calcul. Sinon le regret est publié comme tel.
+ 1. Exact restart. Replaying the original continuation from the 6 am state
+    reproduces every step of the continuous run byte for byte.
+ 2. Check bounds, controls, service at all 129 exits and modes at each step.
+ 3. Check the balance from 6 am to midnight with three tests at 1e-7 kg.
+ 4. All three schedules use the same time points on a given grid.
+ 5. Final linepack must be equal to within 1e-8 and at least as high as
+    nominal linepack. Exclude a failing schedule from the ranking without
+    correcting its cost.
+ 6. Confirm a choice if its realized regret stays below the numerical floor.
+    Otherwise report the regret as is.
 
-Amendement du 25 décembre 2026, écrit après un premier recalcul en relaxation
-thermique (loi de stockage par défaut depuis ce jour), qui faisait échouer
-le point 5 aux trois programmes. Les choix ont été recalculés après coup
-sur les mêmes journaux ; les réalisations étaient alors connues. Le point 5
-devient :
+Amendment of 25 December 2026, written after an initial recalculation with
+thermal relaxation (the default storage law since that date), in which all
+three schedules failed item 5. The choices were recalculated afterward on
+the same logs, when the outcomes were already known. Item 5 now reads as follows.
 
- 5. a. Le stock final est jugé sur S0, stock ramené à la température de
-    référence aux pressions finales : même somme par maille que le stock S,
-    avec la masse volumique isotherme rho(p, T_ref) que le calcul écrit à
-    chaque point de conduite. En stockage isotherme, S0 = S. S0 final au
-    moins égal au stock nominal, à la tolérance près, sinon le programme
-    sort du classement. Tolérance : dS0/dp, écrit par le calcul, fois la
-    somme des résolutions en pression garanties par le critère d'arrêt de
-    Newton pour les deux états, |dp| <= relative_tolerance x p_ref,
-    p_ref = 83,9 bar. Le terme du stationnaire (1e-8) domine : borne lâche.
-    Sans dS0/dp (journaux isothermes antérieurs), l'égalité exacte est exigée.
-    b. Deux programmes n'ont pas à finir dans le même état. Pour chaque
-    tarif, l'enjeu de clôture E est le plus grand écart de stock S entre
-    deux programmes admis, valorisé au prix de référence du gaz, le plus
-    élevé des prix de valorisation du barème de decision38 (0,50 €/kg, achat
-    et stock terminal). La marge M est le plus petit écart de coût entre deux
-    programmes consécutifs du classement. Le classement n'est déclaré que si
-    E < M ; sinon le tarif est « indécidable à la clôture près ». Le coût
-    compte déjà la variation de S au prix du gaz : E ne sert que de garde.
-    L'écart de S0 entre programmes est publié, sans effet.
+ 5. a. Assess final linepack using S0, the linepack adjusted to the reference
+    temperature at final pressures. Use the same sum over cells as for
+    linepack S, with the isothermal density rho(p, T_ref) recorded by the
+    calculation at each pipe point. With isothermal storage, S0 = S. Final
+    S0 must at least equal nominal linepack within tolerance, or the schedule
+    is excluded from the ranking. The tolerance is dS0/dp, as recorded by
+    the calculation, times the sum of the pressure resolutions guaranteed
+    by the Newton stopping criterion for both states, |dp| <= relative_tolerance x p_ref,
+    p_ref = 83.9 bar. The steady-state term (1e-8) dominates, giving a loose
+    bound. Without dS0/dp (older isothermal logs), exact equality is required.
+    b. Two schedules need not end in the same state. For each tariff, the
+    value at stake at closure E is the largest difference in linepack S
+    between two eligible schedules, valued at the reference gas price,
+    the highest valuation price in the decision38 tariff schedule
+    (0.50 €/kg for purchases and terminal inventory). Margin M is the
+    smallest cost difference between adjacent schedules in the ranking.
+    Report a ranking only if E < M. Otherwise the tariff is “undecidable
+    given the closing inventory difference”. Cost already includes the
+    change in S at the gas price. E serves only as a safeguard. Report the
+    difference in S0 between schedules without using it in the decision.

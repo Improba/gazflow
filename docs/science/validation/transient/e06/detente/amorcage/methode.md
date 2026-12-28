@@ -1,22 +1,10 @@
-# R21 · Reprendre le calcul après une détente centrée
+# R21 · Restart the calculation after a centered expansion
 
-Au tout début de l’ouverture, une fraction de la première cellule
-contient du gaz accéléré, le reste est encore au repos. Une moyenne
-conservative exacte de ce volume peut déjà induire une sous-pression
-si on la traite comme un état uniforme pour calculer le flux sonique.
-Le [calcul indépendant en gaz parfait](ideal.md) isole cette erreur dès
-le second étage du premier pas. On teste ici la reprise du calcul
-lorsque l’éventail est mieux résolu. Le cas sans frottement possède une
-solution par similitude jusqu’au premier contact avec le fond. Cela
-permet d’évaluer la pression de sortie et les bilans pendant le démarrage.
+At the very beginning of opening, a fraction of the first cell contains accelerated gas, the rest remains at rest. A conservative average of this volume can already induce a subpressure if treated as a uniform state to compute the sonic flow. The [independent perfect gas calculation](ideal.md) isolates this error already at the second stage of the first time step. Here we test the restart of the calculation when the fan is better resolved. The frictionless case has a similarity solution up to the first contact with the bottom. This allows evaluation of the exit pressure and the balances during startup.
 
-## Projeter les trois quantités conservées
+## Project the three conserved quantities
 
-On reprend les [équations et conventions du tube](../paroi_reelle/README.md).
-La sortie est en x = 0 et x augmente vers le fond. Dans cette section,
-ξ = x/t est une vitesse en m/s. Le rayon réduit de la note en gaz
-parfait vaut donc ξ/c₀. Pour t > 0, l’état dépend seulement de ξ.
-En l’absence de source, l’équation d’Euler donne
+We restart the [equations and conventions of the pipe](../paroi_reelle/README.md). The exit is at x = 0 and x increases toward the bottom. In this section, ξ = x/t is a velocity in m/s. The reduced radius in perfect gas flow thus equals ξ/c₀. For t > 0, the state depends only on ξ. In the absence of source, Euler's equation gives
 
 ```text
 U = (ρ, ρv, E)          F = (ρv, ρv²+p, (E+p)v)
@@ -25,60 +13,20 @@ G(x,t) = x U(x/t) − t F(x/t)
 moyenne de U sur [a,b] = [G(b,t) − G(a,t)] / (b − a).
 ```
 
-La tête est continue. La même formule couvre une cellule traversée
-par la tête, même si sa dérivée y change. À partir de x = c₀t, on
-utilise l’état de repos. À l’intérieur de l’éventail, on cherche
-v + c = ξ sur l’isentrope initiale. Dans le repère du rayon, la vitesse
-initiale vaut −ξ et la vitesse cherchée vaut −c. Cela permet de
-réutiliser la [détente sonique](../paroi_reelle/tube.cpp) avec une
-vitesse initiale décalée, puis de rajouter ξ à la vitesse avant de
-former les quantités conservées et le flux dans le repère du tube.
-La projection est exacte pour l’onde centrée à la précision de la table,
-de l’intégration isentropique et des calculs en virgule flottante près.
+The head is continuous. The same formula covers a cell crossed by the head, even if its derivative changes within it. Starting from x = c₀t, we use the rest state. Within the fan region, we seek v + c = ξ on the initial isentrope. In the radius frame, the initial velocity is −ξ and the sought velocity is −c. This allows reusing the [sonic expansion](../paroi_reelle/tube.cpp) with a shifted initial velocity, followed by adding ξ to the velocity before forming the conserved quantities and the flow in the pipe frame. The projection is exact for the centered wave, at the precision of the table, the isentropic integration, and floating-point calculations.
 
-Les contributions des faces internes s’annulent dans la somme des
-intégrales. Avant contact avec le fond, l’évolution totale par unité de
-section s’écrit donc t (F★ − F₀), où F★ est le flux sonique initial et
-F₀ = (0, p₀, 0) le flux du gaz au repos. Le programme comptabilise cette
-contribution dès l’ouverture puis cumule les flux numériques après le
-relais. La pression de cellule est évaluée sur la moyenne conservative.
-Elle peut différer de la moyenne des pressions ponctuelles.
+The internal face contributions cancel out in the sum of integrals. Before contact with the bottom, the total evolution per unit cross-section is thus written as t (F★ − F₀), where F★ is the initial sonic flow and F₀ = (0, p₀, 0) is the flow of the rest gas. The program accounts for this contribution immediately upon opening and accumulates numerical flows after the relay. The cell pressure is evaluated on the conservative average. It may differ from the average of the point pressures.
 
-## Localiser le relais et le minimum
+## Locate the relay and the minimum
 
-Le [protocole](protocole.md) fixe le relais au premier pas entier k
-tel que c₀ k Δt ≥ 32 Δx₁. Le maillage est non uniforme. La distance
-parcourue par la tête vaut environ 32 fois la largeur initiale de la
-première cellule. Le nombre de cellules concernées peut être inférieur
-à 32. Cette convention numérique ne dépend d’aucune mesure. À nombre
-de traversées fixé, la durée de l’amorce tend vers zéro avec Δx₁,
-mais la résolution de l’éventail au relais reste comparable. Une erreur
-résiduelle sur le minimum peut donc persister au raffinement.
+The [protocol](protocole.en.md) sets the relay at the first integer step k such that c₀ k Δt ≥ 32 Δx₁. The mesh is non-uniform. The distance traveled by the wavehead is approximately 32 times the initial width of the first cell. The number of cells involved may be less than 32. This numerical convention depends on no measurement. For a fixed number of crossings, the duration of the initialization tends to zero as Δx₁ decreases, but the resolution of the relay fan remains comparable. A residual error on the minimum may therefore persist during refinement.
 
-Le [complément C++](eventail.hpp) expose les pressions aux deux étages
-du pas i. Avant le pas k, les deux valeurs sont la pression analytique
-de sortie évaluée avec la table. À partir de i = k, le premier étage
-utilise l’état au temps i Δt après le demi-pas éventuel de freinage.
-Le second utilise le prédicteur à (i + 1) Δt. Aucun minimum n’est
-écrêté. La pression de sortie réévaluée sur le dernier état accepté
-est enregistrée séparément. Les profils demandés sont ceux du premier
-état accepté à partir de chaque échéance. Un passage pendant l’amorce
-ne fournit aucun contrôle indépendant du schéma après reprise.
+The [C++ complement](eventail.hpp) exposes the pressures at the two stages of step i. Before step k, both values are the analytical outlet pressure evaluated using the table. Starting from i = k, the first stage uses the state at time i Δt after the optional half-step braking. The second stage uses the predictor at (i + 1) Δt. No minimum is clipped. The outlet pressure re-evaluated on the last accepted state is recorded separately. The requested profiles are those of the first accepted state at each milestone. An initialization pass does not provide any independent scheme control after restart.
 
-Le cas historique utilise k = 0. Une amorce de durée positive avec
-frottement est refusée car l’onde centrée ne résout plus les équations
-avec source. Le refus E06 reste en vigueur. Cette extension du banc
-ne modifie ni le moteur de réseau ni les archives de R21.
+The historical case uses k = 0. A positive initialization with friction is rejected because the centered wave no longer solves the source-containing equations. Rejection E06 remains in force. This extension of the benchmark does not modify the network engine nor the R21 archives.
 
-## Contrôles techniques
+## Technical checks
 
-Le [pilote Python](amorce.py) vérifie l’empreinte de tube.cpp et ajoute
-deux modes dans une copie temporaire à la compilation. Les
-[tests](test_amorce.py) comparent à durée courte la trajectoire des
-sondes, les bilans et le minimum aux sorties du mode historique pour
-les trois lois, avec et sans frottement. Ils vérifient aussi la
-conservation de la projection, les profils au départ et à la fin,
-l’instant de reprise et les refus.
+The [Python pilot](amorce.py) verifies the tube.cpp fingerprint and adds two modes to a temporary compilation copy. The [tests](test_amorce.py) compare, over a short duration, the probe trajectories, balances, and outlet minima for the three laws, both with and without friction. They also verify the conservation of projection, initial and final profiles, restart instant, and rejections.
 
-Depuis ce dossier, avec le même [environnement de calcul](../paroi_reelle/README.md#rejeu),
-lancer `python3 -B -m unittest -v test_amorce.py test_initial.py`.
+From this directory, with the same [computation environment](../paroi_reelle/README.md#replay), launch `python3 -B -m unittest -v test_amorce.py test_initial.py`.

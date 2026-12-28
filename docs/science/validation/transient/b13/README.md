@@ -1,80 +1,82 @@
-# B13. Comparaison temporelle de TR-BDF2
+# B13. TR-BDF2 time-step comparison
 
-**Note du 25 décembre 2026.** Les calculs transitoires de cette fiche ont été faits en stockage isotherme des conduites, la loi par défaut de l'époque. La loi par défaut est désormais la [relaxation thermique](../../../model/02-pipe.md#stockage-à-relaxation-thermique). La fiche n'a pas été recalculée et l'écart n'a pas été mesuré ; `pipe_storage: isothermal` rétablit la loi de stockage du calcul publié.
+**Note from 25 December 2026.** The transient calculations in this report used isothermal pipe storage, the default at the time. The default is now [thermal relaxation](../../../model/02-pipe.md#thermal-relaxation-storage). The report has not been recomputed and the difference has not been measured. `pipe_storage: isothermal` restores the storage law used for the published calculation.
 
-Le [rejeu du 27 décembre](#reprise-des-bascules-le-27-décembre-2026) couvre les deux
-lois de stockage sur C4. Il conserve les essais antérieurs et leurs refus ci-dessous.
+The [27 December replay](#switching-replay-on-27-december-2026) covers both storage laws on C4.
+The earlier tests and their rejections are preserved below.
 
-La [campagne sur quatre rampes](pointes/campagne/README.md) applique les contrôles horaires ci-dessous à un plafond de 1 800 s et reprend le cas calme à 300 s. Le [contrôle des minima](pointes/minima.md) mesure séparément l’écart dû à l’échantillonnage.
+The [four-ramp campaign](pointes/campagne/README.md) applies the hourly checks below at a cap of 1 800 s and repeats the quiet case at 300 s. The [minimum checks](pointes/minima.md) separately measure the difference due to sampling.
 
-[Extension sur trois pointes de demande](pointes/README.md). Elle distingue la précision aux heures communes,
-les extrema entre les relevés et le refus au changement de pente à midi. Le protocole initial reste inchangé.
-Le [raffinement à 10 %](pointes/raffinement.md) isole la sensibilité aux pas,
-au choix des dates de comparaison et au maillage.
+The [extension to three demand peaks](pointes/README.md) distinguishes accuracy at shared
+hourly timestamps, extrema between readings and rejection at the noon
+slope change. The original protocol remains unchanged.
+The [10% refinement study](pointes/raffinement.md) isolates sensitivity to time steps,
+comparison times and mesh.
 
-## Protocole fixé avant les calculs
+## Protocol set before calculation
 
-Chaque cas a quatre trajectoires indépendantes sur le même maillage. Le
-doublement adaptatif reste le défaut. La seconde trajectoire change uniquement
-l’estimateur pour la paire embarquée brute. Les deux autres imposent le pas
-sans estimation, à deux niveaux de raffinement. Aucune interpolation. Les
-instants de restitution sont des nœuds du calendrier, fin comprise. L’état
-initial est commun et exclu des maxima.
+Each case has four independent trajectories on the same mesh. Adaptive
+step doubling remains the default. The second trajectory changes only
+the estimator, using the raw embedded pair. The other two impose the
+time step without estimation at two refinement levels. There is no
+interpolation. Output times are schedule nodes, including the end time.
+The initial state is shared and excluded from maxima.
 
-| Cas | Instants en s | Pas adaptatif maximal, s | Pas imposés, s | Pression absolue, Pa | Débit, kg/s | Stock, kg | Bilan cumulé, kg |
+| Case | Times (s) | Maximum adaptive step (s) | Fixed steps (s) | Absolute pressure (Pa) | Flow (kg/s) | Linepack (kg) | Cumulative balance (kg) |
 |---|---|---:|---|---:|---:|---:|---:|
-| Tube | 10, 20, …, 120 | 5 | 0,125 puis 0,0625 | 50 | 0,05 | 0,1 | 0,000001 |
-| D14, GasLib-135 | 3 600, 7 200, …, 86 400 | 300 | 150 puis 75 | 100 | 0,01 | 10 | 0,001 |
+| Tube | 10, 20, …, 120 | 5 | 0.125 then 0.0625 | 50 | 0.05 | 0.1 | 0.000001 |
+| D14, GasLib-135 | 3 600, 7 200, …, 86 400 | 300 | 150 then 75 | 100 | 0.01 | 10 | 0.001 |
 
-Ces enveloppes expérimentales sont proposées pour la comparaison numérique.
-Elles ne constituent pas une précision garantie du modèle. Sur le tube, 50 Pa
-représentent 0,5 mbar et 0,05 kg/s un quarantième du débit initial. Sur
-D14, les seuils retiennent une résolution de 1 mbar et de 10 g/s. Les seuils
-de stock sont distincts du défaut de conservation. Ils comparent deux
-inventaires à temps égal, alors que le bilan vérifie chaque étude isolément.
+These experimental limits are proposed for numerical comparison.
+They give no guarantee of model accuracy. On the tube, 50 Pa represents
+0.5 mbar and 0.05 kg/s is one fortieth of the initial flow. On D14
+the thresholds use a resolution of 1 mbar and 10 g/s. Linepack thresholds
+are distinct from the conservation residual. They compare two inventories
+at equal times, while the balance checks each study independently.
 
-1. Exiger les deux références complètes et sans réduction de pas. Pour chaque
-   grandeur, le maximum de l’écart absolu entre elles doit rester dans **un
-   quart** de son seuil. Sinon, le raffinement est insuffisant.
-2. Examiner séparément le doublement et l’embarqué face à la plus fine. Exiger
-   les trois seuils sur tous les points et toutes les dates. Publier aussi
-   l’écart direct entre les estimateurs, qui ne valide aucun des deux à lui seul.
-3. Vérifier le bilan cumulé en valeur absolue, au maximum de tous les pas du
-   tube et à l’instant final pour D14. Signaler toute interruption. Aucun
-   préfixe ne compte comme une journée ou un essai terminé.
-4. Le maximum de l’estimation normalisée sur les pas acceptés du tube décrit
-   le contrôle local. Une valeur inférieure à un ne borne ni l’écart de
-   trajectoire, ni l’erreur spatiale. Le dump D14 existant ne donne pas cette
-   estimation.
+1. Require both references to finish without reducing the step. For each
+   quantity, the maximum absolute difference between the two must stay
+   within **one quarter** of its threshold. Otherwise refinement is insufficient.
+2. Assess doubling and the embedded method separately against the finer
+   reference. Require all three thresholds at every point and timestamp.
+   Publish the direct difference between estimators too. This alone cannot
+   validate either method.
+3. Check absolute cumulative balance at its maximum over all tube steps
+   and at the final time for D14. Report any interruption. A partial run
+   never counts as a completed day or test.
+4. The maximum normalized estimate over accepted tube steps describes
+   local control. A value below one bounds neither trajectory differences
+   nor spatial error. The existing D14 dump omits this estimate.
 
-Le tube horizontal de 500 m et diamètre 0,8 m comporte 50 mailles. Gaz idéal,
-300 K, constante spécifique 500 J/(kg K), frottement constant 0,02. La pression
-amont vaut 3 MPa. Le soutirage aval passe linéairement de 2 à 4 kg/s entre 0
-et 30 s, puis à −2 kg/s à 90 s et reste à cette valeur jusqu’à 120 s. Vérifier
-l’inversion aussi à l’amont, où le débit est libre. Comparer les 51 points
-de conduite, extrémités comprises. Conserver les tolérances adaptatives de
-StepControl, dont le plancher absolu de débit de 0,000001 kg/s. Minimum
-temporel demandé de 0,05 s, soumis au plancher physique de chaque essai.
+The horizontal tube is 500 m long and 0.8 m in diameter, with 50 cells.
+It contains ideal gas at 300 K with specific gas constant 500 J/(kg K)
+and constant friction factor 0.02. Upstream pressure is 3 MPa.
+Downstream withdrawal rises linearly from 2 to 4 kg/s between 0 and
+30 s, then falls to −2 kg/s at 90 s and remains there until 120 s.
+Check reversal upstream as well, where flow is free. Compare all
+51 pipe points, including endpoints. Retain the StepControl adaptive
+tolerances, including the absolute flow floor of 0.000001 kg/s.
+The requested minimum time step is 0.05 s, subject to the physical
+floor of each test.
 
-D14 conserve la journée calme, la nomination publiée, les 29 stations en
-dérivation forcée, les 3 533 mailles et les sorties détaillées à chaque pas.
-Comparer les 135 pressions nodales et les 170 débits d’éléments disponibles
-dans le dump. Le pas minimum demandé reste 60 s. Une restitution horaire ne
-détecte pas les extrema entre deux heures.
+D14 retains the quiet day, published nomination, 29 stations in forced
+bypass, 3 533 cells and detailed outputs at every step. Compare the 135
+nodal pressures and 170 element flows available in the dump. The requested
+minimum step remains 60 s. Hourly output misses extrema between hours.
 
-Ces deux cas ne qualifient ni les bascules de C1, C4 et C5, ni les manœuvres
-actives B14, ni le redémarrage après discontinuité, ni les réseaux 582 et
-4 197. Le maintien du défaut s’impose quel que soit le résultat de ce banc.
+These two cases do not qualify switching in C1, C4 and C5, active B14
+maneuvers, restart after a discontinuity or the 582 and 4 197 networks.
+Keep the default setting regardless of this benchmark’s outcome.
 
-## Reproduction dans le conteneur
+## Reproduction in the container
 
-Employer la [procédure CPU et corpus du banc D14](../../benchmarks/d14-full-networks/README.md).
-Relever les ressources de l’hôte dans `/results/host.json` avant son
-plafonnement. Vérifier la visibilité des quotas parents et l’absence d’autre
-consommation du budget partagé. Depuis `back` dans le conteneur Linux borné,
-avec `/results` inscriptible et le corpus D14 disponible en lecture seule,
-exécuter chaque commande séparément. N’exécuter aucun test en parallèle. Le
-banc compact nécessite seulement les dépendances de gazflow-core.
+Follow the [D14 CPU and corpus procedure](../../benchmarks/d14-full-networks/README.md).
+Record host resources in `/results/host.json` before imposing the cap.
+Verify that parent quotas are visible and no other work consumes the
+shared budget. From `back` in the resource-limited Linux container,
+with a writable `/results` directory and read-only D14 corpus, run
+each command separately. Run no tests in parallel. The small benchmark
+needs only the gazflow-core dependencies.
 
 ```sh
 E=../docs/science/validation/transient/b13
@@ -85,11 +87,11 @@ target/release/examples/b13_estimators > /results/tube.json
 python3 -B "$E/audit.py" tube /results/tube.json
 ```
 
-Le tube force Rayon à un fil et conserve le préfixe temporel et le diagnostic
-si le solveur interrompt un calcul. Le JSON brut du producteur n’est pas un
-verdict. Une erreur sur le tube ne dispense pas de mesurer D14 séparément.
-Construire le banc D14 ou réutiliser son exécutable identifié au préalable.
-Définir `D14_BINARY` avec le chemin exact annoncé par Cargo.
+The tube forces Rayon to one thread and retains the partial trajectory
+and diagnostics if the solver interrupts a run. Raw producer JSON is
+not a verdict. A tube error does not remove the need to time D14 separately.
+Build the D14 benchmark or reuse its previously identified executable.
+Set `D14_BINARY` to the exact path reported by Cargo.
 
 ```sh
 cargo bench --locked -j 1 -p gazflow-io --features nlp-ipopt,d14-timings --bench d14_full_networks --no-run
@@ -97,26 +99,25 @@ python3 -B "$E/run_d14.py" "$D14_BINARY" /results/estimate --host /results/host.
 python3 -B "$E/audit.py" d14 /results/estimate
 ```
 
-Le lanceur D14 crée un nouveau répertoire et force un fil. Avant et après
-chaque exécution il vérifie les ressources et le binaire. Les quatre sorties
-brutes, leurs dumps et leurs métadonnées permettent de rejouer l’audit. Un
-dépassement du budget de 2 s reste un calcul complet. Une interruption
-arrête le lanceur et laisse le diagnostic de l’essai sur disque.
+The D14 launcher creates a new directory and forces one thread.
+It checks resources and the binary before and after each run. The four
+raw outputs, their dumps and metadata support audit replay. Exceeding
+the 2 s budget still counts as a complete run. An interruption stops
+the launcher and leaves diagnostics on disk.
 
-Le réducteur renvoie 0 si les deux trajectoires adaptatives satisfont les
-contrôles et 1 en cas d’écart ou d’interruption. Des données incohérentes
-déclenchent une exception sans verdict. Les mesures de durée sont des
-observations d’un passage par bras, dans l’ordre indiqué. Elles incluent
-l’observateur léger du tube mais excluent l’écriture des dumps. Le temps
-de processus D14 inclut en plus l’initialisation, les contrôles et les
-sorties. Pour tout classement de performances, reprendre les mesures
-alternées du protocole B13. Conserver les dumps hors dépôt et respecter les
-conditions du corpus.
+The reduction script returns 0 if both adaptive trajectories pass the
+checks and 1 for a discrepancy or interruption. Inconsistent data raise
+an exception without a verdict. Timings are observations from one run
+per variant in the order shown. They include the lightweight tube observer
+and exclude writing dumps. D14 process time additionally includes
+initialization, checks and output. For any performance ranking, repeat
+the alternating measurements from the B13 protocol. Store dumps outside
+the repository and comply with the corpus terms.
 
-## Sentinelles complémentaires
+## Additional regression checks
 
-Ces contrôles distincts rejouent les lois et seuils existants. Ils ne
-comparent pas deux trajectoires adaptatives entre des dates de restitution.
+These separate checks replay the existing laws and thresholds. They do
+not compare two adaptive trajectories between output times.
 
 ```sh
 cargo test --release --locked -j 1 --no-fail-fast -p gazflow-core \
@@ -127,239 +128,230 @@ cargo run --release --locked -j 1 -p gazflow-core --example b14_active_maneuvers
 python3 -B "$E/switches.py" /results/active.jsonl
 ```
 
-- C4, sur la station électrique, exige les équations actives successives, la
-  pression, le débit et la puissance aux paliers de 7 200 et 14 400 s. C5, sur
-  le régulateur, vérifie les deux bascules et la reprise Euler après les
-  changements de pente. Le plafond de quatre rejets est celui de chaque
-  témoin adaptatif, à 250 m pour C4 et à 500 m pour C5.
-- Le test de redémarrage reprend les fermetures à 60 et 120 cellules. Il
-  conserve son réglage volontairement permissif de tolérance relative 10
-  pour isoler le redémarrage, l’amplitude du saut, le dépassement du front,
-  sa variation totale et le retour à TR-BDF2. Il ne valide pas les tolérances
-  temporelles usuelles.
-- L’option `b13-estimators` de l’exemple B14 active l’adaptation sur le
-  [train de compression](../b14/manoeuvres.md) à 125 m et plafond 4 s. Les
-  oracles de puissance, combustible, bilan et action retardée restent ceux de
-  B14. Le crochet de franchissement et sa tolérance sont publiés séparément
-  de la couverture. Le même exemple reprend le calendrier C5 de C1 avec
-  deux maillages du [domaine étudié](../b14/regularite.md), à 500 et 200 m.
-  Une interruption à 500 m a déjà été observée sur cette famille. La sortie
-  1 de `switches.py` indique une couverture incomplète, même si les deux
-  estimateurs s’arrêtent pour la même raison. Aucune valeur manquante n’est
-  extrapolée. Un calcul achevé doit aussi satisfaire les valeurs C1 aux
-  deux paliers.
+- C4, on the electric station, requires the sequence of active equations,
+  pressure, flow and power at the 7 200 and 14 400 s plateaus. C5, on the
+  regulator, checks both switches and Euler restart after slope changes.
+  The four-rejection cap applies to each adaptive reference case, at
+  250 m for C4 and 500 m for C5.
+- The restart test repeats closures at 60 and 120 cells. It retains a
+  deliberately permissive relative tolerance of 10 to isolate restart,
+  jump amplitude, front overshoot, total variation and the return to
+  TR-BDF2. It does not validate normal time tolerances.
+- The `b13-estimators` option of the B14 example enables adaptation on the
+  [compression train](../b14/manoeuvres.md) at 125 m with a 4 s cap. The power, fuel, balance
+  and delayed action oracles remain those of B14. The crossing bracket
+  and tolerance are reported separately from coverage. The same example
+  repeats the C5 schedule from C1 on two meshes of the [study domain](../b14/regularite.md),
+  at 500 and 200 m. An interruption at 500 m has already occurred in this
+  family. Exit code 1 from `switches.py` indicates incomplete coverage
+  even if both estimators stop for the same reason. Missing values are
+  never extrapolated. A completed calculation must also satisfy the C1
+  values at both plateaus.
 
-## Premier résultat du tube à 50 cellules
+## First result for the 50-cell tube
 
-Le calcul adaptatif par doublement s’arrête à **68,488638336 s** après
-346 pas acceptés. À cet instant, le débit demandé approche de zéro, prévu
-à 70 s. L’embarqué s’arrête à **0,124934760 s**, après son unique pas
-accepté. Pour chacun, le plus petit pas admissible lors du rejet vaut
-0,088154703 s. L’erreur locale normalisée au rejet atteint respectivement
-1,245840 et 2,716820. Le pas demandé ne peut plus diminuer suffisamment
-pour satisfaire à la fois la tolérance d’erreur et le plancher inverse de
-Courant des étages. Aucun des deux essais ne couvre l’inversion imposée à 70 s.
+Adaptive doubling stops at **68.488638336 s** after 346 accepted steps.
+At that point requested flow approaches zero, expected at 70 s.
+The embedded method stops at **0.124934760 s** after its only accepted
+step. For both, the smallest admissible step at rejection is 0.088154703 s.
+Normalized local errors at rejection reach 1.245840 and 2.716820,
+respectively. The requested step can no longer decrease enough to satisfy
+both the error tolerance and the inverse Courant floor for the stages.
+Neither test covers the prescribed reversal at 70 s.
 
-Les références imposées atteignent 120 s et l’inversion à l’amont, avec
-960 puis 1 920 pas, sans rejet. Les maxima du défaut cumulé sont de
-4,42 × 10⁻¹⁰ et 7,45 × 10⁻¹⁰ kg. La comparaison entre ces deux références
-ne respecte cependant pas tous les seuils fixés.
+The fixed-step references reach 120 s and upstream reversal in 960
+and 1 920 steps, with no rejection. Maximum cumulative residuals are
+4.42 × 10⁻¹⁰ and 7.45 × 10⁻¹⁰ kg. However, the comparison between
+these references fails to meet all the specified thresholds.
 
-| Écart absolu des références | Maximum | Date | Limite de raffinement | Verdict |
+| Absolute reference difference | Maximum | Time | Refinement limit | Verdict |
 |---|---:|---:|---:|---|
-| Pression au point 13 | 26,500 Pa | 110 s | 12,5 Pa | Dépassement |
-| Débit à l’entrée | 0,050726 kg/s | 120 s | 0,0125 kg/s | Dépassement |
-| Stock | 0,011803 kg | 110 s | 0,025 kg | Respectée |
+| Pressure at point 13 | 26.500 Pa | 110 s | 12.5 Pa | Exceeded |
+| Inlet flow | 0.050726 kg/s | 120 s | 0.0125 kg/s | Exceeded |
+| Linepack | 0.011803 kg | 110 s | 0.025 kg | Met |
 
-Cette référence est insuffisante. Il ne faut comparer ni la précision ni
-le temps à horizon complet des deux estimateurs à partir de ces préfixes.
-Le témoin est conservé comme échec.
+This reference is inadequate. The partial runs cannot support comparing
+the accuracy or full-horizon times of the two estimators. The case is
+retained as a failure.
 
-- SHA-256 du résultat `c4cae5fd757c1540a96dbde953f985d5e6ab8222079b5a3a7a83bb49ceb00995`
-- SHA-256 du [rapport à 50 cellules](tube-audit.json) `8d1c37c8120fd948c19f67ae0c37ffa5ebcd5eb8e38d306c19605b6d861aa289`
+- Result SHA-256 `c4cae5fd757c1540a96dbde953f985d5e6ab8222079b5a3a7a83bb49ceb00995`
+- [50-cell report](tube-audit.json) SHA-256 `8d1c37c8120fd948c19f67ae0c37ffa5ebcd5eb8e38d306c19605b6d861aa289`
 
-## Deuxième protocole du tube, à 200 cellules
+## Second tube protocol at 200 cells
 
-Pour ce gaz parfait non convectif, le plancher d’un étage est
-`Δx / (2 √150000)`. Une maille de 2,5 m au lieu de 10 m abaisse ce
-plancher de 0,012909944 à 0,003227486 s. Le pas adaptatif minimal associé
-au doublement, commun aux deux contrôleurs dans cette étude, passe ainsi
-d’environ 0,088155 s à 0,022039 s. Le minimum demandé est divisé par
-quatre, à 0,0125 s, pour éviter de remplacer la contrainte physique par
-la borne de configuration. Les deux pas de référence sont aussi divisés
-par quatre, à 0,03125 et 0,015625 s. Le second reste au-dessus du
-plancher TR-BDF2 sans doublement, proche de 0,01102 s.
+For this ideal gas without convection, the stage floor is
+`Δx / (2 √150000)`. A cell length of 2.5 m instead of 10 m lowers this
+floor from 0.012909944 to 0.003227486 s. The minimum adaptive step for
+doubling, common to both controllers in this study, thus drops from
+about 0.088155 s to 0.022039 s. The requested minimum is divided by four
+to 0.0125 s so the configuration bound does not supersede the physical
+constraint. Both reference steps are also divided by four, to 0.03125
+and 0.015625 s. The second remains above the TR-BDF2 floor without
+doubling, close to 0.01102 s.
 
-Ce second essai repose sur le même tube, la même perturbation et le même
-plafond adaptatif de 5 s. La grille de restitution, les tolérances, le
-contrôle de bilan et tous les critères du tableau initial restent inchangés.
-Le contrôle spatial porte maintenant sur les 201 points. Le changement de
-maillage peut aussi modifier la raideur et la dissipation numérique.
-Un éventuel succès ne démontrerait pas la convergence spatiale et ne
-remplacerait pas le premier essai.
+The second test uses the same tube, disturbance and adaptive cap of 5 s.
+The output grid, tolerances, balance check and all criteria in the
+original table remain unchanged. The spatial check now covers 201 points.
+Mesh changes may also affect stiffness and numerical dissipation.
+Success would neither establish spatial convergence nor supersede
+the first test.
 
 ```sh
 cargo run --locked --release -j 1 -p gazflow-core --example b13_estimators_refined > /results/tube-refined.json
 python3 -B "$E/audit.py" tube-refined /results/tube-refined.json > /results/tube-refined-audit.json
 ```
 
-## Résultat à 200 cellules et décision
+## Result at 200 cells and decision
 
-**Le raffinement permet au doublement de terminer l’essai. L’embarqué
-s’arrête à 30 s.** Le pas imposé de 0,03125 s couvre 120 s en 3 840 pas,
-celui de 0,015625 s en 7 680 pas. Tous deux terminent sans rejet. Les
-défauts maximaux de bilan cumulé sont respectivement de 9,44 × 10⁻¹⁰ kg
-et de 2,41 × 10⁻⁹ kg. Le contrôle de raffinement satisfait désormais les
-trois limites fixées avant l’essai.
+**Refinement lets step doubling finish the test. The embedded method
+stops at 30 s.** The fixed step of 0.03125 s covers 120 s in 3 840 steps,
+and the 0.015625 s step in 7 680 steps. Both finish without rejection.
+Maximum cumulative balance residuals are 9.44 × 10⁻¹⁰ kg and 2.41 × 10⁻⁹ kg,
+respectively. The refinement check now meets all three limits set before
+the test.
 
-| Grandeur | Écart maximal entre références | Limite de raffinement | Écart maximal du doublement à la plus fine | Seuil de trajectoire |
+| Quantity | Maximum difference between references | Refinement limit | Maximum doubling difference from finer reference | Trajectory threshold |
 |---|---:|---:|---:|---:|
-| Pression aval | 9,237 Pa à 100 s | 12,5 Pa | 22,004 Pa à 90 s | 50 Pa |
-| Débit amont | 0,007431 kg/s à 60 s | 0,0125 kg/s | 0,037214 kg/s à 120 s | 0,05 kg/s |
-| Stock | 0,000883 kg à 110 s | 0,025 kg | 0,009763 kg à 110 s | 0,1 kg |
+| Outlet pressure | 9.237 Pa at 100 s | 12.5 Pa | 22.004 Pa at 90 s | 50 Pa |
+| Inlet flow | 0.007431 kg/s at 60 s | 0.0125 kg/s | 0.037214 kg/s at 120 s | 0.05 kg/s |
+| Linepack | 0.000883 kg at 110 s | 0.025 kg | 0.009763 kg at 110 s | 0.1 kg |
 
-Le doublement atteint les 120 s avec 718 pas acceptés, 130 rejets et
-5 088 étages implicites. Le débit libre à l’entrée passe de +0,868867 kg/s
-à 60 s à −0,150918 kg/s à 70 s. Ce changement de signe établit
-l’inversion sans dater plus précisément le passage par zéro. Le défaut
-maximal de bilan cumulé vaut 2,89 × 10⁻⁹ kg, sous la limite de 10⁻⁶ kg.
-Le maximum de l’estimateur local sur les pas acceptés vaut 0,999467.
-Les trois écarts de trajectoire du tableau sont mesurés séparément sur
-les douze dates communes.
+Doubling reaches 120 s with 718 accepted steps, 130 rejections and 5 088
+implicit stages. Free inlet flow changes from +0.868867 kg/s at 60 s to
+−0.150918 kg/s at 70 s. This sign change establishes reversal without
+locating the zero crossing more precisely. The maximum cumulative balance
+residual is 2.89 × 10⁻⁹ kg, below the 10⁻⁶ kg limit. The maximum local
+estimator value on accepted steps is 0.999467. The three trajectory
+differences in the table are measured separately at the twelve shared
+timestamps.
 
-L’embarqué accepte 176 pas jusqu’au sommet du soutirage, à 30 s. Lors
-de la tentative de reprise après ce changement de pente, l’erreur
-normalisée atteint 1,919754 pour le plus petit pas admissible,
-0,022038676 s. Le plancher de chaque étage vaut encore 0,003227486 s.
-Cet arrêt intervient avant l’inversion et exclut une comparaison des
-trajectoires et des durées sur l’horizon complet. Dans les deux rapports,
-`balance_ok: false` sur une trajectoire interrompue indique que le bilan
-sur 120 s ne peut pas être validé. Ce drapeau seul ne signale pas un
-dépassement numérique sur le préfixe.
+The embedded method accepts 176 steps up to peak withdrawal at 30 s.
+When attempting to restart after the slope change, the normalized error
+reaches 1.919754 at the smallest admissible step, 0.022038676 s.
+The floor for each stage is still 0.003227486 s. This stop precedes
+reversal and precludes comparing trajectories and runtimes over the full
+horizon. In both reports, `balance_ok: false` for an interrupted trajectory
+indicates that the balance over 120 s cannot be validated. The flag alone
+does not indicate a numerical violation in the completed portion.
 
-**L’essai comparatif reste négatif.** Le doublement satisfait les seuils
-sur ce maillage et ce profil. Le passage à 200 cellules n’a pas suffi à
-qualifier l’estimateur embarqué. Aucun changement de défaut ni gain de
-temps général ne se déduit de ces essais.
+**The comparative test still fails.** Doubling meets the thresholds on
+this mesh and profile. Increasing the mesh to 200 cells did not qualify
+the embedded estimator. These tests justify neither a change of default
+nor a general claim of faster execution.
 
-- SHA-256 du résultat `19892eeb4dc24094a5e344aad302b33c714730372d0c17e7a377b2b2261f6d07`
-- SHA-256 du [rapport à 200 cellules](tube-refined-audit.json) `9bfca3970a9b59632aff78699ce984999c511be5f7b26ec94c5e0b940852f46b`
+- Result SHA-256 `19892eeb4dc24094a5e344aad302b33c714730372d0c17e7a377b2b2261f6d07`
+- [200-cell report](tube-refined-audit.json) SHA-256 `9bfca3970a9b59632aff78699ce984999c511be5f7b26ec94c5e0b940852f46b`
 
-Seules les synthèses JSON des deux audits sont conservées ici. Elles
-ont été reproduites à l’octet près depuis les sorties brutes d’origine.
-Les empreintes identifient ces passages précis. Les durées de calcul
-figurent dans les fichiers et peuvent changer au rejeu.
+Only the JSON summaries of the two audits are retained here. Both were
+reproduced byte for byte from the original raw outputs. The hashes identify
+these specific runs. Runtimes appear in the files and may change on replay.
 
-## Reprise des bascules le 27 décembre 2026
+## Switching replay on 27 December 2026
 
-Le [contrôleur](../../../model/07-numerics.md#calendrier-et-contrôle-du-pas)
-utilise la date de fin de l'essai rejeté pour proposer les pas Euler
-suivants. À chaque pas il résout les équations, contrôle à nouveau le
-régime et estime l'erreur si le régime est inchangé. Le premier rejet reste
-compté, de même que tout nouvel essai refusé. Sur C4, une résolution
-TR-BDF2 à deux étages disparaît par prédiction répétée évitée. Le contrôle
-du pas Euler correspondant coûte une factorisation supplémentaire. Les
-deux pas qui franchissent effectivement la limite restent sans estimation.
+The [controller](../../../model/07-numerics.md#schedule-and-time-step-control)
+uses the end time of the rejected trial to propose subsequent Euler steps.
+At each step it solves the equations, checks the regime again and estimates
+error if the regime remains unchanged. The first rejection still counts,
+as does any subsequent rejected trial. On C4, each avoided repeated
+prediction saves a two-stage TR-BDF2 solve. Checking the corresponding
+Euler step costs one additional factorization. The two steps that actually
+cross the limit still have no estimate.
 
-Comparaison avec le contrôleur de `5c3f9fee` sur les mêmes entrées C4.
-Le plafond reste de quatre rejets, avec zéro réduction de pas imposée.
-L'erreur maximale est le maximum normalisé des seules estimations publiées.
-Le bilan est le maximum absolu du défaut cumulé sur tous les pas acceptés.
+The comparison uses the controller from `5c3f9fee` with identical C4 inputs.
+The cap remains four rejections, with zero forced step reductions. Maximum
+error is the normalized maximum over published estimates only. Balance is
+the maximum absolute cumulative residual over all accepted steps.
 
-| Stockage | Estimateur | Rejets avant / après | Étages avant / après | Pas acceptés | Pas estimés avant / après | Erreur maximale | Bilan (kg) |
+| Storage | Estimator | Rejections before / after | Stages before / after | Accepted steps | Estimated steps before / after | Maximum error | Balance (kg) |
 |---|---|---:|---:|---:|---:|---:|---:|
-| Isotherme | Doublement | 4 / 4 | 673 / 673 | 197 | 195 / 195 | 0,835080 | 1,834 × 10⁻⁶ |
-| Isotherme | Embarqué | 6 / 4 | 355 / 351 | 208 | 204 / 206 | 0,830303 | 1,227 × 10⁻⁶ |
-| Relaxation | Doublement | 8 / 3 | 687 / 677 | 192 | 185 / 190 | 0,733949 | 1,508 × 10⁻⁶ |
-| Relaxation | Embarqué | 4 / 4 | 348 / 348 | 201 | 199 / 199 | 0,675421 | 7,927 × 10⁻⁷ |
+| Isothermal | Step doubling | 4 / 4 | 673 / 673 | 197 | 195 / 195 | 0.835080 | 1.834 × 10⁻⁶ |
+| Isothermal | Embedded | 6 / 4 | 355 / 351 | 208 | 204 / 206 | 0.830303 | 1.227 × 10⁻⁶ |
+| Relaxation | Step doubling | 8 / 3 | 687 / 677 | 192 | 185 / 190 | 0.733949 | 1.508 × 10⁻⁶ |
+| Relaxation | Embedded | 4 / 4 | 348 / 348 | 201 | 199 / 199 | 0.675421 | 7.927 × 10⁻⁷ |
 
-Le [test de station](../../../../../back/crates/gazflow-core/tests/transient_station.rs)
-vérifie les deux paliers et la succession des équations actives. Il contrôle
-à chaque pas le stock par demi-volumes, l'égalité des débits de la station
-électrique, le combustible nul et les puissances mécanique et électrique à
-1 W près avec le rapport des pressions et le rendement adiabatique. Sur les
-pas Euler, il vérifie aussi la masse échangée d'après les deux débits de
-frontière. Le test ordinaire en relaxation exige désormais lui aussi au
-plus quatre rejets. Le régulateur C5 à 500 m termine en 154 pas par
-estimateur avec deux rejets et 558 étages par doublement, trois rejets et
-264 étages par estimation embarquée.
+The [station test](../../../../../back/crates/gazflow-core/tests/transient_station.rs)
+checks both plateaus and the sequence of active equations. At each step
+it checks linepack using half volumes, equal flow rates at the electric
+station, zero fuel and mechanical and electrical power to within 1 W using
+the pressure ratio and adiabatic efficiency. For Euler steps it also checks
+exchanged mass from the two boundary flows. The regular relaxation test
+now also requires at most four rejections. The C5 regulator at 500 m
+finishes in 154 steps per estimator, with two rejections and 558 stages
+for doubling and three rejections and 264 stages for embedded estimation.
 
-Les intervalles des deux changements d'équation et les nombres de pas
-acceptés n'ont pas changé sur C4. Le test relève séparément le dernier
-état sous l'ancienne équation et le premier sous la nouvelle, à l'aller
-puis au retour. Chaque constat abandonne l'échéance mémorisée. Les
-intervalles peuvent encore atteindre 150 s. Le budget de rejets ne
-qualifie pas la datation.
+The intervals for both equation changes and the accepted step counts are
+unchanged on C4. The test records the last state under the old equation
+and the first state under the new one separately, first on the outward
+switch and then on return. Each detection clears the stored deadline.
+Intervals can still span 150 s. Meeting the rejection budget does not
+qualify the timing.
 
-| Stockage | Estimateur | Passage à la pression limite (s) | Retour à la consigne (s) |
+| Storage | Estimator | Switch to pressure limit (s) | Return to setpoint (s) |
 |---|---|---:|---:|
-| Isotherme | Doublement | 2 155,004 à 2 305,004 | 8 496,280 à 8 646,280 |
-| Isotherme | Embarqué | 2 262,456 à 2 299,956 | 8 541,840 à 8 691,840 |
-| Relaxation | Doublement | 2 222,417 à 2 297,417 | 8 629,307 à 8 638,682 |
-| Relaxation | Embarqué | 2 203,519 à 2 353,519 | 8 538,121 à 8 688,121 |
+| Isothermal | Step doubling | 2 155.004 to 2 305.004 | 8 496.280 to 8 646.280 |
+| Isothermal | Embedded | 2 262.456 to 2 299.956 | 8 541.840 to 8 691.840 |
+| Relaxation | Step doubling | 2 222.417 to 2 297.417 | 8 629.307 to 8 638.682 |
+| Relaxation | Embedded | 2 203.519 to 2 353.519 | 8 538.121 to 8 688.121 |
 
-### Trajectoires près des bascules
+### Trajectories near switches
 
-Le diagnostic reprend les deux fenêtres [B03](../b03-c4-station-restart.md),
-de 2 180 à 2 350 s et de 8 500 à 8 790 s. Il compare les maxima des écarts
-absolus de pression de refoulement, de débit d'aspiration, de stock de la
-conduite et de puissance d'arbre. Les dates de constat proviennent de la
-première solution acceptée sous la nouvelle équation. Le retard est la
-différence de ces dates entre deux calculs, sans interpolation du régime.
+The diagnostic reuses the two [B03](../b03-c4-station-restart.md) windows,
+from 2 180 to 2 350 s and from 8 500 to 8 790 s. It compares maximum
+absolute differences in discharge pressure, suction flow, pipe linepack
+and shaft power. Detection times come from the first accepted solution
+under the new equation. Delay is the difference in these times between
+two runs, without regime interpolation.
 
-Trois références par stockage couvrent les deux fenêtres jusqu'à 8 800 s.
-Le pas indiqué est le plafond imposé. Les reprises de mode peuvent le
-raccourcir, même en l'absence de réduction pour échec de Newton.
-La comparaison spatiale passe de 125 à 62,5 m au plafond de 1 s. La
-comparaison temporelle passe de 1 à 0,5 s à 62,5 m. Le contrôle fait
-varier un réglage à la fois. Les planchers inverses de Courant dépendent
-du maillage et les dates acceptées peuvent donc changer avec l'espace.
-Chaque ligne utilise les dates du calcul le moins fin et interpole
-linéairement les grandeurs continues du plus fin à ces dates.
+Three references per storage law cover both windows up to 8 800 s.
+The stated step is the imposed cap. Mode restarts may shorten it even
+without reduction due to Newton failure. Spatial comparison refines
+125 to 62.5 m at a 1 s cap. Temporal comparison refines 1 to 0.5 s at
+62.5 m. The check varies one setting at a time. Inverse Courant floors
+depend on the mesh, so accepted timestamps may change with spatial
+resolution. Each row uses the coarser run’s timestamps and linearly
+interpolates continuous quantities from the finer run at those times.
 
-| Stockage | Raffinement | Pression (Pa) | Débit (kg/s) | Stock (kg) | Arbre (W) |
+| Storage | Refinement | Pressure (Pa) | Flow (kg/s) | Linepack (kg) | Shaft power (W) |
 |---|---|---:|---:|---:|---:|
-| Isotherme | Espace | 0,1154 | 0,000121 | 0,00403 | 9,73 |
-| Isotherme | Temps | 0,0174 | 0,000280 | 0,00218 | 22,60 |
-| Isotherme | Les deux | 0,1270 | 0,000283 | 0,00396 | 22,83 |
-| Relaxation | Espace | 0,1137 | 0,000013 | 0,00401 | 1,08 |
-| Relaxation | Temps | 0,1888 | 0,000242 | 0,00204 | 19,50 |
-| Relaxation | Les deux | 0,1557 | 0,000244 | 0,00413 | 19,70 |
+| Isothermal | Space | 0.1154 | 0.000121 | 0.00403 | 9.73 |
+| Isothermal | Time | 0.0174 | 0.000280 | 0.00218 | 22.60 |
+| Isothermal | Both | 0.1270 | 0.000283 | 0.00396 | 22.83 |
+| Relaxation | Space | 0.1137 | 0.000013 | 0.00401 | 1.08 |
+| Relaxation | Time | 0.1888 | 0.000242 | 0.00204 | 19.50 |
+| Relaxation | Both | 0.1557 | 0.000244 | 0.00413 | 19.70 |
 
-En isotherme, les deux calculs plafonnés à 1 s constatent les bascules à
-2 295,5 et 8 631 s. La référence à 0,5 s les constate à 2 295,388 et 8 631 s.
-En relaxation, les deux calculs à 1 s donnent 2 295,5 et 8 631,5 s,
-puis celui à 0,5 s donne 2 295,375 et 8 631,25 s.
+With isothermal storage, both runs capped at 1 s detect switches at
+2 295.5 and 8 631 s. The 0.5 s reference detects them at 2 295.388 and
+8 631 s. With relaxation, both 1 s runs give 2 295.5 and 8 631.5 s,
+and the 0.5 s run gives 2 295.375 and 8 631.25 s.
 
-Les quatre études adaptatives à 250 m vont jusqu'à 14 400 s. Pour chaque
-grandeur, le premier nombre ci-dessous utilise les dates adaptatives avec
-interpolation de la référence à 62,5 m et 0,5 s. Le second utilise les
-dates de cette référence avec interpolation des sorties adaptatives.
-Cette seconde mesure inclut l'effet de la restitution entre deux solutions
-parfois espacées de 150 s. Elle expose une perte de résolution qui peut
-passer inaperçue aux seules dates adaptatives.
+The four adaptive studies at 250 m reach 14 400 s. For each quantity,
+the first number below uses adaptive timestamps with interpolation
+of the 62.5 m, 0.5 s reference. The second uses reference timestamps
+with interpolation of the adaptive outputs. This second measure includes
+the effect of output between solutions sometimes 150 s apart. It reveals
+a loss of resolution that may go unnoticed at adaptive timestamps alone.
 
-| Stockage | Estimateur | Retards aller / retour (s) | Pression (Pa) | Débit (kg/s) | Stock (kg) | Arbre (kW) |
+| Storage | Estimator | Outward / return delays (s) | Pressure (Pa) | Flow (kg/s) | Linepack (kg) | Shaft power (kW) |
 |---|---|---:|---:|---:|---:|---:|
-| Isotherme | Doublement | 9,62 / 15,28 | 665 / 916 | 0,1892 / 0,1855 | 5,430 / 5,692 | 15,251 / 14,951 |
-| Isotherme | Embarqué | 4,57 / 60,84 | 1 581 / 2 491 | 0,0975 / 0,2389 | 13,401 / 16,756 | 7,860 / 23,785 |
-| Relaxation | Doublement | 2,04 / 7,43 | 43 / 184 | 0,0506 / 0,0498 | 0,939 / 1,405 | 4,079 / 4,018 |
-| Relaxation | Embarqué | 58,14 / 56,87 | 1 514 / 3 247 | 0,000082 / 0,3210 | 13,044 / 20,074 | 2,835 / 31,954 |
+| Isothermal | Step doubling | 9.62 / 15.28 | 665 / 916 | 0.1892 / 0.1855 | 5.430 / 5.692 | 15.251 / 14.951 |
+| Isothermal | Embedded | 4.57 / 60.84 | 1 581 / 2 491 | 0.0975 / 0.2389 | 13.401 / 16.756 | 7.860 / 23.785 |
+| Relaxation | Step doubling | 2.04 / 7.43 | 43 / 184 | 0.0506 / 0.0498 | 0.939 / 1.405 | 4.079 / 4.018 |
+| Relaxation | Embedded | 58.14 / 56.87 | 1 514 / 3 247 | 0.000082 / 0.3210 | 13.044 / 20.074 | 2.835 / 31.954 |
 
-En relaxation avec l'embarqué, le premier passage à la limite est
-constaté à 2 353,519 s, après la fin de la première fenêtre. Le seul
-point adaptatif dans cette fenêtre est à 2 203,519 s. L'écart de débit
-de 0,000082 kg/s aux dates adaptatives masque ainsi une partie de la
-transition. La largeur de 150 s du pas reste une limite de résolution.
+With relaxation and the embedded estimator, the first switch to the limit
+is detected at 2 353.519 s, after the first window ends. The only adaptive
+point in that window is at 2 203.519 s. The flow difference of
+0.000082 kg/s at adaptive timestamps thus masks part of the transition.
+The 150 s step width remains a resolution limit.
 
-La preuve repose sur un cas construit, des équilibres calculés
-analytiquement et un raffinement avec le même solveur. Les écarts près
-des changements de régime persistent sur les deux stockages. Le respect
-du budget de rejets et du seuil local sur les pas estimés ne suffit pas
-pour qualifier les marges instantanées ni le retard physique sur un
-réseau instrumenté.
+The evidence rests on a constructed case, analytically calculated
+equilibria and refinement using the same solver. Differences near regime
+changes persist for both storage laws. Meeting the rejection budget and
+local threshold for estimated steps is insufficient to qualify instantaneous
+margins or physical delay on an instrumented network.
 
-Reproduction depuis `back` dans le conteneur de validation borné.
+Reproduce from `back` in the resource-limited validation container.
 
 ```sh
 cargo test --locked --offline --profile validation -p gazflow-core \
@@ -369,157 +361,153 @@ cargo test --locked --offline --profile validation -p gazflow-core \
   --test transient_station -- c4_measures_the_trajectory --ignored --nocapture --test-threads=1
 ```
 
-## Contrôle des bascules le 26 décembre 2026
+## Switching checks on 26 December 2026
 
-Le [témoin de fermeture](../../../model/ruptures57.md) reproduit le refus
-de l'embarqué brut et contrôle la nouvelle vérification par doublement
-après un redémarrage. Les deux maillages adaptatifs passent les critères
-de forme et de coût en pas acceptés. Le résultat du 17 décembre ci-dessous
-reste celui du contrôleur antérieur.
+The [closure reference case](../../../model/ruptures57.md) reproduces rejection of the raw embedded
+method and checks the new step-doubling verification after restart.
+Both adaptive meshes meet the shape and accepted-step cost criteria.
+The 17 December result below still refers to the previous controller.
 
-Pour C4, le [test facultatif](../../../../../back/crates/gazflow-core/tests/transient_station.rs)
-exécute les quatre combinaisons avant de statuer. Au même seuil historique
-de quatre rejets et sans réduction imposée, les nombres de rejets sont les suivants.
+For C4, the [optional test](../../../../../back/crates/gazflow-core/tests/transient_station.rs)
+runs all four combinations before issuing a verdict. With the same
+historical limit of four rejections and no forced reduction, the rejection
+counts are as follows.
 
-| Stockage | Doublement | Embarqué |
+| Storage | Step doubling | Embedded |
 |---|---:|---:|
-| Isotherme | 4 | 6 |
-| Relaxation thermique | 8 | 4 |
+| Isothermal | 4 | 6 |
+| Thermal relaxation | 8 | 4 |
 
-La sentinelle `b13_estimators_c4_station` était alors en échec pour deux
-combinaisons. La conformité des contrôles de pression, débit et puissance
-ne suffisait pas à tenir le budget de rejets. L'essai ordinaire du stockage
-par défaut gardait alors son critère propre de huit rejets.
+The `b13_estimators_c4_station` regression check then failed for two
+combinations. Passing the pressure, flow and power checks was insufficient
+to meet the rejection budget. The regular test for default storage still
+had its own criterion of eight rejections at that point.
 
-La [trace des tentatives](../c05/relaxation57/README.md#diagnostic-séparé-du-premier-pas-et-des-rejets-c4)
-du moteur `9293b12c` sépare les rejets pour changement d'équation et
-les rejets sur erreur locale. Les comptes portent sur la trajectoire C4
-complète, sans fusionner les essais qui visent une même bascule.
+The [trial log](../c05/relaxation57/README.md#separate-diagnosis-of-the-first-step-and-c4-rejections)
+for engine `9293b12c` separates rejections due to equation changes from
+those due to local error. Counts cover the full C4 trajectory without
+combining trials targeting the same switch.
 
-| Stockage | Estimation | Changements d'équation détectés sur les essais | Erreur locale > 1 | Total |
+| Storage | Estimation | Equation changes detected during trials | Local error > 1 | Total |
 |---|---|---:|---:|---:|
-| Isotherme | Doublement | 2 | 2 | 4 |
-| Isotherme | Embarquée | 4 | 2 | 6 |
-| Relaxation | Doublement | 7 | 1 | 8 |
-| Relaxation | Embarquée | 2 | 2 | 4 |
+| Isothermal | Step doubling | 2 | 2 | 4 |
+| Isothermal | Embedded | 4 | 2 | 6 |
+| Relaxation | Step doubling | 7 | 1 | 8 |
+| Relaxation | Embedded | 2 | 2 | 4 |
 
-En relaxation avec doublement, le retour vers la consigne est annoncé
-à partir de 8 348,057 s par une tentative de 300 s. Les reprises Euler
-de 150, 75, 37,5 puis 18,75 s restent du côté initial. Après chacune,
-TR-BDF2 retrouve un changement sur sa tentative suivante. La reprise
-de 9,375 s franchit enfin le seuil. Cela produit cinq rejets pour cette
-seule transition. En isotherme embarqué, la première bascule produit trois
-rejets de ce type. Dans les deux cas, les rejets sur erreur ont été
-prononcés par le doublement, également utilisé au réamorçage de l'embarqué.
-Ces chiffres ne justifient pas de supprimer les essais intermédiaires.
-Conserver une borne de franchissement exigerait de la revalider après
-chaque évolution de l'état, avec contrôle du retard et du coût en étages.
+With relaxation and doubling, a 300 s trial starting at 8 348.057 s
+predicts the return to the setpoint. Euler restarts of 150, 75, 37.5 and
+18.75 s remain on the initial side. After each one, TR-BDF2 detects
+a change again on its next trial. The 9.375 s restart finally crosses
+the threshold. This produces five rejections for the transition alone.
+With the isothermal embedded method, the first switch produces three
+such rejections. In both cases the error-based rejections came from
+doubling, also used to restart the embedded method. These figures do
+not justify removing intermediate trials. Keeping a crossing bound would
+require revalidating it after every state change, with checks on delay
+and stage cost.
 
-## Résultat des bascules au 17 décembre 2026
+## Switching results as of 17 December 2026
 
-Sur une exécution séquentielle en profil release, le régulateur C5 prend
-151 pas, quatre rejets et 538 étages avec doublement. En mode embarqué,
-il prend 170 pas, cinq rejets et 298 étages. Sur la station C4, le nombre
-de rejets passe de quatre à six. Les deux critères à quatre rejets sont
-donc dépassés. Pour le redémarrage Euler, le doublement couvre les cinq
-configurations du témoin. Avec l’estimateur embarqué, le premier essai
-s’arrête sans série après les 64 choix d’horizon du test. Cette sentinelle
-ne permet pas d’attribuer l’arrêt à une cause unique ni de statuer sur les
-quatre configurations suivantes.
+In a sequential release run, the C5 regulator takes 151 steps, four
+rejections and 538 stages with doubling. In embedded mode it takes
+170 steps, five rejections and 298 stages. On station C4, the number
+of rejections rises from four to six. Both four-rejection criteria are
+therefore exceeded. For Euler restart, doubling covers all five reference
+configurations. With the embedded estimator the first trial stops without
+a series after the test’s 64 choices of horizon. This check cannot identify
+a single cause for the stop or support a verdict on the remaining four
+configurations.
 
-Les trois tests longs marqués `ignored` signalent ces écarts par un échec.
-Le nombre d’étages inférieur sur C5 ne justifie pas un changement du
-réglage de référence.
+The three long tests marked `ignored` report these differences as failures.
+The lower stage count on C5 does not justify changing the reference setting.
 
-### Profils complémentaires du même jour
+### Additional profiles on the same day
 
-Le lecteur `switches.py` donne un verdict global négatif. Sur le réseau
-actif avec un maillage de 125 m et un pas initial de 4 s, les deux méthodes
-acceptent six pas puis s’arrêtent à 24 s. Leurs erreurs normalisées au
-plus petit pas admissible sont respectivement de 3,97 et de 38,89 pour un
-seuil de 1. La contrainte de CFL inverse interdit de poursuivre le
-raffinement. Sur C1 à 500 m, les deux méthodes échouent dès la reprise
-Euler à l’instant zéro avec une erreur de 1,46.
+The `switches.py` reader gives a negative overall verdict. On the active
+network with a 125 m mesh and initial step of 4 s, both methods accept
+six steps and stop at 24 s. Their normalized errors at the smallest
+admissible step are 3.97 and 38.89 respectively for a threshold of 1.
+The inverse CFL constraint prevents further refinement. On C1 at 500 m
+both methods fail at the Euler restart at time zero with an error of 1.46.
 
-Sur C1 à 200 m, les deux méthodes atteignent 14 400 s avec deux
-changements de régime. Le doublement accepte 401 pas et en rejette trois.
-L’embarqué en accepte 407 et en rejette sept. Les écarts de bilan massique
-sont respectivement de 2,82 et 4,46 mg. Les intervalles de localisation
-des changements se recoupent entre les deux calculs. Ce recoupement
-n’établit pas une erreur absolue de datation par rapport à une mesure.
+On C1 at 200 m both methods reach 14 400 s with two regime changes.
+Doubling accepts 401 steps and rejects three. The embedded method accepts
+407 and rejects seven. Mass balance differences are 2.82 and 4.46 mg,
+respectively. The intervals locating the switches overlap between the
+two runs. This overlap cannot establish absolute timing error against
+a measurement.
 
-## Journée calme sur le 135, 20 décembre 2026
+## Quiet day on GasLib-135, 20 December 2026
 
-Le plafond de 300 s reste le cas de référence. Un essai complémentaire
-porte le maximum adaptatif à 3 600 s sur une journée lente. Toutes les
-frontières sont échantillonnées sur le même calendrier horaire et le
-banc produit chaque état accepté. Le lecteur ne compare que les 24 dates
-horaires communes. Les références à pas imposés de 150 et 75 s sont
-identiques d’une campagne à l’autre, et vérifient le quart des seuils.
+The 300 s cap remains the reference case. A supplementary test raises
+the adaptive maximum to 3 600 s on a slowly varying day. All boundaries
+are sampled on the same hourly schedule and the benchmark outputs every
+accepted state. The reader compares only the 24 shared hourly timestamps.
+The fixed-step references at 150 and 75 s are identical across campaigns
+and meet the quarter-threshold criteria.
 
-### Calculs de contrôle avec `fe2a512`
+### Control runs with `fe2a512`
 
-| Pas maximal en s | Estimateur | Pas | Étages | Simulation en s | Écart en Pa | Écart en kg/s | Écart de stock en kg |
+| Maximum step (s) | Estimator | Steps | Stages | Simulation (s) | Difference (Pa) | Difference (kg/s) | Linepack difference (kg) |
 |---:|---|---:|---:|---:|---:|---:|---:|
-| 300 | Doublement | 288 | 1728 | 17,894 | 0,000289 | 0,0000000696 | 0,0002008 |
-| 300 | Embarqué | 288 | 580 | 6,107 | 0,001455 | 0,0000001008 | 0,0010303 |
-| 3600 | Doublement | 24 | 144 | 1,471 | 0,061526 | 0,0000025152 | 0,0402524 |
-| 3600 | Embarqué | 24 | 52 | 0,565 | 0,319122 | 0,0000142311 | 0,1513949 |
+| 300 | Step doubling | 288 | 1728 | 17.894 | 0.000289 | 0.0000000696 | 0.0002008 |
+| 300 | Embedded | 288 | 580 | 6.107 | 0.001455 | 0.0000001008 | 0.0010303 |
+| 3600 | Step doubling | 24 | 144 | 1.471 | 0.061526 | 0.0000025152 | 0.0402524 |
+| 3600 | Embedded | 24 | 52 | 0.565 | 0.319122 | 0.0000142311 | 0.1513949 |
 
-Aucun pas rejeté. Les écarts sont les maxima face au pas de 75 s. Les
-bilans à 24 h respectent le seuil de 1 g. Le contrôle utilise un seul
-fil et un passage par estimateur et par plafond. La
-[comparaison directe des moteurs à 300 s](../../benchmarks/d14-full-networks/README.md#comparaison-directe-sur-le-135-20-décembre-2026)
-utilise deux fils et vingt paires.
+No steps were rejected. Differences are maxima against the 75 s step.
+Balances at 24 h meet the 1 g threshold. The check uses one thread and
+one run per estimator and cap. The
+[direct engine comparison at 300 s](../../benchmarks/d14-full-networks/README.md#direct-comparison-on-gaslib-135-20-december-2026)
+uses two threads and twenty pairs.
 
-### Répétitions au plafond de 3 600 s avec `fe2a512`
+### Repeated runs with the 3 600 s cap and `fe2a512`
 
-Même binaire release, un fil Rayon, deux CPU partagés sans affinité,
-Core Ultra 7 155H. Une paire de chauffe est exclue. Les deux estimateurs
-alternent ensuite en ordre doublement puis embarqué et ordre inverse.
-Le 95e centile est la dix-neuvième valeur ordonnée sur vingt.
-Toutes les trajectoires exportées sont identiques à celle du premier
-passage de leur propre méthode.
+All runs use the same release binary, one Rayon thread and two shared
+CPUs without pinning on a Core Ultra 7 155H. One warmup pair is excluded.
+Subsequent pairs alternate between doubling followed by the embedded
+estimator and the reverse order. The 95th percentile is the nineteenth
+of twenty sorted values. All exported trajectories are identical to the
+first run of their own method.
 
-| Estimateur | Temps mesuré | Médiane en s | 95e centile en s | Maximum en s | Sous 2 s |
+| Estimator | Timed operation | Median (s) | 95th percentile (s) | Maximum (s) | Under 2 s |
 |---|---|---:|---:|---:|---:|
-| Doublement | simulation | 1,492 | 1,547 | 1,585 | 20/20 |
-| Doublement | processus complet | 1,637 | 1,693 | 1,732 | 20/20 |
-| Embarqué | simulation | 0,547 | 0,588 | 0,589 | 20/20 |
-| Embarqué | processus complet | 0,693 | 0,729 | 0,745 | 20/20 |
+| Step doubling | simulation | 1.492 | 1.547 | 1.585 | 20/20 |
+| Step doubling | full process | 1.637 | 1.693 | 1.732 | 20/20 |
+| Embedded | simulation | 0.547 | 0.588 | 0.589 | 20/20 |
+| Embedded | full process | 0.693 | 0.729 | 0.745 | 20/20 |
 
-Le processus complet inclut la production des sorties et l’écriture
-du fichier d’échantillons. Le [relevé compact](../../benchmarks/d14-full-networks/mesures-fe2a512.json)
-permet de recalculer ces statistiques sans solveur. Les mesures sur
-poste partagé restent exploratoires et le protocole D14 à 300 s reste
-hors budget. L’estimateur embarqué conserve les échecs du tube et des
-bascules. Le calendrier horaire peut masquer des extrema entre deux
-sorties. Le doublement reste le réglage de référence.
+The full process includes generating output and writing the sample file.
+The [condensed record](../../benchmarks/d14-full-networks/mesures-fe2a512.json) supports recomputing these statistics without
+the solver. Shared-workstation measurements remain exploratory and the
+300 s D14 protocol remains over budget. The embedded estimator still
+fails the tube and switching tests. The hourly schedule can mask extrema
+between outputs. Step doubling remains the reference setting.
 
-### Historique du 20 décembre 2026 avant la reprise finale
+### Historical results on 20 December 2026 before the final rerun
 
-Avec le binaire à table préparée, le premier calcul de contrôle donnait
-23,131 s pour le doublement et 8,352 s pour l’embarqué au plafond de
-300 s, puis 1,989 s et 0,663 s au plafond horaire. Les compteurs et
-les écarts au pas de 75 s coïncident avec ceux de la reprise finale.
-Ses vingt paires à plafond horaire donnaient les valeurs suivantes.
+With the prepared-table binary, the first control run gave 23.131 s
+for doubling and 8.352 s for the embedded method at the 300 s cap,
+then 1.989 s and 0.663 s at the hourly cap. Counters and differences
+from the 75 s step match those of the final rerun. The twenty pairs
+at the hourly cap gave the following values.
 
-| Estimateur | Temps mesuré | Médiane en s | 95e centile en s | Maximum en s | Sous 2 s |
+| Estimator | Timed operation | Median (s) | 95th percentile (s) | Maximum (s) | Under 2 s |
 |---|---|---:|---:|---:|---:|
-| Doublement | simulation | 1,781 | 1,820 | 1,875 | 20/20 |
-| Doublement | processus complet | 1,935 | 1,979 | 2,019 | 19/20 |
-| Embarqué | simulation | 0,653 | 0,684 | 0,700 | 20/20 |
-| Embarqué | processus complet | 0,806 | 0,855 | 0,869 | 20/20 |
+| Step doubling | simulation | 1.781 | 1.820 | 1.875 | 20/20 |
+| Step doubling | full process | 1.935 | 1.979 | 2.019 | 19/20 |
+| Embedded | simulation | 0.653 | 0.684 | 0.700 | 20/20 |
+| Embedded | full process | 0.806 | 0.855 | 0.869 | 20/20 |
 
-### Rejeu partagé
+### Replay on a shared workstation
 
-Sur l’hôte, produire le fichier avec `measure_d14.py host --shared`
-selon la [procédure D14](../../benchmarks/d14-full-networks/README.md).
-Dans le conteneur de cette procédure, prendre deux CPU partagés, conserver
-l’environnement de quota et la valeur de Rayon du lanceur. Chaque
-sous-processus de calcul passe à un fil. Depuis `back`, utiliser le même
-binaire pour toutes les expériences. Le répertoire des résultats doit être
-neuf et hors dépôt.
+On the host, generate the file with `measure_d14.py host --shared`
+following the [D14 procedure](../../benchmarks/d14-full-networks/README.md).
+In the container specified there, use two shared CPUs and preserve the
+launcher’s quota environment and Rayon setting. Each computation subprocess
+switches to one thread. From `back`, use the same binary for every
+experiment. The results directory must be new and outside the repository.
 
 ```sh
 E=../docs/science/validation/transient/b13
@@ -532,6 +520,6 @@ python3 -B "$E/repeat_hourly.py" /results/step3600 /results/paired.jsonl --binar
 python3 -B "$E/repeat_hourly.py" /results/step3600 /results/paired.jsonl
 ```
 
-La dernière commande vérifie le journal et recalcule les statistiques
-sans lancer le solveur. Un journal tronqué, une empreinte modifiée ou
-un plafond incompatible entraînent un refus.
+The last command checks the log and recomputes the statistics without
+running the solver. A truncated log, changed hash or incompatible cap
+leads to rejection.

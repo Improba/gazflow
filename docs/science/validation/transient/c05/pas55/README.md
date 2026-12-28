@@ -1,78 +1,46 @@
-# GasLib-4197, contrôler les limites avec des pas plus courts
+# GasLib-4197: check limits with shorter time steps
 
-**Les deux journées de [isolement55](../isolement55/README.md) ne dépassent
-aucune limite avec des pas deux et quatre fois plus courts. La convergence en
-temps n'est pas établie : l'écart entre grilles diminue pour la nomination
-1590 et augmente pour la 2476.**
+**The two days of [isolation55](../isolement55/README.md) do not exceed any limit with time steps two and four times shorter. Time convergence is not established: the grid difference decreases for nomination 1590 and increases for nomination 2476.**
 
-Ces journées étaient contrôlées aux fins de pas, espacées de 300 s au plus.
-Le [critère](critere.txt), écrit avant les calculs, les rejoue à 150 et 75 s
-avec les mêmes départs, commandes et bornes.
+These days were controlled at step ends, spaced at most 300 s apart. The [criterion](critere.txt), written before calculations, is re-executed at 150 and 75 s with the same starts, controls, and bounds.
 
-| Nomination | Pas maximal | Pas | Pressions ou débits hors limites | Variation de stock | Durée |
+| Nomination | Maximum time step | Step | Pressures or flows outside limits | Inventory variation | Duration |
 |---|---:|---:|---:|---:|---:|
-| 1590 | 300 s | 320 | 0 | 0,00 kg | 273 s |
-| 1590 | 150 s | 604 | 0 | −19,99 kg | 405 s |
-| 1590 | 75 s | 1 182 | 0 | −26,86 kg | 570 s |
-| 2476 | 300 s | 317 | 0 | 0,00 kg | 279 s |
-| 2476 | 150 s | 619 | 0 | +1,54 kg | 434 s |
-| 2476 | 75 s | 1 202 | 0 | +1,20 kg | 605 s |
+| 1590 | 300 s | 320 | 0 | 0.00 kg | 273 s |
+| 1590 | 150 s | 604 | 0 | −19.99 kg | 405 s |
+| 1590 | 75 s | 1 182 | 0 | −26.86 kg | 570 s |
+| 2476 | 300 s | 317 | 0 | 0.00 kg | 279 s |
+| 2476 | 150 s | 619 | 0 | +1.54 kg | 434 s |
+| 2476 | 75 s | 1 202 | 0 | +1.20 kg | 605 s |
 
-Quatre nœuds restent exactement à leur pression maximale sur toutes les
-grilles. Ailleurs, la plus petite marge de pression vaut 10 484 Pa.
+Four nodes remain exactly at their maximum pressure across all grids. Elsewhere, the smallest pressure margin is 10 484 Pa.
 
-**Note du 25 décembre 2026.** Ces journées ont été calculées en stockage
-isotherme des conduites, avant que la
-[relaxation thermique](../../../../model/02-pipe.md#stockage-à-relaxation-thermique)
-devienne la loi par défaut, et n'ont pas été recalculées. Une mesure isolée,
-sur la nomination 2476 à 300 s avec le couplage par défaut de
-[composition56](../composition56/README.md),
-donne en relaxation un creux de stock de −163 620 kg au lieu de
-−164 439 kg en isotherme, un stock final à −1 161 kg du départ au lieu de
-−2,5 kg, 316 pas au lieu de 324, et aucun dépassement de limite. Les
-commandes de cette journée avaient été réglées en stockage isotherme.
+**Note dated 25 December 2026.** These days were simulated with isothermal pipe storage before [thermal relaxation](../../../../model/02-pipe.md#thermal-relaxation-storage) became the default law and have not been recomputed. A single measurement on nomination 2476 at 300 s with the default coupling from [composition56](../composition56/README.md) gives an inventory dip of −163 620 kg with relaxation versus −164 439 kg with isothermal storage, a final inventory change from the starting level of −1 161 kg versus −2.5 kg, 316 steps versus 324, and no limit violations. The controls for that day had been tuned with isothermal storage.
 
-## L'écart entre grilles
+## Grid difference
 
-Plus grand écart de pression aux 24 heures rondes, sur tous les nœuds :
+Largest pressure deviation at 24-hour round, across all nodes:
 
-| Nomination | Entre 300 et 150 s | Entre 150 et 75 s | Critère de baisse |
+| Nomination | Between 300 and 150 s | Between 150 and 75 s | Convergence criterion |
 |---|---:|---:|---|
-| 1590 | 210 Pa | 135 Pa | passe |
-| 2476 | 102 Pa | 149 Pa | **échoue** |
+| 1590 | 210 Pa | 135 Pa | passes |
+| 2476 | 102 Pa | 149 Pa | **Fails** |
 
-Ces écarts sont environ cinquante fois plus petits que la marge de 10 484 Pa.
-Ils ne suivent pas pour autant une décroissance régulière. L'étude
-[composition56](../composition56/README.md) en donne deux causes : un retard
-d'un pas sur la composition du gaz, et des tronçons isolés qui gardent la
-pression de l'instant de fermeture.
+These deviations are about fifty times smaller than the margin of 10 484 Pa. They do not, however, follow a regular decreasing trend. Study [composition56](../composition56/README.md) identifies two causes: a one-step delay in the gas composition and isolated sections that retain the pressure at the moment of closure.
 
-Le stock final se déplace de 27 kg au plus sur 33 400 tonnes. La dernière
-consigne avait été ajustée à 300 s et n'a pas été corrigée ici. Le critère
-de 1 kg de la journée d'origine dépend donc du pas de calcul. Au-dessous de
-300 s, la durée dépasse aussi cinq minutes, avec six calculs simultanés.
+The final inventory moves from 27 kg to at most 33 400 tonnes. The last setpoint had been adjusted to 300 s and was not corrected here. The criterion of 1 kg from the original day thus depends on the time step. Below 300 s, the duration exceeds five minutes, with six simultaneous calculations.
 
-## Un premier refus dû au plafond de parcelles
+## A first rejection due to the parcel limit
 
-Avec le plafond d'origine de 256 parcelles de gaz par conduite, les quatre
-journées fines s'arrêtent, vers 20 h à 150 s et avant 4 h à 75 s. Aucune
-limite n'est dépassée avant l'arrêt. Des pas plus courts créent plus de
-parcelles et le solveur refuse de fusionner des gaz trop différents.
+With the original limit of 256 gas parcels per pipe, the four fine days stop around 20 h at 150 s and before 4 h at 75 s. No limit is exceeded prior to the stop. Shorter time steps generate more parcels, and the solver rejects the fusion of gases that are too different.
 
-La seconde série porte le plafond à 1 024 sur les trois grilles, sans changer
-la règle de fusion. À 300 s, ses pas sont identiques à ceux du plafond de 256.
-La mémoire passe de 356 à 384 Mio environ entre la grille la plus large et la
-plus fine. Un utilisateur qui réduit son pas doit donc relever ce plafond.
+The second series raises the limit to 1 024 parcels on the three grids, without changing the fusion rule. At 300 s, its time steps are identical to those under the 256-parcel limit. Memory increases from approximately 356 to 384 Mio between the coarsest and finest grid. A user who reduces their time step must therefore increase this limit.
 
-À 300 s, le moteur modifié par le [report du défaut de masse](../../../planning/report55/README.md)
-redonne exactement les pas d'isolement55. Ce report n'est pas actif ici,
-puisque la composition du gaz est suivie.
+At 300 s, the modified engine, adjusted by the [mass defect report](../../../planning/report55/README.md), reproduces exactly the isolation55 time steps. This report is not active here, since gas composition is tracked.
 
-## Reproduire
+## Reproduce
 
-Dans une copie jetable, appliquer [pas.patch](pas.patch) à l'exemple
-`echelle40` et le compiler. Reprendre ensuite les entrées préparées pour
-[isolement55](../isolement55/README.md#reproduire).
+In a disposable copy, apply [pas.patch](pas.patch) to example `echelle40` and compile it. Then, re-enter the previously prepared inputs for [isolation55](../isolement55/README.md#reproduce).
 
 ```sh
 d=/app/docs/science/validation/transient/c05
@@ -84,13 +52,10 @@ done; done
 python3 -B "$d/pas55/controler.py" /out/isole /out/pas /out/isole
 ```
 
-Le contrôle rend le code 1, à cause du critère qui échoue. Les
-[résultats](resultats.json) réunissent les deux séries.
+The check causes the code to return status 1, due to the criterion failing. The [results](resultats.json) combine both series.
 
-## Limites
+## Limits
 
-- Un pas plus court réduit l'intervalle non observé. Il ne prouve pas
-  l'absence de dépassement à tout instant.
-- Le maillage en espace reste celui de l'étude d'origine.
-- La demande est synthétique et aucune mesure ni sortie SIMONE ne sert de
-  comparaison.
+- A shorter time step reduces the unobserved interval. It does not prove the absence of any overstep at all times.
+- The spatial mesh remains that of the original study.
+- The demand is synthetic and no measurement or SIMONE output serves as a comparison.

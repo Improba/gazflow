@@ -1,145 +1,68 @@
-# R03 et R05, commande par la pression de cuve
+# R03 and R05, pressure-controlled valve operation
 
-Le [contrôle continu du premier contact](../regulation46/README.md)
-encadre désormais les retards de la grille et de la référence historique
-ci-dessous pour chaque pointe maintenue. Il conserve les deux refus.
+The [continuous control of the first contact](../regulation46/README.md) now bounds the delays of the mesh and the historical reference below for each maintained peak. It retains both rejections.
 
-**La réduction à 3 kg/s permet de livrer les 68 kg demandés dans
-l'essai A et les 66 kg dans l'essai réservé B. Maintenir la pointe
-est refusé dans les deux cas.** L'ouverture de la vanne ne compense
-pas immédiatement le soutirage. L'onde met quatre secondes à rejoindre
-la cuve.
+**Reducing the flow rate to 3 kg/s enables delivery of 68 kg in test A and 66 kg in reserved test B. Peak maintenance is rejected in both cases.** The valve opening does not immediately compensate for the withdrawal. The wave takes four seconds to reach the tank.
 
-Les six calculs du 21 décembre 2026 respectent les
-[critères numériques](criteres.md). Pourtant, dans chacun des six
-cas de maintien, le dernier instant intégralement servi sur la grille
-dépasse déjà la date de contact estimée par les caractéristiques.
-Il serait donc trop tard pour s'en servir comme échéance de décision.
+The six calculations from December 21, 2026, satisfy the [numerical criteria](criteres.en.md). However, in each of the six maintenance cases, the last instant fully served on the grid already exceeds the estimated contact time derived from the characteristics. It would therefore be too late to use this as a decision deadline.
 
-## Essai A, course de deux secondes
+## Test A, duration of two seconds
 
-La demande passe de 7 à 3 kg/s à 5 s. Le facteur de Darcy vaut 0,020.
-Sur 256 mailles, la commande d'ouverture part à 1,515625 s et la
-pleine ouverture est atteinte à 3,515625 s. Le retour à 60 % commence
-à 7,546875 s et s'achève à 9,546875 s. La réflexion inverse ensuite
-le débit au raccordement de la cuve, jusqu'à −0,779 kg/s sur cette grille.
-**La vanne s'ouvre une deuxième fois.** Le mouvement commence à
-13,859375 s et s'achève à 15,859375 s. Dans les équations continues,
-l'onde associée ne peut atteindre la cuve avant la fin de l'essai.
+The demand drops from 7 to 3 kg/s at 5 s. The Darcy factor is 0.020. Over 256 cells, the valve command starts at 1.515625 s and full opening is reached at 3.515625 s. The return to 60% begins at 7.546875 s and ends at 9.546875 s. The reflected wave then reverses the flow at the tank connection, reaching −0.779 kg/s on this grid. **The valve opens a second time.** The movement starts at 13.859375 s and ends at 15.859375 s. In the continuous equations, the associated wave cannot reach the tank before the end of the test.
 
-Dans la référence à 2 048 cellules, les trois ordres partent à
-1,498047 s, 7,535156 s et 13,849609 s. La marge au-dessus du minimum
-à la fin de l'essai est de 0,998 kg dans la référence, contre 1,284 kg
-sur le calcul à 256 mailles. Ce résultat ne garantit aucun service
-au-delà des seize secondes simulées.
+In the reference case with 2,048 cells, the three stages start at 1.498047 s, 7.535156 s, and 13.849609 s. The margin above the minimum at the end of the test is 0.998 kg in the reference case, compared to 1.284 kg in the 256-cell calculation. This result does not guarantee service beyond the sixteen seconds simulated.
 
-| Mailles | Pas refusé si maintien (s) | Contact B07 (s) | Minimum en reprise (kg) | Fin en reprise (kg) | Défaut cumulé maximal en reprise (kg) |
+| Cells | Step not rejected if maintenance (s) | Contact B07 (s) | Minimum in restart (kg) | End in restart (kg) | Maximum accumulated defect in restart (kg) |
 |---:|---:|---:|---:|---:|---:|
-| 64 | 5,5 à 5,5625 | 5,554791 | 11 238,527 | 11 240,023 | 2,692 × 10⁻¹⁰ |
-| 128 | 5,46875 à 5,5 | 5,470749 | 11 238,496 | 11 239,536 | 4,729 × 10⁻¹⁰ |
-| 256 | 5,421875 à 5,4375 | 5,436353 | 11 238,484 | 11 239,284 | 3,838 × 10⁻⁹ |
+| 64 | 5.5 to 5.5625 | 5.554791 | 11 238.527 | 11 240.023 | 2.692 × 10⁻¹⁰ |
+| 128 | 5.46875 to 5.5 | 5.470749 | 11 238.496 | 11 239.536 | 4.729 × 10⁻¹⁰ |
+| 256 | 5.421875 to 5.4375 | 5.436353 | 11 238.484 | 11 239.284 | 3.838 × 10⁻⁹ |
 
-Le premier contact de référence est à 5,412435 s. Même le début du
-pas refusé sur la grille fine est tardif de 9,44 ms.
+The first reference contact occurs at 5.412435 s. Even the start of the rejected step on the fine grid is late by 9.44 ms.
 
-## Essai réservé B, course de quatre secondes
+## Reserved test B, duration of four seconds
 
-B a été exécuté après le contrôle de A, avec les mêmes plafonds d'erreur.
-Le facteur de Darcy passe à 0,030. La demande passe de 7,5 à 3 kg/s à 4 s,
-pendant la première ouverture. Sur 256 mailles, la vanne part à 1,3125 s
-et arrive à 100 % à 5,3125 s. L'état de reprise doit donc conserver
-la position intermédiaire. Le rappel commence à 7,609375 s et s'achève
-à 11,609375 s. Le débit vers la cuve reste positif, avec un minimum
-de 1,280 kg/s. La deuxième ouverture commence à 15,421875 s et
-reste en cours à la fin de l'essai. Les trois ordres de référence
-partent à 1,300781 s, 7,601563 s et 15,386719 s.
+B has been executed after the check of A, with the same error bounds. The Darcy factor is set to 0.030. The load decreases from 7.5 to 3 kg/s at 4 s during the first opening. On 256 cells, the valve starts at 1.3125 s and reaches 100 % at 5.3125 s. The restart state must therefore preserve the intermediate position. The recall begins at 7.609375 s and ends at 11.609375 s. The flow rate toward the tank remains positive, with a minimum of 1.280 kg/s. The second opening starts at 15.421875 s and continues until the end of the test. The three reference orders start at 1.300781 s, 7.601563 s, and 15.386719 s respectively.
 
-| Mailles | Pas refusé si maintien (s) | Contact B07 (s) | Minimum en reprise (kg) | Fin en reprise (kg) | Défaut cumulé maximal en reprise (kg) |
+| Cells | Step not rejected if maintenance (s) | Contact B07 (s) | Minimum in restart (kg) | End in restart (kg) | Maximum accumulated defect in restart (kg) |
 |---:|---:|---:|---:|---:|---:|
-| 64 | 4,3125 à 4,375 | 4,339432 | 11 238,565 | 11 244,432 | 9,641 × 10⁻¹⁰ |
-| 128 | 4,3125 à 4,34375 | 4,324185 | 11 238,540 | 11 244,242 | 3,274 × 10⁻¹⁰ |
-| 256 | 4,3125 à 4,328125 | 4,316661 | 11 238,528 | 11 244,096 | 2,401 × 10⁻⁹ |
+| 64 | 4.3125 to 4.375 | 4.339432 | 11 238.565 | 11 244.432 | 9.641 × 10⁻¹⁰ |
+| 128 | 4.3125 to 4.34375 | 4.324185 | 11 238.540 | 11 244.242 | 3.274 × 10⁻¹⁰ |
+| 256 | 4.3125 to 4.328125 | 4.316661 | 11 238.528 | 11 244.096 | 2.401 × 10⁻⁹ |
 
-Le premier contact de référence est à 4,310188 s. Les trois grilles
-servent encore la pointe 2,31 ms après cette date. À 256 mailles,
-il manque 0,01849 kg sur le pas refusé. Cette masse concerne uniquement
-ce pas, dont la durée change avec la grille.
+The first reference contact occurs at 4.310188 s. The three grids still serve the peak 2.31 ms after this date. At 256 cells, there is a mass deficit of 0.01849 kg on the rejected step. This mass pertains only to that step, whose duration varies with the grid.
 
-## Écarts absolus maximaux à la référence fine
+## Maximum absolute deviations from the fine reference
 
-Les trois premières grandeurs portent sur toute la trajectoire avec
-réduction. Les dates comprennent tous les ordres, les fins de course
-et le contact sur la branche de maintien.
+The first three quantities cover the entire trajectory with reduction. The dates include all stages, end points, and the contact on the holding branch.
 
-| Essai | Calcul | Cuve (kg) | Débit de raccordement (kg/s) | Pression après vanne (Pa) | Dates (s) |
+| Test | Computation | Tank (kg) | Connection flow rate (kg/s) | Pressure after valve (Pa) | Dates (s) |
 |---|---|---:|---:|---:|---:|
-| A | Caractéristiques 1 024 | 0,00462 | 0,00467 | 6,35 | 0,00195 |
-| A | Euler 64 | 1,02528 | 0,64947 | 1 118,63 | 0,14236 |
-| A | Euler 128 | 0,53807 | 0,47153 | 726,09 | 0,05831 |
-| A | Euler 256 | 0,28594 | 0,31684 | 460,05 | 0,02392 |
-| B | Caractéristiques 1 024 | 0,01031 | 0,00667 | 14,41 | 0,00391 |
-| B | Euler 64 | 0,48705 | 0,48622 | 980,86 | 0,17578 |
-| B | Euler 128 | 0,29690 | 0,37829 | 729,08 | 0,08203 |
-| B | Euler 256 | 0,15079 | 0,27482 | 529,49 | 0,03516 |
+| A | Characteristics of 1 024 | 0.00462 | 0.00467 | 6.35 | 0.00195 |
+| A | Euler 64 | 1.02528 | 0.64947 | 1 118.63 | 0.14236 |
+| A | Euler 128 | 0.53807 | 0.47153 | 726.09 | 0.05831 |
+| A | Euler 256 | 0.28594 | 0.31684 | 460.05 | 0.02392 |
+| B | Characteristics of 1 024 | 0.01031 | 0.00667 | 14.41 | 0.00391 |
+| B | Euler 64 | 0.48705 | 0.48622 | 980.86 | 0.17578 |
+| B | Euler 128 | 0.29690 | 0.37829 | 729.08 | 0.08203 |
+| B | Euler 256 | 0.15079 | 0.27482 | 529.49 | 0.03516 |
 
-Le passage de 1 024 à 2 048 cellules déplace le contact de 5,413783 s
-à 5,412435 s pour A et de 4,311269 s à 4,310188 s pour B. Les deux
-références placent donc le premier contact avant le début des six pas
-refusés. Cet accord ne borne pas l'erreur sur la solution continue.
+The transition from 1 024 to 2 048 cells shifts the contact from 5.413783 s to 5.412435 s for A and from 4.311269 s to 4.310188 s for B. Both references thus place the first contact before the start of the six rejected steps. This agreement does not bound the error on the continuous solution.
 
-## Calcul et vérifications
+## Calculations and checks
 
-Le [protocole](criteres.md) a été fixé avant les calculs des deux
-scénarios. Son empreinte SHA-256 est
-`65581c6066ca720362f6975b740ba54de61537c29f2569b75d93955e49f269e1`.
-Le [banc Rust](../../../../../back/crates/gazflow-core/tests/regulation42.rs)
-utilise la vanne Cv, le réseau transitoire et la cuve B07 du noyau.
-La commande à deux seuils et le raccordement des modèles appartiennent
-au banc. Une course correspond ici au trajet de 60 % à 100 % ou au
-trajet inverse. La mesure de pression est transmise sans retard.
-Les deux seuils correspondent à 11 245 et 11 247 kg.
+The [protocol](criteres.en.md) was defined prior to the two scenario calculations. Its SHA-256 fingerprint is `65581c6066ca720362f6975b740ba54de61537c29f2569b75d93955e49f269e1`. The [Rust benchmark](../../../../../back/crates/gazflow-core/tests/regulation42.rs) uses the Cv valve, the transient network, and the B07 tank from the core. The two-threshold control and model coupling belong to the benchmark. A run here corresponds to the path from 60% to 100% or the reverse path. Pressure measurement is transmitted with no delay. The two thresholds correspond to 11,245 and 11,247 kg.
 
-Un pas sans pointe contrôle d'abord l'équilibre avec frottement.
-À chaque pas de service, la consigne de position est calculée une fois.
-Le banc itère sur le débit de raccordement de la cuve et sur sa pression
-finale avec le même Cv. Le passage d'une conduite vers la cuve est une
-injection. En sens inverse, le retour vers la conduite s'ajoute à la
-demande sur le port de soutirage, puis est déduit de la masse livrée.
-La comparaison du gain des deux stocks avec l'apport de la source
-moins la livraison élimine cet échange interne.
+A time step without a tip control first ensures equilibrium with friction. At each service step, the position setpoint is computed once. The benchmark iterates over the inlet flow rate of the tank and its final pressure, using the same Cv. Transitioning from a pipe to a tank is an injection. In reverse, returning flow to a pipe is added to the suction demand and then subtracted from the delivered mass. Comparing the gain of the two inventories against the source input minus delivery eliminates this internal exchange.
 
-À la date de décision, l'essai de maintien de pointe progresse sur une
-copie du dernier état complet. Un pas refusé ne modifie ni le service
-crédité ni le stock ni la position. La date de contact B07 suppose
-constant le débit de raccordement trouvé sur le pas. Le crochet de
-refus décrit la grille essayée, sans garantie d'encadrer la solution
-continue. Le retour à 3 kg/s repart de l'état de décision sur un
-solveur neuf, sans réutiliser les facteurs de la branche refusée.
+At the decision date, the tip maintenance test progresses on a copy of the last complete state. A rejected step neither modifies the credited service nor the inventory nor the position. The B07 contact date assumes constant inlet flow rate found in the step. The rejection curve describes the tested mesh, without guarantee of enclosing the continuous solution. Returning to 3 kg/s starts from the decision state on a new solver, without reusing factors from the rejected branch.
 
-## Référence
+## Reference
 
-Le calcul par caractéristiques emploie les mêmes équations physiques.
-Il calcule la commande en nombres de pas de course depuis la masse de
-cuve. Il n'appelle ni le solveur de réseau, ni la vanne, ni B07.
-Soit Z = c/A = 1 600 Pa/(kg/s). Les deux invariants q ± p/Z sont
-transportés sur une cellule avec le terme de Darcy du point de départ.
-Pour un invariant reçu w⁻ en tête, la pression après vanne vaut
-Z (5 u − w⁻). À l'autre extrémité, le débit vaut w⁺ − M/4.
-Le bilan implicite de cuve donne directement
-M suivant = [M précédent + Δt (w⁺ − demande)] / (1 + Δt/4).
-L'interpolation entre deux masses donne la date de contact de référence.
+The characteristic-based calculation uses the same physical equations. It computes the control as a number of course steps from the tank mass. It neither calls the network solver, nor the valve, nor B07. Let Z = c/A = 1 600 Pa/(kg/s). The two invariants q ± p/Z are transported across a cell along with the Darcy term from the starting point. For an invariant received w⁻ at the head, the pressure after the valve is Z (5u − w⁻). At the other end, the flow rate is w⁺ − M/4. The implicit tank balance directly yields following mass M_next = [M_previous + Δt (w⁺ − demand)] / (1 + Δt/ 4). Interpolation between two masses provides the reference contact date.
 
-## Rejeu et portée
+## Replay and range
 
-Dans le conteneur de validation depuis `back`, sous le
-[budget du projet](../../../../testing/cpu-budget.md), exécuter
-`cargo test --locked --profile validation -p gazflow-core --test regulation42 -- --include-ignored --nocapture --test-threads=1`.
-L'essai ordinaire utilise A sur 64 cellules avec une référence réduite
-à 512 cellules. La campagne étendue emploie les deux références et les
-trois grilles du protocole.
+In the validation container under `back`, within the [project budget](../../../../testing/cpu-budget.md), execute `cargo test --locked --profile validation -p gazflow-core --test regulation42 -- --include-ignored --nocapture --test-threads=1`. The standard test uses A over 64 cells with a reduced reference of 512 cells. The extended campaign employs both references and the three meshes from the protocol.
 
-Ce banc synthétique de seize secondes ne qualifie ni l'actionneur d'un
-site ni une loi de frottement variable. Le Cv varie linéairement avec
-la position et le débit reste critique. Les effets thermiques, la
-dynamique du capteur et les délais de communication sont absents.
-Il n'ajoute aucune commande au service HTTP ni à l'interface.
+This synthetic benchmark of sixteen seconds neither validates an actuator at a site nor a variable friction law. The Cv varies linearly with position and the flow remains critical. Thermal effects, sensor dynamics, and communication delays are absent. It adds no control to the HTTP service nor to the interface.

@@ -1,87 +1,34 @@
-# R09, choisir un entraînement à service stationnaire égal
+# R09: select a steady-state service training with equal values.
 
-## Critères et références avant exécution
+## Criteria and references before execution.
 
-Le cas de base est le [témoin C06](../c06/cas-r09.json) inchangé.
-Son SHA-256 vaut `d4600137c1148a417739d0904ff824deffd7d17510ed5950ec95519edb99fcfe`.
-La demande est de 40 kg/s au nœud c. Le point d’entrée a impose 3 MPa
-absolus et la station vise 4,2 MPa au nœud b. La conduite horizontale
-de b à c mesure 10 km et 0,5 m de diamètre. Les deux configurations de
-compression emploient le même piston de rendement 0,8. Les limites de
-rejeu C07 restent 10⁻⁸ kg/s et 0,01 Pa, avec un seuil relatif de 10⁻⁶
-entre point et rejeu. Les 60 kg/s du classement linéaire ne constituent
-pas une enveloppe hydraulique.
+The baseline case is the [reference C06](../c06/cas-r09.json) unchanged. Its SHA-256 value is `d4600137c1148a417739d0904ff824deffd7d17510ed5950ec95519edb99fcfe`. The load demand is 40 kg/s at node c. The inlet point is set to 3 MPa absolute, and the station targets 4.2 MPa at node b. The horizontal pipe from b to c has a length of 10 km and a diameter of 0.5 m. Both compression configurations use the same piston with efficiency 0.8. The replay limits C07 remain at 10⁻⁸ kg/s and 0.01 Pa, with a relative threshold of 10⁻⁶ between point and replay. The 60 kg/s from the linear ranking do not constitute a hydraulic envelope.
 
-Le test [gazflow-study](../../../../../back/crates/gazflow-study/examples/r09_station_cost.rs)
-reprend le constructeur C07. Il confronte la recherche exhaustive
-`search_fixed_choices` à un second parcours explicite des alternatives
-disponibles. Le second parcours utilise le même noyau stationnaire et
-le vérificateur de nomination. Il donne accès aux points non retenus
-et aux bornes refusées. L’[arbitre Python](station_cost.py), indépendant
-de Rust et sans solveur externe, énumère le fichier C06 et calcule les
-attendus suivants. Les deux passages hydrauliques utilisent chacun
-13 configurations au total. Aucun poids de classement n’entre dans les
-coûts contrôlés.
+The test [gazflow-study](../../../../../back/crates/gazflow-study/examples/r09_station_cost.rs) reuses the constructor C07. It compares an exhaustive search `search_fixed_choices` against a second explicit path through available alternatives. The second path uses the same steady-state kernel and the nomination verifier. It provides access to rejected points and rejected bounds. The [Python arbiter](station_cost.py), independent of Rust and without external solver, enumerates file C06 and computes the following expectations. Both hydraulic paths use a total of 13 configurations. No classification weight is included in the controlled costs.
 
-### Cinq cas d’origine
+### Five original cases.
 
-Avec deux entraînements électriques parfaits et des tarifs variables
-nuls, les deux charges fixes fictives valent 12 et 15 unités horaires.
-Les deux points du nominal doivent être vérifiés. Le coût minimal est 12.
-Sans la première machine, le coût doit être 15. Avec un minimum terminal
-à 4,3 MPa, les deux points sont refusés. Sans machine, le domaine est
-vide. Si le premier entraînement est plafonné à 1 MW, son point saturé
-doit manquer de pression à la livraison et le secours à 15 doit gagner.
+With two perfect electrical trainings and zero variable tariffs, the two fictitious fixed loads amount to 12 and 15 unit-hours. Both nominal points must be verified. The minimal cost is 12. Without the first machine, the cost must be 15. With a terminal minimum pressure of 4.3 MPa, both points are rejected. Without any machine, the domain is empty. If the first training is capped at 1 MW, its saturated point must lack pressure at delivery and the backup at 15 must gain.
 
-La référence utilise du méthane idéal à 288 K, cp = 2 200 J/(kg K) et
-R = 8,31446261815324 / 0,01604246 J/(kg K). Avec r = 4,2/3 le travail
-isentropique est cp T (r^(R/cp) − 1). La puissance à l’arbre vaut donc
-2 613 371,463 W. En saturation on inverse cette formule à 1 MW, ce
-qui donne 3 423 048,743 Pa en sortie de station.
+The reference uses ideal methane at 288 K, cp = 2 200 J/(kg K) and R = 8,31446261815324 / 0,01604246 J/(kg K). With r = 4.2/3, the isentropic work is cp T (r^(R/cp) − 1). The shaft power thus amounts to 2 613 371.463 W. In saturation, this formula is inverted to 1 MW, yielding 3 423 048.743 Pa at the station outlet.
 
-Pour chaque pression de départ b, le lecteur résout par dichotomie la
-perte de charge de Darcy sur la conduite lisse. Pour une pression c
-d’essai, la pression moyenne vaut 2 (b² + bc + c²) / (3 (b + c)).
-La masse volumique moyenne suit le gaz idéal. La viscosité suit Lee,
-Gonzalez et Eakin. La loi de Colebrook est résolue par point fixe
-en 1/√λ. La chute b² − c² vaut λ (L/D) (40/A)² RT pour A la section.
-La pression c attendue est 4 076 138,065 Pa, ou 3 270 249,412 Pa sous
-le plafond de 1 MW. Les déficits attendus sont 223 861,935 Pa pour
-le minimum relevé et 629 750,588 Pa pour le point plafonné.
+For each initial pressure b, the reader solves the Darcy pressure drop on a smooth pipe using dichotomy. For a test pressure c, the average pressure is 2 (b² + bc + c²) / (3 (b + c)). The average density follows the ideal gas law. Viscosity is based on Lee, Gonzalez and Eakin. The Colebrook equation is solved by fixed-point iteration in 1/√λ. The pressure drop b² − c² equals λ (L/D) (40/A)² RT for cross-sectional area A. The expected pressure c is 4 076 138.065 Pa, or 3 270 249.412 Pa under the 1 MW ceiling. The expected deficits are 223 861.935 Pa for the minimum recorded value and 629 750.588 Pa at the ceiling point.
 
-### Trois décisions supplémentaires sur un témoin dérivé
+### Three additional decisions on a derived benchmark
 
-La commande et le réseau de base sont rechargés séparément. La machine
-nommée `economique` reçoit un entraînement au gaz de même plafond
-mécanique, d’entrée chimique égale à deux fois la puissance d’arbre.
-Le PCI imposé est de 50 MJ/kg. Le prélèvement à l’aspiration vaut
-0,104534858529 kg/s. Livrer 40 kg/s impose donc 40,104534858529 kg/s
-à la source. Seule la convention explicite `anchor_covers_fuel` autorise
-ce dépassement dans la composante de la source. Le secours reste électrique,
-au rendement unitaire et au prix fictif de 0,05 unité par kWh.
+The control and base network are separately reloaded. The machine named `economique` receives a gas drive with the same mechanical ceiling, chemical input equal to twice the shaft power. The imposed PCI is 50 MJ/kg. The suction drawdown is 0,104534858529 kg/s. Delivering 40 kg/s thus requires 40,104534858529 kg/s at the source. Only the explicit convention `anchor_covers_fuel` permits this overreach in the source component. The backup remains electrical, with unit efficiency and a fictitious price of 0.05 unit per kWh.
 
-| Cas dérivé | Tarif gaz par kWh PCI | Coût horaire gaz | Coût horaire électrique | Choix attendu |
+| Derived case | Natural gas tariff per kWh PCI | Hourly gas cost | Hourly electricity cost | Expected choice |
 | --- | ---: | ---: | ---: | --- |
-| Source couvrant le combustible | 0,02 | 116,534859 | 145,668573 | Gaz |
-| Source couvrant le combustible | 0,03 | 168,802288 | 145,668573 | Électricité |
-| Source fixée à 40 kg/s | 0,02 | Refus de la borne d’injection | 145,668573 | Électricité |
+| Source covering the fuel | 0.02 | 116.534859 | 145.668573 | Gas |
+| Source covering the fuel | 0.03 | 168.802288 | 145.668573 | Electricity |
+| Source fixed at 40 kg/s | 0.02 | Rejection of injection limit | 145.668573 | Electricity |
 
-Les charges fixes restent respectivement 12 et 15. Le seuil de bascule
-du tarif gaz vaut (3 + 0,05 P) / (2 P) = 0,0255739712 pour P en kW.
-Comparer les deux prix seulement si les deux points assurent le service.
-Un candidat rejeté ne reçoit aucun coût admissible. L’arbitre exige
-tous les choix, leurs identifiants, les signes des flux et les motifs
-des rejets. Il contrôle les puissances et les coûts à 10⁻⁸ en relatif,
-sans abaisser les exigences de pression et de débit C07. Tout choix non
-examiné, point indéterminé ou permutation de scénario interdit un verdict.
+The fixed loads remain respectively 12 and 15. The tariff threshold is (3 + 0.05 P) / (2 P) = 0,0255739712 for P in kW. Compare the two prices only if both points ensure service. A rejected candidate receives no admissible cost. The arbiter requires all choices, their identifiers, the signs of the flows, and the reasons for rejections. It checks powers and costs at 10⁻⁸ relative accuracy, without relaxing pressure and flow requirements C07. Any unexamined choice, indeterminate point, or scenario permutation prohibits a verdict.
 
-## Exécution et lecture du choix
+## Execution and reading of the choice
 
-Depuis la racine du dépôt avec l’image de développement existante et le
-[pilote CPU](../../../../testing/cpu-budget.md), conserver les deux JSON hors
-du dépôt. L’exemple ne demande ni IPOPT ni adaptateur de classement. Le
-lecteur et ses [contre-tests](test_station_cost.py) utilisent la bibliothèque
-standard de Python 3.
+Starting from the root of the repository with the existing development image and the [CPU pilot](../../../../testing/cpu-budget.md), keep the two JSON files outside the repository. The example does not require IPOPT or a ranking adapter. The reader and its [counter-tests](test_station_cost.py) use the standard Python 3 library.
 
 ```sh
 set -eu
@@ -95,70 +42,26 @@ R09_COST_REPORT="$out/r09-cost.json" python3 -B -m unittest discover -s "$c07" -
 cat "$out/r09-audit.json"
 ```
 
-Dans `decisions`, lire d’abord `supply_kg_s`, `delivery_kg_s` et
-`delivery_margin_pa` de chaque alternative. Une marge de pression positive
-ne suffit pas si `refused` signale un dépassement de l’injection. Sur les
-points vérifiés, `cost_per_hour` comprend déjà `variable_per_hour`.
-`best` identifie le moins cher. S’il est nul, distinguer la liste vide
-des machines indisponibles des refus chiffrés sur des commandes essayées.
+In `decisions`, first read `supply_kg_s`, `delivery_kg_s` and `delivery_margin_pa` from each alternative. A positive pressure margin is insufficient if `refused` indicates an injection overrun. On verified points, `cost_per_hour` already includes `variable_per_hour`. `best` identifies the cheapest option. If it is zero, distinguish between an empty machine list and a rejected list of attempted commands.
 
-Le lecteur vérifie l’empreinte des octets de l’entrée C06 et produit celle
-du rapport brut. Il conserve les huit empreintes de problèmes calculées
-par Rust, vérifie leur format et leur unicité. Il ne reconstitue pas la
-sérialisation interne du moteur. Pour contrôler un rejeu, comparer aussi
-les empreintes et les décisions aux fichiers conservés de la première
-exécution. Les tests de mutation emploient des points synthétiques
-au premier appel puis les sorties du moteur au second. Le second contrôle
-lit et valide le rapport original avant de trier les machines par identifiant
-pour cibler les mutations. Les 76 premières lignes de cette
-note forment le protocole préalable, de SHA-256
-`7000271c199c2436837258a1c3b546d20adf55f30b5308d20ac2168c9dc347a2`.
+The reader verifies the byte fingerprint of the input C06 and produces the fingerprint of the raw report. It retains the eight problem fingerprints computed by Rust, checks their format and uniqueness. It does not reconstruct the internal serialization of the engine. To control a replay, also compare the fingerprints and decisions against the files saved from the first execution. Mutation tests use synthetic points on the first call and engine outputs on the second. The second control reads and validates the original report before sorting machines by identifier to target mutations. The first 76 lines of this note form the preliminary protocol, SHA-256 `7000271c199c2436837258a1c3b546d20adf55f30b5308d20ac2168c9dc347a2`.
 
-## Portée de la décision
+## Scope of the decision
 
-- Le [témoin C06](../c06/README.md) et les [résultats C07](README.md)
-  distinguent le minimum exhaustif de 12 du premier point de secours à
-  15 que donne un budget natif limité à un rejeu. Le classement mixte
-  peut changer l’ordre. Le présent contrôle compare toutes les machines
-  disponibles, à consignes fixes. Il ne minimise pas les consignes continues.
-- Les nominations publiques documentées dans C07 ont leurs propres
-  hypothèses. Les points vérifiés de GasLib-11 en journée et en pointe
-  consomment respectivement 0 et 0,4361111111 kg/s de combustible, celui
-  de GasLib-40 en consomme 0. Elles ne fournissent pas les tarifs fictifs
-  de ce banc.
-- Sur [GasLib-582](README.md#point-vérifié-sur-gaslib-582), `cold_3104`
-  permet un point vérifié à commandes fixes, cinq stations arrêtées,
-  `dG_1=d1` et `dG_2=d1_3`. Parmi 76 combinaisons, 12 échouent au bilan de
-  composante et 55 au filtre de capacité. Huit n’ont pas été calculées
-  hydrauliquement. Le [contrôle XML](check-582.py) porte sur les bilans et
-  les bornes. Aucun coût optimal ni borne économique n’en découle.
-  Les recherches C07 sur `mild_618`, `cold_13` et `warm_95_2051` restent
-  sans point vérifié. Elles ne prouvent pas l’impossibilité générale.
-- L’[allocation C09](../../transient/c09/README.md) valorise les livraisons
-  et le stock sur une trajectoire. Les charges horaires de cette comparaison
-  stationnaire ne s’y substituent pas. Aucune mesure de site n’intervient.
+- The [reference case C06](../c06/README.md) and the [results C07](README.md) distinguish the exhaustive minimum of 12 from the first backup point at 15 provided by a native budget limited to one rejection. The mixed ranking may alter the order. This control compares all available machines with fixed setpoints. It does not minimize continuous setpoints.
+- The publicly documented nominations in C07 have their own assumptions. The verified points of GasLib-11 during daytime and peak demand consume respectively 0 and 0,4361111111 kg/s of fuel; those of GasLib-40 consume 0. They do not provide the fictitious tariffs of this benchmark.
+- On [GasLib-582](README.md#verified-point-on-gaslib-582), `cold_3104` allows a checked point with fixed controls, five stopped stations, `dG_1=d1` and `dG_2=d1_3`. Among 76 combinations, 12 fail the component balance and 55 fail the capacity filter. Eight have not been hydraulically computed. The [XML check](check-582.py) focuses on balances and bounds. No optimal cost or economic bound is derived. The C07 searches on `mild_618`, `cold_13` and `warm_95_2051` remain without a verified point. They do not prove general impossibility.
+- The [C09 allocation](../../transient/c09/README.md) values deliveries and linepack along a trajectory. Hourly loads from this steady-state comparison are not substituted. No site-level measurement is involved.
 
-## Résultat du premier passage
+## Result of first pass
 
-L’exécution en profil `release` sans fonctionnalités par défaut et la lecture
-indépendante ont satisfait le protocole. Les huit cas totalisent, dans
-chacun des deux parcours, 13 couples cas-machine, 9 vérifications et
-4 refus. Le cas vide ne déclenche aucun rejeu. Les 26 mutations du lecteur
-sont refusées sur les points synthétiques et sur les sorties du moteur.
+Execution in profile `release` without default features and independent reading satisfied the protocol. The eight cases total, across each of the two runs, 13 case-machine pairs, 9 checks, and 4 rejections. The empty case triggers no replay. The 26 reader mutations are rejected on synthetic points and on engine outputs.
 
-Le nominal retrouve 12 et l’indisponibilité 15. Les exigences à 4,3 MPa
-écartent les deux machines avec un déficit de 223 861,935 Pa. Le plafond
-de 1 MW écarte la première avec un déficit de 629 750,588 Pa.
-Les points admissibles livrent tous 40 kg/s à 4 076 138,065 Pa absolus.
+The nominal recovers 12 and unavailability 15. Requirements at 4.3 MPa exclude both machines with a deficit of 223,861.935 Pa. The 1 MW ceiling excludes the first machine with a deficit of 629,750.588 Pa. Admissible points deliver all 40 kg/s at absolute pressure 4,076,138.065 Pa.
 
-Au tarif gaz de 0,02, l’entraînement au gaz coûte 116,534859 contre
-145,668573 unités horaires pour le secours électrique. À 0,03, le gaz
-coûte 168,802288 et le secours l’emporte. Avec injection fixe, la marge
-terminale reste positive de 176 138,065 Pa. Le dépassement de la nomination
-d’entrée de 0,104534858529 kg/s exclut pourtant le point au gaz même
-au tarif inférieur. Le secours électrique assure encore le service.
+At the gas tariff of 0.02, gas training costs 116.534859 versus 145.668573 hourly units for electrical backup. At 0.03, gas costs 168.802288 and backup prevails. With fixed injection, the terminal margin remains positive at 176 138.065 Pa. However, exceeding the inlet nomination of 0,104534858529 kg/s still excludes the gas point even at the lower tariff. Electrical backup still ensures service.
 
-Empreintes SHA-256 du premier passage, fichiers conservés hors du dépôt.
+SHA-256 fingerprints from the first pass; files preserved outside the repository.
 
 ```text
 2a92b68996f9d78ab6792fa710f03b1955019aab645d4484c48acdd6781db4b8  r09-cost.json

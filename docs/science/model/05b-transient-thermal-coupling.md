@@ -1,126 +1,39 @@
-# Couplage hydraulique de la thermique transitoire
+# Hydraulic-thermal transient coupling
 
-Le solveur conserve la température dans les mêmes lots que la composition.
-La thermique peut être activée avec un gaz homogène. Dans ce cas, le
-stock de lots est présent dans l'état de reprise et le résultat expose
-le bilan thermique. Une étude qui active également la qualité obtient
-les deux bilans à partir des mêmes flux et du même stock.
+The solver maintains temperature in the same time packages as composition. Thermal behavior can be activated with a homogeneous gas. In this case, the lot inventory is present in the restart state and the result displays the thermal balance. A study that also activates quality yields both balances from the same flows and the same inventory.
 
-## État initial, équation d'état et reprise
+## Initial state, equation of state, and restart
 
-À partir d'une solution thermo-hydraulique stationnaire, chaque maille
-initialise un lot à sa composition et sa température stationnaires.
-Son enthalpie augmentée de l'énergie potentielle est évaluée à la
-pression et à l'altitude du milieu de maille. Les masses proviennent du
-schéma boîte évalué aux deux pressions de bord, avec la température
-représentative de la maille. À partir d'une solution isotherme, tous
-les lots partent de la température de référence du calcul. Les nœuds
-partent de leurs températures stationnaires ou de cette même référence.
+From a steady-state thermohydraulic solution, each cell initializes a lot with its steady-state composition and temperature. Its enthalpy, augmented by potential energy, is evaluated at the pressure and altitude of the cell center. Masses are derived from the box scheme evaluated at the boundary pressures, using the representative temperature of the cell. From an isothermal solution, all lots start at the reference temperature of the calculation. Nodes start at their steady-state temperatures or at this same reference temperature.
 
-À chaque étage, dans les lots [prédits à sa date](06a-transient-quality-coupling.md#prédire-la-composition), chaque maille reçoit une composition et une enthalpie
-moyennes pondérées par les fractions de masse des lots qu'elle recouvre.
-Le solveur inverse l'enthalpie moyenne à la pression et à l'altitude
-du milieu de la maille pour retrouver sa température représentative.
-Il utilise ces valeurs dans les fermetures hydrauliques de l'étage.
+At each stage, in the predicted lots [at their date](06a-transient-quality-coupling.md#predict-composition), each cell receives a weighted average composition and enthalpy, weighted by the mass fractions of the lots it covers. The solver inverses the average enthalpy to the pressure and altitude of the cell center to recover its representative temperature. These values are used in the hydraulic closures of the stage.
 
-Avec le stockage par défaut (`pipe_storage: thermal_relaxation`), les lots
-de l'étage sont seulement déplacés par les débits de l'étage, sans travail
-de pression ni échange, et inversés à la pression de l'état accepté : le
-[stockage à relaxation](02-pipe.md#thermique-couplée) ajoute à cette
-température le travail et l'échange de l'étage, avec le coefficient `U` vers
-le sol ou le film radial vers la paroi, comme le transport du pas accepté.
-Le travail n'est donc compté qu'une fois, et la masse volumique mémorisée
-en fin de pas ne s'écarte de celle des lots transportés que de l'erreur de
-troncature. Avec `pipe_storage: isothermal` demandé explicitement, la
-prédiction garde le comportement antérieur : elle ajoute aux lots le
-travail de pression aux taux du dernier pas accepté et l'échange, et le
-stockage est isotherme à cette température. L'historique de continuité conserve les
-densités côté maille du pas précédent. Pour deux mailles de températures
-différentes, la masse volumique peut donc différer des deux côtés d'un
-même point de pression. Le résultat `cell_temperature_k` affiche les
-températures calculées des lots aux pressions finales.
+With default storage (`pipe_storage: thermal_relaxation`), the stage lots are only shifted by the stage flows, with no pressure work or exchange, and are inverted to the accepted state pressure: the [relaxation storage](02-pipe.md#coupled-thermal-analysis) adds to this temperature the stage work and exchange, with coefficient `U` toward the ground or the radial film toward the wall, as in the accepted step transport. The work is thus counted only once, and the volumetric density stored at the end of the step differs from that of the transported lots by only the truncation error. With `pipe_storage: isothermal` explicitly requested, the prediction retains the previous behavior: it adds to the lots the pressure work at the previous accepted step rates and the exchange, and storage is isothermal at this temperature. The continuity history preserves the density on the cell side from the previous step. For two cells with different temperatures, the volumetric density may therefore differ on both sides of a single point of pressure. The result `cell_temperature_k` displays the calculated lot temperatures at the final pressures.
 
-La reprise sauvegarde les lots thermiques, les densités côté maille,
-les derniers débits aux ports et les températures de refoulement. Le
-premier terme de la quadrature TR-BDF2 utilise les conditions réalisées
-à cet instant. Les organes algébriques emploient la température du
-nœud amont selon le débit précédent pour leurs équations hydrauliques.
-Le transport enthalpique suit le débit réalisé à chaque étage et le
-refoulement de la station après refroidissement.
+The restart saves thermal work packages, cell-side densities, last port flow rates, and pump discharge temperatures. The first term of the TR-BDF2 quadrature uses the conditions achieved at this instant. Algebraic components use the upstream node temperature based on the previous flow rate for their hydraulic equations. Enthalpy transport follows the flow rate realized at each stage and the pump discharge after cooling.
 
-## Travail de pression et bilan du pas
+## Pressure work and step balance
 
-À faible Mach, le transport fait évoluer `h + gz` avec l'échange
-sol-gaz et le travail local `(1/ρ)∂p/∂t`. Pour chaque maille, le
-taux eulérien est calculé à position fixe à partir de la moyenne
-des pressions aux deux bords au début et à la fin du pas physique.
-Il reste constant pour les sous-intervalles de quadrature du même pas.
-Les poids positifs d'Euler ou de TR-BDF2 sont identiques pour les flux
-de masse et d'enthalpie. L'intégrale de pression est calculée séparément
-à partir du volume géométrique de chaque maille et de sa variation de
-pression. Le résultat publie les échanges par frontière, avec le sol
-et avec les stations, le combustible, le travail de pression et le
-résidu du bilan en énergie interne `u + gz`. Le pas vérifie aussi
-que le résidu reste sous `1e-10` de l'échelle énergétique, majorée
-du défaut de continuité certifié et converti en joules.
+At low Mach numbers, transport evolves `h + gz` through gas-solid exchange and local work `(1/ρ)∂p/∂t`. For each cell, the Euler rate is computed at a fixed position from the average of the pressures at both ends at the beginning and end of the physical step. It remains constant across sub-intervals of the same step. The positive weights of Euler or TR-BDF2 are identical for mass and enthalpy flows. The pressure integral is calculated separately from the geometric volume of each cell and its pressure variation. The result publishes exchanges at boundaries, with the ground and with stations, fuel, pressure work, and internal energy balance residual `u + gz`. The step also checks that the residual remains below `1e-10` of the energy scale, augmented by the certified continuity defect and converted into joules.
 
-Le pas adaptatif contrôle aussi l'écart de température finale entre
-un pas entier et deux demi-pas, sur les mailles de conduite. Il utilise
-le même facteur relatif que pour la masse volumique et le débit, plus
-un plancher absolu `absolute_temperature_k` de 0,001 K par défaut.
-Le contrôleur du pas garde l'ordre nominal un de toute étude à lots, celui
-du couplage en retard d'un pas. Le stockage à relaxation, qui porte
-l'échange et le travail de l'étage lui-même, atteint pourtant l'ordre deux
-sur les solutions exactes de
-[couplage56](../validation/transient/couplage56/README.md), y compris en
-couplage en retard pour une conduite fermée (voir
-[02-pipe](02-pipe.md#thermique-couplée)) ; l'ordre nominal n'a pas été
-relevé.
-Chaque demi-pas calcule sa propre variation de pression et fait évoluer
-les lots sur la base de l'état transmis par le demi-pas précédent.
-Un pas accepté conserve le second état et additionne les bilans
-des deux intervalles.
+The adaptive time step also controls the final temperature difference between a full step and two half-steps on pipe cells. It uses the same relative factor as for density and flow rate, plus a default absolute floor `absolute_temperature_k` of 0.001 K. The time step controller maintains the nominal order one for all study iterations and for the delayed coupling step. The relaxation storage, which carries the exchange and work of the stage itself, reaches order two on the exact solutions of [coupling56](../validation/transient/couplage56/README.md), including in delayed coupling for a closed pipe (see [02-pipe](02-pipe.md#coupled-thermal-analysis)); the nominal order has not been achieved. Each half-step computes its own pressure variation and advances the work packages based on the state transmitted by the previous half-step. An accepted step preserves the second state and adds the balances of the two intervals.
 
-Les lots entrants fusionnent avec le dernier lot de l'extrémité lorsque
-leurs températures diffèrent d'au plus `absolute_temperature_k` (même
-option que ci-dessus, 0,001 K par défaut) et que les compositions
-coïncident. La fusion conserve la masse, les moles et `m (h + gz)` ; la
-température du lot fusionné vient de l'inversion de l'EOS sur l'enthalpie
-moyenne, à la pression et à l'altitude du nœud d'entrée. Sans cette
-fusion, l'échange avec le sol ou le travail de pression sépare la dernière
-tranche d'entrée du gaz frais à chaque sous-intervalle : chaque tranche
-engendrerait un événement de front qui découpe le pas du réseau entier.
-Les variations de température inférieures à ce seuil ne sont donc plus
-résolues (voir [05-thermal.md](05-thermal.md)) ; l'enthalpie reste
-conservée.
+Incoming parcels merge with the last parcel at the inlet end when their temperatures differ by at most `absolute_temperature_k` (same option as above, 0.001 K by default) and when compositions coincide. The merge conserves mass, moles, and `m (h + gz)`; the temperature of the merged parcel is derived from the inverse of the EOS on average enthalpy, at the node inlet pressure and altitude. Without this merging, heat exchange with the ground or pressure work would separate the last inlet slice from the fresh gas at each substep: each slice would generate a front event that would split the entire network step. Temperature variations below this threshold are therefore no longer resolved (see [05-thermal.md](05-thermal.md)); enthalpy remains conserved.
 
-## Paroi, sol et conditionnement facultatifs
+## Wall, ground, and optional conditioning
 
-Avec `thermal.dynamic.pipes`, chaque maille possède deux températures de reprise supplémentaires, paroi et couronne de sol. Pour une longueur L, une couche homogène de rayons a et b, de conductivité k et de capacité volumique c, les paramètres sont C = π(b² − a²)Lc en J/K et R = ln(b/a)/(2πkL) en K/W. Le film interne ajoute 1/(2πaLh). La température du champ lointain est imposée. L’absence de configuration radiale conserve l’échange global historique.
+With `thermal.dynamic.pipes`, each cell has two additional restart temperatures: wall and ground crown. For a length L, a homogeneous layer with radii a and b, thermal conductivity k, and volumetric heat capacity c, the parameters are C = π(b² − a²)Lc in J/K and R = ln(b/a)/(2πkL) in K/W. The internal film adds 1/(2πaLh). The far-field temperature is imposed. The absence of radial configuration preserves the historical global exchange.
 
-Pour deux capacités finies C₁ et C₂ reliées par R, le flux intégré de 1 vers 2 vaut (T₁ − T₂) C* [1 − exp(−Δt/(RC*))] avec C* = C₁C₂/(C₁ + C₂). Le transfert est débité et crédité une seule fois. La limite avec le champ lointain prend C* égal à la seule capacité finie. La composition et la capacité calorifique du gaz sont gelées pendant l’échange. Les deux demi-intervalles autour de l’advection et la reprise d’une température commune par lot peuvent diffuser un front. La conservation intégrale ne démontre pas à elle seule la précision temporelle.
+For two finite heat capacities C₁ and C₂ connected by R, the integrated heat transfer from 1 to 2 is (T₁ − T₂) C* [1 − exp(−Δt/(RC*))] with C* = C₁C₂/(C₁ + C₂). The transfer is debited and credited once. In the far-field limit, C* is equal to the sole finite capacity. The gas composition and heat capacity are held fixed during the exchange. The two half-intervals around advection and the recovery of a common temperature for each parcel can smear a front. Integral conservation alone is insufficient to establish temporal accuracy.
 
-Lorsque plusieurs contacts partagent du gaz ou une paroi, le calcul résout [tous les contacts gaz-paroi simultanément](../validation/transient/paroi53/README.md) par exponentielle du système à capacités gelées. La somme de Poisson applique les échanges par contact sans former de matrice dense. Le pas est subdivisé pour que le produit du taux maximal de relaxation par la durée reste inférieur ou égal à 16. Au-delà de 1 024 subdivisions nécessaires dans cet échange, le calcul demande de réduire le pas. Les paires indépendantes sur un maillage aligné gardent la formule analytique à deux capacités.
+When multiple contacts share gas or a wall, the calculation solves [all gas-wall contacts simultaneously](../validation/transient/paroi53/README.md) by exponentiating the system with frozen capacities. The Poisson sum applies contact exchanges without forming a dense matrix. The time step is subdivided such that the product of the maximum relaxation rate and the duration remains less than or equal to 16. Beyond 1 024 subdivisions required for this exchange, the calculation requests a reduction of the time step. Independent pairs on an aligned mesh retain the analytical formula with two capacities.
 
-Un conditionneur d’injection suit la consigne d’enthalpie à la pression du pas, dans la limite de ses puissances de chauffage et de refroidissement. Son apport au gaz est positif en chauffage. Le bilan d’ensemble inclut cet apport, les échanges avec le champ lointain et les variations des deux stocks thermiques. Un échange interne gaz-paroi ne doit pas être ajouté une seconde fois. L’état de reprise vérifie les paramètres radiaux et le maillage. Voir [paramètres, cas scellé et cycle de trois jours](../validation/transient/c03/README.md).
+A heating/cooling injection conditioner follows the enthalpy setpoint at the step pressure, within its heating and cooling power limits. Its gas contribution is positive during heating. The overall balance includes this contribution, exchanges with the distant field, and variations in the two thermal inventories. An internal gas-wall exchange must not be added twice. The restart state verifies radial parameters and the mesh. See [parameters, sealed case and three-day cycle](../validation/transient/c03/README.md).
 
-Le noyau Rust propose également une [paroi multicouche avec revêtement
-et sol](radial58.md). Chaque conduite peut recevoir un seul modèle radial.
-Le bilan couplé inclut les stocks des deux modèles quand ils équipent
-des conduites différentes.
+The Rust kernel also proposes a [multilayer wall with coating and substrate](radial58.md). Each pipe can receive only one radial model. The coupled balance includes the inventories of both models when they are assigned to different pipes.
 
-## Températures d'injection
+## Injection temperatures
 
-Le calendrier `injection_temperature_knots` fournit des surcharges
-maintenues constantes entre deux dates. Une carte vide restaure les
-températures d'injection de base. En l'absence de surcharge, le calcul
-utilise la température d'injection déclarée pour le nœud, puis la
-température de la source importée. Une frontière où le débit devient
-entrant doit disposer de l'une de ces températures. La température de
-référence sert à l'état initial et aux fermetures locales. À une
-rupture de température, le dernier pas à gauche
-emploie l'ancienne température jusqu'à la date de rupture et le premier
-pas à droite repart en Euler avec la nouvelle. Le calendrier de
-composition suit la même règle et peut changer à la même date.
+The `injection_temperature_knots` schedule provides constant overloads between two dates. An empty map restores the base injection temperatures. In the absence of overload, the calculation uses the declared injection temperature for the node, followed by the imported source temperature. A boundary where flow becomes incoming must have one of these temperatures. The reference temperature is used for the initial state and local closures. At a temperature break, the previous step to the left uses the old temperature until the break date, and the first step to the right restarts in Euler with the new temperature. The composition schedule follows the same rule and may change at the same date.
 
-[Essais du couplage thermique transitoire](../../../back/crates/gazflow-core/tests/transient_thermal_coupling.rs)
+[Transient thermal coupling tests](../../../back/crates/gazflow-core/tests/transient_thermal_coupling.rs)

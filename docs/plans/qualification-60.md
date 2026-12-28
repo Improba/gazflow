@@ -1,39 +1,20 @@
-# Lot 60, réduction des coûts et contrôle des écarts
+# Work package 60, cost reduction and error control
 
-Les quatre axes sont évalués séparément. Un essai complémentaire combine
-le raffinement des parcelles et la consigne retenue par le pilote de stock.
-Les essais conservent les contre-exemples des lots précédents et respectent
-les [budgets de calcul](../testing/cpu-budget.md). Les données publiques
-servent à comparer des simulations. Il manque des mesures synchronisées
-de terrain pour évaluer la précision physique sur ces réseaux.
+The four axes are evaluated separately. A complementary test combines parcel refinement and the setpoint retained by the inventory controller. The tests preserve the counterexamples from previous lots and respect the [computation budgets](../testing/cpu-budget.md). Public data is used to compare simulations. Synchronized field measurements are missing to assess physical accuracy on these networks.
 
-| Axe | Implantation et critère de décision |
+| Axis | Implementation and decision criterion |
 | --- | --- |
-| Transport | Enregistrer le raffinement par conduite dans la reprise. Choisir la zone sur le couple historique à 75 s, puis figer cette sélection. Sur 1590 en relaxation, comparer les 100 728 pressions horaires à celles des classes fines, séparément à 75 et 37,5 s. Viser moins de 5 Pa sur chaque paire et contrôler séparément l'écart temporel. Suivre le nombre de parcelles, les bilans et la durée. |
-| Stock | Partager la correction du pilote avec un adaptateur de simulations externes. Sur la même nomination, classes uniformes 0,001, ne modifier que la pression finale de source_11, après 23 h. Viser 0,05 kg à 75 s en quatre itérations au plus. Confirmer à froid et exiger moins de 1 kg à 37,5 s à consigne inchangée. Contrôler toutes les limites et le bilan à chaque pas (10⁻⁷ kg). |
-| Newton | Sélectionner Auto par défaut avec repli en référence hors du domaine établi. Vérifier les décisions et l'identité des sorties. Mesurer par paires sur D14, en distinguant accélération et bruit de mesure. |
-| Thermique | Mutualiser les coefficients radiaux, observer sans conserver tous les états, comparer le contrôleur amorti au témoin à 20 s. Garder les tolérances, la grille spatiale et le suivi acoustique du démarrage. Mesurer les rejets, le nombre d'étages, le coût et les écarts physiques. |
+| Transport | Save parcel refinement per pipe in restart. Select the zone on the historical couple at 75 s, then freeze this selection. On 1590 relaxation, compare the 100,728 hourly pressures against fine class values, separately at 75 and 37.5 s. Aim for less than 5 Pa per pair and separately control the temporal difference. Track parcel count, balances, and duration. |
+| Inventory | Share the pilot correction with an external simulation adapter. Under the same naming convention, use uniform classes 0.001; modify only the final pressure of source_11 after 23 h. Aim for 0.05 kg at 75 s in no more than four iterations. Confirm at cold start and require less than 1 kg at 37.5 s with unchanged setpoint. Check all limits and balances at each step (10⁻⁷ kg). |
+| Newton | Select Auto by default with retraction based on values outside the established domain. Verify the decisions and output identities. Measure in pairs on D14, distinguishing acceleration and measurement noise. |
+| Thermal effects | Share radial coefficients; observe without preserving all states; compare the damped controller to the reference at 20 s. Retain tolerances, spatial mesh, and acoustic startup tracking. Measure rejections, number of stages, cost, and physical discrepancies. |
 
-Les [recettes](../science/validation/transient/c05/pilotage60/README.md)
-précisent les entrées, les contrôles de relecture et les limites des essais
-sur GasLib-4197. Les autres résultats sont consignés dans les fiches
-[Newton](../science/model/newton60.md) et [thermique](../science/model/demarrage60.md).
+The [acceptance tests](../science/validation/transient/c05/pilotage60/README.md) specify inputs, re-read controls, and test limits on GasLib-4197. Other results are recorded in the [Newton](../science/model/newton60.md) and [thermal](../science/model/demarrage60.md) sheets.
 
-## Résultats
+## Results
 
-Les quatre changements sont implémentés. Le raffinement sur six heures
-de transit échoue à 5,190 Pa. L'extension à 24 h passe les trois
-comparaisons. Le pilote de restitution atteint la cible en deux corrections
-et le rejeu à pas fin, avec le même moteur et sans recalage, donne un
-déficit de 0,760 kg à classes uniformes.
+The four changes are implemented. Refined simulation over a six-hour transit fails at 5.190 Pa. Extension to 24 h exceeds all three comparisons. The recovery pilot reaches the target in two corrections and the replay at fine steps, using the same engine and without retuning, yields a deficit of 0.760 kg at uniform classes.
 
-Le [contrôle croisé](../science/validation/transient/c05/pilotage60/README.md#contrôle-croisé-sans-nouvelle-correction)
-reprend la consigne obtenue et affine 120 conduites. Les déficits valent
-0,0418 kg à 75 s et 0,8094 kg à 37,5 s. L’écart maximal entre les deux
-grilles atteint 3,793 Pa sur 100 728 comparaisons horaires. L’écart aux
-classes uniformes plus grossières atteint encore 10,844 Pa.
+The [cross-control](../science/validation/transient/c05/pilotage60/README.md#cross-check-without-new-correction) reuses the obtained setpoint and tunes 120 pipes. Deficits amount to 0.0418 kg at 75 s and 0.8094 kg at 37.5 s. The maximum discrepancy between the two meshes reaches 3.793 Pa over 100,728 hourly comparisons. The discrepancy against coarser uniform classes reaches 10.844 Pa.
 
-Les 80 paires Newton reproduisent les trajectoires. Le départ thermique
-amorti réduit les rejets de 311 à 137. Les cibles de durée sur D14 et
-GasLib-4197 restent ouvertes. La [matrice](../science/validation/README.md#qualification-du-lot-60)
-distingue ces observations des validations sur mesures.
+The 80 Newton pairs reproduce the trajectories. The dampened thermal start reduces rejections from 311 to 137. The duration targets on D14 and GasLib-4197 remain open. The [matrix](../science/validation/README.md#qualification-of-work-package-60) distinguishes these observations from measurement-based validations.

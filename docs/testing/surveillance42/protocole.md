@@ -1,36 +1,13 @@
-# Critères avant essai du 21 décembre 2026
+# Criteria before the 21 December 2026 test
 
-Le [témoin initial](../surveillance40.md) reste inchangé. Deux essais distincts
-mettent en défaut ses hypothèses. Les instants sont simulés en UTC. Les bornes
-absolues, la garde de 0,30 kg/s, les deux confirmations et la cadence de 60 s
-restent fixes. Aucune commande ne sort du banc.
+The [initial reference case](../surveillance40.md) remains unchanged. Two distinct runs invalidate its assumptions. Times are simulated in UTC. Absolute bounds, the 0.30 kg/s guard, the two confirmations, and the 60 s cadence remain fixed. No control command is issued from the benchmark.
 
-## Interruption du producteur et du destinataire
+## Producer and receiver interruption
 
-Sur les trente minutes avec compteur tiers, fermer le processus après réception
-de la minute 11 avant acquittement. Relancer avec le même journal, renvoyer le
-message puis l’acquitter. Vérifier 30 reçus uniques dans l’ordre et la date
-de première réception, la restitution du préfixe exact, l’expiration d’une
-proposition en attente depuis plus de 60 s, le refus d’une archive différente,
-d’une troncature et d’une pièce altérée. Une transaction interrompue ne doit
-laisser aucun résultat partiel. Le processus de reprise ne doit pas résoudre de
-nouveau les cycles déjà enregistrés. La première réception et son acquittement
-doivent pouvoir être enregistrés séparément.
+On the thirty-minute period with third-party metering, terminate the process after receiving minute 11 before approval. Restart with the same log, resend the message, then approve it. Verify 30 unique received messages in order and on the date of first reception, the exact prefix restoration, the expiration of a pending proposal after more than 60 seconds, the rejection of a different archive, a truncation, and a corrupted document. A terminated transaction must leave no partial result. The restart process must not re-solve previously recorded cycles. The first reception and its approval must be recordable separately.
 
-## Diversité des instruments
+## Diversity of instruments
 
-Sur le [contre-exemple des vingt minutes](../surveillance40.md), les trois
-compteurs terminaux restent incapables de distinguer deux causes. Ajouter un
-volume tampon tiers, dont le stock est mesuré aux deux extrémités de chaque
-intervalle, et le débit moyen consommé à sa sortie. Supposer des erreurs
-bornées par 0,5 kg et 0,025 kg/s respectivement. Tester les variations de stock
-dans les deux sens. Aucun label, aucune estimation future ni substitution de
-débit instantané. Viser deux pertes sur deux détectées au second intervalle,
-zéro minute de fausse alarme et une abstention si le bilan tiers contredit les
-compteurs. Retirer un stock, retarder une mesure au-delà de 5 s et injecter
-un biais qui touche aussi le nouveau bilan pour montrer les limites restantes.
+On the [counterexample from twenty minutes](../surveillance40.md), the three terminal meters remain unable to distinguish two causes. Add a third-party buffer with inventory measured at both ends of each interval and with average consumption flow at its outlet. Assume bounded errors of 0.5 kg and 0.025 kg/s, respectively. Test inventory variations in both directions. No label, no future estimate, no instantaneous flow substitution. Aim for two detected losses out of two at the second interval, zero false alarm minutes, and abstention if the third-party balance contradicts the meters. Remove an inventory, delay a measurement beyond 5 seconds, and inject a bias affecting the new balance to demonstrate remaining limits.
 
-Sur les trente minutes avec panne, vérifier aussi deux voies redondantes de
-stock. Comparer les pertes détectées, les ambiguïtés et les abstentions à
-l’option avec compteur tiers. Distinguer une information supplémentaire d’une
-amélioration du calcul. Les résultats constituent des essais de conception.
+On the thirty-minute period with failure, also verify two redundant inventory paths. Compare detected losses, ambiguities, and abstentions against the option with third-party metering. Distinguish an additional information from an improvement in the calculation. The results constitute design tests.

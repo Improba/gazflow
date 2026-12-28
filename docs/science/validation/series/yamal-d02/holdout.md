@@ -1,59 +1,22 @@
-# Yamal D02, nouvelle trajectoire réservée
+# Yamal D02, new reserved trajectory
 
-Le nouvel essai réutilise le [propagateur figé](propagation-protocole.md)
-après son développement sur GasTranSim. La référence est ici une
-simulation synthétique GazFlow. L’indépendance porte sur la trajectoire.
-Les équations physiques et les caractéristiques de la conduite restent
-communes aux deux modèles. Aucune conclusion de terrain.
+The new test reuses the [fixed propagator](propagation-protocole.en.md) after its development on GasTranSim. The reference here is a synthetic GazFlow simulation. Independence pertains to the trajectory. The physical equations and pipeline characteristics remain common to both models. No field-based conclusions.
 
-## Contrat et séparation
+## Contract and separation
 
-Le générateur remet uniquement à l’évaluateur privé **un objet JSON** de
-même structure qu’une ligne du banc de reprise. Le champ `samples`
-contient 59 états de 2 880 à 86 400 s inclus, séparés de 1 440 s. Le
-lecteur accepte aussi 60 états et une autre origine non négative. Chaque
-état contient `time_s` et deux tableaux de 122 valeurs strictement
-positives et finies, `pressure_pa_abs` en Pa et `mass_flow_kg_s` en kg/s
-selon l’orientation de 1 vers 2. La section j est à j × 122/121 km.
-L’évaluateur refuse une ligne de calcul en erreur. La qualité numérique,
-la géométrie, le sens et l’origine de la référence restent à contrôler
-séparément par le générateur. Aucune autre métadonnée de la trajectoire
-n’est communiquée au propagateur.
+The generator submits to the private evaluator **only a JSON object** of the same structure as a line from the restart benchmark. The field `samples` contains 59 states of 2 880 to 86 400 inclusive, separated by 1 440 s. The reader also accepts 60 states and another non-negative origin. Each state contains `time_s` and two arrays of 122 strictly positive and finite values, `pressure_pa_abs` in Pa and `mass_flow_kg_s` in kg/s according to the orientation from 1 to 2. Section j is of j × 122/121 km. The evaluator rejects a calculation line in error. Numerical quality, geometry, direction, and origin of the reference remain to be controlled separately by the generator. No other metadata from the trajectory is communicated to the propagator.
 
-L’indice 0 est celui du premier état fourni. L’horloge d’entrée de
-l’estimateur commence à 1 440 s. L’évaluateur conserve le temps physique
-des maxima. Les [canaux et perturbations](protocol.json) restent les
-mêmes. Chaque ligne d’entrée comporte `time_s` et `readings`, qui ne
-contient que les lectures p0, p40, p81, p121, q0, q81 et q121 disponibles.
-Les six séries intérieures aux sections 20, 60 et 101 sont masquées dès
-la première date. L’état initial n’est donc pas fourni. Le propagateur
-ne reçoit ni chronologie des commandes ni profil de référence.
+Index 0 corresponds to the first provided state. The estimator's input clock starts at 1,440 s. The evaluator preserves the physical time of maxima. The [channels and disturbances](protocol.json) remain unchanged. Each input line includes `time_s` and `readings`, which contain only the available readings p0, p40, p81, p121, q0, q81, and q121. The six internal series within sections 20, 60, and 101 are masked from the first date onward. Thus, the initial state is not provided. The propagator receives neither command chronology nor reference profile.
 
-La graine devient `yamal-d02/holdout-01`. Pour l’indice i et le canal k,
-prendre les 64 premiers bits de SHA-256 de `yamal-d02/holdout-01/i/k`
-en grand-boutiste, divisés par 2⁶⁴. Le bruit uniforme centré a pour écart
-type 250 Pa ou 0,12 kg/s. Ajouter 75 kPa à p40 de 29 à 43 inclus.
-Toutes les pressions manquent à 24 et 25, tous les débits à 49.
+The seed becomes `yamal-d02/holdout-01`. For index i and channel k, take the first 64 bits of the SHA-256 hash of `yamal-d02/holdout-01/i/k` in big-endian format, divided by 2⁶⁴. The centered uniform noise has a standard deviation of 250 Pa or 0.12 kg/s. Add 75 kPa to p40 values from 29 to 43 inclusive. All pressures are missing at 24 and 25, and all flows are missing at 49.
 
-## Décision avant notation
+## Decision before notation
 
-Sur 59 lignes, exiger 57 restitutions par cible, les refus 25 et 49,
-l’âge correct de la dernière pression, les quinze alarmes p40 sans autre
-alarme et un défaut maximal de stock du propagateur de 10⁻⁵ kg. Sur les
-55 dates disponibles aux trois calculs, la MAE de chaque cible doit être
-strictement inférieure au maintien de l’estimation instantanée disponible
-strictement avant la date courante. Sur les 57 restitutions de chaque
-cible, exiger un maximum de 5 000 Pa ou 0,5 kg/s et une couverture
-minimale de 90 %. Aucune fenêtre de rampe du cas initial n’est importée.
-Conserver un verdict négatif sans nouvelle sélection de trajectoire.
+On 59 lines, require 57 restitutions per target, rejections at 25 and 49, correct age of the last pressure, fifteen p40 alarms without any other alarms, and a maximum propagator inventory error of 10⁻⁵ kg. On the 55 available dates across the three calculations, the MAE of each target must be strictly below the instantaneous estimation maintained strictly before the current date. On the 57 restitutions per target, require a maximum of 5,000 Pa or 0.5 kg/s and a minimum coverage of 90%. No ramp window from the initial case is imported. Maintain a negative verdict without reselecting a trajectory.
 
-## Commandes
+## Commands
 
-Depuis la racine, utiliser Python 3.12 standard et remplacer les chemins
-absolus d’exemple. Le [scellement](holdout.sha256) des cinq sources a
-pour SHA-256 `13fbaadc9c1ae69d9c0563b2ab1a78efcfe799d228114dab3d0119a0925b9a81`.
-Créer un dossier de résultats neuf. Enregistrer les empreintes imprimées
-à chaque phase hors de ce dossier.
+Starting from the root, use standard Python 3.12 and replace example absolute paths. The [sealing](holdout.sha256) of the five sources has SHA-256 `13fbaadc9c1ae69d9c0563b2ab1a78efcfe799d228114dab3d0119a0925b9a81`. Create a new results folder. Save printed fingerprints at each phase outside this folder.
 
 ```sh
 D=docs/science/validation/series/yamal-d02
@@ -66,11 +29,7 @@ MANIFEST=$(python3 -B "$D/holdout.py" prepare "$F" --trajectory "$T")
 printf '%s\n' "$MANIFEST"
 ```
 
-Pour la phase de prédiction, fournir seulement `estimate.py`,
-`propagate.py` et le flux d’observations. Le manifeste ne fait pas partie
-des entrées de l’estimateur. Séparer les volumes si l’on veut une preuve
-d’isolement supplémentaire. Les empreintes vérifient l’intégrité des
-fichiers et ne démontrent pas à elles seules cet isolement.
+For the prediction phase, provide only `estimate.py`, `propagate.py`, and the observation flow. The manifest is not part of the estimator's inputs. Separate volumes if additional isolation proof is desired. The fingerprints verify file integrity but do not alone demonstrate this isolation.
 
 ```sh
 time python3 -B "$D/propagate.py" < "$F/observations.jsonl" > "$F/propagation.jsonl"
@@ -78,24 +37,17 @@ COMMIT=$(python3 -B "$D/holdout.py" commit "$F" --manifest "$MANIFEST")
 printf '%s\n' "$COMMIT"
 ```
 
-La commande `commit` ne prend aucun chemin de référence. L’évaluateur
-vérifie ensuite le scellement, régénère les observations et compare les
-entrées octet par octet avant la notation unique.
+The `commit` command takes no reference path. The evaluator then checks the seal, regenerates the observations, and compares the inputs byte by byte before the unique signature is issued.
 
 ```sh
 python3 -B "$D/holdout.py" score "$F" --trajectory "$T" --commit "$COMMIT" > "$F/verdict.json"
 ```
 
-Le code 0 indique la réussite, le code 1 avec rapport conserve un échec.
-Un contrôle technique interrompu sans rapport ne produit aucun verdict.
+Code 0 indicates success; code 1 with a report preserves a failure. A technical check interrupted without a report produces no verdict.
 
-## Production de la référence
+## Reference generation
 
-Reprendre le [binaire et le premier instantané](../../transient/yamal/README.md)
-dans le conteneur. Chaque trajectoire a son propre dossier de notation
-vide et son propre fichier de référence. La seconde commande est réservée
-à l’essai du [protocole de reprise](bridge-protocol.md). Vérifier
-`sha256sum -c bridge.sha256` dans le dossier du protocole avant le calcul.
+Retrieve the [binary and first instantaneous snapshot](../../transient/yamal/README.md) from the container. Each trajectory has its own empty scoring folder and its own reference file. The second command is reserved for testing the [restart protocol](bridge-protocol.en.md). Check `sha256sum -c bridge.sha256` in the protocol folder before computation.
 
 ```sh
 exe=target/release/examples/yamal_restart
@@ -104,32 +56,16 @@ RAYON_NUM_THREADS=1 "$exe" "$initial" --holdout > /results/charge-a.json
 RAYON_NUM_THREADS=1 "$exe" "$initial" --recovery > /results/charge-b.json
 ```
 
-La référence TR-BDF2 utilise 121 mailles et 16 992 pas de 5 s sans rejet.
-Le maximum du défaut de conservation vaut 0,6379 g sur A et
-0,4878 g sur B. Les deux valeurs sont inférieures à 1 g.
-Les soutirages affines par morceaux sont déclarés dans `LOAD` et
-`RECOVERY`. Seule la référence en dispose. Le temps de calcul dans le
-fichier de référence peut faire varier son empreinte au rejeu.
+The TR-BDF2 reference uses 121 cells and 16,992 time steps of 5 s without rejection. The maximum conservation error reaches 0.6379 g on A and 0.4878 g on B. Both values are below 1 g. Piecewise affine extractions are declared in `LOAD` and `RECOVERY`. Only the reference holds this information. The computation time in the reference file may cause variation in its replay fingerprint.
 
-## Résultats du 20 décembre
+## Results from December 20
 
-| Méthode et trajectoire | Maximum en Pa | Maximum en kg/s | Couverture minimale | Cibles acceptées |
+| Method and trajectory | Maximum in Pa | Maximum in kg/s | Minimum coverage | Accepted targets |
 |---|---:|---:|---:|---:|
-| [Maintien pendant la perte, charge A](holdout-report.json) | 30104,31 | 15,925637 | 84,21 % | 1/6 |
-| [Correction, charge A déjà étudiée](bridge-report.json) | 943,41 | 0,313482 | 100,00 % | 6/6 |
-| [Correction, charge B réservée](recovery-report.json) | 970,01 | 0,354720 | 100,00 % | 6/6 |
+| [Loss maintenance, load A](holdout-report.json) | 30104.31 | 15.925637 | 84.21 % | 1/6 |
+| [Correction, load A already studied](bridge-report.json) | 943.41 | 0.313482 | 100.00 % | 6/6 |
+| [Correction, load B reserved](recovery-report.json) | 970.01 | 0.354720 | 100.00 % | 6/6 |
 
-Sur A, le maximum initial à la section 101 survient à 74 880 s, soit au
-premier paquet après la coupure de débit. Le maintien de la dernière
-valeur dure 1 440 s pendant une baisse du soutirage. La correction
-réestime une pente au moyen des pressions encore visibles. Cette variante
-a été conçue après ouverture de A et figée avant le calcul de B.
+On A, the initial maximum at section 101 occurs at 74,880 s, i.e., at the first package following the flow cut. The last value is maintained for 1,440 s during a reduction in suction. The correction re-estimates a slope using still visible pressures. This variant was designed after the opening of A and fixed prior to the calculation of B.
 
-Les trois rapports gardent les refus aux indices 25 et 49 et détectent
-les 15 lectures biaisées. Chaque cible est comparée à 57 dates, dont 55
-communes au maintien antérieur. Le test traite une seule perte de débit
-sur une rampe localement affine. La covariance de l’état n’est pas propagée
-et des intervalles larges peuvent donner une couverture élevée. Une perte
-longue, un changement de pente inconnu pendant le trou ou une conduite à
-débit inversé nécessitent d’autres essais. Les seuils de développement ne
-confèrent aucune qualification terrain.
+The three ratios retain rejections at indices 25 and 49 and detect 15 biased readings. Each target is compared to 57 dates, of which 55 are shared with the previous maintenance. The test addresses only one flow loss on a locally affine ramp. The state covariance is not propagated and wide intervals may yield high coverage. A prolonged loss, an unknown slope change during the gap, or a reversed flow pipe require further tests. The development thresholds provide no field qualification.

@@ -1,58 +1,22 @@
-# Piloter une rampe de pression par rejeux externes
+# Drive a pressure ramp via external replays
 
-Sur [GasLib-4197, nomination 1590](../validation/transient/c05/pilotage60/README.md),
-le [pilote de gazflow-study](pilotage59.md) règle la pression de
-`source_11` à 24 h. Le simulateur externe conserve les amorces, le transport
-par parcelles et les instruments du [banc de relaxation](../validation/transient/c05/fenetre59/README.md).
-La commande de 23 h et toutes les commandes de débit restent fixes.
-La [reprise du lot 62](../validation/transient/c05/reprise62/README.md)
-réutilise le préfixe du témoin pour les sondes et propositions à 75 s.
-Elle conserve le transport et les rejets du contrôleur. La confirmation
-et la journée à 37,5 s repartent du permanent. L'expérience hydraulique
-C12 conserve son propre domaine.
+On [GasLib-4197, nomination 1590](../validation/transient/c05/pilotage60/README.md), the [GazFlow-study pilot](pilotage59.md) sets the pressure of `source_11` to 24 h. The external simulator preserves initial guesses, parcel transport, and instruments from the [relaxation benchmark](../validation/transient/c05/fenetre59/README.md). The 23 h command and all other flow commands remain fixed. The [replay of work package 62](../validation/transient/c05/reprise62/README.md) reuses the reference case prefix for probes and proposals at 75 s. It retains the controller's transport and rejections. Confirmation and the 37.5 s day start from the steady state. The hydraulic experiment C12 preserves its own domain.
 
-## Calcul partagé avec le pilote multisource
+## Shared calculation with the multi-source pilot
 
-Le paramètre $u$ en Pa désigne la différence entre la pression finale et
-la pression de référence de la source. Une fois la pression absolue de
-référence connue, le simulateur interpole linéairement entre le point de
-23 h et cette consigne finale. Les bornes de $u$ doivent déjà tenir compte
-des limites de la source. Pour cet essai, la plage va de la commande
-témoin à zéro. Ce choix autorise uniquement un relèvement de la pression
-finale par rapport au témoin.
+The parameter $u$ in Pa denotes the difference between the final pressure and the source's reference pressure. Once the absolute reference pressure is known, the simulator linearly interpolates between the 23 h point and this final setpoint. The bounds of $u$ must already account for source limits. For this test, the range spans from the reference command to zero. This choice allows only an upward adjustment of the final pressure relative to the reference.
 
-À l'horizon $T$, le simulateur fournit la variation $M(T)-M(0)$.
-L'[adaptateur](../../../back/crates/gazflow-study/src/planning/pilotage/external.rs)
-en déduit l'écart à la cible
+At horizon $T$, the simulator provides variation $M(T)-M(0)$. The [adapter](../../../back/crates/gazflow-study/src/planning/pilotage/external.rs) derives the deviation from target
 
-$$
-F(u) = [M(T)-M(0)] - [M_\star-M(0)].
-$$
+$$ F(u) = [M(T)-M(0)] - [M_\star-M(0)]. $$
 
-La cible $M_\star$ vaut $M(0)$ si `target_stock_kg` est omis. Les deux
-pilotes appellent la [même fonction de correction](../../../back/crates/gazflow-study/src/planning/pilotage/correction.rs).
-Elle estime la sensibilité par deux sondes à 0,1 % de la plage de
-réglage, ou par une sonde et l'état courant à une borne. Ici la première
-sonde augmente la pression de 9,61841 Pa environ. La pente provient des
-rejeux de cette campagne. Le [réglage historique à 300 s](../validation/transient/c05/stock58/README.md)
-utilisait une estimation initiale tirée d'essais antérieurs.
+The target $M_\star$ equals $M(0)$ if `target_stock_kg` is omitted. Both pilots call the [same correction function](../../../back/crates/gazflow-study/src/planning/pilotage/correction.rs). It estimates sensitivity using two probes at 0.1% of the tuning range, or using one probe and the current state at a bound. Here, the first probe increases pressure by approximately 9.61841 Pa. The slope originates from the replays of this campaign. The [historical tuning at 300 s](../validation/transient/c05/stock58/README.md) used an initial estimate derived from prior tests.
 
-Avec une seule commande et une pente utilisable $g$, la projection du
-modèle linéaire revient à ramener $u-F(u)/g$ dans l'intervalle admissible.
-Une sonde hors limites bloque le sens concerné. Le pilote accepte une
-correction admissible si elle réduit strictement la valeur absolue de
-l'écart. Il peut diviser le déplacement par deux jusqu'à huit fois et
-réestime la pente à chaque nouvelle itération. Un arrêt sans solution
-ne démontre pas l'impossibilité physique du stockage demandé.
+With a single command and a usable slope $g$, the linear model projection reduces $u-F(u)/g$ to the admissible interval. A probe outside bounds blocks the corresponding direction. The pilot accepts an admissible correction if it strictly reduces the absolute value of the deviation. It may halve the displacement up to eight times and re-estimates the slope at each new iteration. A failure to converge does not prove physical impossibility of the requested storage.
 
-## Contrat de rejeu
+## Replay contract
 
-`Campaign::run` reçoit une fonction de simulation qui transforme une
-`Command` en `Observation`. Pour un calcul réparti sur plusieurs processus,
-`Campaign::advance` relit l'historique depuis le début et recalcule chaque
-décision sans relancer les simulations. L'[exemple stock60](../../../back/crates/gazflow-study/examples/stock60.rs)
-lit cette campagne sur l'entrée standard. Pour amorcer une campagne,
-dans le conteneur backend sous `/app/back`, utiliser le fichier suivant.
+`Campaign::run` receives a simulation function that transforms a `Command` into a `Observation`. For a distributed calculation across multiple processes, `Campaign::advance` relists the history from the beginning and recalculates each decision without restarting the simulations. The [example stock60](../../../back/crates/gazflow-study/examples/stock60.rs) reads this campaign from the standard input. To initialize a campaign, in the backend container under `/app/back`, use the following file.
 
 ```json
 {
@@ -76,47 +40,19 @@ cargo build --locked --profile validation -p gazflow-study --example stock60
 target/validation/examples/stock60 < history.json
 ```
 
-Le champ `next` indique l'étape, l'écart de pression en Pa et le plafond du
-pas demandés. Le [script de campagne](../validation/transient/c05/pilotage60/regler.py)
-ajoute à `history` une observation par journée
-intégrée depuis l'origine. Les indices de `candidate` et des itérations
-terminées commencent à zéro. Le code de sortie 0 couvre une demande de
-calcul supplémentaire ou une vérification réussie. Seul `verified: true`
-atteste ici les deux grilles. Un refus donne le code 1 et une raison.
-Une entrée incohérente ou une erreur de lecture ou d'écriture donne le code 2.
+The `next` field indicates the step, the pressure difference in Pa, and the requested step ceiling. The [campaign script](../validation/transient/c05/pilotage60/regler.py) adds a daily observation integrated since the origin to `history`. The indices of `candidate` and completed iterations start at zero. An exit code of 0 covers either an additional calculation request or a successful verification. Only `verified: true` attests to the two meshes. A rejection yields code 1 with a reason. An inconsistent input or a read/write error yields code 2.
 
-| Étape | Condition de passage |
+| Step | Passage condition |
 |---|---|
-| `baseline` | Le témoin doit finir à l'horizon avec limites et bilan conformes. |
-| `probe` et `proposal` | Même état initial, même préfixe jusqu'au gel inclus et commande demandée. Un dépassement de limite ou de bilan exclut l'essai de la correction. |
-| `confirmation` | Après un écart de stock en valeur absolue strictement inférieur à 0,05 kg, un nouveau calcul à 75 s doit reproduire l'observation entière et l'empreinte de trajectoire. |
-| `fine` | La même commande à 37,5 s doit conserver l'origine, respecter limites et bilan et donner un écart de stock en valeur absolue strictement inférieur à 1 kg. Le maximum des pas acceptés après gel doit diminuer. |
+| `baseline` | The reference case must end at the horizon with limits and balance conforming. |
+| `probe` and `proposal` | Same initial state, same prefix up to and including freeze, and requested control. A limit or balance violation excludes the trial from correction. |
+| `confirmation` | After an inventory deviation with absolute value strictly less than 0.05 kg, a new calculation at 75 s must reproduce the entire observation and the trajectory fingerprint. |
+| `fine` | The same control at 37.5 s must preserve the origin, respect limits and balance, and yield an inventory deviation with absolute value strictly less than 1 kg. The maximum allowed steps after freeze must decrease. |
 
-Le seuil plus serré de réglage ménage une marge avant la vérification à
-1 kg. Il ne garantit pas la réussite sur la grille réservée. Cette grille
-n'intervient jamais dans la correction. Ses observations temporelles
-diffèrent de celles à 75 s, ce qui exclut une comparaison bit à bit
-des préfixes entre les deux grilles. En cas de refus, la proposition reste
-identifiable dans le rapport.
+A tighter control threshold preserves a margin before verification at 1 kg. It does not guarantee success on the reserved mesh. This mesh never participates in the correction process. Its temporal observations differ from those at 75 s, which excludes a bit-by-bit comparison of prefixes between the two meshes. In case of rejection, the proposal remains identifiable in the report.
 
-## Portée de la preuve
+## Scope of the proof
 
-Le pilote vérifie l'enchaînement des essais, leurs indicateurs et la
-cohérence des empreintes. Le [lecteur des traces](../validation/transient/c05/pilotage60/controle.py)
-doit établir ces indicateurs à partir des journées brutes. Il vérifie les entrées, la
-géométrie, le modèle, la grille, les arrêts imposés dont le gel, les
-consignes et les limites observées. Le champ `limits_ok` rend compte des
-contrôles du banc. Le champ `max_balance_error_kg` doit couvrir le maximum
-absolu des défauts par pas, des cumuls du moteur et du bilan recalculé
-sur chaque pas à partir du stock et du flux net cumulé. Son plafond reste
-à 10⁻⁷ kg. Les empreintes de trajectoire excluent les mesures de temps de
-calcul et de mémoire. Un historique isolé ne permet pas de vérifier les
-données brutes ni d'établir à lui seul qu'une confirmation a été recalculée.
+The pilot checks the sequencing of tests, their indicators, and the consistency of fingerprints. The [trace reader](../validation/transient/c05/pilotage60/controle.py) must establish these indicators from raw days' data. It verifies inputs, geometry, model, mesh, imposed stops including freezing, setpoints, and observed limits. The field `limits_ok` reports the benchmark controls. The field `max_balance_error_kg` must cover the maximum absolute defect per step, accumulated engine and balance totals recalculated at each step from linepack and net cumulative flow. Its upper limit remains at 10⁻⁷ kg. Trajectory fingerprints exclude computation and memory time measurements. An isolated history does not allow verification of raw data nor independently confirms that a recalculation has been performed.
 
-Les [tests unitaires](../../../back/crates/gazflow-study/src/planning/pilotage/external/tests.rs)
-imposent une réponse analytique de pente 2,5 kg/Pa avec un zéro à
-−923,75 Pa et un décalage de 0,25 kg sur la grille fine. Ils vérifient
-la recherche, la reprise de l'historique et les refus. La campagne
-hydraulique sur GasLib constitue une comparaison de simulations à deux
-pas sur un seul scénario. Il manque des mesures synchronisées de terrain
-pour quantifier l'erreur physique de restitution.
+The [unit tests](../../../back/crates/gazflow-study/src/planning/pilotage/external/tests.rs) impose an analytical response with a slope of 2.5 kg/Pa, a zero at −923.75 Pa, and a 0.25 kg offset on the fine grid. They verify search, history restart, and rejection. The hydraulic campaign on GasLib constitutes a simulation comparison over two steps on a single scenario. Synchronized field measurements are missing to quantify the physical error in restitution.

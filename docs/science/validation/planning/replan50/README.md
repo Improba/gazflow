@@ -1,114 +1,111 @@
-# GasLib-582, la demande change de pointe et le régulateur s'ouvre
+# GasLib-582, demand peaks and the regulator opens
 
-**Note du 25 décembre 2026.** Les calculs transitoires de cette fiche ont été faits en stockage isotherme des conduites, la loi par défaut de l'époque. La loi par défaut est désormais la [relaxation thermique](../../../model/02-pipe.md#stockage-à-relaxation-thermique). La fiche n'a pas été recalculée et l'écart n'a pas été mesuré ; `pipe_storage: isothermal` rétablit la loi de stockage du calcul publié.
+**Note of December 25, 2026.** The transient calculations for this sheet were performed using isothermal pipe storage, the default law of the era. The default law is now the [thermal relaxation](../../../model/02-pipe.md#thermal-relaxation-storage). The sheet has not been recalculated and the deviation has not been measured; `pipe_storage: isothermal` restores the storage law from the published calculation.
 
-**Avec la pointe à 6 h, les trois choix annoncés à minuit restent les meilleurs des deux programmes. Avec la même demande journalière mais une pointe à 9 h, les deux programmes sortent de la grille requise.** Le second cas ne permet pas de valider un choix économique.
+**At the 6 h peak, the three choices announced at midnight remain the best among both programs. With the same daily demand but a peak at 9 h, both programs fall outside the required grid.** The second case does not allow validation of an economic choice.
 
-Ce rapport conserve les résultats du moteur de cette campagne. Le
-[contrôle suivant](../bilan52/README.md) rejoue les quatre réalisations
-avec les mêmes états de départ et une somme compensée. Il distingue le
-franchissement du seuil de masse du refus lié à la grille.
+This report preserves the results from the engine of this campaign. The [next control](../bilan52/README.md) replays the four realizations with the same initial states and a compensated sum. It distinguishes mass threshold crossing from rejection due to grid constraints.
 
-## A, la décision résiste à la grille plus fine
+## A, the decision withstands the finer grid
 
-La [réalisation à 150 s](rapport.json) livre 20 231,25 kg supplémentaires en J2 contre 4 028,55 kg prévus à 300 s. Les deux programmes livrent les mêmes quantités par sortie et par heure. Leurs stocks à 48 h satisfont les contrôles de masse et d'énergie. Aucun changement de mode n'apparaît aux instants communs avec la référence à 300 s.
+The [realization at 150 s](rapport.json) delivers an additional 20,231.25 kg in J2 compared to the 4,028.55 kg forecasted at 300 s. Both programs deliver the same quantities per outlet and per hour. Their inventories at 48 h satisfy mass and energy balances. No mode change appears at common instants with the reference at 300 s.
 
-| Majoration entre 3 et 9 h | Choix nominal et minimax | Avantage réalisé face à l'autre plan |
+| Increase between 3 and 9 h | Nominal and minimax choices | Advantage achieved over the other plan |
 |---|---|---:|
-| 0 €/kg | Hausse comme la veille | 37,74 € |
-| 0,02 €/kg | Maintien | 2,81 € |
-| 0,018616 €/kg | Maintien | 0,00566 € |
+| 0 €/kg | Increase as yesterday | 37.74 € |
+| 0.02 €/kg | Maintenance | 2.81 € |
+| 0.018616 €/kg | Maintenance | 0.00566 € |
 
-Le plus grand défaut de bilan du solveur atteint **9,794 × 10⁻⁸ kg** sur J2 avec la hausse. Le calcul différentiel indépendant donne 9,697 × 10⁻⁸ kg. La marge au seuil de 10⁻⁷ kg reste faible.
+The largest balance error of the solver reaches **9.794 × 10⁻⁸ kg** on J2 with the price increase. The independent differential calculation yields 9.697 × 10⁻⁸ kg. The margin above the 10⁻⁷ kg threshold remains small.
 
-Le classement reste fragile près du seuil. Pour A, la majoration de bascule passe de 0,01861565 €/kg en prévision à 0,01861321 €/kg en réalisation. **Un calcul rétrospectif** à +0,018614 €/kg, dans la bande annoncée mais distinct des trois tarifs fixés avant les réalisations, donne un contre-exemple. La prévision choisit la hausse avec un avantage de 0,003345 €. La référence préfère le maintien de 0,001608 €. Le [test](test_preuves.py) vérifie les signes à partir des achats et du stock. Ces écarts dépassent le plancher comptable de 0,000104 € sans garantir une précision hydraulique de cet ordre.
+The ranking remains fragile near the threshold. For A, the switch margin increases from 0,01861565 €/kg in forecast to 0,01861321 €/kg in realization. **A retrospective calculation** at +0.018614 €/kg, within the announced band but distinct from the three tariffs set prior to realization, provides a counterexample. The forecast selects an increase with an advantage of 0.003345 €. The reference prefers maintaining 0.001608 €. The [test](test_preuves.py) checks signs based on purchases and inventory. These deviations exceed the accounting floor of 0.000104 € without ensuring hydraulic precision of this order.
 
-### L'erreur augmente en pointe
+### The error increases at peak.
 
-Sur les [288 dates communes](suivi.json), l'erreur absolue moyenne du soutirage de `sink_122` est de 0,188 kg/s, contre 0,265 avec la dernière mesure reçue et 0,281 avec la veille reconstruite. À 6 h, la dernière mesure fait mieux avec 1,003 kg/s d'erreur contre 1,25 pour la prévision.
+Over the [288 common dates](suivi.json), the absolute average error of `sink_122` withdrawal is 0.188 kg/s, compared to 0.265 with the last received measurement and 0.281 with the reconstructed previous day. At 6 a.m., the last measurement performs better with an error of 1.003 kg/s compared to 1.25 for the forecast.
 
-| Erreur de stock J2 (kg) | Prévision moyenne | Persistance moyenne à partir de minuit | Veille reconstruite moyenne | Prévision maximale |
+| Inventory error J2 (kg) | Forecast average | Average persistence from midnight | Average reconstructed previous day | Forecast maximum |
 |---|---:|---:|---:|---:|
-| Maintien | 245,60 | 1 251,41 | 1 093,54 | 1 537,58 |
-| Hausse | 245,61 | 817,34 | 589,56 | 1 531,39 |
+| Maintenance | 245.60 | 1 251.41 | 1 093.54 | 1 537.58 |
+| Rise | 245.61 | 817.34 | 589.56 | 1 531.39 |
 
-Les deux maxima prévisionnels surviennent à 6 h 10. Avec la hausse, le stock figé à minuit a une erreur maximale légèrement plus faible, 1 530,62 kg. Le classement économique correct aux trois prix coexiste avec ces erreurs d'état.
+The two forecast maxima occur at 6:10 a.m. With the increase, the fixed inventory at midnight has a slightly smaller maximum error of 1,530.62 kg. The correct economic ranking at the three prices coexists with these state errors.
 
-## B, la pointe tardive force deux changements de mode
+## B, the late peak forces two mode changes
 
-Le [relevé de grille](grille.json) situe la première ouverture complète de `controlValve_6` vers 8 h 13 min 52 s dans les deux réalisations. Le régulateur retrouve sa consigne vers 11 h 13 min 52 s avec la hausse et cinq minutes plus tard avec le maintien. Ce sont les premières dates publiées dans les nouveaux modes. L'instant physique exact du basculement reste inconnu.
+The [grid log](grille.json) records the first full opening of `controlValve_6` around 8:13:52 a.m. in both realizations. The regulator recovers its setpoint at 11:13:52 a.m. with the increase and five minutes later with maintenance. These are the first dates published in the new modes. The exact physical time of the switch remains unknown.
 
-Chaque réalisation termine J2 avec **578 pas acceptés et deux tentatives rejetées** au lieu de 576 pas sans rejet. Le [contrôle de pas](../../../../../back/crates/gazflow-core/src/transient/step_control.rs) reprend l'intervalle lors d'un changement de mode. Les journaux n'indiquent aucune réduction pour non-convergence de Newton. Passer à un pas maximal de 75 s serait incompatible avec le plancher de Courant inverse initial de 81,901 s sur `pipe_275[1]`.
+Each realization ends J2 with **578 accepted steps and two rejected attempts**, instead of 576 steps without rejection. The [step check](../../../../../back/crates/gazflow-core/src/transient/step_control.rs) resumes the interval during a mode change. The logs show no reduction for Newton non-convergence. Increasing the step size to 75 s would be incompatible with the initial inverse Courant floor of 81.901 s on `pipe_275[1]`.
 
-Le premier instant décalé survient à 116 031,899 s depuis le début de J1 au lieu de 116 100 s. Le [lecteur strict](controle50.py) s'arrête. Il manque 34 dates attendues pour le maintien et 36 pour la hausse. Les deux trajectoires se recalent à 9 h, puis à midi.
+The first delayed time step occurs at 116 031.899 s from the start of J1 instead of 116 100 s. The [strict reader](controle50.py) stops. It misses 34 expected dates for hold and 36 for increase. Both trajectories are recalibrated at 9 a.m., then at noon.
 
-### Le bilan échoue aussi sur les durées réelles
+### The balance also fails on real durations.
 
-Le [diagnostic complémentaire](diagnostic.json) conserve le refus. Il contrôle chaque pas accepté sur sa durée effective. Le maintien s'écarte des modes de la référence de 49 sur 29 dates communes, la hausse sur 28. Les trois contrôles de bilan restent distincts.
+The [complementary diagnosis](diagnostic.json) retains the rejection. It checks each accepted step on its effective duration. For hold, the deviation from the reference mode is 49 out of 29 common dates; for increase, 28. The three balance controls remain distinct.
 
-| Défaut de masse sur J2 (kg) | Maintien | Hausse |
+| Mass defect on J2 (kg) | Maintenance | Rise |
 |---|---:|---:|
-| Cumul du solveur | **1,00727 × 10⁻⁷** | 9,95180 × 10⁻⁸ |
-| Somme des défauts au pas | **1,00727 × 10⁻⁷** | 9,95180 × 10⁻⁸ |
-| Bilan différentiel indépendant | 9,97024 × 10⁻⁸ | 9,84732 × 10⁻⁸ |
+| Solver accumulation | **1.00727 × 10⁻⁷** | 9.95180 × 10⁻⁸ |
+| Sum of defects at step | **1.00727 × 10⁻⁷** | 9.95180 × 10⁻⁸ |
+| Independent differential balance | 9.97024 × 10⁻⁸ | 9.84732 × 10⁻⁸ |
 
-Les deux premières valeurs du maintien dépassent le seuil de 10⁻⁷ kg. Le bilan sur 48 h reste sous le seuil pour les deux programmes. Les horloges différentes empêchent la comparaison de chaque pas simultané exigée par le protocole. Avec les flux de fin de pas répartis au prorata de leur chevauchement avec chaque heure, l'écart de livraison par sortie et par heure culmine à 1,16 × 10⁻¹⁰ kg. La différence journalière est nulle. Chaque programme livre 20 228,987 kg supplémentaires. Les durées inégales changent la quadrature par rapport à A.
+The first two values of hold exceed the 10⁻⁷ kg threshold. The balance over 48 h remains below the threshold for both programs. The different clocks prevent the simultaneous step comparison required by the protocol. With flow rates at step end distributed proportionally to their overlap with each hour, the delivery deviation per outlet and per hour peaks at 1.16 × 10⁻¹⁰ kg. Daily differences are zero. Each program delivers an additional 20 228.987 kg. The unequal durations alter the quadrature relative to A.
 
-Sur les 271 dates communes au maintien et à sa prévision, l'écart de stock atteint 8 480,78 kg à 9 h 30. Sur les 270 dates communes à la hausse et à sa prévision, il atteint 8 394,66 kg à la même heure. À 9 h, l'erreur de demande atteint 5,25 kg/s.
+On the 271 common dates between hold and its forecast, the inventory error reaches 8 480.78 kg at 9:30 a.m. On the 270 common dates between increase and its forecast, it reaches 8 394.66 kg at the same time. At 9 a.m., the demand error reaches 5.25 kg/s.
 
-À titre de diagnostic rétrospectif, la différence de coût brut du maintien moins la hausse vaut +37,63 € à prix fixe, −2,99 € avec la majoration de 0,02 €/kg et −0,1766 € avec celle de 0,018616 €/kg. Les signes suivent les trois choix prévisionnels. **Aucun gain ni regret n'est validé pour B.**
+As a retrospective diagnosis, the net cost difference between hold and increase amounts to +37.63 € at fixed prices, −2.99 € with a surcharge of 0.02 €/kg, and −0.1766 € with a surcharge of 0.018616 €/kg. The signs follow the three forecast choices. **No gain or regret is validated for B.**
 
-## Un changement de référence déplace l'erreur à minuit
+## A change in reference shifts the error to midnight.
 
-Le [rapport A](rapport.json) retrouve les mesures de 49F à l'octet près. Les pressions mesurées sont celles des régulateurs en service et le soutirage suit sa consigne. Les prévisions de F ont donc été réutilisées. Le raffinement fait baisser de 7,69 kg le stock de référence à minuit. Il explique à lui seul le passage de 10,48 à 2,78 kg d'erreur absolue. La qualité de l'estimateur n'a pas changé.
+The [report A](rapport.json) recovers the 49F measurements to the byte. Measured pressures are those of the operational regulators and the drawdown follows its setpoint. The F forecasts have thus been reused. Refined, the reference inventory at midnight is reduced by 7.69 kg. It alone explains the transition from an absolute error of 10.48 kg to 2.78 kg. The estimator quality has not changed.
 
-| Erreur à minuit | Stock (kg) | Pression cachée maximale (Pa) | Débit d'entrée maximal (kg/s) | Débit de sortie maximal (kg/s) |
+| Error at midnight | Inventory (kg) | Maximum hidden pressure (Pa) | Maximum inlet flow rate (kg/s) | Maximum outlet flow rate (kg/s) |
 |---|---:|---:|---:|---:|
-| Persistance nominale de 21 h | 1 062,32 | 9 756,43 | 0,62897 | 0,62887 |
-| Persistance de l'état estimé à 21 h | 1 360,76 | 9 756,43 | 0,39460 | 0,39460 |
-| Reprise enrichie, référence à 150 s | 2,78 | 36,02 | 0,00330 | 0,00324 |
-| Même reprise, référence à 300 s | 10,48 | 36,02 | 0,00118 | 0,00118 |
+| Nominal persistence of 21 h | 1 062.32 | 9 756.43 | 0.62897 | 0.62887 |
+| Estimated state persistence at 21 h | 1 360.76 | 9 756.43 | 0.39460 | 0.39460 |
+| Enriched restart, reference at 150 s | 2.78 | 36.02 | 0.00330 | 0.00324 |
+| Same restart, reference at 300 s | 10.48 | 36.02 | 0.00118 | 0.00118 |
 
-Les maxima portent sur les erreurs absolues de 566 pressions non mesurées, 586 débits d'entrée et 278 débits de sortie de conduite. La reprise reste meilleure que les deux persistances pour le stock et la pression. Les quatre limites d'exactitude de 42 sont dépassées.
+The maxima refer to absolute errors of 566 unmeasured pressures, 586 inlet flow rates, and 278 outlet flow rates in pipes. The restart remains better than both persistences for inventory and pressure. Four accuracy limits of 42 are exceeded.
 
-## Le moteur intégré reproduit les témoins à 300 s
+## The integrated solver reproduces the benchmarks at 300 s
 
-Les exemples de [E](../replan49/rapport_e.json) et [F](../replan49/rapport_f.json) reprennent respectivement les entrées de C et D. Le moteur intégré utilise les tolérances de ces essais, avec 2 × 10⁻¹³ sur le résidu relatif et 10⁻¹⁴ sur la continuité. Le [manifeste](provenance.json) distingue la source exécutée du correctif expérimental de 49. Les témoins C et D restent les références pour les modes.
+The examples of [E](../replan49/rapport_e.json) and [F](../replan49/rapport_f.json) respectively recover the inputs of C and D. The integrated solver uses the tolerances from these tests, with 2 × 10⁻¹³ on the relative residual and 10⁻¹⁴ on continuity. The [manifest](provenance.json) distinguishes the executed source from the experimental correction of 49. Benchmarks C and D remain the references for the operating modes.
 
-Le [comparatif des journaux](comparaison.json) retrouve les **2 160 pas** des dix calculs distincts de E et F à l'octet près. Les choix, mesures et archives sont identiques. Les rapports coïncident hors durées. Le plus grand défaut absolu du solveur à 48 h reste de 3,651 × 10⁻⁸ kg. La comparaison aux essais C et D ne révèle aucun changement de mode. Cette identité concerne ces trajectoires et ces options.
+The [journal comparison](comparaison.json) recovers the **2,160 time steps** of the ten distinct simulations of E and F to the byte. The choices, measurements, and archives are identical. The reports coincide outside of duration. The largest absolute error of the solver at 48 h remains 3.651 × 10⁻⁸ kg. Comparison with tests C and D reveals no change in operating mode. This identity applies to these trajectories and these options.
 
-## Expérience à deux grilles
+## Two-grid experience
 
-La [campagne 49](../replan49/README.md) utilisait la même grille temporelle pour produire les mesures simulées et pour prévoir J2. Ici, les branches partent de la même archive à 18 h. La référence passe à **150 s** et les prévisions restent à **300 s**. Les deux conservent une cellule par conduite, le Gaz H à 288,15 K et GERG-2008 direct. Ce raffinement change la discrétisation temporelle, sans fournir un modèle physique indépendant.
+The [campaign 49](../replan49/README.md) used the same time mesh to generate simulated measurements and to forecast J2. Here, branches start from the same archive at 18 h. The reference shifts to **150 s** and the forecasts remain at **300 s**. Both maintain one cell per pipe, with Gaz H at 288.15 K and GERG-2008 direct. This refinement changes the temporal discretization, without providing an independent physical model.
 
-Sur la nomination `cold_3104`, le régulateur 21 passe de 48 à 47,9025 bar absolus entre 21 h et minuit, le 18 de 61 à 61,02 bar. Le surplus de demande à `sink_122` atteint 0,25 kg/s à 21 h après une rampe de trois heures. Le calcul à minuit reçoit les deux pressions et le soutirage de 22 h et 23 h, bruités, à 22 h 30 et 23 h 55. La mesure de minuit arrive à 0 h 05. Le [filtre](mesures50.py) l’écarte.
+On the designation `cold_3104`, regulator 21 drops from 48 to 47.9025 bar absolute between 21 h and midnight, while regulator 18 increases from 61 to 61.02 bar. The excess demand at `sink_122` reaches 0.25 kg/s at 21 h after a three-hour ramp. The calculation at midnight receives both pressures and the withdrawal data from 22 h and 23 h, corrupted at 22 h 30 and 23 h 55. The midnight measurement arrives at 0 h 05. The [filter](mesures50.py) removes this discrepancy.
 
-Deux programmes reviennent aux pressions nominales à 3 h, puis `hold` maintient 48 bar sur le régulateur 21 et `quarter` répète la veille. La pression de ce dernier atteint 48,25 bar à 6 h, reste au palier jusqu'à 9 h et revient à 48 bar à midi. Les deux prévisions prolongent le surplus estimé jusqu'à 3 h, puis l'annulent progressivement à 6 h. La station 5 aspire 64 kg/s. La source 28 à 83,9 bar couvre le combustible et les mouvements de stock.
+Two simulations return to nominal pressures at 3 h, then `hold` maintains 48 bar at regulator 21 and `quarter` repeats the previous day's run. The latter reaches 48.25 bar at 6 h, holds steady until 9 h, then returns to 48 bar at noon. Both forecasts extend the estimated surplus until 3 h, then gradually cancel it starting at 6 h. Station 5 draws 64 kg/s. Source 28 at 83.9 bar covers fuel demand and linepack movements.
 
-### Deux demandes de même intégrale
+### Two demand requests with the same integral
 
-Les deux profils de demande ont été fixés avant les réalisations. Le [premier](protocole.json) isole le changement de grille par rapport à 49. Le [second](protocole_b.json) transfère 5 kg/s de la consigne de 6 h à celle de 9 h. Entre les points, le soutirage varie linéairement.
+The two demand profiles were fixed prior to the realizations. The [first](protocole.json) isolates the mesh change with respect to 49. The [second](protocole_b.json) transfers 5 kg/s from the setpoint at 6 h to that at 9 h. Between the points, the withdrawal varies linearly.
 
-| Surplus à `sink_122` (kg/s) | Minuit | 3 h | 6 h | 9 h | Midi | 24 h |
+| Surplus at `sink_122` (kg/s) | Midnight | 3 h | 6 h | 9 h | Noon | 24 h |
 |---|---:|---:|---:|---:|---:|---:|
-| Prévision commune | 0,251 | 0,251 | 0 | 0 | 0 | 0 |
-| A, pointe à 6 h | 0,25 | 0,25 | 1,25 | 0,25 | 0 | 0 |
-| B, pointe à 9 h | 0,25 | 0,25 | −3,75 | 5,25 | 0 | 0 |
+| Common forecast | 0.251 | 0.251 | 0 | 0 | 0 | 0 |
+| A, peak at 6 h | 0.25 | 0.25 | 1.25 | 0.25 | 0 | 0 |
+| B, peak at 9 h | 0.25 | 0.25 | −3.75 | 5.25 | 0 | 0 |
 
-L'intégrale continue du supplément de J2 vaut 20 250 kg dans les deux réalisations. Les bilans utilisent le débit en fin de pas d'Euler implicite. À pas constant sur les rampes affines, la différence de quadrature vaut la demi-durée du pas multipliée par la différence entre le dernier et le premier débit. Pour les demandes de référence à pas constant, cela donne −18,75 kg à 150 s et −37,50 kg à 300 s. Comparer les surplus intégrés par chaque solveur inclut donc une différence de convention temporelle.
+The continuous integral of the supplement of J2 amounts to 20,250 kg in both runs. The balances use the flow rate at the end of the Euler implicit time step. For affine ramps with constant time steps, the quadrature difference equals half the time step multiplied by the difference between the last and first flow rates. For reference demands with constant steps, this yields −18.75 kg at 150 s and −37.50 kg at 300 s. Comparing the integrated surpluses by each solver thus includes a temporal convention difference.
 
-### Choix à minuit
+### Midnight choice
 
-Le [classement](choix50.py) ne lit que les deux prévisions. Le prix fictif de base vaut 0,50 €/kg pour les achats et le stock. Seuls les achats entre 3 et 9 h portent une éventuelle majoration. À service égal, l'écart de coût hors majoration est celui du combustible valorisé au prix de base, au défaut de bilan près. Le [contrôle](controle50.py) vérifie indépendamment l'écart sur achats et stock. Les frais de manœuvre sont nuls.
+The [ranking](choix50.py) only reads the two forecasts. The fictitious base price is 0.50 €/kg for purchases and linepack. Only purchases between 3 h and 9 h may incur additional surcharges. At equal service, the cost difference excluding surcharges is that of the fuel valued at the base price, up to balance discrepancy. The [check](controle50.py) independently verifies the deviation on purchases and linepack. Operating costs are zero.
 
-Le troisième tarif reprend le seuil de bascule prévisionnel de 49F arrondi au millionième d'euro par kilogramme. C'est un test de sensibilité ciblé. Pour chaque majoration, le calcul minimax compare aussi les pires regrets dans la bande de ±0,002 €/kg, bornée à zéro. Le regret est le surcoût face au meilleur des deux programmes. Les deux réalisations de chaque scénario partagent l'état réel simulé à minuit. Les prévisions utilisent l'état estimé. Les profils sont connus du concepteur du banc, sans être accessibles au processus de classement.
+The third tariff adopts the projected threshold of 49F, rounded to the millionth of an euro per kilogram. This is a targeted sensitivity test. For each increment, the minimax calculation also compares the worst regrets within the ±0.002 €/kg band, capped at zero. Regret is defined as the overcost relative to the best performance among the two programs. The two realizations of each scenario share the simulated real state at midnight. Forecasts use the estimated state. Profiles are known to the benchmark designer and are not accessible to the classification process.
 
-### Contrôles et limites
+### Checks and limits
 
-Chaque journal est lu sur sa grille native. Le lecteur C12 vérifie le réseau actif, la station, les 278 conduites et les 129 sorties. Le changement de pas à 18 h est pris en compte dans chaque intégrale. Chaque consigne de livraison doit être respectée à 10⁻⁸ kg/s près, l'écart horaire par sortie entre plans à 10⁻⁶ kg près. Sur J1, J2 et 48 h, le bilan externe est limité à 10⁻⁴ kg. Le cumul du solveur, la somme des défauts au pas et le défaut indépendant calculé à partir des variations de densité sont chacun limités à 10⁻⁷ kg en valeur absolue. La restitution du stock de départ à 48 h, en masse et en énergie PCS, reste exigée à la résolution du total publié, dans la bande de 1 kg, avec un écart relatif maximal de 10⁻⁸ entre plans.
+Each log is read on its native grid. The C12 reader checks the active network, the station, all 278 pipes and all 129 outlets. Every integral accounts for the time-step change at 18 h. Each delivery setpoint must be met within 10⁻⁸ kg/s, and the hourly difference between plans at each outlet must stay within 10⁻⁶ kg. Over J1, J2 and 48 h, the external balance is limited to 10⁻⁴ kg. The solver's cumulative balance defect, the sum of the step defects, and the independent defect calculated from density changes are each limited to 10⁻⁷ kg in absolute value. At 48 h, the initial linepack must still be restored in mass and gross-calorific-value energy, at the resolution of the reported total, within the 1 kg band and with a maximum relative difference of 10⁻⁸ between plans.
 
-Pour A, le [suivi](suivi50.py) compare le stock, les pressions cachées, les débits et le soutirage aux 288 fins de pas communes de J2. Il compare aussi l'état de minuit figé, la veille reconstruite avec les seules informations disponibles à minuit, et pour le soutirage la dernière lecture reçue. Le maximum de pression est pris sur 566 nœuds à chaque instant. Les comparaisons à ces dates ne couvrent pas les extrema entre deux observations.
+For A, the [tracking](suivi50.py) compares the inventory, hidden pressures, flow rates, and withdrawal against the 288 common end-of-step points of J2. It also compares the fixed midnight state, the previous day reconstructed using only information available at midnight, and for withdrawal, the last received reading. The maximum pressure is taken over 566 nodes at each instant. Comparisons at these times do not cover extrema between two observations.
 
-Ces essais restent synthétiques, sur une nomination et deux commandes. Ils ne mesurent ni l'erreur relative à des données terrain, ni l'optimalité d'un plan général, ni l'écart à SIMONE.
+These tests remain synthetic, covering one nomination and two commands. They neither measure the relative error against field data, nor the optimality of a general plan, nor the deviation from SIMONE.
 
-[Reproduction](reproduction.md) · [Provenance](provenance.json) · [Tests du banc](test_scenarios.py) · [Tests des résultats](test_preuves.py)
+[Reproduction](reproduction.md) · [Provenance](provenance.json) · [Benchmark Tests](test_scenarios.py) · [Results Tests](test_preuves.py)

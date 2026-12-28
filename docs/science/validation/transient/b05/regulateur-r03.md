@@ -1,84 +1,41 @@
-# R03, passage du débit à la pression puis retour
+# R03, flow to pressure then back
 
 ## Question
 
-Le [régulateur C5](../b02-c5-pressure-slope.md) éprouve les régimes sur
-deux rampes de 3 600 s. Le [cas d’isolement](../isolation-r03.md) date
-la fermeture commandée d’une vanne. Ici, aucune commande ne change.
-La pression calculée en aval immédiat du régulateur détermine laquelle
-de ses deux contraintes est active. Une solution par caractéristiques
-donne les deux instants de bascule et quatre grandeurs physiques.
+The [C5 regulator](../b02-c5-pressure-slope.md) experiences operating regimes over two ramps of 3 600 s. The [isolation case](../isolation-r03.md) records the commanded valve closure. Here, no control action occurs. The calculated pressure immediately downstream of the regulator determines which of its two constraints is active. A characteristic-based solution provides the two switching times and four physical quantities.
 
-## Référence avant exécution
+## Reference before execution
 
-La [conduite B05](README.md) est horizontale, de longueur L = 1 600 m
-et de diamètre 0,8 m. Sa section vaut S = 0,16π m². Gaz parfait
-isotherme à 320 K, R = 500 J/(kg K), c = 400 m/s, sans convection
-ni frottement. L’axe va du régulateur vers la sortie. L’amont du
-régulateur reste à 6 MPa absolus. La consigne de pression aval
-P vaut 4,5 MPa absolus et le plafond Q vaut 50 kg/s.
+The [pipe B05](README.md) is horizontal, of length L = 1 600 m and diameter 0.8 m. Its cross-section is S = 0.16π m². Perfect gas at 320 K, with R = 500 J/(kg K), c = 400 m/s, without convection or friction. The axis runs from the regulator to the outlet. The upstream pressure of the regulator remains at 6 MPa absolute. The setpoint pressure downstream P is 4.5 MPa absolute and the upper flow limit Q is 50 kg/s.
 
-Poser T = L/c = 4 s, Z = c/S, H = 1 000 Pa, a = 85/64 s et
-h(t) = H sin²(πt/T). La sortie de la conduite reste à p₀ = P − h(a).
-À l’instant initial, q(x) = Q et p(x) = p₀ + H sin²(πx/L). Cet état
-est fourni, hors équilibre. Les deux extrémités du profil satisfont
-les conditions aux limites dès le départ.
+Set T = L/c = 4 s, Z = c/S, H = 1 000 Pa, a = 85/64 s and h(t) = H sin²(πt/T). The outlet pressure of the pipe remains at p₀ = P − h(a). At initial time, q(x) = Q and p(x) = p₀ + H sin²(πx/L). This state is provided, out of equilibrium. Both ends of the profile satisfy boundary conditions from the outset.
 
-Dans le modèle acoustique, p ± Z(q − Q) se conservent le long des
-caractéristiques de vitesse ±c. Jusqu’à 3 s, chaque extrémité reçoit
-exclusivement des valeurs du profil initial. À l’entrée, la valeur
-incidente p − Z(q − Q) est p₀ + h(t). Le plafond Q impose q = Q tant
-que cette pression reste sous P. La pression P devient ensuite active.
-À la sortie, p + Z(q − Q) vaut aussi p₀ + h(t), par symétrie du profil.
-Avec b = T − a et δ = h(a), on obtient
+In the acoustic model, p ± Z(q − Q) are conserved along characteristics of velocity ±c. Until 3 s, each end receives exclusively values from the initial profile. At the inlet, the incident value p − Z(q − Q) is p₀ + h(t). The ceiling Q imposes q = Q as long as this pressure remains below P. Once P becomes active, the pressure P takes over. At the outlet, p + Z(q − Q) also equals p₀ + h(t), by symmetry of the profile. With b = T − a and δ = h(a), we obtain
 
-* p entrée = min(P, p₀ + h(t)).
-* q entrée = Q − max(h(t) − δ, 0) / Z.
-* q sortie = Q + h(t) / Z.
-* M(t) = S L (p₀ + H/2) / c² − [F(t) + F(u) − F(a) − δ(u − a)] / Z,
-  avec u = min(b, max(a,t)) et F(t) = H[t/2 − T sin(2πt/T)/(4π)].
+* p_inlet = min(P, p₀ + h(t)).
+* q_inlet = Q − max(h(t) − δ, 0) / Z.
+* q_outlet = Q + h(t) / Z.
+* M(t) = S L (p₀ + H/2) / c² − [F(t) + F(u) − F(a) − δ(u − a)] / Z, with u = min(b, max(a,t)) and F(t) = H[t/2 − T sin(2πt/T)/(4π)].
 
-Cette dernière identité intègre le débit net de la conduite. Les deux
-franchissements exacts sont **1,328125 s** et **2,671875 s**. La mesure
-numérique est l’intervalle entre deux états acceptés successifs, sans
-interpolation entre modes. L’incertitude de localisation est la largeur
-de cet intervalle. Il ne s’agit pas d’un intervalle de confiance.
+This last identity integrates the net flow in the pipe. The two exact crossings are **1.328125 s** and **2.671875 s**. The numerical measure is the interval between two successive accepted states, without interpolation between modes. The localization uncertainty is the width of this interval. It is not a confidence interval.
 
-| Cellules | Pas en s | Passage en pression, s | Retour au débit, s |
+| Cells | Time step in s | Pressure transition, s | Flow return, s |
 |---:|---:|---:|---:|
-| 64 | 0,125 | [1,25, 1,375] | [2,625, 2,75] |
-| 128 | 0,125 | [1,25, 1,375] | [2,625, 2,75] |
-| 128 | 0,0625 | [1,3125, 1,375] | [2,625, 2,6875] |
-| 256 | 0,0625 | [1,3125, 1,375] | [2,625, 2,6875] |
-| 256 | 0,03125 | [1,3125, 1,34375] | [2,65625, 2,6875] |
+| 64 | 0.125 | [1,25, 1,375] | [2,625, 2,75] |
+| 128 | 0.125 | [1,25, 1,375] | [2,625, 2,75] |
+| 128 | 0.0625 | [1,3125, 1,375] | [2,625, 2,6875] |
+| 256 | 0.0625 | [1,3125, 1,375] | [2,625, 2,6875] |
+| 256 | 0.03125 | [1,3125, 1,34375] | [2,65625, 2,6875] |
 
-Les lignes consécutives ne changent qu’un paramètre à la fois. La
-diagonale 1, 3, 5 reprend les trois grilles B05. Au total, 240 pas
-TR-BDF2 directs au moyen de `TransientStepper`, sans faire intervenir
-le contrôleur de reprise. Ce témoin ne mesure ni les rejets du
-contrôleur C5 ni les marges d’une station industrielle.
+Consecutive pipes vary only one parameter at a time. The diagonal 1, 3, 5 reuses the three grids B05. In total, 240 direct TR-BDF2 time steps are performed via `TransientStepper`, without involving the restart controller. This reference case does not record rejections from controller C5 nor margins of an industrial station.
 
-## Décision
+## Decision
 
-Exiger sur les cinq grilles les deux changements attendus, dans l’ordre
-et dans les intervalles ci-dessus. Chaque changement de mode observé doit
-coïncider avec le signal de changement du moteur, y compris si un étage
-intermédiaire a changé de régime. Refuser toute équation inattendue.
-Sur tous les états, reprendre le plafond ponctuel B05 de 1,25 % des
-échelles H, H/Z pour les deux débits, et SLH/c² pour le stock. Sur les
-six instants communs espacés de 0,5 s, le maximum d’erreur de chaque
-grandeur doit être au plus 0,6 fois le précédent à chaque raffinement
-diagonal. Le critère de phase sur une période libre reste propre à B05.
-Exiger simultanément les limites de masse de 10⁻⁸ kg et 10⁻¹² du
-stock par pas, puis de 10⁻⁷ kg et 10⁻¹¹ du stock au cumul final.
-Le lecteur exige aussi la somme signée cohérente à chaque pas.
+Require on the five grids the two expected changes, in order and within the above intervals. Each observed mode change must coincide with the motor signal change, including if an intermediate stage has changed operating mode. Reject any unexpected equation. On all states, restart the pointwise ceiling B05 of 1.25% of scales H, H/Z for both flows, and SLH/c² for the linepack. On the six common time instants spaced by 0.5 s, the maximum error of each quantity must be at most 0.6 times the previous one at each diagonal refinement. The phase criterion on a free period remains properly assigned to B05. Require simultaneously the mass limits of 10⁻⁸ kg and 10⁻¹² kg per time step, and then 10⁻⁷ kg and 10⁻¹¹ kg at the cumulative final state. The reader also requires a consistent signed sum at each time step.
 
-## Exécution
+## Execution
 
-Le [test Rust](../../../../../back/crates/gazflow-core/tests/transient_r03_regulator.rs)
-est ignoré par défaut. Le [lecteur](regulator_switch.py) est obligatoire
-pour statuer. Depuis `/app/back` dans le conteneur borné, sur une
-destination neuve montée en écriture dans `/evidence`, exécuter
+The [Rust test](../../../../../back/crates/gazflow-core/tests/transient_r03_regulator.rs) is ignored by default. The [reader](regulator_switch.py) is mandatory for judgment. Since `/app/back` within the bounded container, on a new destination written into `/evidence`, execute
 
 ```sh
 set -eu
@@ -90,17 +47,8 @@ cargo test --locked --release -p gazflow-core --test transient_r03_regulator \
 python3 -B "$D/regulator_switch.py" /evidence/regulator.log > /evidence/regulator.json
 ```
 
-Le succès des tests synthétiques du lecteur est distinct du résultat de
-cette commande. Les cinq séries et l’empreinte du journal doivent être
-conservées. Une erreur de couverture, de décision, de trajectoire ou
-de bilan interdit de conclure à une bascule vérifiée.
+The success of synthetic reader tests is distinct from the outcome of this command. The five series and the journal fingerprint must be preserved. A coverage error, a decision error, a trajectory error, or a balance error prohibits concluding that a switch has been verified.
 
-## Résultats sur le banc de décembre 2026
+## Results on the December 2026 benchmark
 
-Le lecteur retrouve les deux bascules sur les cinq combinaisons de
-pas et de mailles. Les intervalles communs vont de 1,3125 à 1,34375 s
-et de 2,65625 à 2,6875 s. Chacun a une largeur de 31,25 ms et contient
-son instant analytique, respectivement 1,328125 et 2,671875 s. Ce sont
-des bornes de localisation. Le test ne mesure pas un retard de réponse
-d’actionneur. Le journal de cette exécution porte l’empreinte SHA-256
-`e30540714baba6ff8b4e0c43c45f9e651eb1617571a75059c73bb1c0d06f30f2`.
+The reader detects the two switches on the five combinations of time steps and mesh cells. The common intervals range from 1.3125 to 1.34375 s and from 2.65625 to 2.6875 s. Each has a width of 31.25 ms and contains its analytical instant, respectively 1.328125 and 2.671875 s. These are localization bounds. The test does not measure an actuator response delay. The journal of this execution carries the SHA-256 fingerprint `e30540714baba6ff8b4e0c43c45f9e651eb1617571a75059c73bb1c0d06f30f2`.

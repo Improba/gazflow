@@ -1,182 +1,121 @@
-# E06 · Transitoires rapides et refus hors domaine (R21)
+# E06 · Rapid transients and step rejections outside domain (R21)
 
-## Rupture sur un réseau ramifié
+## Failure on a branched network
 
-Le [banc de méthane à 51,3 bar](ramifie54/README.md) simule une ouverture
-simultanée de deux lèvres, des tés et un échange thermique avec l’acier.
-À masse initiale identique, la géométrie à trois bras rejette 44,9 g de
-plus que le tube droit dans les 310,6 premières millisecondes.
-Le [modèle](ramifie54/methode.md) fonctionne hors du solveur de transport.
-Les mesures de vérification portent sur un tube droit à l’azote.
-Il manque une mesure indépendante sur le réseau ramifié pour R21.
+The [methane benchmark at 51.3 bar](ramifie54/README.md) simulates simultaneous opening of two branches, tees, and thermal exchange with steel. With identical initial mass, the three-branch geometry rejects 44.9 g more than the straight pipe within the first 310.6 milliseconds. The [model](ramifie54/methode.md) operates outside the transport solver. Verification measurements are performed on a straight nitrogen pipe. An independent measurement on the branched network is missing for R21.
 
-## Autres essais
+## Other tests
 
-[Convection dépendant du débit](branches53/README.md) · Sur vingt branches, les 24 passages sont tardifs. La [cuve à conductance finie](cuve/echange53/README.md) reste une étude distincte.
+[Flow-dependent convection](branches53/README.md) · On twenty branches, the 24 passages are delayed. The [finite conductivity tank](cuve/echange53/README.md) remains a separate study.
 
-[Décharge d’air sur vingt branches](branches50/README.md) · [Sensibilité aux échanges thermiques](branches50/thermique.md). Ni les 24 délais ni leur évolution avec l’ouverture ne suffisent à valider une rupture en réseau.
+[Air discharge on twenty branches](branches50/README.md) · [Sensitivity to thermal exchanges](branches50/thermique.md). Neither the 24 delays nor their evolution with valve opening are sufficient to validate a network failure.
 
-[Onde de détente en tube isolé](tube49/README.md) · [Comparaison après réflexion avec les 16 capteurs de l’essai 11](tube49/mesures/README.md) · [Paroi en acier et azote réel](tube49/paroi/README.md)
+[Expansion wave in an isolated tube](tube49/README.md) · [Comparison after reflection with the 16 sensors of test 11](tube49/mesures/README.md) · [Steel wall and real nitrogen](tube49/paroi/README.md)
 
-[Comparer les temps de décharge d’une cuve](cuve/etude/README.md) · [Retours d’onde sur cinq réseaux d’air](retours47/README.md)
+[Compare discharge times of a tank](cuve/etude/README.md) · [Reflected waves on five air networks](retours47/README.md)
 
-[Calcul acoustique indépendant des pertes visqueuses et thermiques](ondes46/README.md) · Faibles perturbations dans deux réseaux ramifiés en air.
+[Acoustic calculation independent of viscous and thermal losses](ondes46/README.md) · Small perturbations in two branched air networks.
 
-[Premier saut et retour sur un té et deux croix](te46/README.md) · Le sens du retour dépend de la terminaison du bras court. Les courbes superposées ne départagent pas les deux modèles.
+[First jump and return on a tee and two crosses](te46/README.md) · The return direction depends on the termination of the short branch. Overlaid curves do not distinguish between the two models.
 
-[Mesures publiques sur les réseaux ramifiés et conditions manquantes](sources46.md)
+[Public measurements on branched networks and missing conditions](sources46.md)
 
-Le [tube en acier](detente/thermique40/README.md) sert à comparer 42 délais
-et 13 absences de franchissement sur azote. Le [calcul de deux lèvres](rupture40/README.md)
-examine séparément la réflexion et les masses rejetées en gaz parfait.
-La comparaison sur le tube ne mesure pas la qualité du calcul sur les branches.
+The [steel tube](detente/thermique40/README.md) is used to compare 42 delays and 13 missing crossings on nitrogen. The [calculation of two lips](rupture40/README.md) separately examines reflection and mass rejected in perfect gas. The comparison on the tube does not assess the quality of the calculation on branches.
 
-[Comparaison graphique sur méthane et argon](detente/groves/README.md) · [Refus et limites du moteur](../../../limitations.md)
+[Graphical comparison on methane and argon](detente/groves/README.md) · [Rejection and limits of the solver](../../../limitations.md)
 
-**Le domaine des accidents reste non validé.** La recette R21 vérifie le refus de déclarations incompatibles et le diagnostic du solveur. Les comparaisons des premiers passages sur azote portent sur des témoins autonomes. Le moteur de réseau reste sans validation expérimentale de trajectoire de rupture.
+**The domain of accidents remains unvalidated.** Acceptance test R21 verifies rejection of incompatible declarations and solver diagnosis. Comparisons of initial passages on nitrogen are performed on autonomous reference cases. The network solver remains without experimental validation of failure trajectory.
 
-Un [banc autonome de décharge de cuve](cuve/README.md) calcule la
-transition sonique et le retour à l’équilibre en gaz parfait. Le choix
-thermique change la confrontation aux mesures. Le banc ne modélise pas
-la propagation d’une onde dans une conduite.
+An [autonomous tank discharge benchmark](cuve/README.md) computes the sonic transition and return to perfect gas equilibrium. Thermal choice alters the confrontation with measurements. The benchmark does not model wave propagation in a pipe.
 
-La [comparaison spatiale et les bilans de décharge sonique](detente/trajet/README.md) séparent la conservation numérique du désaccord mesuré à distance.
+[Spatial comparison and sonic discharge balances](detente/trajet/README.md) separate numerical conservation from measured disagreement at distance.
 
-Le [banc de démarrage](detente/amorcage/README.md) explique un écart de
-pression à la sortie en l’absence de frottement. L’onde analytique
-améliore le calcul du minimum mais peut dégrader les délais. Elle ne
-représente pas l’ouverture réelle du disque.
+The [startup benchmark](detente/amorcage/README.md) explains a pressure deviation at the outlet in the absence of friction. The analytical wave improves the minimum calculation but may degrade delays. It does not represent the actual disk opening.
 
-## Préparer le tracé d’un exercice
+## Scientific scope
 
-Le [retour d’expérience de GAZ-SYSTEM, congrès SIMONE 2024, page 5](https://www.liwacom.com/fileadmin/Congress2024/Paper_08_2024_Vienna_A_training_system_for_gas_dispatchers_based_on_SIMONE_in_the_online_version_Maciej_Szeniawski_Gaz-System.pdf#page=5)
-décrit le choix du tracé, de l’abscisse, du diamètre de l’ouverture et de la
-pression aval. Il distingue le travail du formateur et les symptômes
-présentés à l’élève.
+The [experience report from GAZ-SYSTEM, SIMONE conference 2024, page 5](https://www.liwacom.com/fileadmin/Congress2024/Paper_08_2024_Vienna_A_training_system_for_gas_dispatchers_based_on_SIMONE_in_the_online_version_Maciej_Szeniawski_Gaz-System.pdf#page=5) describes the choice of layout, abscissa, opening diameter, and downstream pressure. It distinguishes between the instructor's work and the symptoms presented to the student.
 
-La [fiche locale](../../../../quickstart.md#préparer-un-exercice-de-rupture)
-couvre la préparation géométrique. Elle ne contient aucune évolution de
-pression. Elle n’est pas un fichier d’échange SIMONE. Le chargement d’une
-archive de résultats ne change pas le réseau choisi pour cette fiche.
+The [local sheet](../../../../quickstart.md#prepare-a-rupture-drill) covers the geometric preparation. It contains no pressure evolution. It is not a SIMONE exchange file. Loading a results archive does not change the network selected for this sheet.
 
-- Le [lecteur](../../../../../front/src/utils/ruptureExercise.ts) accepte
-  jusqu’à 128 conduites régulières contiguës, sans cycle. Il exclut les
-  organes ponctuels et laisse une marge de saisie de 1 mm autour des
-  extrémités pour ne pas attribuer une rupture de nœud à un tronçon.
-- L’abscisse s’exprime en km depuis l’origine du tracé, cumulée sur les
-  longueurs des conduites. Pour une conduite parcourue à rebours, le
-  lecteur retranche l’abscisse locale de sa longueur pour revenir au
-  sens enregistré. Le sens hydraulique du débit n’est pas supposé.
-- Le diamètre du trou, strictement positif, ne dépasse pas celui de la
-  conduite. Un diamètre égal à 10 % du diamètre intérieur représente
-  1 % de la section géométrique. Ce rapport ne fournit ni coefficient
-  de décharge, ni surface effective d’une tuyère, ni débit.
-- La fiche JSON `gazflow-rupture-exercise/v1` est limitée à 64 Kio.
-  L’identifiant et l’empreinte du réseau chargé doivent correspondre.
-  Le format et la géométrie sont vérifiés de nouveau à la lecture.
-  La fiche n’est pas signée. Protéger les identifiants du réseau et les
-  paramètres de l’exercice lors d’un partage.
-- Le [test Chromium](../../../../../scripts/test-vessel-browser.cjs) choisit
-  une conduite, exporte, efface et recharge la fiche puis refuse une
-  révision différente sans soumettre de simulation. Les [tests du tracé](../../../../../front/src/utils/ruptureExercise.spec.ts)
-  incluent le sens inversé, les cycles, les jonctions et les unités.
+- The [reader](../../../../../front/src/utils/ruptureExercise.ts) accepts up to 128 consecutive regular pipes without cycles. It excludes punctual components and leaves a 1 mm input margin around the ends to avoid assigning a node failure to a pipe segment.
+- Abscissa is expressed in km from the trace origin, cumulatively summed over pipe lengths. For a pipe traversed in reverse, the reader subtracts the local abscissa by its length to return to the recorded direction. The hydraulic direction of flow is not assumed.
+- The hole diameter, strictly positive, does not exceed that of the pipe. A diameter equal to 10% of the internal diameter represents 1% of the geometric cross-section. This ratio provides neither a discharge coefficient, nor an effective area of a nozzle, nor a flow rate.
+- The JSON sheet `gazflow-rupture-exercise/v1` is limited to 64 KiB. The network identifier and fingerprint must match. The format and geometry are re-verified upon reading. The sheet is not signed. Protect the network identifiers and exercise parameters during sharing.
+- The [Chromium test](../../../../../scripts/test-vessel-browser.cjs) selects a pipe, exports it, deletes it, reloads the sheet, and then rejects a different revision without performing a simulation. The [trace tests](../../../../../front/src/utils/ruptureExercise.spec.ts) include reversed direction, cycles, junctions, and units.
 
-![Exercice sur GasLib-11 à mi-longueur d’une conduite de 55 km](../../../../assets/exercice-rupture.png)
+![Exercise on GasLib-11 at mid-length of a 55 km pipe](../../../../assets/exercice-rupture.png)
 
-Pour aller plus loin il faudrait prédire les pressions aux capteurs du
-réseau après l’ouverture et les confronter à des mesures réservées. Les
-[essais de retour](retours47/README.md) précisent pourquoi les comparaisons
-sur le premier front ne suffisent pas.
+To go further, it would be necessary to predict pressures at network sensors after opening and compare them with reserved measurements. The [return tests](retours47/README.md) explain why comparisons on the front line are insufficient.
 
-## Périmètre scientifique
+## Scientific scope
 
-Les [limites du modèle](../../../limitations.md) retiennent une conduite intacte, un gaz monophasique et un régime subsonique. La thermique suppose un faible nombre de Mach. Les [essais acoustiques](../l6-synthetic.md) et les [références B05](../b05/README.md) ne qualifient ni choc compressible, ni rupture, ni changement de phase. Le classement d’un signal en anomalie sur le banc D05 ne valide aucune loi physique d’accident.
+The [model limits](../../../limitations.md) assume an intact pipe, a monophasic gas, and a subsonic flow regime. The thermal assumption involves a low Mach number. The [acoustic tests](../l6-synthetic.md) and the [references B05](../b05/README.md) neither qualify compressible shocks, ruptures, nor phase changes. Classifying a signal as anomalous on benchmark D05 validates no physical accident law.
 
-Une commande rapide peut appartenir au domaine de calcul. Sa durée seule ne permet pas de trancher. Pour une [maille inertielle](../../../model/02-pipe.md), le calcul du plancher de pas vérifie aux deux extrémités que la célérité isotherme `c_T` est finie et strictement supérieure à la valeur absolue de la vitesse du gaz. Le contrôle porte sur l’état évalué. Il ne garantit pas la détection d’un choc ou d’une transition de phase sur toute la trajectoire. Les mailles à quantité de mouvement algébrique n’ont pas cette borne d’onde.
+A rapid control action may belong to the computational domain. Its duration alone is insufficient to determine its validity. For an [inertial cell](../../../model/02-pipe.md), the calculation of the time step lower bound verifies at both ends that the isothermal wave speed `c_T` is finite and strictly greater than the absolute value of the gas velocity. The control applies to the evaluated state. It does not guarantee the detection of a shock or a phase transition along the entire trajectory. Cells with algebraic momentum do not possess this wave speed bound.
 
-Chaque étage implicite doit aussi pouvoir tenir dans l’intervalle disponible avec une durée supérieure à `Δx / (2 min|λ|)`. Cette contrainte dépend du maillage et des caractéristiques du modèle. Un rejet pour ce motif ne démontre aucun accident. Réciproquement, la convergence ne qualifie pas un calcul hors domaine.
+Each implicit stage must also remain within the available interval with a duration exceeding `Δx / (2 min|λ|)`. This constraint depends on the mesh and model characteristics. A rejection for this reason does not indicate any accident. Conversely, convergence does not qualify a computation outside the domain.
 
-## Confrontation indépendante
+## Independent verification
 
-Le [témoin analytique de détente](detente/README.md) fournit une première
-comparaison aux temps de passage mesurés sur cinq capteurs d’azote.
-L’hypothèse sonique à la sortie dépasse le domaine du solveur de réseau.
-La [variante en gaz réel](detente/gaz_reel.md) mesure la sensibilité à la loi d’état. Les deux études sont autonomes et le domaine reste inchangé.
+The [analytical expansion reference case](detente/README.md) provides an initial comparison with measured passage times recorded on five nitrogen sensors. The sonic hypothesis at the outlet exceeds the solver network domain. The [real gas variant](detente/gaz_reel.md) measures sensitivity to the equation of state. Both studies are independent and the domain remains unchanged.
 
-## Références expérimentales examinées
+## Experimental references examined
 
-Les notices et publications sont complétées par un [audit du classeur
-original de l’essai 11](azote/README.md). Ses 52 voies regroupent 1 468 263
-mesures. Les horloges de pression intérieure et de température du fluide
-ne coïncident qu’à 400 instants. Une comparaison par numéro de ligne
-mélangerait donc des temps distincts. L’audit porte sur les données et leur
-métrologie. Il ne valide aucune trajectoire calculée. Le classeur brut
-reste hors dépôt.
+The notices and publications are supplemented by an [audit of the original test 11 spreadsheet](azote/README.md). Its 52 pathways contain 1,468,263 measurements. The internal pressure and fluid temperature clocks coincide only at 400 instants. A line-by-line comparison would thus mix distinct times. The audit focuses on the data and its metrology. It validates no computed trajectory. The raw spreadsheet remains outside the repository.
 
-La [comparaison en tube](tube49/mesures/README.md) utilise les seuls
-capteurs de pression, sur 51 dates par capteur. Pour étendre cet essai
-au réseau, distinguer deux configurations. Une onde de compression
-qui entre dans un té depuis un réservoir vérifie la transmission du
-choc. Une décharge par une ouverture sur un réseau déjà pressurisé
-vérifie la détente, les retours des branches et la masse rejetée.
-Le [relevé des bancs ramifiés](sources46.md) précise les données qui
-manquent pour cette seconde configuration.
+The [tube comparison](tube49/mesures/README.md) uses only pressure sensors, with 51 data points per sensor. To extend this test to the network, two configurations are distinguished. A compression wave entering a tee from a reservoir verifies shock transmission. A discharge through an opening into an already pressurized network verifies expansion, branch reflections, and mass rejection. The [branch benchmark data record](sources46.md) specifies the missing data for this second configuration.
 
-| Référence publique | Observation utile | Limite de transposition |
+| Public reference | Useful observation | Transposition limit |
 | --- | --- | --- |
-| [Hydrogène sous pression dans un té, 2023](https://www.sciencedirect.com/science/article/pii/S0957582023001210) | La rupture du disque met en communication un réservoir d’hydrogène et un té initialement rempli d’air. Des courbes de pression sont comparées sur le tronc et la branche. | Le choc se propage dans l’air en aval. Pour étudier la détente côté conduite, il faudrait mesurer la chute de pression dans des branches contenant le gaz comprimé avant la rupture. |
-| [Castier et al., données v1, 2020](https://data.mendeley.com/datasets/7vny6sh8j2/1) et [Jawad et al., 2020](https://doi.org/10.1016/j.psep.2019.11.032) | Pressions et températures dans deux réservoirs reliés, avec de l’air ou de l’hélium. L’étude traite les échanges avec les parois. | Le [réservoir autonome de GazFlow](../../../model/11-reservoir.md) impose une température et un volume fixes. Le transfert entre deux réservoirs avec variations thermiques sort de cette représentation. |
-| [Munkejord et al., données SINTEF, 2020](https://zenodo.org/records/3928227) et [analyse des auteurs](https://www.sintef.no/en/publications/publication/0198cc679abc-c685034e-8c7e-4a5e-92c6-96ba7303a304/) | Mesures de pression et de température en tube. Les essais 3 et 4 concernent du CO₂ initialement à 4,04 MPa et 10,2 °C puis 12,54 MPa et 21,1 °C respectivement. L’essai témoin 11 emploie de l’azote à 5,13 MPa et 10,0 °C. | Les auteurs relèvent des écarts de plateau de pression entre mesures et calcul à l’équilibre en présence de deux phases. Même pour le témoin, il faudrait vérifier la compatibilité des frontières, de la thermique et du régime sur tout l’intervalle retenu. |
-| [Log et al., 2025](https://www.sintef.no/en/publications/publication/0198cc97c0e7-08a4c390-91e0-4aae-88f6-6bfe9e7eb670/) | Forts gradients de température dans l’espace et le temps, indices de CO₂ solide. | Les modèles examinés par les auteurs ne restituent pas tous ces gradients. GazFlow ne représente pas de phase solide. |
-| [Almeida, essai 04 à l’air comprimé, figure 6.26](https://archivum.grupomarista.org.br/pergamumweb/vinculos/000093/000093dc.pdf#page=190) et [article de 2021](https://doi.org/10.22161/ijaers.810.13) | Réseau isolé du compresseur, purge par VB3, cinq pressions, [plans cotés](https://archivum.grupomarista.org.br/pergamumweb/vinculos/000093/000093dc.pdf#page=255) | Débitmètre retiré. La durée approximative d’ouverture manuelle ne donne pas une mesure synchronisée de la section de passage. |
+| [Hydrogen under pressure in a tee, 2023](https://www.sciencedirect.com/science/article/pii/S0957582023001210) | Disk rupture connects a hydrogen reservoir to a tee initially filled with air. Pressure curves are compared on the trunk and branch. | The shock propagates through the air downstream. To study expansion on the pipe side, pressure drops in branches containing compressed gas before rupture would need to be measured. |
+| [Castier et al., data v1, 2020](https://data.mendeley.com/datasets/7vny6sh8j2/1) and [Jawad et al., 2020](https://doi.org/10.1016/j.psep.2019.11.032) | Pressures and temperatures in two connected reservoirs, with air or helium. The study considers wall interactions. | The [autonomous reservoir in GazFlow](../../../model/11-reservoir.md) imposes fixed temperature and volume. Transfer between two reservoirs with thermal variations falls outside this representation. |
+| [Munkejord et al., SINTEF data, 2020](https://zenodo.org/records/3928227) and [authors' analysis](https://www.sintef.no/en/publications/publication/0198cc679abc-c685034e-8c7e-4a5e-92c6-96ba7303a304/) | Pressure and temperature measurements in a tube. Tests 3 and 4 involve CO₂ initially at 4.04 MPa and 10.2 °C, and then at 12.54 MPa and 21.1 °C, respectively. The reference test 11 uses nitrogen at 5.13 MPa and 10.0 °C. | The authors observe pressure plateau discrepancies between measurements and calculations at equilibrium in the presence of two phases. Even for the reference case, compatibility of boundaries, thermal conditions, and operating mode across the entire retained interval must be verified. |
+| [Log et al., 2025](https://www.sintef.no/en/publications/publication/0198cc97c0e7-08a4c390-91e0-4aae-88f6-6bfe9e7eb670/) | Strong temperature gradients in space and time, indicators of solid CO₂. | The models examined by the authors do not reproduce all these gradients. GazFlow does not represent a solid phase. |
+| [Almeida, test 04 with compressed air, figure 6.26](https://archivum.grupomarista.org.br/pergamumweb/vinculos/000093/000093dc.pdf#page=190) and [2021 article](https://doi.org/10.22161/ijaers.810.13) | Isolated network from the compressor, purged by VB3, five pressures, [side plans](https://archivum.grupomarista.org.br/pergamumweb/vinculos/000093/000093dc.pdf#page=255) | Flow meter removed. The approximate duration of manual opening does not provide a synchronized measurement of the flow cross-section. |
 
-Pour l’essai 04, la [comparaison publiée](https://archivum.grupomarista.org.br/pergamumweb/vinculos/000093/000093dc.pdf#page=223)
-ajuste l’axe des temps. Il faudrait établir l’origine temporelle des
-mesures avant de noter des retards. La loi d’ouverture supposée dans le
-calcul des auteurs ne peut pas servir de commande mesurée indépendante.
-Les sources consultées ne donnent pas les séries brutes synchronisées.
-Aucun verdict supplémentaire sur la dynamique d’accident n’en découle.
+For test 04, the [published comparison](https://archivum.grupomarista.org.br/pergamumweb/vinculos/000093/000093dc.pdf#page=223) adjusts the time axis. The temporal origin of the measurements should be established before noting delays. The assumed opening law used in the authors' calculation cannot serve as an independent measured setpoint. The consulted sources do not provide synchronized raw time series. No further conclusions about the accident dynamics follow.
 
-Le banc SINTEF fournit la référence la plus détaillée de cette sélection. La [description expérimentale de Munkejord et al., §2 et §4](https://sintef.brage.unit.no/sintef-xmlui/bitstream/handle/11250/2770324/Munkejord2020doc_publisert.pdf?sequence=1) décrit un tube d’environ 61,67 m, de diamètre intérieur 40,8 mm, fermé à une extrémité et muni d’un disque de rupture à l’autre. Les mesures rapides regroupent 16 capteurs de pression échantillonnés à 100 kHz et 23 thermocouples à 1 kHz. L’incertitude estimée sur la pression atteint 60 kPa. Pour l’essai 8, les auteurs estiment à environ 30 ms la réponse des thermocouples lors de la chute initiale. La cadence d’acquisition ne suffit donc pas à établir la précision de l’instant de changement de phase. Le dispositif de décharge sort déjà des lois d’ouvrages qualifiées.
+The SINTEF benchmark provides the most detailed reference for this selection. The [experimental description by Munkejord et al., §2 and §4](https://sintef.brage.unit.no/sintef-xmlui/bitstream/handle/11250/2770324/Munkejord2020doc_publisert.pdf?sequence=1) describes a tube of approximately 61.67 m in length, with an internal diameter of 40.8 mm, closed at one end and equipped with a rupture disk at the other. Rapid measurements include 16 pressure sensors sampled at 100 kHz and 23 thermocouples sampled at 1 kHz. The estimated uncertainty on pressure reaches 60 kPa. For test 8, the authors estimate that the thermocouples respond in approximately 30 ms during the initial drop. Thus, the sampling rate is insufficient to establish the precision of the phase change instant. The discharge device already deviates from qualified facility laws.
 
-Toute extension exige une revue d’expert indépendante et un essai représentatif documenté. Avant confrontation, il faut vérifier les conditions initiales et aux limites, les unités et références de pression, la géométrie, les échanges aux parois, la composition et les phases, les horloges, la bande passante et l’incertitude des mesures. Il faut fixer à l’avance les observables et seuils, réserver des essais indépendants du calage, puis vérifier les bilans de masse et d’énergie et la convergence en espace et en temps. Aucun seuil d’acceptation physique supplémentaire n’est fixé ici.
+Any extension requires an independent expert review and a documented representative test. Before comparison, initial and boundary conditions, pressure units and references, geometry, wall exchanges, composition and phases, clocks, bandwidth, and measurement uncertainties must be verified. Observable quantities and thresholds must be predefined, independent calibration tests must be reserved, and mass and energy balances, as well as spatial and temporal convergence, must be checked. No additional physical acceptance threshold is established here.
 
-## Recette logicielle
+## Software acceptance test
 
-Depuis la racine du dépôt, sur le banc Docker isolé, exécuter le [test d’API](../../../../../back/crates/gazflow-server/tests/rapid_transient_domain.rs).
+From the root of the repository, on the isolated Docker test bench, run the [API test](../../../../../back/crates/gazflow-server/tests/rapid_transient_domain.rs).
 
 ```sh
 docker compose run --rm --no-deps back cargo test -p gazflow-server --test rapid_transient_domain
 docker compose run --rm --no-deps back cargo test -p gazflow-study scheduled_actions_preserve_their_commands_on_round_trip
 ```
 
-Le test utilise un routeur en mémoire et une conduite fictive horizontale de 1 000 m sur une maille, de diamètre intérieur 0,5 m. Le gaz parfait est au repos à 300 K et 5 MPa absolus, avec `R = 500 J/(kg·K)`. L’intégration est en Euler implicite. Les critères sont les suivants.
+The test uses an in-memory router and a fictitious horizontal pipe of 1,000 m in length over one cell, with an internal diameter of 0.5 m. The perfect gas is at rest at 300 K and 5 MPa absolute, with `R = 500 J/(kg·K)`. Integration is performed using an implicit Euler method. The criteria are as follows.
 
-| Entrée | Résultat exigé |
+| Input | Required output |
 | --- | --- |
-| Témoin de 10 s | Convergence jusqu’à 10 s. |
-| Ajout de `closure.phase` valant `two_phase`, ou de `liquid_volume_fraction` valant 0,1 dans un point du profil initial | HTTP 400. La raison identifie le champ et rappelle l’exigence d’un gaz monophasique. |
-| Événement programmé avec `action` valant `rupture` | HTTP 400. La raison précise l’hypothèse de conduite intacte. |
-| Champ inconnu sans lien avec le domaine ou action inconnue | Erreur de schéma avec le nom fautif. |
-| Horizon réduit à 0,2 s au repos | Diagnostic `ill_posed` avec `inverse CFL` et `pipe[1]`. Le plancher de pas vaut environ 1,291 s pour cette maille. |
-| Profil initial artificiel à 1,1 fois la célérité isotherme | Diagnostic `ill_posed` avec `subsonic isothermal characteristic speed` et `pipe[1]`. |
+| 10 s reference case | Convergence up to 10 s |
+| Addition of `closure.phase` equal to `two_phase`, or of `liquid_volume_fraction` equal to 0.1 at a point in the initial profile | HTTP 400. The reason identifies the field and recalls the requirement of a single-phase gas |
+| Scheduled event with `action` equal to `rupture` | HTTP 400. The precise reason is the assumption of an intact pipe. |
+| Unknown field without link to the domain or unknown action | Scheme error with the wrong name |
+| Horizon reduced to 0.2 s at rest | Diagnosis of `ill_posed` with `inverse CFL` and `pipe[1]`. The minimum time step is approximately 1.291 s for this cell |
+| Artificial initial profile at 1.1 times the isothermal speed of sound | Diagnosis of `ill_posed` with `subsonic isothermal characteristic speed` and `pipe[1]` |
 
-Les trois déclarations hors domaine sont refusées à la lecture en modes direct et flux et lors de la soumission en file durable. Il ne doit rester ni tâche ni résultat archivé. Ces champs supplémentaires restent interdits quelles que soient leurs valeurs. Seule l’action programmée littérale `rupture` reçoit ce motif particulier. Il n’y a aucune déduction automatique à partir d’une courbe, d’un nom d’ouvrage ou d’un commentaire.
+The three out-of-domain declarations are rejected during direct mode and flow mode reading and during persistent queue submission. Neither task nor archived result should remain. These additional fields are strictly forbidden regardless of their values. Only the literal programmed action `rupture` receives this particular pattern. No automatic deduction is derived from a curve, a facility name, or a comment
 
-Le [test de conversion des événements](../../../../../back/crates/gazflow-study/src/schedule.rs) relit puis sérialise chaque action du contrat, `open`, `close`, `regulate` et `station`. L’objet JSON doit rester identique, commandes comprises.
+The [event conversion test](../../../../../back/crates/gazflow-study/src/schedule.rs) re-reads and serializes each action of the contract, `open`, `close`, `regulate`, and `station`. The resulting JSON object must remain identical, including commands
 
-Les deux diagnostics du moteur arrivent dans une réponse HTTP 200 qui peut être archivée. Le test exige dans les deux cas zéro pas accepté, aucun dernier instant accepté et une liste de sorties vide. Ce critère vise des refus dès l’état initial. Si une étude s’interrompt plus tard, ses pas déjà acceptés restent distincts de la suite non calculée.
+Both engine diagnostics arrive in an HTTP 200 response that can be archived. The test requires zero accepted time steps, no accepted final time, and an empty output list in both cases. This criterion aims for rejection at the initial state. If a study is interrupted later, the previously accepted steps remain distinct from the uncalculated continuation
 
-## Restitution du motif
+## Pattern restitution
 
-La [page transitoire](../../../../../front/src/pages/TransientV2Page.vue) présente l’erreur HTTP dans une alerte via [le formateur](../../../../../front/src/utils/importError.ts), qui conserve le champ et la raison. Le diagnostic terminal alimente le [résumé](../../../../../front/src/components/TransientSummary.vue) même quand aucun pas n’a été accepté.
+The [transient page](../../../../../front/src/pages/TransientV2Page.vue) displays the HTTP error in an alert via [the formatter](../../../../../front/src/utils/importError.ts), which preserves the field and the reason. The final diagnosis feeds the [summary](../../../../../front/src/components/TransientSummary.vue) even when no step has been accepted
 
-Le [parcours Chromium](../../../../../scripts/test-e06-browser.cjs) requiert un serveur jetable en boucle locale qui sert le front et l’API sur la même origine, ainsi que Playwright et Chromium dans le conteneur de recette. Il réutilise la [conduite fictive de 20 km](../../../../testing/corpus/synthetic/odre/conduite.net) si son empreinte est présente ou l’importe dans la base de banc. En mode protégé, définir `D06_TEST_DIRECTORY` sur le répertoire temporaire contenant le fichier `editor.token`. En mode local anonyme, omettre cette variable. Définir `PLAYWRIGHT_MODULE` si le module est installé hors du chemin de recherche de Node.
+The [Chromium route](../../../../../scripts/test-e06-browser.cjs) requires a disposable local server serving both the frontend and API from the same origin, along with Playwright and Chromium within the recipe container. It reuses the [fictional 20 km pipe](../../../../testing/corpus/synthetic/odre/conduite.net) if its fingerprint is present or imports it from the benchmark database. In protected mode, set `D06_TEST_DIRECTORY` to the temporary directory containing file `editor.token`. In anonymous local mode, omit this variable. Set `PLAYWRIGHT_MODULE` if the module is installed outside Node's search path.
 
 ```sh
 GAZFLOW_FRONT_URL=http://127.0.0.1:9000 node scripts/test-e06-browser.cjs
 ```
 
-Le parcours demande d’abord le mode `two_phase` et exige le motif du refus HTTP 400, sans identifiant ni résumé de calcul. Après retrait de la déclaration et réduction de l’horizon à 0,2 s, le résumé doit mentionner `inverse CFL at tube[1]` et l’absence de pas accepté. L’archive correspondante doit être lisible.
+The route first requests mode `two_phase` and requires an HTTP 400 rejection error without an identifier or calculation summary. After removing the declaration and reducing the horizon to 0.2 s, the summary must mention `inverse CFL at tube[1]` and the absence of accepted steps. The corresponding archive must be readable.
 
-Le test rouvre cette archive puis demande une `rupture`. Le nouveau refus doit afficher son propre motif, retirer l’ancien résumé, ses actions d’export et le lien du calcul précédent. Une lecture séparée de l’archive précédente doit toujours renvoyer le même diagnostic. Le mode protégé utilise le calcul direct, le mode anonyme utilise le flux.
+The test reopens this archive and then requests a `rupture`. The new rejection must display its own message, remove the previous summary, its export actions, and the link to the prior calculation. A separate read of the previous archive must always return the same diagnosis. Protected mode uses direct calculation; anonymous mode uses the flow.

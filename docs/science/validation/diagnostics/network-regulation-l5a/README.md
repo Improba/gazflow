@@ -1,47 +1,29 @@
-# Sentinelles stationnaires de régulation L5a
+# Steady-state regulation sentinels L5a
 
-Les [tests réseau L5a](../../../../../back/crates/gazflow-core/tests/steady_l5a.rs)
-appellent le point d'entrée public `gazflow_core::steady::solve` sur des réseaux
-d'école. Le [relevé rouge](red-baseline.txt) provient du noyau `0c41bea`, avec
-ce fichier de tests ajouté. Le noyau reconnaît les topologies mais leur renvoie
-`IllPosed` avec `element requires the active hydraulic model`. L'essai de
-régulateurs identiques demande explicitement le nom des deux débits indéterminés.
-Le refus initial nomme seulement le premier régulateur.
+The [network tests L5a](../../../../../back/crates/gazflow-core/tests/steady_l5a.rs) call the public entry point `gazflow_core::steady::solve` on school network topologies. The [red log](red-baseline.txt) comes from kernel `0c41bea`, with this test file added. The kernel recognizes the topologies but returns `IllPosed` with `element requires the active hydraulic model`. The test for identical regulators explicitly requests the names of the two undefined flows. The initial rejection names only the first regulator.
 
-Le raccord semi-lisse vérifie ensuite les mêmes réseaux. Des contrôles
-supplémentaires exercent la détection d'une poche qui devient flottante après
-un départ connecté, la distinction entre convergence et borne technique
-violée, la validation en minimum sous tolérance lâche et la continuation qui
-rouvre une cascade depuis le mauvais état chaud sans reprise froide. Le test de partage en aval d'une conduite a d'abord
-produit 3 et 3 kg/s arbitraires à 30 bar, puis vérifie le rejet nommé. Un cas
-avec deux plafonds indépendants vérifie un partage unique de 2 et 3 kg/s.
+The semi-smooth connection then checks the same networks. Additional controls perform detection of a pocket that becomes floating after a connected start-up, distinguish between convergence and technical bound violation, validate at minimum under loose tolerance, and continue by reopening a cascade from the hot bad state without cold restart. The downstream pipe split test initially produces arbitrary 3 and 3 kg/s at 30 bar, then verifies the named rejection. A case with two independent ceilings verifies a unique split of 2 and 3 kg/s.
 
-Les attentes sont calculées à partir des bilans et des lois physiques du cas
-d'école. Le gaz idéal a `Rₛ = 500 J/(kg·K)`, `T = 288,15 K` et
-`cₚ/cᵥ = 1,4`. La conduite horizontale a un diamètre de 0,7 m, une longueur
-de 30 km et un facteur de Darcy prescrit de 0,01. Les pressions sont absolues.
+Expectations are computed from balances and physical laws of the case study. The ideal gas has `Rₛ = 500 J/(kg·K)`, `T = 288,15 K` and `cₚ/cᵥ = 1,4`. The horizontal pipe has a diameter of 0.7 m, a length of 30 km, and a prescribed Darcy factor of 0.01. Pressures are absolute.
 
-| Cas | Attendu indépendant |
+| Case | Independent expectation |
 |---|---|
-| A-C1, 70 bar → DN700 → régulateur 20 bar | À la référence de 101 325 Pa et 273,15 K, les 8 m³/s donnent une demande de 5,9352 kg/s. La conduite impose `p_amont² = p_source² − Rₛ T λ L ṁ²/(D A²)`. L'aval reste à 20 bar. Le régulateur et la conduite portent le débit demandé. |
-| Arrivée à 15 bar, consigne 20 bar | Avec une perte ouverte nulle, les deux pressions valent 15 bar et le débit vaut la demande de 2 kg/s. |
-| Écart inférieur à la perte de référence | Le dénivelé de pression de 5 kPa donne `√0,5 kg/s` avec `K = 10 000 Pa/(kg/s)²`, qu'il soit fourni directement ou calibré sur 10 kPa à 1 kg/s. |
-| Injection aval et retour vers une seconde frontière | La frontière aval à 35 bar évacue les 3 kg/s injectés. La pression de l'injection résulte de la perte de la conduite et dépasse 35 bar. Le régulateur amont porte exactement 0 kg/s. |
-| A-M4, cascade 30/35 bar | Le premier régule à 30 bar, le second grand ouvert laisse l'aval à 30 bar, les deux débits valent 3 kg/s. Le résultat est également exigé avec un départ où le premier est fermé et le second régule. |
-| Régulateurs parallèles à 30/25 bar | La branche à 30 bar porte 6 kg/s. Celle à 25 bar est fermée. |
-| Parallèle à consigne unique | Sans statisme, les deux débits indéterminés sont nommés. Avec un statisme identique de 10 000 Pa/(kg/s), les branches portent 3 kg/s chacune et l'aval vaut 29,7 bar. |
-| Zone flottante et organe contracté | Une zone sans soutirage, fermée avec une pression précédente de 25 bar, est signalée et conserve cette pression. L'organe dans un même groupe contracté porte un débit nul et est signalé par son nom. |
-| Clapet, by-pass et fermeture forcée | Le clapet passant égalise la pression et son inverse porte zéro débit. Le by-pass aménagé porte −2 kg/s dans la borne déclarée. La fermeture forcée découple les deux pressions. |
-| Plafond de débit en service | La demande de pression reste non atteinte et la marge de pression disponible fixe la branche à 3 kg/s. |
-| A-M3, Cv sous-critique et critique | À 10 bar amont et au rapport calorique imposé, les pertes relatives utiles valent 0,125 et 0,5. Les facteurs d'expansion valent 11/12 et 2/3. Le calcul à la main avec `N₆ = 27,3` vérifie les débits de Cv 100 et 25. [Équations et unités Cv](../../../model/03-cv.md) |
+| A-C1, 70 bar → DN700 → regulator 20 bar | At a reference of 101 325 Pa and 273.15 K, 8 m³/s corresponds to a demand of 5.9352 kg/s. The pipe imposes `p_amont² = p_source² − Rₛ T λ L ṁ²/(D A²)`. The downstream remains at 20 bar. The regulator and the pipe carry the requested flow rate. |
+| Arrival at 15 bar, setpoint at 20 bar | With an open loss of zero, both pressures equal 15 bar and the flow rate equals the demand of 2 kg/s. |
+| Error below the reference loss | A pressure drop of 5 kPa gives `√0,5 kg/s` with `K = 10 000 Pa/(kg/s)²`, whether provided directly or calibrated at 10 kPa at 1 kg/s. |
+| Injection downstream and return to a second boundary | The downstream boundary at 35 bar evacuates the 3 kg/s injected. The injection pressure results from the pipe loss and exceeds 35 bar. The upstream regulator carries exactly 0 kg/s. |
+| A-M4, cascade at 30/35 bar | The first regulator sets at 30 bar; the second, fully open, leaves the downstream at 30 bar; both flow rates equal 3 kg/s. The result is also required with a starting condition where the first regulator is closed and the second regulates. |
+| Parallel regulators at 30/25 bar | The branch at 30 bar carries 6 kg/s. The branch at 25 bar is closed. |
+| Parallel with a single setpoint | Without inertia, the two undefined flows are named. With identical inertia of 10 000 Pa/(kg/s), both branches carry 3 kg/s each and the downstream pressure equals 29.7 bar. |
+| Floating zone and contracted component | A zone without withdrawal, closed with a previous pressure of 25 bar, is detected and maintains this pressure. The component within the same contracted group carries zero flow and is signaled by its name. |
+| Valve, bypass, and forced closure | The passing valve equalizes pressure and its inverse carries zero flow. The equipped bypass carries −2 kg/s at the declared boundary. Forced closure decouples the two pressures. |
+| Flow rate upper limit in operation | The pressure demand remains unmet and the available pressure margin fixes the branch at 3 kg/s. |
+| A-M3, Cv sub-critical and critical | At 10 bar upstream and with the imposed specific heat ratio, the relative useful losses equal 0.125 and 0.5. The expansion factors equal 11/12 and 2/3. Manual calculation with `N₆ = 27,3` verifies the Cv 100 and 25 flow rates. [Equations and units Cv](../../../model/03-cv.md) |
 
-La fermeture de départ du premier régulateur de la cascade isole provisoirement
-une zone avec demande. Le test exige sa réouverture et le rétablissement du bilan.
-Les modes forcés et les paramètres Cv sont construits selon le contrat de
-commande de l'étude. Les 16 premiers essais du commit `5dc2214` échouaient avant le raccordement des organes. Les 21 essais du commit `a9b34f4` passent. La paire de régulateurs sans statisme est aussi testée avec une conduite en amont et des plafonds individuels. Le premier montage laisse libre la répartition des débits. Dans le second, les deux plafonds peuvent imposer un partage unique.
+The initial closure of the first regulator in the cascade temporarily isolates a zone with demand. The test requires its reopening and the restoration of the balance. Forced modes and Cv parameters are built according to the control contract of the study. The first 16 tests of commit `5dc2214` failed before the connection of components. The 21 tests of commit `a9b34f4` pass. A pair of regulators without inertia is also tested with an upstream pipe and individual ceilings. In the first setup, flow distribution is freely assigned. In the second, both ceilings can impose a unique split.
 
 ```sh
 docker compose run --rm --no-deps -T back cargo test --locked -p gazflow-core --test steady_l5a -- --test-threads=1
 ```
 
-[Audit historique sur le moteur précédent](../legacy-regulation/README.md)
+[Historical audit on the previous engine](../legacy-regulation/README.md)

@@ -1,24 +1,24 @@
-# R08 · Reprendre les commandes de C avec l’état hydraulique de B
+# R08 · Resume control of C with the hydraulic state of B
 
-**Le témoin C reste refusé.** Le test Rust s’est terminé normalement avec un refus explicite du solveur. Le [lecteur groupé](group.py) rend le code 2 et `group_effect=false`. L’empreinte SHA-256 du journal est `86277c8b7a8c061ecf9691f5bdd663d5ebc43b1a40ce711cd799891e4a5d3dc1`.
+**The reference case C remains rejected.** The Rust test has ended normally with an explicit solver rejection. The [grouped reader](group.py) returns code 2 and `group_effect=false`. The SHA-256 fingerprint of the log is `86277c8b7a8c061ecf9691f5bdd663d5ebc43b1a40ce711cd799891e4a5d3dc1`.
 
-## Ce que le refus identifie
+## What the rejection identifies
 
-- **Structure.** La seule liaison de `sink_178` est `controlValve_28`, de `sink_112` vers `sink_178`, sans dérivation. La nomination exige 855,740463203 m³ normaux/h. Aucun des quatre appareils commandés dans C n’est sur ce départ. Le [solveur](../../back/crates/gazflow-core/src/steady/mod.rs) a franchi la construction structurelle puis échoué pendant la résolution de Newton. La nomination positive à livrer exclut ici une zone flottante à débit nul.
-- **État atteint.** Le [diagnostic](../../back/crates/gazflow-core/src/steady/isolation.rs) réexamine les dépendances en pression sur l’itération en échec. La [connexion active](../../back/crates/gazflow-core/src/assembly/system.rs) ne relie alors plus la sortie à la référence et ne fixe pas sa pression. Ce diagnostic remplace le motif et le bilan de l’échec initial de Newton. Le journal ne donne ni l’itération fautive, ni ses pressions ou débits, ni la première cause de stagnation. Il ne prouve aucune impossibilité structurelle.
-- **Limites.** En A et B, le débit est direct, 0,197610 kg/s. Les pressions amont et aval sont de 9 717 895,78 et 9 567 895,78 Pa absolus. La différence vaut exactement les deux pertes de 75 000 Pa. Le débit est entre 0 et 15 000 000 m³ normaux/h, la bride amont dépasse son minimum de 1 101 325 Pa et le différentiel interne vaut 0 dans la plage de 0 à 12 MPa. L’aval excède le plafond technique de 2 101 325 Pa de 7 466 570,78 Pa et le plafond nodal de 4 701 325 Pa de 4 866 570,78 Pa. Le mode publié est `outside_technical_limits`. Ces bornes techniques ne pilotent pas la [loi de commande](../../back/crates/gazflow-core/src/elements/regulator.rs). Elles sont déjà enfreintes sur deux états qui convergent.
+- **Structure.** The only connection of `sink_178` is `controlValve_28`, from `sink_112` to `sink_178`, without derivation. The nomination requires 855,740463203 m³ normal/h. None of the four devices commanded in C is on this branch. The [solver](../../back/crates/gazflow-core/src/steady/mod.rs) has passed the structural construction phase and failed during Newton resolution. The positive delivery nomination excludes here a zero-flow floating zone.
+- **Reached state.** The [diagnostic](../../back/crates/gazflow-core/src/steady/isolation.rs) re-examines pressure dependencies on the failed iteration. The [active connection](../../back/crates/gazflow-core/src/assembly/system.rs) no longer links the outlet to the reference and does not fix its pressure. This diagnostic replaces the failure pattern and balance of the initial Newton failure. The log provides neither the faulty iteration, nor its pressures or flow rates, nor the first cause of stagnation. It does not prove any structural impossibility.
+- **Limits.** At A and B, the flow rate is direct, 0.197610 kg/s. The upstream and downstream pressures are 9 717 895.78 and 9 567 895.78 Pa absolute. The pressure drop equals exactly the sum of the two losses of 75 000 Pa. The flow rate is between 0 and 15 000 000 m³ normal/h, the upstream valve exceeds its minimum of 1 101 325 Pa and the internal differential is 0 within the range of 0 to 12 MPa. The downstream pressure exceeds the technical ceiling of 2 101 325 Pa by 7 466 570.78 Pa and the nodal ceiling of 4 701 325 Pa by 4 866 570.78 Pa. The published mode is `outside_technical_limits`. These technical bounds do not govern the [control law](../../back/crates/gazflow-core/src/elements/regulator.rs). They are already violated in two converging states.
 
-Sans consigne ni borne active de débit sur cet appareil, la branche du minimum compare le débit normalisé à l’écart de pression normalisé, aval moins amont plus les deux pertes. Quand le débit normalisé est strictement inférieur à cet écart, l’équation locale sélectionne le débit et perd sa dépendance en pression. Ce mécanisme est compatible avec le diagnostic. Un débit nul à l’itération en échec ne s’en déduit pas.
+Without any setpoint or active flow rate bound on this device, the minimum branch compares the normalized flow to the normalized pressure difference, downstream minus upstream plus the two losses. When the normalized flow is strictly less than this difference, the local equation selects the flow and removes its pressure dependence. This mechanism is consistent with the diagnosis. A zero flow at a failed iteration does not follow from this.
 
-## Essai additionnel D
+## Additional test D
 
-Le [test](../../back/crates/gazflow-io/tests/r08_4197_restart.rs) propose au solveur les 4 197 pressions nodales, 4 466 débits et 755 pressions intérieures de B, relus dans le journal A/B archivé. L’empreinte des commandes reste celle de C, `59ab1729896164e4c7273a02569ab8305f6dae8822568d990b7060fe124b0001`. Les débits imposés, les commandes, les tolérances, la référence et les limites restent inchangés. La qualité est recalculée. La [stratégie de Newton](../../back/crates/gazflow-core/src/steady/newton.rs) peut essayer le pseudo-temps puis revenir à une initialisation froide. L’essai discrimine le parcours de résolution avec ou sans amorce disponible. Il n’isole pas la première itération ni un effet exclusif de la pression initiale.
+The [test](../../back/crates/gazflow-io/tests/r08_4197_restart.rs) provides the solver with 4,197 nodal pressures, 4,466 flow rates, and 755 internal pressures of B, reloaded from the archived A/B log. The command fingerprint remains that of C, `59ab1729896164e4c7273a02569ab8305f6dae8822568d990b7060fe124b0001`. The imposed flows, controls, tolerances, reference values, and limits remain unchanged. The quality is recalculated. The [Newton strategy](../../back/crates/gazflow-core/src/steady/newton.rs) may attempt pseudo-time integration and then revert to a cold start. The test distinguishes the solution path with or without an available initial guess. It does not isolate the first iteration nor identify any exclusive effect of the initial pressure.
 
-Un succès de D montrerait qu’une solution numérique existe pour ces commandes malgré le refus de C. Le lecteur impose les critères de [l’essai groupé](group.md), contrôle aussi le service et la perte d’ouverture sur le départ 28 et publie séparément ses marges. Un dépassement de pression existant demeure un échec de faisabilité. Un nouvel échec de résolution laisserait le diagnostic ouvert. Arrêt après ce seul essai.
+A success in D would indicate that a numerical solution exists for these controls despite C's rejection. The reader imposes the criteria of the [grouped test](group.md), also checks the service and opening loss at start 28, and publishes its margins separately. An existing pressure overstep remains a feasibility failure. A new resolution failure would leave the diagnosis open. Stop after this single test.
 
-## Exécution
+## Execution
 
-Monter le journal A/B d’origine en lecture seule sous `/evidence/r08.log`. Utiliser les témoins historiques `AB`, `C/c.log` et `C/c.status`, le corpus externe `DAT` et un dossier neuf `OUT` hors dépôt.
+Open the original A/B log for read-only access under `/evidence/r08.log`. Use the historical references `AB`, `C/c.log`, and `C/c.status`, the external corpus `DAT`, and a new folder `OUT` outside the repository.
 
 ```sh
 a=scripts/r08-4197
@@ -32,6 +32,6 @@ python3 -B "$a/restart.py" "$DAT" "$AB" "$C/c.log" "$C/c.status" \
   "$OUT/d.log" "$OUT/d.status" > "$OUT/restart.json"
 ```
 
-Sans les deux fichiers de D, le lecteur vérifie seulement les témoins. Avec eux, le code 0 exige `restart_effect=true`, le code 2 signifie refus ou effet non démontré et le code 1 preuve invalide. Les deux verdicts restent séparés. Données et attribution dans la [fiche A/B](README.md).
+Without the two D files, the reader verifies only the reference cases. With them, code 0 requires `restart_effect=true`, code 2 indicates rejection or unverified effect, and code 1 indicates invalid proof. The two verdicts remain separate. Data and attribution are in the [A/B sheet](README.md).
 
-L’[essai de trois commandes isolées](isolated.md) conserve les deux refus de C et D et repart de la seule commande validée de B.
+The [isolated three commands test](isolated.md) retains the two rejections from C and D and proceeds from the only validated command of B.

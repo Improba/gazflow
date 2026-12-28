@@ -1,113 +1,42 @@
-# R23, pourquoi deux intervalles restent indéterminés
+# R23, why two intervals remain undetermined
 
-Les mesures locales suffisent pour établir **deux inversions de l’ordre
-pression-température** entre les séries 446 et 569. Elles ne permettent
-pas d’attribuer l’écart à un appareil, à une convention de pression, à la
-composition réelle d’un échantillon ou à la méthode expérimentale. Le
-diagnostic E08, ses seuils, ses deux bandes d’exclusion et ses données
-restent inchangés.
+Local measurements are sufficient to establish **two inversions of the pressure-temperature order** between series 446 and 569. They do not allow attribution of the discrepancy to a device, a pressure convention, the actual sample composition, or the experimental method. The E08 diagnosis, its thresholds, its two exclusion bands, and its data remain unchanged.
 
-## Vérification des observations
+## Verification of observations
 
-Le contrôle relit uniquement les deux fichiers archivés de la base NIST
-SRD 156. Les empreintes SHA-256 du [résultat](diagnostic.json) coïncident
-avec celles du rapport E08. Les identifiants de série, les notices, les
-auteurs, les longueurs et les phases sont contrôlés à la lecture. Les
-points de référence appartiennent à Nixdorf et Oellrich (569, notice 167).
-Les témoins sont Yang et al. (446, notice 145) et Deaton et Frost (1006,
-notice 279). Les lignes de chaque jeu sont numérotées à partir de 1.
+The control only reconciles the two archived files from the NIST SRD 156 database. The SHA-256 fingerprints of the [result](diagnostic.json) match those of the report E08. Serial identifiers, descriptions, authors, lengths, and phases are checked upon reading. Reference points belong to Nixdorf and Oellrich (569, notice 167). The benchmarks are Yang and al. (446, notice 145) and Deaton and Frost (1006, notice 279). Each dataset line is numbered starting from 1.
 
-Les métadonnées des jeux retenus indiquent les trois phases A, G et GH,
-les seuls composants eau et méthane, aucune autre propriété ni composition
-variable dans les lignes. Cette description est cohérente avec l’hypothèse
-méthane seul sur base sèche et eau pure. Elle ne fournit ni analyse de
-pureté ni point de rosée avant refroidissement. D’autres notices locales
-mentionnent des sels, des inhibiteurs, des mélanges, des études de
-cinétique ou d’autres gaz. Une concordance des seules étiquettes de phases
-ne justifierait pas de les ajouter.
+The metadata of the selected datasets indicate the three phases A, G, and GH, with only water and methane as components, no other properties or variable compositions in the lines. This description is consistent with the hypothesis of dry methane and pure water. It does not provide purity analysis or dew point before cooling. Other local notices mention salts, inhibitors, mixtures, kinetic studies, or other gases. A mere agreement on phase labels would not justify including them.
 
-E08 lit les températures en K, les pressions et leurs incertitudes en
-kPa, puis multiplie ces deux dernières par 1 000 pour travailler en Pa
-absolus. Le contrôle indépendant garde les kPa jusqu’à l’émission des
-bandes. La série 569 atteint 24 959 kPa, soit 24,959 MPa, cohérente avec le
-plafond de 25 MPa du résumé de la notice 167. Les quatre séries archivées
-ne précisent pas dans chaque ligne la référence manométrique ni le niveau
-de confiance des incertitudes. La convention absolue est celle du modèle.
-Aucune correction atmosphérique ou de température n’est appliquée.
-Les incertitudes archivées sont lues comme demi-largeurs, sans
-interprétation probabiliste.
+E08 reads temperatures in K, pressures and their uncertainties in kPa, then multiplies these latter two values by 1,000 to work in absolute Pa. The independent control retains kPa units until band emission. Series 569 reaches 24.959 kPa, i.e., 24.959 MPa, consistent with the 25 MPa upper limit in notice 167 summary. The four archived series do not specify in each line the manometric reference or the confidence level of uncertainties. The absolute convention follows the model. No atmospheric or temperature correction is applied. Archived uncertainties are read as half-widths, without probabilistic interpretation.
 
-## Contradictions indépendantes du choix de l’interpolation
+## Independent contradictions in interpolation choice
 
-Supposons que la température d’équilibre croisse avec la pression.
-Si la pression maximale d’un point A est inférieure à la pression
-minimale d’un point B, alors une température minimale de A supérieure à
-la température maximale de B suffit pour constater une contradiction.
-Le calcul emploie les nombres décimaux du JSON. Les pressions des deux
-points doivent être strictement séparées, de même que les températures.
-Le tableau donne les écarts **après** prise en compte des incertitudes.
+Suppose that equilibrium temperature increases with pressure. If the maximum pressure at point A is less than the minimum pressure at point B, then a minimum temperature at A exceeding the maximum temperature at B is sufficient to detect a contradiction. The calculation uses decimal numbers from the JSON. The pressures at the two points must be strictly separated, as must the temperatures. The table shows the differences **after** accounting for uncertainties.
 
-| Ordre forcé par la pression | P maximale de A / minimale de B (kPa) | Écart (kPa) | T minimale de A / maximale de B (K) | Inversion (K) |
+| Forced ordering by pressure | Max pressure at A / min pressure at B (kPa) | Difference (kPa) | Minimal of A / maximal of B (K) | Inversion (K) |
 |---|---:|---:|---:|---:|
-| 446 ligne 2 avant 569 ligne 7 | 4 250 / 4 342 | 92 | 278,495 / 278,270 | 0,225 |
-| 569 ligne 11 avant 446 ligne 4 | 6 006 / 6 010 | 4 | 281,360 / 281,305 | 0,055 |
+| Line 446, position 2 before line 569, position 7 | 4 250 / 4 342 | 92 | 278.495 / 278.270 | 0.225 |
+| Line 569, position 11 before line 446, position 4 | 6 006 / 6 010 | 4 | 281.360 / 281.305 | 0.055 |
 
-Aucune courbe monotone ne peut donc traverser tous les intervalles des
-mesures. Changer la forme de l’interpolation ne peut donc
-pas résoudre ces deux désaccords. L’interpolation linéaire de référence
-moins la température nominale observée donne respectivement −0,618537 K
-et +0,192850 K. Ces résidus diffèrent des écarts minimaux du tableau.
+No monotonic curve can therefore traverse all measurement intervals. Changing the interpolation shape cannot resolve these two discrepancies. The reference linear interpolation minus the observed nominal temperature yields respectively −0.618537 K and +0.192850 K. These residuals differ from the minimal deviations in the table.
 
-La série 477 (notice 152, même premier auteur) répète les dix mêmes
-couples pression-température et les mêmes incertitudes de pression.
-Sa demi-largeur de température vaut 0,05 K contre 0,005 K pour 446.
-Même avec cette autre transcription, les inversions restent de 0,18 K
-et 0,01 K. Le deuxième cas est donc plus proche du contact entre
-intervalles. La série 477 ne compte pas comme un nouveau témoin.
+Series 477 (notice 152, same first author) repeats the same ten pressure-temperature pairs and the same pressure uncertainties. Its temperature half-width is 0.05 K versus 0.005 K for series 446. Even with this alternative transcription, the inversions remain at 0.18 K and 0.01 K. The second case is thus closer to interval contact. Series 477 is not counted as a new benchmark.
 
-À température inchangée, un décalage uniforme des seules pressions de
-Yang devrait atteindre au moins +92 kPa pour supprimer la première
-séparation et au plus −4 kPa pour la seconde. À pression inchangée, un
-décalage uniforme de ses températures devrait être au plus −0,225 K et
-au moins +0,055 K. Dans chaque cas, les deux conditions sont
-incompatibles. Ce constat ne permet ni d’isoler une cause ni de corriger
-les mesures.
+At constant temperature, a uniform shift of Yang’s only pressures should reach at least +92 kPa to eliminate the first separation and at most −4 kPa for the second. At constant pressure, a uniform shift of his temperatures should be at most −0.225 K and at least +0.055 K. In each case, both conditions are incompatible. This observation neither isolates a cause nor corrects the measurements.
 
-## Ce que couvre le diagnostic
+## What is covered by the diagnosis
 
-* La branche 569 s’arrête à la ligne 15, avant la paire 16 et 17 dont les
-  incertitudes se recouvrent. Les intervalles de pression admissibles
-  doivent rester entre 2,722 et 7,919 MPa. Parmi les 23 témoins, 18 sont
-  encadrés et 16 sont compatibles avec les températures de la branche.
-* Les deux bandes de 3,992 à 4,354 MPa et de 5,994 à 6,434 MPa découlent des
-  lignes 5 et 7, puis 11 et 12 de la référence. Elles sont plus larges
-  que les seuls intervalles de Yang. La ligne 10 de 1006 est compatible
-  avec l’encadrement et touche la deuxième bande. Il reste 15 points
-  de comparaison en pression hors des deux bandes. Les exclusions
-  proviennent de ces mêmes mesures, ce décompte ne vaut pas validation
-  indépendante du domaine restant.
-* Si la borne haute de pression dépasse 7,424 MPa dans la plage couverte,
-  la ligne 15 devient la borne supérieure de température et donne
-  284,03 K après incertitude. Tout intervalle admissible de rosée reste
-  au plus à 284,01 K. La séparation stricte exigée par E08 devient
-  impossible. La ligne 7 de Yang relève de ce cas.
-* Si la borne basse de pression est inférieure à 2,967 MPa dans la plage
-  couverte, la ligne 1 fournit 273,47 K comme température basse.
-  L’état local doit rester au-dessus de 273,49 K ou à cette valeur.
-  La qualification du côté froid de la frontière devient impossible.
-  Une réponse sur la condensation peut rester disponible avec un point
-  de rosée fourni et séparé.
+* Branch 569 ends at line 15, before pairs 16 and 17 whose uncertainties overlap. The allowable pressure intervals must remain between 2.722 and 7.919 MPa. Among the 23 benchmarks, 18 are bounded and 16 are compatible with the branch temperatures.
+* The two bands from 3.992 to 4.354 MPa and from 5.994 to 6.434 MPa result from the lines 5 and 7, then 11 and 12 of the reference. They are wider than Yang's sole intervals. The line 10 at 1006 is compatible with the bounding range and touches the second band. There remain 15 pressure comparison points outside the two bands. The exclusions originate from these same measurements; this count does not constitute independent validation of the remaining domain.
+* If the upper pressure bound exceeds 7.424 MPa within the covered range, pipe 15 becomes the upper temperature bound and yields 284.03 K after uncertainty. All admissible dew point intervals remain at most 284.01 K. The strict separation required by E08 becomes impossible. Case Yang line 7 applies to this situation.
+* If the lower pressure bound is below 2.967 MPa within the covered range, the line 1 provides 273.47 K as the low temperature. The local state must remain above 273.49 K or at this value. Qualification of the cold side of the boundary becomes impossible. A response on condensation may remain available with a provided and separate dew point.
 
-Les deux désaccords portent sur la frontière triphasée. La condensation
-n’a pas fait l’objet d’une mesure dans ces séries. Le refus commun des deux sorties dans les zones
-exclues tient à la règle E08 qui exige de démontrer que la rosée sur eau
-liquide précède l’entrée dans le domaine des hydrates au refroidissement.
-Aucun des témoins ne valide une prévision de l’humidité, une quantité
-d’eau libre ou la présence d’un dépôt dans une conduite.
+Both discrepancies pertain to the three-phase boundary. Condensation has not been measured in these series. The common rejection of both outputs in excluded zones stems from rule E08, which requires demonstrating that dew formation on liquid water precedes entry into the hydrate domain during cooling. None of the reference cases validates a prediction of humidity, free water content, or the presence of a deposit in a pipe.
 
-## Reproduction locale
+## Local reproduction
 
-Depuis la racine du dépôt, après récupération des [archives NIST](../README.md), utiliser Python 3.10 ou plus récent et sa bibliothèque standard.
+Starting from the deposit root, after retrieving the [NIST archives](../README.md), use Python 3.10 or later and its standard library.
 
 ```sh
 export E08_SOURCE="$PWD"
@@ -117,10 +46,6 @@ python3 -B "$P/diagnostic.py" "$E08_CACHE" | cmp "$P/diagnostic.json" -
 python3 -B "$P/test_diagnostic.py" -v
 ```
 
-Le premier programme calcule les inversions indépendamment du code E08.
-Les six tests contrôlent ensuite les décomptes publiés, le contact des
-intervalles, les quatre bords d’exclusion, les deux limites de décision,
-les unités, la composition et la pression de rosée. Les six ont réussi
-sur les deux archives scellées et la fonction de décision inchangée.
+The first program computes inversions independently of code E08. The six tests then verify published counts, interval overlaps, four exclusion boundaries, two decision limits, units, composition, and dew point pressure. All six passed on both sealed archives with unchanged decision function.
 
-Les [trois essais de Qureshi et al.](qureshi.md) confirment la première inversion avec une autre série de mesures.
+The [three Qureshi and al. tests](qureshi.md) confirm the first inversion with another set of measurements.

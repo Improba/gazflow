@@ -1,109 +1,37 @@
-# Conduction cylindrique dans la paroi, le revêtement et le sol
+# Cylindrical conduction in the wall, coating, and ground.
 
-Le module Rust [`thermal::multilayer`](../../../back/crates/gazflow-core/src/thermal/multilayer.rs)
-calcule les échanges autour d'un mètre de conduite. Cette fiche décrit
-la coupe isolée. Son [couplage optionnel aux parcelles](radial58.md)
-est disponible dans le noyau Rust. Sans cette option, le réseau conserve
-son coefficient global ou ses
-[deux capacités par maille](../validation/transient/c03/README.md).
+The Rust [`thermal::multilayer`](../../../back/crates/gazflow-core/src/thermal/multilayer.rs) module computes exchanges around a meter of pipe. This sheet describes an isolated cross-section. Its [optional coupling to parcels](radial58.md) is available in the Rust kernel. Without this option, the network retains its global coefficient or its [two capacities per cell](../validation/transient/c03/README.md).
 
-L'[essai de référence](../validation/transient/radial57/README.md)
-mesure les erreurs d'espace et de temps après une marche imposée au gaz.
-Il ne qualifie ni la conduction du sol sur site, ni l'assemblage de cette
-nouvelle discrétisation avec les parcelles, l'hydraulique et les stations.
+The [reference test](../validation/transient/radial57/README.md) measures spatial and temporal errors after a prescribed gas step. It neither evaluates ground conduction on site nor assesses the integration of this new discretization with parcels, hydraulics, and stations.
 
-## Paramètres et domaine
+## Parameters and domain
 
-`Input::build` reçoit le rayon interne, le film gaz $h$ en W/(m² K),
-puis trois couronnes successives, paroi, revêtement et sol. Chaque
-`Annulus` fixe le rayon externe en m, la conductivité $k$ en W/(m K),
-la capacité volumique $c$ en J/(m³ K) et le nombre de cellules.
-Les rayons sont positifs et strictement croissants. Les propriétés
-sont finies, strictement positives et constantes dans chaque matériau.
-Les résistances de contact par unité de surface $R''$ aux interfaces
-paroi/revêtement et revêtement/sol sont finies et positives ou nulles
-en m² K/W. Le nombre de cellules est au moins un par matériau et au
-plus 512 au total. Le refus intervient avant la construction du maillage.
+`Input::build` receives the internal radius, the gas film $h$ in W/(m² K), followed by three successive coronas: wall, coating, and soil. Each `Annulus` sets the external radius in m, the conductivity $k$ in W/(m K), the volumetric capacity $c$ in J/(m³ K), and the number of cells. Radii are positive and strictly increasing. Properties are finite, strictly positive, and constant within each material. Contact resistances per unit surface $R''$ at the wall/coating and coating/soil interfaces are finite and non-negative in m² K/W. The number of cells is at least one per material and at most 512 in total. Rejection occurs before mesh construction.
 
-On impose la température du champ lointain $T_f$ sur le cylindre
-externe du sol à chaque pas. Son rayon est un paramètre du modèle
-et ne représente pas directement la profondeur d'enfouissement.
-Le sol est homogène, isotrope et sans stratification. Pas de transfert
-d'humidité, de nappe, de gel, de surface libre, de conduction axiale
-ni d'interaction entre conduites. Le film est constant, sans loi de
-dépendance au débit.
+The far-field temperature $T_f$ is imposed on the outer cylinder of the soil at each time step. Its radius is a model parameter and does not directly represent burial depth. The soil is homogeneous, isotropic, and unstratified. No humidity transfer, groundwater, freezing, free surface, axial conduction, or inter-pipe interaction is considered. The film is constant and does not depend on flow rate.
 
-## Discrétisation et signes
+## Discretization and signs
 
-Dans chaque matériau, la conduction radiale sans source vérifie
+Within each material, radial conduction without sources satisfies
 
-$$
-c \partial_t T = \frac{1}{r}\partial_r (r k \partial_r T),
-\qquad q = -2 \pi r k \partial_r T.
-$$
+$$ c \partial_t T = \frac{1}{r}\partial_r (r k \partial_r T), \qquad q = -2 \pi r k \partial_r T. $$
 
-Le débit de chaleur $q$ en W/m est positif du gaz vers le sol.
-Les faces sont équidistantes en logarithme du rayon à l'intérieur de
-chaque matériau. Entre les faces $a$ et $b$, la température représentative
-est placée à $\sqrt{ab}$. La capacité en J/(m K) et la résistance de
-chaque demi-cellule en m K/W sont
+The heat flow $q$ in W/m is positive from gas to soil. The faces are logarithmically equally spaced with respect to radius within each material. Between faces $a$ and $b$, the representative temperature is placed at $\sqrt{ab}$. The capacity in J/(m K) and the resistance of each half-cell in m K/W are
 
-$$
-C = \pi (b^2-a^2)c,
-\qquad R_{1/2}=\frac{\ln(b/a)}{4\pi k}.
-$$
+$$ C = \pi (b^2-a^2)c, \qquad R_{1/2}=\frac{\ln(b/a)}{4\pi k}. $$
 
-Entre deux centres, on additionne les deux demi-résistances et, si la
-face de rayon $r$ sépare deux matériaux, $R''/(2\pi r)$. Au rayon interne
-$r_i$ le film ajoute $1/(2\pi r_i h)$ à la première demi-résistance.
-Le bord externe traverse seulement la dernière demi-cellule.
-La somme $R$ de ces résistances de face est la résistance cylindrique
-stationnaire exacte, indépendante du découpage à l'arrondi près.
-`Model::steady` initialise les centres au prorata de la résistance
-cumulée entre le gaz et le point considéré. Des températures égales aux
-deux bords donnent un état de repos uniforme.
+Between two centers, the two half-resistances are summed, and if the radius $r$ separates two materials, then $R''/(2\pi r)$. At the internal radius $r_i$, the film adds $1/(2\pi r_i h)$ to the first half-resistance. The external boundary traverses only the last half-cell. The sum $R$ of these face resistances is the exact cylindrical steady-state resistance, independent of meshing, up to rounding. `Model::steady` initializes the centers proportionally to the accumulated resistance between the gas and the considered point. Equal temperatures at both boundaries yield a uniform steady-state condition.
 
-## Pas de temps et reprise
+## Time step and restart
 
-`Model::step` applique Euler implicite sur une durée positive $\Delta t$
-en secondes. Pour la cellule $i$, avec $R_i$ du côté interne,
+`Model::step` applies Euler implicit scheme over a positive duration $\Delta t$ in seconds. For cell $i$, with $R_i$ on the internal side,
 
-$$
-q_i = (T_{i-1}^{n+1}-T_i^{n+1})/R_i,
-\qquad C_i (T_i^{n+1}-T_i^n) = \Delta t (q_i-q_{i+1}).
-$$
+$$ q_i = (T_{i-1}^{n+1}-T_i^{n+1})/R_i, \qquad C_i (T_i^{n+1}-T_i^n) = \Delta t (q_i-q_{i+1}). $$
 
-Le premier bord utilise soit `Gas::Prescribed` pour une température
-maintenue, soit `Gas::Finite` pour une charge homogène de capacité
-constante $C_g$ en J/(m K). Dans ce second cas,
-$C_g(T_g^{n+1}-T_g^n)=-\Delta t q_0$ ajoute une résistance
-$\Delta t/C_g$ en série dans le calcul de $q_0$. Il s'agit d'un échange
-purement sensible sans advection, variation de composition, travail de
-pression ni inversion d'enthalpie.
+The first boundary uses either `Gas::Prescribed` for a maintained temperature, or `Gas::Finite` for a homogeneous capacity load $C_g$ in J/(m·K). In the latter case, $C_g(T_g^{n+1}-T_g^n)=-\Delta t q_0$ adds a resistance $\Delta t/C_g$ in series to the calculation of $q_0$. This represents a purely sensible exchange, without advection, composition variation, pressure work, or enthalpy inversion.
 
-Le système tridiagonal se réduit du champ lointain vers le gaz.
-Chaque cellule associe la conductance $C_i/\Delta t$ vers son ancienne
-température à la conductance de l'extérieur déjà réduit. On remonte
-ensuite du gaz au champ lointain pour calculer les flux et les nouvelles
-températures. Le coût et la mémoire sont linéaires en nombre de cellules.
-Les conductances positives donnent des moyennes pondérées et préservent
-les bornes thermiques en arithmétique exacte. Le pas reste déterminant
-pour la précision, en particulier après une rupture de consigne.
+The tridiagonal system is reduced from the distant field toward the gas. Each cell associates the conductance $C_i/\Delta t$ toward its previous temperature with the already reduced external conductance. Then, the solution is traced back from the gas to the distant field to compute the flows and new temperatures. The cost and memory are linear in the number of cells. Positive conductances yield weighted averages and preserve thermal bounds in exact arithmetic. The time step remains decisive for accuracy, particularly after a setpoint violation.
 
-`Step` restitue l'état des solides, la température finale du gaz et les
-quatre transferts signés en J/m. Les variations de stock des trois
-matériaux utilisent les incréments avant arrondi à la température absolue.
-La somme des trois variations vaut le transfert gaz vers paroi moins le
-transfert sol vers champ lointain. Pour une longueur homogène $L$ en m,
-multiplier les énergies par $L$ et débiter le gaz une seule fois.
-Les capacités et les températures des centres sont accessibles pour
-contrôler indépendamment les stocks.
+`Step` restores the solid state, the final gas temperature, and the four signed transfers in J/m. The inventory variations for the three materials use the pre-rounded increments at absolute temperature. The sum of the three variations equals the gas-to-wall transfer minus the solid-to-remote-field transfer. For a homogeneous length $L$ in m, multiply the energies by $L$ and discharge the gas once. The capacities and temperatures at centers are accessible for independently controlling the inventories.
 
-Le pas laisse son origine intacte. L'appelant garde le nouvel état
-uniquement si le pas est accepté. La reprise sérialise les températures
-des centres par rayon croissant et une empreinte SHA-256 de la version
-du modèle et de l'entrée complète, maillage compris. Le lecteur limite la
-taille du profil. Le calcul refuse une empreinte ou une taille
-incompatible. L'appelant doit aussi conserver la date, l'état du gaz,
-la chronologie des frontières et l'identité de la coupe. L'empreinte
-locale ne couvre pas ces informations.
+The time step preserves its original state. The caller retains only the new state if the time step is accepted. Restart serializes the center temperatures in increasing radial order and a SHA-256 fingerprint of the model version and complete input, including mesh. The reader limits the profile size. The calculation rejects an incompatible fingerprint or size. The caller must also preserve the date, the gas state, the history of boundaries, and the slice identity. The local fingerprint does not cover these informations.

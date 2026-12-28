@@ -1,6 +1,6 @@
-# Pressions imposées égales
+# Imposed pressures equal
 
-Une conduite horizontale relie deux pressions imposées égales. La perte de Darcy est nulle uniquement au débit nul. La pression est comparée à 10⁻⁸ relatif. Le débit de référence nul est vérifié exactement. [Entrée](case.json) · [Solution analytique](oracle.json)
+A horizontal pipe connects two equal imposed pressures. Darcy head loss is zero only at zero flow. Pressure is compared to 10⁻⁸ relative. The reference flow rate of zero is verified exactly. [Input](case.json) · [Analytical solution](oracle.json)
 
 ```sh
 back/oracles/run.sh analytical v1_equal_end_pressures --generated-on 2026-12-04

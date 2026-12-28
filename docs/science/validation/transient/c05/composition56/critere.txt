@@ -1,29 +1,31 @@
-Critère écrit le 22 décembre 2026, avant les calculs avec composition prédite.
+Criterion written on 22 December 2026 before runs with predicted composition.
 
-Constat préalable, tiré des journées de pas55 : aux heures rondes, un pas
-raccourci déplace les pressions de quelques dizaines de pascals, puis l'écart
-disparaît. Hypothèse : la composition du gaz vue par l'hydraulique a un pas de
-retard. Autre constat : un tronçon isolé par la fermeture d'un régulateur garde
-la pression de l'instant de fermeture, connu à un pas près.
+Initial observation from the pas55 days. At hourly marks, shortening the
+time step shifts pressures by a few tens of pascals, then the difference
+disappears. The hypothesis is that gas composition used by the hydraulic
+solver lags by one step. A second observation is that a section isolated
+by a regulator closure retains the pressure at closure, whose timing is
+known to within one step.
 
-Calculs : nominations 1590 et 2476 de GasLib-4197, mêmes départs, commandes,
-bornes et tolérances que pas55, 1 024 parcelles par conduite. Pas maximaux de
-300, 150, 75 et 37,5 s, avec le couplage par défaut et avec la prédiction.
+Runs. Use GasLib-4197 nominations 1590 and 2476 with the same starting
+states, controls, bounds and tolerances as pas55 and 1 024 parcels per
+pipe. Use maximum steps of 300, 150, 75 and 37.5 s, with default coupling
+and with prediction.
 
-Mesures, sur les 24 heures rondes et tous les nœuds :
-- plus grand écart de pression entre deux grilles successives, comme pas55 ;
-- écart quadratique moyen entre deux grilles successives ;
-- les deux mêmes mesures sans les nœuds figés, c'est-à-dire ceux dont la
-  pression reste la même au millième de pascal près entre deux heures rondes
-  consécutives sur au moins une des deux grilles.
+Measure the following at the 24 hourly marks across all nodes.
+- Maximum pressure difference between successive grids, as in pas55.
+- Root mean square difference between successive grids.
+- Both measures excluding frozen nodes, defined as nodes where pressure
+  remains unchanged to within a thousandth of a pascal between consecutive
+  hourly marks on at least one of the two grids.
 
-La prédiction est retenue comme réglage optionnel si, pour les deux journées :
-1. aucune pression ni aucun débit ne sort des limites sur les quatre grilles ;
-2. les bilans gardent les tolérances du moteur, inchangées ;
-3. l'écart quadratique moyen hors nœuds figés est plus petit qu'avec le
-   couplage par défaut, pour chaque paire de grilles ;
-4. cet écart diminue à chaque raffinement.
+Retain prediction as an optional setting if both days meet all conditions.
+1. Pressures and flows remain within limits on all four grids.
+2. Balances meet the unchanged engine tolerances.
+3. For each pair of grids, the root mean square difference excluding
+   frozen nodes is smaller than with default coupling.
+4. This difference decreases with each refinement.
 
-Le critère de pas55, baisse du plus grand écart sur tous les nœuds, est
-recalculé tel quel et publié même s'il échoue. La convergence en temps n'est
-déclarée que si ce critère passe aussi.
+Recalculate the pas55 criterion, a decrease in the maximum difference over
+all nodes, unchanged and report it even if it fails. Declare time convergence
+only if this criterion also passes.

@@ -1,285 +1,109 @@
-# S3. Newton et TR-BDF2 avec relaxation thermique
+# S3. Newton and TR-BDF2 with thermal relaxation
 
-L’expérience sépare trois questions. La boîte implicite utilise-t-elle
-la bonne densité à chaque étage ? Quel travail de Newton peut-on éviter
-à précision constante ? La norme locale détecte-t-elle une erreur de
-pression si la masse est correctement intégrée ?
+The experiment separates three questions. Does the implicit box use the correct density at each stage? How much Newton work can be avoided at constant accuracy? Does the local norm detect a pressure error if mass integration is correct?
 
-## Cache des densités
+## Density caching
 
-**Preuve analytique locale.** À 3 MPa, un gaz parfait de constante
-spécifique 500 J/(kg K) passe de 20 kg/m³ à 300 K à 19,672131 kg/m³
-à 305 K. Dans une conduite de 1 000 m de diamètre 0,8 m, on modifie
-seulement la température du demi-volume amont. Pour deux débits de
-10 kg/s et un pas de 60 s, le résidu de continuité vaut
-`(π D² L / 8) × (p/(R × 305) − p/(R × 300)) / 60 = −1,37337384 kg/s`.
-Ce calcul porte sur un essai de Newton, avant convergence.
+**Local analytical proof.** At 3 MPa, an ideal gas with specific heat capacity 500 J/(kg K) changes from 20 kg/m³ at 300 K to 19.672131 kg/m³ at 305 K. In a pipe of 1 000 m length and diameter 0.8 m, only the temperature of the upstream half-volume is modified. For two mass flow rates of 10 kg/s and a time step of 60 s, the continuity residual is `(π D² L / 8) × (p/(R × 305) − p/(R × 300)) / 60 = −1,37337384 kg/s`. This calculation refers to a Newton iteration before convergence.
 
-À la révision `26714570`, si les pressions et débits retrouvaient les
-mêmes bits, le résidu scalaire pouvait relire les deux densités antérieures
-et renvoyer zéro dans cet exemple. L’assemblage avec dérivées recalculait
-les densités avant de certifier la convergence. Le défaut portait donc
-sur une direction possible et sur la recherche linéaire. Il ne chiffre
-pas une erreur de masse de la solution publiée.
+At revision `26714570`, if pressures and flow rates retained the same bits, the scalar residual could re-read the two previous densities and return zero in this example. The assembly with derivatives recalculated the densities before certifying convergence. The defect thus pertained to a possible direction and to the linear search. It does not quantify an error in the published solution mass.
 
-La [boîte corrigée](../../../back/crates/gazflow-core/src/transient/pipe.rs)
-recalcule les densités, sauf si l’ancien et le nouveau stockage sont tous
-deux isothermes aux deux ports. Le terme spatial sans convection utilise
-le gaz fixe à la pression moyenne et reste réutilisable à ports identiques.
-Avec convection, le flux `q²/ρ` impose aussi l’identité des densités.
-Le test `unchanged_ports_do_not_freeze_a_new_storage_law` confronte cache
-et calcul neuf avec et sans convection, enchaîne deux écarts thermiques,
-un retour isotherme et une isentrope, puis vérifie le refus d’un écart
-hors domaine. Les [essais d’assemblage](../../../back/crates/gazflow-core/src/assembly/system/reuse_tests.rs)
-contrôlent le maillage, les données SI, la remise à zéro après échec
-et la comparaison au dernier bit sur la table GERG.
+The [corrected box](../../../back/crates/gazflow-core/src/transient/pipe.rs) recalculates densities, unless both the previous and current linepacks are isothermal at both ends. The spatial term without convection uses the gas at the mean pressure and remains reusable for identical ports. With convection, the flow `q²/ρ` also enforces density identity. Test `unchanged_ports_do_not_freeze_a_new_storage_law` compares cache and new calculation with and without convection, chains two thermal differences, one isothermal return, and an isentropic path, then verifies the rejection of a deviation outside the domain. The [assembly tests](../../../back/crates/gazflow-core/src/assembly/system/reuse_tests.rs) control the mesh, SI data, reset after failure, and comparison to the last bit on the GERG table.
 
-## Deux expériences indépendantes
+## Two independent experiments.
 
-Cette section décrit le banc de la campagne initiale. La [mise à disposition
-dans le noyau](newton58.md) précède le [réglage actuel](newton60.md).
+This section describes the initial campaign benchmark. The [core availability](newton58.md) precedes the [current setup](newton60.md).
 
-Le [solveur](../../../back/crates/gazflow-core/src/steady/newton.rs)
-conserve la référence corrigée. Seul le [banc D14](../../../back/crates/gazflow-io/benches/d14_full_networks.rs)
-compilé avec `d14-timings` lit `GAZFLOW_D14_NEWTON`. Il choisit explicitement
-`TransientConfig::newton_experiment` pour chaque étude. La reconstruction
-du cache conserve ce choix et efface l'historique. Une valeur inconnue est
-refusée par le banc. Les [variantes](../../../back/crates/gazflow-core/src/steady/newton/policy.rs)
-visent TR-BDF2 avec relaxation, table fixe homogène, uniquement des
-mailles de conduite et des facteurs compatibles. Les stations du
-banc sont en dérivation forcée. Le transport thermique ou de qualité,
-les lois actives conservées et les gaz locaux sont exclus.
+The [solver](../../../back/crates/gazflow-core/src/steady/newton.rs) preserves the corrected reference. Only the [bench D14](../../../back/crates/gazflow-io/benches/d14_full_networks.rs) compiled with `d14-timings` reads `GAZFLOW_D14_NEWTON`. It explicitly selects `TransientConfig::newton_experiment` for each study. The cache reconstruction preserves this selection and erases the history. An unknown value is rejected by the bench. The [variants](../../../back/crates/gazflow-core/src/steady/newton/policy.rs) target TR-BDF2 with relaxation, fixed homogeneous table, only pipe cells, and compatible factors. The bench stations are under forced derivation. Heat and quality transport, active laws, and local gases are excluded.
 
-* `reference` garde la recherche d’Armijo avec résidu scalaire et
-  assemble la jacobienne courante pour confirmer la convergence.
-* `candidate` mémorise le nombre de mises à jour de la résolution
-  précédente du même type d’étage. À ce rang, si la direction réutilise
-  des facteurs et que le pas est entier, l’essai d’Armijo calcule en
-  même temps la jacobienne. En cas d’échec de la dérivation, le résidu
-  scalaire est réessayé au même point. Si la prédiction est trop tardive,
-  la vérification habituelle a déjà eu lieu. Si elle est trop précoce,
-  le calcul se poursuit avec les mêmes critères. Une jacobienne anticipée
-  coûte alors plus cher qu’un résidu scalaire. L’optimisation vise
-  l’identité des échantillons, des bilans et des facteurs comptés.
-* `refresh` change l’algorithme de Newton modifié. À facteurs inchangés,
-  chaque étage met à jour son compteur `c ← max(0, c + itérations − 2)`.
-  Si `c ≥ 8`, le prochain étage de ce type repart de son amorce avec
-  une tangente neuve. La refactorisation remet le compteur à zéro.
-  Les constantes 2 et 8 sont des hypothèses de coût expérimentales.
-  Le changement de direction peut modifier les arrondis et la trajectoire.
+* `reference` retains the Armijo search with scalar residual and assembles the current Jacobian to confirm convergence.
+* `candidate` stores the number of previous resolution updates of the same type of stage. At this stage, if the direction reuses factors and the step is integer, the Armijo test simultaneously computes the Jacobian. In case of derivation failure, the scalar residual is retried at the same point. If the prediction is too late, the usual verification has already occurred. If it is too early, the calculation proceeds with the same criteria. An anticipated Jacobian then becomes more expensive than a scalar residual. Optimization aims at achieving sample identity, balance, and counted factors.
+* `refresh` changes the modified Newton algorithm. With unchanged factors, each stage updates its counter `c ← max(0, c + itérations − 2)`. If `c ≥ 8`, the next stage of this type restarts from its initial guess with a new tangent. Refactorization resets the counter to zero. The constants 2 and 8 are experimental cost hypotheses. A change in direction may affect rounding and the trajectory.
 
-Le trapèze et l’étage BDF ont leurs historiques séparés lorsque la
-pente de stockage dépend de la durée. Les essais au pas entier et au
-demi-pas ont aussi leurs propres caches. Une topologie, une commande
-de dérivation, un modèle ou une échelle incompatibles empêchent la
-réutilisation des facteurs. Les replis existants restent actifs si la
-direction échoue, si Armijo refuse le pas ou si la norme du résidu
-ne diminue pas au moins de moitié. Le [test de Newton](../../../back/crates/gazflow-core/src/steady/newton/policy/tests.rs)
-compare les deux types d’étages, compte les essais scalaires, vérifie
-la jacobienne, le changement de pas de 30 à 60 s et l’indépendance
-des deux compteurs.
+The trapezoidal and BDF stage histories are separate when the storage slope depends on duration. Full-step and half-step tests also have their own caches. Incompatible topologies, split controls, models, or scales prevent reuse of factors. Existing folds remain active if the direction fails, if Armijo rejects the step, or if the residual norm does not decrease by at least half. The [Newton test](../../../back/crates/gazflow-core/src/steady/newton/policy/tests.rs) compares the two types of stages, counts scalar trials, checks the Jacobian, the step change from 30 to 60, and the independence of the two counters.
 
-Lors d’une reprise, Euler implicite et le trapèze utilisent le même
-emplacement pour les facteurs numériques. Un pas d’Euler de 30 s
-et le premier étage d’un pas TR-BDF2 de 100 s ont des poids implicites
-proches (30 et 29,29 s), mais la relaxation s’applique sur des durées
-différentes (30 et 58,58 s). Si les autres conditions le permettent,
-Newton peut réutiliser les facteurs. Le test vérifie que le pas d’Euler
-efface l’historique expérimental de cet emplacement et ne fournit
-ni prédiction ni excédent d’itérations au trapèze. Le premier trapèze
-résolu après cette reprise initialise son propre historique.
+During a restart, the Euler implicit and trapezoidal methods use the same numerical factors location. An Euler step of 30 s and the first stage of a TR-BDF2 step of 100 s have implicit weights close to (30 and 29.29 s), but relaxation is applied over different durations (30 and 58.58 s). If other conditions allow it, Newton can reuse the factors. The test checks that the Euler step erases the experimental history at this location and provides neither prediction nor iteration excess to the trapezoidal method. The first trapezoidal step solved after this restart initializes its own history.
 
-## Limite des deux estimateurs sur une conduite courte
+## Limit of the two estimators on a short pipe
 
-Le [test de 48 s](../../../back/crates/gazflow-core/tests/transient_newton57.rs)
-utilise une seule maille de 20 m de diamètre 0,5 m, avec quantité de
-mouvement algébrique, méthane GERG à 288,15 K et pression de départ
-de 6 MPa à l’entrée. Les deux débits sont ensuite imposés. La sortie
-reste à 10 kg/s. L’entrée monte linéairement de 10 à 10,1 kg/s en
-16 s, redescend en 16 s, puis passe de 10 à 9,95 kg/s à 40 s.
-Le premier pas après le saut doit être un pas d’Euler implicite.
+The [48 test](../../../back/crates/gazflow-core/tests/transient_newton57.rs) uses a single cell of 20 m in diameter 0.5 m, with algebraic momentum, methane GERG at 288.15 K and an inlet pressure of 6 MPa. Both flow rates are then imposed. The outlet remains at 10 kg/s. The inlet increases linearly from 10 to 10.1 kg/s over 16 s, decreases over 16 s, and then varies from 10 to 9.95 kg/s over 40 s. The first time step after the jump must be an implicit Euler step.
 
-**Preuve analytique de masse.** Le triangle de 32 s ajoute 1,6 kg.
-Les 8 dernières secondes en retirent 0,4 kg. À chaque pas, le test
-vérifie l’intégrale exacte, le stock et le défaut de bilan à 10⁻⁷ kg
-près. La norme adaptative suit ici la masse volumique moyenne.
-Le débit algébrique en est exclu. Une intégration exacte de la masse
-peut donc coexister avec une erreur de pression liée à l’écart de
-température de stockage.
+**Analytical mass proof.** The 32 s triangle adds 1.6 kg and removes 0.4 kg in the last 8 seconds. At each time step, the test checks the exact integral, the linepack, and the balance error to within 10⁻⁷ kg. The adaptive norm follows the average volumetric density. The algebraic flow rate is excluded. An exact mass integration can thus coexist with a pressure error linked to the temperature deviation in the linepack.
 
-**Comparaison numérique temporelle.** Deux facteurs d’échange visent
-respectivement 40 s et 0,4 s pour le temps de relaxation initial à
-l’entrée. Le coefficient est ensuite recalculé par étage. Les maxima
-portent sur la pression aval et l’écart de température du port aval
-à 8, 16, 24, 32, 40 et 48 s, sans interpolation. On compare aux pas
-imposés fins sur le même maillage. Il n’y a pas de mesure de terrain
-ni de validation de la résolution spatiale. En particulier, une maille
-unique ne résout pas la propagation d’un front.
+**Temporal numerical comparison.** Two heat exchange factors target respectively 40 s and 0.4 s for the initial relaxation time at the inlet. The coefficient is then recalculated stage by stage. Maxima occur at the downstream pressure and downstream temperature deviation at 8, 16, 24, 32, 40, and 48 s, without interpolation. Comparisons are made against fine imposed time steps on the same mesh. There is no terrain measurement nor spatial resolution validation. In particular, a single cell does not resolve the propagation of a shock front.
 
-| Temps d’échange initial visé | Estimateur | Norme locale maximale avant saut, plafond 4 s | Écart de pression à 4 s puis 1 s (Pa) | Écart thermique à 4 s puis 1 s (mK) |
+| Targeted initial exchange time | Estimator | Local maximum error before jump, ceiling at 4 s | Pressure deviation at 4 s then at 1 s (Pa) | Temperature deviation at 4 s then at 1 s (mK) |
 |---|---|---:|---:|---:|
-| 40 s | Doublement | 3,45 × 10⁻¹⁰ | 3,841 puis 0,497 | 0,143 puis 0,010 |
-| 40 s | Embarqué | 1,64 × 10⁻⁹ | 12,821 puis 0,935 | 0,467 puis 0,037 |
-| 0,4 s | Doublement | 2,09 × 10⁻¹⁰ | 3,456 puis 0,322 | 0,125 puis 0,012 |
-| 0,4 s | Embarqué | 1,02 × 10⁻⁹ | 11,386 puis 1,085 | 0,407 puis 0,040 |
+| 40 s | Doubling | 3.45 × 10⁻¹⁰ | 3.841 then 0.497 | 0.143 then 0.010 |
+| 40 s | Onboard | 1.64 × 10⁻⁹ | 12.821 then 0.935 | 0.467 then 0.037 |
+| 0.4 s | Doubling | 2.09 × 10⁻¹⁰ | 3.456 then 0.322 | 0.125 then 0.012 |
+| 0.4 s | Onboard | 1.02 × 10⁻⁹ | 11.386 then 1.085 | 0.407 then 0.040 |
 
-Les écarts sont calculés face au pas imposé de 1/32 s. Les deux pas
-imposés de 1/16 et 1/32 s diffèrent au plus de 0,0271 Pa et 0,000606 mK
-pour 40 s, de 0,00483 Pa et 0,000206 mK pour 0,4 s. Au plafond de 4 s,
-chacun des quatre essais accepte 13 pas sans rejet, dont un redémarrage
-Euler. Le doublement demande 73 étages et l’embarqué 33. Pour les quatre
-essais, un écart de pression supérieur à 1 Pa existe déjà sur les cinq
-dates antérieures au changement de débit, malgré la très faible norme
-locale. Celle-ci est adimensionnelle. Les maxima de pression et de
-température du tableau couvrent aussi la sixième date, après reprise.
+Differences are measured against the fixed step of 1/32 s. The two fixed steps of 1/16 and 1/32 s differ by at most 0.0271 Pa and 0.000606 mK for 40 s, and by 0.00483 Pa and 0.000206 mK for 0.4 s. At the 4 s cap, each of the four runs accepts 13 steps without rejection, including one Euler restart. Step doubling requires 73 stages and the embedded estimator 33. In all four runs, the pressure difference exceeds 1 Pa at the five observation times before the flow change, despite the very small local norm. The norm is dimensionless. The pressure and temperature maxima in the table also include the sixth observation time, after the restart.
 
-Le [contre-exemple analytique de décroissance raide](07-numerics.md#contrôle-analytique-sur-une-décroissance-raide)
-reste applicable. L’estimateur embarqué brut surestime fortement cette
-erreur pour `hλ = −100`. La protection des fronts, la reprise Euler et
-le doublement de pas par défaut restent en place.
+The [analytical counterexample of sharp decay](07-numerics.md#analytical-control-on-a-stiff-decay) remains valid. The raw embedded estimator strongly overestimates this error for `hλ = −100`. Front protection, Euler restart, and default time step doubling remain in place.
 
-## Journée D14 sur GasLib-135
+## Day D14 on GasLib-135
 
-Le [banc D14](../validation/benchmarks/d14-full-networks/README.md)
-garde la nomination publique, 29 stations en dérivation, 3 533 cellules
-et la hausse de soutirage de 0,01 % à midi. Le contrôle utilise les
-135 pressions nodales, les 170 débits d’éléments et le stock total aux
-288 dates communes. L’empreinte des échantillons couvre aussi les
-états internes sérialisés. Les compteurs de résolutions et d’assemblages
-incluent le travail du solveur. Les durées imbriquées ne s’additionnent
-pas. Le pic résident du processus inclut l’initialisation et la
-sérialisation après la simulation.
+The [benchmark D14](../validation/benchmarks/d14-full-networks/README.md) retains its public designation, with 29 branch stations, 3,533 cells, and a suction lift increase of 0.01% at noon. The control uses the 135 nodal pressures, the 170 element flow rates, and the total linepack at the 288 common dates. The sample fingerprints also cover the serialized internal states. The resolution and assembly counters include solver work. Nested durations do not add up. The resident peak of the process includes initialization and serialization after simulation.
 
-### Travail et empreintes
+### Work and fingerprints
 
-Les [dix calculs en mode release](../validation/benchmarks/d14-full-networks/newton57.json)
-utilisent deux fils sur un poste partagé. Tous atteignent 86 400 s
-sans rejet, avec quatre factorisations numériques chacun. À 300 s,
-ils acceptent 288 pas. Le doublement utilise 1 728 étages et l’embarqué
-580. La colonne GERG compte les évaluations directes de l’équation
-d’état pendant le transitoire, hors interpolations de la table. Le
-temps de simulation exclut l’amorce et la sérialisation des échantillons.
+The [ten release-mode calculations](../validation/benchmarks/d14-full-networks/newton57.json) run on two threads on a shared node. All reach 86,400 s without rejection, with four numerical factorizations each. At 300 s, they accept 288 steps. Doubling uses 1,728 stages and the embedded solver.
+580. The GERG column counts direct evaluations of the equation of state during the transient, excluding table interpolations. Simulation time excludes the initial guess and sample serialization.
 
-| Estimateur | Variante | Plafond (s) | Assemblages | Résolutions linéaires | GERG | Simulation (s) | Pic résident (Kio) |
+| Estimator | Variant | Ceiling (s) | Assemblies | Linear resolutions | GERG | Simulations (s) | Peak resident (Kio) |
 |---|---|---:|---:|---:|---:|---:|---:|
-| Doublement | `26714570` | 300 | 8 216 | 4 877 | 2 817 | 18,48 | 668 000 |
-| Doublement | Référence corrigée | 300 | 6 843 | 3 456 | 2 817 | 27,09 | 667 848 |
-| Doublement | Prédiction | 300 | 5 123 | 3 456 | 2 817 | 24,78 | 668 020 |
-| Doublement | Renouvellement | 300 | 6 843 | 3 456 | 2 817 | 30,49 | 667 816 |
-| Embarqué | `26714570` | 300 | 2 858 | 1 730 | 1 669 | 6,16 | 667 076 |
-| Embarqué | Référence corrigée | 300 | 2 300 | 1 160 | 1 669 | 8,72 | 667 044 |
-| Embarqué | Prédiction | 300 | 1 726 | 1 160 | 1 669 | 7,42 | 666 988 |
-| Embarqué | Renouvellement | 300 | 2 300 | 1 160 | 1 669 | 10,61 | 666 764 |
-| Doublement | Référence corrigée | 150 | 13 584 | 6 907 | 4 545 | 55,06 | 1 304 480 |
-| Doublement | Référence corrigée | 75 | 26 240 | 13 711 | 8 001 | 99,95 | 2 577 004 |
+| Doubling | `26714570` | 300 | 8 216 | 4 877 | 2 817 | 18.48 | 668 000 |
+| Doubling | Corrected reference | 300 | 6 843 | 3 456 | 2 817 | 27.09 | 667 848 |
+| Doubling | Prediction | 300 | 5 123 | 3 456 | 2 817 | 24.78 | 668 020 |
+| Doubling | Renewal | 300 | 6 843 | 3 456 | 2 817 | 30.49 | 667 816 |
+| Onboard | `26714570` | 300 | 2 858 | 1 730 | 1 669 | 6.16 | 667 076 |
+| Onboard | Corrected reference | 300 | 2 300 | 1 160 | 1 669 | 8.72 | 667 044 |
+| Onboard | Prediction | 300 | 1 726 | 1 160 | 1 669 | 7.42 | 666 988 |
+| Onboard | Renewal | 300 | 2 300 | 1 160 | 1 669 | 10.61 | 666 764 |
+| Doubling | Corrected reference | 150 | 13 584 | 6 907 | 4 545 | 55.06 | 1 304 480 |
+| Doubling | Corrected reference | 75 | 26 240 | 13 711 | 8 001 | 99.95 | 2 577 004 |
 
-**Correction du cache.** Entre `26714570` et la référence corrigée, les
-empreintes changent pour les deux estimateurs. Les écarts restent
-inférieurs à 4,29 × 10⁻⁷ Pa, 2,05 × 10⁻¹⁰ kg/s et 1,26 × 10⁻⁶ kg.
-Avec le doublement, le nombre d’assemblages baisse mais leur durée
-cumulée passe de 9,64 à 15,22 s. L’historique passe aussi de 3,36 à
-5,18 s et la production des résultats de 1,98 à 3,20 s. Le temps CPU
-du processus complet baisse de 31,08 à 28,63 s. Ces passages uniques
-sur deux versions ne séparent pas le coût de la correction, celui de
-l’instrumentation, la charge de la machine et l’état des caches.
+**Cache correction.** The fingerprints change for both estimators between `26714570` and the corrected reference. Differences remain below 4.29 × 10⁻⁷ Pa, 2.05 × 10⁻¹⁰ kg/s and 1.26 × 10⁻⁶ kg. With step doubling, the number of assemblies falls but their cumulative time rises from 9.64 to 15.22 s. History processing also rises from 3.36 to 5.18 s and result generation from 1.98 to 3.20 s. CPU time for the full process falls from 31.08 to 28.63 s. These single runs of two versions cannot separate the effects of the correction, instrumentation, machine load and cache state.
 
-**Prédiction.** Pour chaque estimateur, la prédiction conserve les
-empreintes de la référence corrigée, les bilans et le nombre de
-résolutions. Avec le doublement, les assemblages scalaires passent
-de 5 111 à 3 387 et les assemblages avec dérivées de 1 732 à 1 736.
-L’économie nette est de 1 720 assemblages sur 6 843, soit 25,1 %.
-Avec l’embarqué, elle est de 574 sur 2 300, soit 25,0 %.
+**Prediction.** For each estimator, the prediction preserves the fingerprints of the corrected reference, the balances, and the number of resolutions. With doubling, scalar assemblies decrease from 5,111 to 3,387 and derivative assemblies increase from 1,732 to 1,736. The net savings amount to 1,720 assemblies out of 6,843, or 25.1%. With embedded execution, the savings are 574 out of 2,300, or 25.0%.
 
-**Renouvellement.** Aucun des deux essais ne déclenche
-`newton_refresh`. Les compteurs et les sorties restent identiques à
-ceux de la référence corrigée. Les durées augmentent pourtant de
-12,6 % et 21,6 %. Il n’y a aucune factorisation supplémentaire à
-laquelle imputer ces écarts. Cette journée ne permet pas de juger
-le bénéfice d’un renouvellement effectif.
+**Renewal.** Neither of the two runs triggers `newton_refresh`. Counters and outputs remain identical to those of the corrected reference. However, durations increase by 12.6% and 21.6%, respectively. No additional factorization can be attributed to these discrepancies. This day does not allow judging the benefit of an actual renewal.
 
-### Vingt paires par estimateur
+### Twenty pairs per estimator
 
-Le [rapport des paires](../validation/benchmarks/d14-full-networks/paires57.json)
-provient du moteur `24633380` avec instrumentation, sur les mêmes deux cœurs
-réservés, pendant la campagne 4197 sur deux autres cœurs. Ce second binaire
-inclut la vérification d'un rejet embarqué après redémarrage. Cette voie
-n'est pas déclenchée ici. Les deux empreintes d'échantillons concordent
-avec les mesures détaillées précédentes. Les 84 exécutions, dont quatre
-chauffes, conservent l'empreinte propre à leur estimateur et le même nombre
-de résolutions linéaires.
+The [pairs report](../validation/benchmarks/d14-full-networks/paires57.json) is generated by the `24633380` engine with instrumentation, on the same two reserved cores, during campaign 4197, on two other cores. This second binary includes a built-in rejection check after restart. This path is not triggered here. The sample fingerprints match the previous detailed measurements. The 84 executions, including four warm-ups, preserve the unique fingerprint of their estimator and the same number of linear resolutions.
 
-Ces vingt paires par estimateur ont été mesurées avant la correction
-qui exclut les itérations d’Euler de l’historique expérimental. La journée
-mesurée ne comporte aucune reprise Euler. Les temps ci-dessous restent
-ceux de `24633380` et ne renseignent pas sur le coût d’une reprise.
-Un passage de contrôle de chaque combinaison sur `9293b12c` retrouve
-les quatre mêmes empreintes d’échantillons, avec le binaire
-`9a93c896970d9c9756985017920b0d2c239a32b3d0f795e9e31deac383775714`.
-Ces quatre contrôles ne sont pas ajoutés aux vingt paires.
-Après déplacement du paramétrage dans le banc, le binaire
-`6333188f4a27c38f7e8419cb4b5a287b6dea784538226f35b94161e99be9e418`
-retrouve à son tour les quatre empreintes et les comptes de travail.
-En doublement, le nombre d'assemblages passe de 6 843 à 5 123 pour
-3 456 résolutions linéaires. En embarqué, il passe de 2 300 à 1 726
-pour 1 160 résolutions. Les choix sont désormais indépendants entre
-études d'un même processus.
+These twenty pairs per estimator were measured before the correction, excluding Euler iterations from the experimental history. The measured day contains no Euler restart. The times below remain those of `24633380` and do not reflect the cost of a restart. A control pass for each combination on `9293b12c` retrieves the same four sample fingerprints, using binary `9a93c896970d9c9756985017920b0d2c239a32b3d0f795e9e31deac383775714`. These four controls are not added to the twenty pairs. After relocating the parameterization in the benchmark, binary `6333188f4a27c38f7e8419cb4b5a287b6dea784538226f35b94161e99be9e418` retrieves the same four fingerprints and the work counts. Doubled, the number of assemblies decreases from 6,843 to 5,123 for 3,456 linear resolutions. On-board, it decreases from 2,300 to 1,726 for 1,160 resolutions. Choices are now independent between studies of the same process.
 
-| Estimateur | Newton | Médiane (s) | 95e centile (s) | Temps CPU médian (s) | Pic résident maximal (Kio) |
+| Estimator | Newton | Median (s) | 95th percentile (s) | Median CPU time (s) | Maximum resident peak (Kio) |
 |---|---|---:|---:|---:|---:|
-| Doublement | Référence | 20,608 | 22,921 | 27,117 | 668 072 |
-| Doublement | Prédiction | 17,751 | 19,419 | 23,751 | 668 116 |
-| Embarqué | Référence | 7,252 | 7,858 | 9,054 | 667 184 |
-| Embarqué | Prédiction | 6,232 | 7,084 | 8,225 | 667 180 |
+| Doubling | Reference | 20.608 | 22.921 | 27.117 | 668 072 |
+| Doubling | Prediction | 17.751 | 19.419 | 23.751 | 668 116 |
+| Onboard | Reference | 7.252 | 7.858 | 9.054 | 667 184 |
+| Onboard | Prediction | 6.232 | 7.084 | 8.225 | 667 180 |
 
-La variation médiane **des rapports appariés** atteint −12,92 % en
-doublement et −13,47 % en embarqué. La prédiction est plus rapide
-dans 19 puis 18 paires sur 20. Le 95e centile des variations atteint
-−4,23 % et +10,67 % respectivement. Ces chiffres ne se calculent pas
-par le quotient des deux médianes de la table. Le temps CPU cumulé
-ne se lit pas comme une durée murale. Aucun de ces profils n'atteint
-une médiane de 5 s ou de 2 s. Les conclusions sont limitées à la charge
-et au réseau essayés. Une répétition sur machine dédiée reste nécessaire
-avant de promouvoir la prédiction.
+The median change **in the paired ratios** reaches −12.92 % with step doubling and −13.47 % with the embedded estimator. Prediction is faster in 19 and 18 pairs out of 20, respectively. The 95th percentile of the changes reaches −4.23 % and +10.67 %, respectively. Dividing the two medians in the table does not yield these figures. Cumulative CPU time differs from elapsed wall time. None of these profiles achieves a median of 5 s or 2 s. The conclusions apply only to the workload and network tested. Repeat the test on a dedicated machine before recommending prediction.
 
-### Sensibilité au pas
+### Sensitivity to time step
 
-Ces maxima absolus comparent les références corrigées aux 288 dates
-communes, sans interpolation. Un milligramme par seconde vaut 10⁻⁶ kg/s.
+These absolute maxima compare corrected references against 288 common dates, without interpolation. One milligram per second equals 10⁻⁶ kg/s.
 
-| Deux trajectoires comparées | Pression (mPa) | Débit (mg/s) | Stock total (g) |
+| Two compared trajectories | Pressure (mPa) | Flow rate (mg/s) | Total inventory (g) |
 |---|---:|---:|---:|
-| Doublement à 300 et 150 s | 0,595 | 0,610 | 0,174 |
-| Doublement à 150 et 75 s | 0,233 | 0,319 | 0,048 |
-| Doublement à 300 et 75 s | 0,735 | 0,629 | 0,222 |
-| Embarqué à 300 s et doublement à 75 s | 2,996 | 1,685 | 0,920 |
+| Doubling at 300 and 150 s | 0.595 | 0.610 | 0.174 |
+| Doubling at 150 and 75 s | 0.233 | 0.319 | 0.048 |
+| Doubling at 300 and 75 s | 0.735 | 0.629 | 0.222 |
+| On-board at 300 s and doubling at 75 s | 2.996 | 1.685 | 0.920 |
 
-Le maximum de pression se déplace de `sink_4` à 43 500 s pour le
-premier raffinement à `sink_36` à 43 800 s pour le second. Le maximum
-de stock apparaît à midi dans les quatre comparaisons. Le défaut
-absolu de bilan de fin de journée atteint 0,0241 g à 75 s, valeur
-distincte des écarts de stock entre simulations. Ces essais montrent
-une diminution des écarts successifs sur une sollicitation faible.
-Ils ne déterminent ni un ordre asymptotique ni une erreur par rapport
-au terrain. Le doublement et la politique de Newton de référence
-étaient les choix par défaut lors de cette campagne.
+The maximum pressure shifts from `sink_4` at 43,500 s to `sink_36` at 43,800 s for the first refinement and the second. The maximum inventory appears at noon in all four comparisons. The absolute balance defect at end-of-day reaches 0.0241 g at 75 s, a value distinct from the inventory discrepancies between simulations. These tests show a successive reduction in discrepancies under a weak load. They neither establish an asymptotic order nor provide an error relative to the field. Doubling and the Newton reference policy were the default choices during this campaign.
 
-Le [témoin SIMD](../validation/benchmarks/b13-simd/README.md) isole la
-continuité d’Euler, données déjà rangées en colonnes. Il exclut notamment
-la préparation des lois de stockage, les interpolations et les dérivées.
-Son résultat ne s’applique donc pas directement aux assemblages ci-dessus.
-Aucun noyau GPU n’a été évalué. Le [partage du préfixe d’une campagne](../validation/planning/c12-135.md)
-suppose un départ et un historique communs, absents de la comparaison
-entre deux estimateurs.
+The [SIMD reference case](../validation/benchmarks/b13-simd/README.md) isolates Euler continuity, with data already arranged in columns. It excludes, in particular, the preparation of storage laws, interpolations, and derivatives. Its result therefore does not directly apply to the above assemblies. No GPU kernel has been evaluated. The [shared campaign prefix](../validation/planning/c12-135.md) assumes a common starting point and history, both of which are absent from the comparison between two estimators.
 
 ### Reproduction
 
-Depuis `back` dans le conteneur du banc, avec le [budget CPU partagé](../../testing/cpu-budget.md),
-le corpus en lecture seule et `/results` inscriptible, construire dans
-chaque arbre le banc avec `cargo build --locked --release -j 1 -p gazflow-io --bench d14_full_networks --features nlp-ipopt,d14-timings --message-format=json`.
-Copier le fichier `executable` de la cible `d14_full_networks` sous `/results/base` pour
-`26714570` et `/results/corrected` pour la version étudiée. Lancer
-ensuite dans le second arbre, sans autre option `GAZFLOW_D14_*` définie,
-les commandes suivantes.
+Starting from `back` in the benchmark container, with the [shared CPU budget](../../testing/cpu-budget.md), the read-only corpus and `/results` editable, build the benchmark in each tree with `cargo build --locked --release -j 1 -p gazflow-io --bench d14_full_networks --features nlp-ipopt,d14-timings --message-format=json`. Copy the file `executable` from target `d14_full_networks` to `/results/base` for `26714570` and to `/results/corrected` for the studied version. Then launch in the second tree, without any other option `GAZFLOW_D14_*` defined, the following commands.
 
 ```bash
 set -eu
@@ -316,25 +140,8 @@ cargo test --locked --profile validation -j 1 -p gazflow-core \
     --test transient_thermal_relaxation -- --test-threads=1 --nocapture
 ```
 
-Le [lanceur](../validation/benchmarks/d14-full-networks/mesure57.py)
-utilise un processus distinct par passage. Le [contrôle](../validation/benchmarks/d14-full-networks/newton57.py)
-vérifie les empreintes des fichiers bruts, la fin de journée, les entrées,
-les pas, les ressources et les maxima. Les fichiers de trajectoire restent
-hors dépôt.
+The [launcher](../validation/benchmarks/d14-full-networks/mesure57.py) uses a separate process per invocation. The [control](../validation/benchmarks/d14-full-networks/newton57.py) checks the fingerprints of raw files, end-of-day, inputs, steps, resources, and maxima. Trajectory files remain outside the repository.
 
-Le [banc par paires](../validation/benchmarks/d14-full-networks/paires57.py)
-utilise le même binaire avec et sans prédiction, sans export de trajectoire.
-Pour chaque estimateur, il lance d’abord une chauffe de la référence et de
-la prédiction, puis vingt paires en alternant l’ordre. Le premier passage
-mesuré utilise la prédiction. Il vérifie à chaque exécution les empreintes
-des échantillons complets, les diagnostics et les compteurs. Le temps CPU
-et le pic résident sont ceux de chaque processus enfant sous Linux. Pour
-chaque métrique, le 95e centile est la 19e valeur sur vingt après tri.
-La variation par paire est `100 × (candidat / référence − 1)`.
-Relancer `python3 -B "$D/paires57.py" /results` sans binaire recalcule le
-bilan `paires57.json` depuis le journal `paires57.jsonl`. Pour une nouvelle
-mesure, fournir un répertoire où ce journal n’existe pas.
+The [benchmark by pairs](../validation/benchmarks/d14-full-networks/paires57.py) uses the same binary with and without prediction, without trajectory export. For each estimator, it first runs a warm-up of the reference and prediction, then twenty pairs alternating in order. The first measured pass uses the prediction. It checks at each execution the fingerprints of complete samples, diagnostics, and counters. The CPU time and peak resident memory are those of each child process under Linux. For each metric, the 95th percentile is the 19th value after sorting among twenty. The pair-wise variation is `100 × (candidat / référence − 1)`. Relaunching `python3 -B "$D/paires57.py" /results` without binary recalculates the balance `paires57.json` from the journal `paires57.jsonl`. For a new measurement, provide a directory where this journal does not exist.
 
-Une décision sur la vitesse exige une chauffe, vingt paires alternées
-sur un poste dédié, la médiane, le 95e centile et la mémoire. Les cibles
-de 5 s puis de 2 s restent à qualifier.
+A decision on flow velocity requires heating, twenty alternating pairs on a dedicated station, the median, the 95th percentile, and memory. The targets of 5 s and then 2 s remain to be qualified.

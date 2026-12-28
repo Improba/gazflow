@@ -1,124 +1,57 @@
-# R21 · Première compression sur un té et deux croix
+# R21 · First compression on a tee and two crosses
 
-**Le premier saut ne départage pas les deux modèles.** Sur les huit
-voies de sortie et les trois contrôles amont, les prédictions acoustiques
-et celles d’un calcul de Riemann se trouvent dans l’enveloppe des tracés
-publiés. Cette enveloppe contient à la fois les mesures et la simulation
-des auteurs. Seules quatre marques se détachent dans les onze fenêtres.
-Elles s’écartent localement des deux modèles de plateau.
+**The first jump does not distinguish between the two models.** For the eight outlet branches and three upstream controls, the acoustic predictions and those from a Riemann calculation fall within the envelope of the published traces. This envelope includes both the measured and the authors' simulated data. Only four markers stand out among the eleven windows. They locally deviate from both plateau models.
 
-**Le signe de la pression après le premier retour distingue les deux
-montages en croix.** Au capteur du bras court, tous les tracés passent
-sous le niveau initial à bout ouvert et restent au-dessus à bout fermé
-dans la fenêtre tardive retenue. La chambre peut aussi contribuer à ce
-signal. On ne peut en déduire un coefficient de réflexion.
+**The sign of pressure after the first return distinguishes the two cross-connections.** At the sensor of the short arm, all traces drop below the initial level at open end and remain above at closed end within the retained late window. The chamber may also contribute to this signal. One cannot deduce a reflection coefficient.
 
-[Protocole avant lecture des sorties](protocole.md) · [Complément après inspection](complement.md) · [Coordonnées et bornes](lectures.csv)
+[Protocol before output reading](protocole.md) · [Complement after inspection](complement.md) · [Coordinates and bounds](lectures.csv)
 
-## Expérience et conditions initiales
+## Experiment and initial conditions
 
-[William-Louis, Ould-El-Hadrami et Tournier, 1998](https://doi.org/10.1243/0954406981521033)
-rompent une membrane dans un tube à choc relié à deux puis trois autres
-conduites. Le [§ 4, p. 55](https://citeseerx.ist.psu.edu/document?doi=a42724f8f29fc02aa0b98d2c4d2379203ce62dd8&repid=rep1&type=pdf#page=7)
-indique un écart initial de 15 kPa et une acquisition à 100 kHz. Les
-chambres haute et basse pression mesurent 0,53 et 3,10 m. Le tube 2
-latéral mesure 2,595 m, le tube 3 dans le prolongement du tube 1 mesure
-1,725 m. Le tube 4 additionnel mesure 0,845 m. Les sections sont égales.
+[William-Louis, Ould-El-Hadrami and Tournier, 1998](https://doi.org/10.1243/0954406981521033) rupture a membrane in a shock tube connected to two or three other pipes. [§ 4, p. 55](https://citeseerx.ist.psu.edu/document?doi=a42724f8f29fc02aa0b98d2c4d2379203ce62dd8&repid=rep1&type=pdf#page=7) specifies an initial pressure difference of 15 kPa and a sampling rate of 100 kHz. The high- and low-pressure chambers measure 0.53 and 3.10 m, respectively. The lateral tube 2 measures 2.595 m, the tube 3 extending from tube 1 measures 1.725 m, and the additional tube 4 measures 0.845 m. All cross-sections are equal.
 
-Les figures [5, p. 52](https://citeseerx.ist.psu.edu/document?doi=a42724f8f29fc02aa0b98d2c4d2379203ce62dd8&repid=rep1&type=pdf#page=4),
-[6, p. 53](https://citeseerx.ist.psu.edu/document?doi=a42724f8f29fc02aa0b98d2c4d2379203ce62dd8&repid=rep1&type=pdf#page=5)
-et [7, p. 54](https://citeseerx.ist.psu.edu/document?doi=a42724f8f29fc02aa0b98d2c4d2379203ce62dd8&repid=rep1&type=pdf#page=6)
-placent les capteurs des tubes 1 à 4 à 0,48 m en amont puis à 0,52,
-0,48 et 0,43 m en aval du raccord. Le capteur supplémentaire dans la
-chambre est exclu. Les pointillés indiquent l’expérience et le trait
-continu le calcul publié.
+Figures [5, p. 52](https://citeseerx.ist.psu.edu/document?doi=a42724f8f29fc02aa0b98d2c4d2379203ce62dd8&repid=rep1&type=pdf#page=4), [6, p. 53](https://citeseerx.ist.psu.edu/document?doi=a42724f8f29fc02aa0b98d2c4d2379203ce62dd8&repid=rep1&type=pdf#page=5), and [7, p. 54](https://citeseerx.ist.psu.edu/document?doi=a42724f8f29fc02aa0b98d2c4d2379203ce62dd8&repid=rep1&type=pdf#page=6) place the sensors for tubes 1 to 4 at 0.48 m upstream and at 0.52, 0.48, and 0.43 m downstream of the junction. The additional sensor in the chamber is excluded. Dashed lines indicate the experiment and solid lines the published calculation.
 
-[Daude, Berry et Galon, 2019, manuscrit p. 27, § 3.9, tableaux 9 et 10](https://www.researchgate.net/publication/333853274_A_Finite-Volume_method_for_compressible_non-equilibrium_two-phase_flows_in_networks_of_elastic_pipelines_using_the_Baer-Nunziato_model)
-reprennent les trois essais. De leurs conditions de calcul, on retient
-les états dominants au repos à 115 et 100 kPa absolus pour 1,4145 et
-1,23 kg/m³ respectivement. Leur diamètre de calcul de 10 mm n’intervient
-pas ici car les sections se simplifient. Ces paramètres complètent le
-montage sous hypothèses. On suppose un seul gaz parfait, γ = 1,4, même
-température initiale, sans frottement ni transfert thermique. La célérité
-initiale c vaut 337,37 m/s. La reprise de 2019 ne fournit aucun essai
-supplémentaire indépendant.
+[Daude, Berry and Galon, 2019, manuscript p. 27, § 3.9, tables 9 and 10](https://www.researchgate.net/publication/333853274_A_Finite-Volume_method_for_compressible_non-equilibrium_two-phase_flows_in_networks_of_elastic_pipelines_using_the_Baer-Nunziato_model) reproduce the three experiments. From their computational conditions, the dominant equilibrium states at rest are retained at 115 and 100 kPa absolute for 1.4145 and 1.23 kg/m³, respectively. Their calculated diameter of 10 mm is not relevant here since the cross-sections simplify. These parameters complete the setup under assumptions. A single perfect gas is assumed, γ = 1.4, with identical initial temperature, no friction, and no thermal exchange. The initial wave speed c is 337.37 m/s. The 2019 restart provides no additional independent test.
 
-## Pressions comparées
+## Compared pressures
 
-Variations par rapport à la basse pression initiale en kPa. Les bornes
-couvrent tous les traits de la fenêtre incluant la marge de lecture. La
-dernière colonne donne seulement les marques séparées, avec la même
-marge verticale. Un tiret indique qu’aucune marque ne peut être séparée.
+Pressure variations relative to the initial low pressure in kPa. The bounds cover all traces within the window including the reading margin. The last column shows only the separated marks, with the same vertical margin. A dash indicates that no separation is possible.
 
-| Figure et tube | Enveloppe des tracés | Acoustique | Riemann au nœud | Marque isolée |
+| Figure and tube | Envelope of the traces | Acoustics | Riemann at the node | Isolated mark |
 | --- | ---: | ---: | ---: | ---: |
-| 5, té, 1 | 6,03 à 8,69 | 7,50 | 7,20 | - |
-| 5, té, 2 | 3,79 à 6,16 | 5,00 | 4,75 | 5,40 à 6,16 |
-| 5, té, 3 | 3,91 à 6,07 | 5,00 | 4,75 | 5,32 à 5,88 |
-| 6, croix ouverte, 1 | 6,92 à 9,38 | 7,50 | 7,20 | - |
-| 6, croix ouverte, 2 | 3,07 à 4,78 | 3,75 | 3,55 | - |
-| 6, croix ouverte, 3 | 3,40 à 5,57 | 3,75 | 3,55 | 5,00 à 5,57 |
-| 6, croix ouverte, 4 | 2,68 à 4,66 | 3,75 | 3,55 | - |
-| 7, croix fermée, 1 | 5,91 à 8,75 | 7,50 | 7,20 | - |
-| 7, croix fermée, 2 | 2,64 à 4,34 | 3,75 | 3,55 | 2,64 à 3,40 |
-| 7, croix fermée, 3 | 2,88 à 4,87 | 3,75 | 3,55 | - |
-| 7, croix fermée, 4 | 2,92 à 4,43 | 3,75 | 3,55 | - |
+| 5, tee, 1 | 6.03 to 8.69 | 7.50 | 7.20 | - |
+| 5, tee, 2 | 3.79 to 6.16 | 5.00 | 4.75 | 5.40 to 6.16 |
+| 5, tee, 3 | 3.91 to 6.07 | 5.00 | 4.75 | 5.32 to 5.88 |
+| 6, open cross, 1 | 6.92 to 9.38 | 7.50 | 7.20 | - |
+| 6, open cross, 2 | 3.07 to 4.78 | 3.75 | 3.55 | - |
+| 6, open cross, 3 | 3.40 to 5.57 | 3.75 | 3.55 | 5.00 to 5.57 |
+| 6, open cross, 4 | 2.68 to 4.66 | 3.75 | 3.55 | - |
+| 7, closed cross, 1 | 5.91 to 8.75 | 7.50 | 7.20 | - |
+| 7, closed cross, 2 | 2.64 to 4.34 | 3.75 | 3.55 | 2.64 to 3.40 |
+| 7, closed cross, 3 | 2.88 to 4.87 | 3.75 | 3.55 | - |
+| 7, closed cross, 4 | 2.92 to 4.43 | 3.75 | 3.55 | - |
 
-Les quatre marques sont compatibles avec des portions de pointillé.
-Sur le té, elles sont au-dessus des deux valeurs calculées. Sur la
-croix ouverte, une marque se trouve au-dessus, sur la croix fermée une
-autre au-dessous. La séparation d’une marque est d’autant plus facile
-qu’elle s’écarte du calcul publié. Cette sélection empêche d’estimer une
-moyenne expérimentale. Le décalage de ±0,2 ms conserve les deux modèles
-dans les onze enveloppes. Les marques du tube 2 du té et du tube 3 de la
-croix ouverte disparaissent respectivement en avançant et retardant la
-fenêtre. Elles sont en limite de lecture.
+The four marks are compatible with dashed segments. On the tee, they are above the two calculated values. On the open cross, one mark is above, and on the closed cross, another is below. The separation of a mark is easier the greater its deviation from the published calculation. This selection prevents an experimental average from being estimated. A shift of ±0.2 ms keeps both models within the eleven envelopes. The marks on tube 2 of the tee and tube 3 of the open cross disappear respectively when advancing and delaying the window. They are at the limit of readability.
 
-Les temps de référence acoustiques depuis la membrane sont 7,77, 10,73,
-10,61 et 10,46 ms selon le tube. Les sauts sont lus de 0,8 à 2,0 ms
-plus tard. Le choc incident calculé se déplace à 347,63 m/s, de sorte
-que le début réel du plateau peut être avancé par rapport à ce repère.
-Les fenêtres restent fixes. La fenêtre tardive décalée de +0,2 ms sur
-le premier plateau du tube 4 ouvert peut déjà inclure la chute liée au
-retour. En amont, le retard acoustique de la réflexion au raccord
-(2,85 ms) est trop proche de l’aller-retour dans la chambre (3,14 ms)
-pour isoler un plateau réfléchi avec le même protocole.
+The acoustic reference times from the membrane are 7.77, 10.73, 10.61, and 10.46 ms according to the tube. The jumps are read 0.8 to 2.0 ms later. The calculated incident shock speed is 347.63 m/s, so the real start of the plateau can be advanced relative to this reference. The windows remain fixed. The delayed window, shifted by +0.2 ms on the first plateau of the open tube 4, already includes the drop associated with the return. Upstream, the acoustic delay of the reflection at the joint (2.85 ms) is too close to the round-trip time in the chamber (3.14 ms) to isolate a reflected plateau using the same protocol.
 
-### Complément sur le bras court
+### Additional information on the short branch
 
-L’instant acoustique du retour au tube 4 est t₄ = 12,92 ms. Les bornes
-suivantes en kPa contiennent toujours les deux tracés superposés.
-Aucune marque indépendante ne se détache dans les fenêtres de retour.
+The acoustic return instant at tube 4 is t₄ = 12.92 ms. The following bounds in kPa still contain both overlapping traces. No independent mark emerges within the return windows.
 
-| Tube 4 | Premier plateau | t₄ + 0,20 à 0,45 ms | t₄ + 1,20 à 2,00 ms |
+| Tube 4 | First plateau | t₄ + 0.20 to 0.45 ms | t₄ + 1.20 to 2.00 ms |
 | --- | ---: | ---: | ---: |
-| Croix ouverte | 2,68 à 4,66 | −2,21 à 0,52 | −4,19 à −3,06 |
-| Croix fermée | 2,92 à 4,43 | 4,91 à 6,79 | 2,64 à 4,62 |
+| Open cross | 2.68 to 4.66 | −2.21 to 0.52 | −4.19 to −3.06 |
+| Closed cross | 2.92 to 4.43 | 4.91 to 6.79 | 2.64 to 4.62 |
 
-Les fenêtres centrales indiquent la baisse attendue au bout ouvert et
-la hausse au fond fermé. Sur le montage fermé, avancer ou retarder la
-sélection de 0,2 ms fait se recouvrir les deux premières plages. Dans
-la dernière fenêtre, même avec ces décalages, les bornes restent sous
-−2,58 kPa sur le montage ouvert et au-dessus de +2,26 kPa sur le fermé.
-Le retour acoustique de la chambre vers ce capteur est attendu vers
-13,61 ms et les conditions aux autres bouts changent aussi. Ce contraste
-tardif ne mesure donc pas le seul effet local du bout 4.
+The central windows indicate the expected drop at the open end and the rise at the closed end. On the closed setup, advancing or delaying the selection by 0.2 ms causes the first two bands to overlap. In the last window, even with these shifts, the bounds remain below −2.58 kPa on the open configuration and above +2.26 kPa on the closed configuration. The acoustic reflection from the chamber to this sensor is expected at 13.61 ms, and the boundary conditions at the other ends also change. This late contrast therefore does not measure solely the local effect of end 4.
 
-## Modèle autonome
+## Autonomous model
 
-En acoustique linéarisée autour d’un état commun, le saut incident A
-vaut la moitié de la différence de pression initiale. À un nœud compact
-avec n sorties identiques, la pression commune et la continuité du débit
-imposent les rapports transmis T/A = 2/(n+1) et réfléchi R/A = (1−n)/(n+1).
-Les deux modèles prédisent une dépression réfléchie.
+In linearized acoustics around a common state, the incident jump A equals half the initial pressure difference. At a compact node with n identical exits, the common pressure and flow continuity impose the transmitted ratio T/A = 2/(n+1) and the reflected ratio R/A = (1−n)/(n+1). Both models predict a reflected depression.
 
-Le [second calcul](choc.py) utilise deux problèmes de Riemann successifs.
-Les relations locales découlent des [équations d’Euler en gaz parfait](https://www.clawpack.org/riemann_book/html/Euler.html).
-Pour un choc portant le gaz au repos de (P, ρ) à p, la conservation de
-masse, de quantité de mouvement et d’énergie dans le repère du choc
-donne sa vitesse V, la vitesse u et la densité r derrière le choc.
-La détente isentropique depuis la pression b et la célérité a accélère
-le gaz de D.
+The [second calculation](choc.py) uses two successive Riemann problems. The local relations derive from the [Euler equations for perfect gas](https://www.clawpack.org/riemann_book/html/Euler.html). For a shock bringing the gas from rest at (P, ρ) to pressure p, mass, momentum, and energy conservation in the shock frame yield its velocity V, the velocity u, and the density r behind the shock. Isentropic expansion from pressure b and speed a accelerates the gas by D.
 
 ```text
 V(p)² = [(γ+1)p + (γ−1)P] / (2ρ)
@@ -126,10 +59,7 @@ u(p) = (p−P)/(ρV)                 r(p) = ρV/(V−u)
 D(p,b,a) = 2a/(γ−1) [1−(p/b)^((γ−1)/(2γ))]
 ```
 
-À la membrane, résoudre u(pᵢ) = D(pᵢ, P_haute, c) donne l’état derrière
-le choc incident pᵢ, uᵢ, rᵢ. Au nœud, on suppose une détente réfléchie
-dans cet état, un choc dans chaque sortie et une pression statique
-commune p. En entrée du nœud et dans chaque sortie, les valeurs sont
+At the membrane, solving u(pᵢ) = D(pᵢ, P_haute, c) gives the state behind the incident shock: pᵢ, uᵢ, rᵢ. At the node, it is assumed that a reflected expansion occurs in this state, a shock in each outlet, and a common static pressure p. The values at the node inlet and in each outlet are
 
 ```text
 uₑ = uᵢ + D(p,pᵢ,√(γpᵢ/rᵢ))      rₑ = rᵢ (p/pᵢ)^(1/γ)
@@ -137,41 +67,15 @@ uₛ = u(p)                         H = γp/[(γ−1)rₑ] + uₑ²/2
 rₛ = γp / [(γ−1)(H − uₛ²/2)]      rₑ uₑ = n rₛ uₛ
 ```
 
-La dernière égalité fixe p par dichotomie entre P et pᵢ. Le gaz sortant
-du nœud conserve l’enthalpie totale H. Une discontinuité de contact
-sépare sa densité rₛ de celle r(p) derrière le choc transmis à même
-pression et vitesse. La baisse de densité au nœud à pression commune
-correspond à une augmentation d’entropie. Cette fermeture traite les
-sorties de manière symétrique sans prédire les efforts sur les parois
-ni les effets de l’angle.
+The last equality fixes p by dichotomy between P and pᵢ. The gas exiting the node conserves total enthalpy H. A contact discontinuity separates its density rₛ from the density r(p) behind the transmitted shock at the same pressure and velocity. The density drop at the node under common pressure corresponds to an entropy increase. This closure treats the outlets symmetrically without predicting wall forces or the effects of angle.
 
-Le saut incident est de 7 200 Pa. Avec deux puis trois sorties, T/A
-vaut 0,6603 puis 0,4929 et R/A vaut −0,3397 puis −0,5071. Les défauts
-relatifs de débit massique et de flux d’énergie au nœud restent sous
-1,2 × 10⁻¹⁴ pour l’écart de 15 kPa. Pour 1 Pa, chaque saut retrouve
-la limite acoustique à mieux que 0,01 %. Ces contrôles numériques
-ne qualifient ni l’ouverture réelle ni les accidents. Le banc ne
-simule pas les interactions ultérieures et ne modifie pas le moteur.
-Le [refus R21](../README.md) demeure.
+The incident jump is of 7 200 Pa. With two or three outputs, T/A equals 0.6603 then 0.4929 and R/A equals −0.3397 then −0.5071. The relative flow rate and energy flow errors at the node remain below 1.2 × 10⁻¹⁴ for a deviation of 15 kPa. For 1 Pa, each jump recovers to the acoustic limit within better than 0.01 %. These numerical checks neither qualify the actual valve opening nor detect accidents. The benchmark does not simulate subsequent interactions and does not modify the solver. The [rejection R21](../README.md) remains.
 
-## Reproduire
+## Reproduce
 
-Depuis ce dossier, Python 3.10 ou plus récent, bibliothèque standard.
-Le [comparateur](confronter.py) reprend les bornes archivées. Le
-[lecteur](lire_te.py) utilise les images binaires natives extraites
-par Poppler, dans le sens du masque de cette édition. Il convertit
-les cadres cotés de 0 à 70 ms et de +20 à −20 kPa. Il élargit la
-fenêtre de deux pixels à chaque extrémité et la plage de pression de
-deux pixels de chaque côté, soit environ 0,09 ms et 0,19 kPa. Il
-arrondit les bornes vers l’extérieur au Pa. Les résultats restent
-limités à la précision graphique.
+From this folder, Python 3.10 or later, standard library. The [comparator](confronter.py) uses the archived bounds. The [reader](lire_te.py) employs the native binary images extracted by Poppler, according to the mask of this edition. It converts the side frames from 0 to 70 ms and from +20 to −20 kPa. It expands the window by two pixels at each end and the pressure range by two pixels on each side, resulting in approximately 0.09 ms and 0.19 kPa. It rounds the bounds outward to the Pa. The results remain limited to graphical precision.
 
-Les marques sont les composantes connexes à huit voisins touchant la
-fenêtre sans rejoindre le bord de la zone élargie de 20 colonnes. Le
-trait continu traverse cette zone. Le CSV donne les coordonnées des
-boîtes dans l’ordre x minimum, y minimum, x maximum, y maximum. Les
-indices partent de zéro en haut à gauche. Aucun échantillon expérimental
-n’est interpolé ni assimilé à un pixel de la publication.
+The marks are the eight-connected components touching the window without reaching the border of the expanded 20-column zone. The solid line crosses this zone. The CSV provides box coordinates in order: x minimum, y minimum, x maximum, y maximum. Indices start from zero at the top-left corner. No experimental sample is interpolated or assigned to a pixel of the publication.
 
 ```sh
 set -eu

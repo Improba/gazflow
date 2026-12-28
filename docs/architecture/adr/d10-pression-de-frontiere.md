@@ -1,13 +1,13 @@
-# D10. Déclarer la pression de frontière
+# D10. Declare boundary pressure
 
-## Contexte
+## Context
 
-Un débit imposé seul ne détermine pas toujours le niveau absolu de pression.
+Prescribing flow alone does not always determine the absolute pressure level.
 
-## Décision
+## Decision
 
-La simulation demande une condition de pression déclarée. NoVa conserve les bornes et peut chercher le niveau de pression.
+Simulation requires a declared pressure condition. NoVa retains the bounds and can search for the pressure level.
 
-## Conséquences
+## Consequences
 
-La validation des entrées en L3 et L4 doit nommer la composante sous-déterminée.
+Input validation in L3 and L4 must name the underdetermined component.

@@ -1,121 +1,50 @@
-# R08 · Boucle de mélange à une seule alimentation
+# R08 · Mixing loop with single feed
 
-**Note du 25 décembre 2026.** Les calculs transitoires de cette fiche ont été faits en stockage isotherme des conduites, la loi par défaut de l'époque. La loi par défaut est désormais la [relaxation thermique](../../../../model/02-pipe.md#stockage-à-relaxation-thermique). La fiche n'a pas été recalculée et l'écart n'a pas été mesuré ; `pipe_storage: isothermal` rétablit la loi de stockage du calcul publié.
+**Note of December 25, 2026.** The transient calculations for this sheet were performed using isothermal pipe storage, the default law of the era. The default law is now the [thermal relaxation](../../../../model/02-pipe.md#thermal-relaxation-storage). The sheet has not been recalculated and the deviation has not been measured; `pipe_storage: isothermal` restores the storage law from the published calculation.
 
-La [grille de pression 1590](../nomination50/pression.json) conservait six refus
-du mélange stationnaire à demande égale. La [sonde](sonde.patch) examine deux
-de ces refus et un témoin convergent. Le [rejeu](resultats.json) concerne les
-16 réglages de cette nomination. Le calcul de la journée et le choix de
-consigne restent documentés [avec la nomination](../nomination50/README.md).
+The [pressure grid 1590](../nomination50/pression.json) previously rejected six mixture steady-state cases at equal demand. The [probe](sonde.patch) examines two of these rejections and one convergent reference case. The [replay](resultats.json) concerns the 16 settings of this nomination. Daily calculation and setpoint selection remain documented [with the nomination](../nomination50/README.md).
 
-## Pourquoi une sortie nominée à zéro intervient-elle ?
+## Why does a zero-named output appear?
 
-Un soutirage nul en `sink_666` n’interdit pas aux ports du nœud de transporter
-un débit. Dans les trois derniers systèmes de mélange sondés, une boucle
-fortement connexe contient ce nœud. Aucune injection locale, un seul apport de
-`sink_668` vers `innode_2030`, à 1,5354 × 10⁻²⁸ kg/s. Sa présence suffit
-mathématiquement pour fixer la composition de la boucle, même si sa grandeur
-est inférieure à la précision du bilan hydraulique. **On ne peut en déduire
-ni sens d’écoulement fiable sur le terrain ni composition mesurée.**
+A zero withdrawal in `sink_666` does not prevent node ports from transporting flow. In the three most recent mixing loops probed, a strongly connected loop contains this node. No local injection, only one inflow from `sink_668` to `innode_2030`, at 1.5354 × 10⁻²⁸ kg/s. Its presence mathematically fixes the loop composition, even though its magnitude is below hydraulic balance precision. **One cannot therefore infer either a reliable flow direction on the ground or a measured composition.**
 
-La [relecture](diagnostic.py) vérifie la connexité dans les deux sens et résout
-par élimination rationnelle deux systèmes pour une concentration unitaire en
-amont. Le premier additionne exactement les débits binaires des ports. Le second
-prend les coefficients déjà divisés et arrondis par le moteur, puis les traite
-comme des rationnels exacts. La différence mesure la perte à l’assemblage,
-avant les erreurs éventuelles de factorisation. Dans les [enregistrements](diagnostic.json),
-chaque nœud donne son identifiant, les débits entrant et sortant et l’apport
-molaire local. Chaque arc donne l’origine, la destination, le débit reçu,
-le total entrant et leur rapport.
+The [replay](diagnostic.py) checks connectivity in both directions and solves two systems for a unit concentration upstream. The first exactly adds the binary flow rates at ports. The second uses the coefficients already divided and rounded by the engine, then treats them as exact rationals. The difference measures the pressure drop at the junction, prior to potential factorization errors. In the [records](diagnostic.json), each node provides its identifier, incoming and outgoing flows, and local molar input. Each arc provides origin, destination, received flow, total incoming flow, and their ratio.
 
-| Variation à la source 11 (Pa) | Appel du mélange | Nœuds | Réponse aux débits bruts | Réponse aux coefficients arrondis en `sink_666` | Calcul historique |
+| Source variation by 11 (Pa) | Mix call | Nodes | Response to raw flows | Response to rounded coefficients in `sink_666` | Historical calculation |
 |---:|---:|---:|---:|---:|---|
-| −20 000 | 3 | 7 | 1 | −0,0004759 | Concentration invalide |
-| −22 500 | 6 | 10 | 1 | −10,8754 | Échec de factorisation |
-| −45 000 | 25 | 10 | 1 | 0,5349 | Convergence |
+| −20 000 | 3 | 7 | 1 | −0.0004759 | Invalid concentration |
+| −22 500 | 6 | 10 | 1 | −10.8754 | Factorization failure |
+| −45 000 | 25 | 10 | 1 | 0.5349 | Convergence |
 
-À −20 000 Pa, la part d’entrée de 2,573 × 10⁻¹⁰ est encore multipliée par
-4,950 × 10⁻¹¹ à la confluence suivante. À −22 500 Pa, le rapport entre le
-débit de retour et le débit entrant vaut exactement 1 après arrondi, bien
-que la part extérieure soit positive (6,791 × 10⁻¹⁷). La valeur 0,5349 du
-témoin convergent concerne la réponse d’une concentration avant normalisation.
-Un facteur commun aux constituants s’annule à la conversion en fractions molaires.
-Il ne s’agit donc pas d’une erreur de 46,51 % sur la composition publiée.
+At −20 000 Pa, the input fraction of 2.573 × 10⁻¹⁰ is still multiplied by 4.950 × 10⁻¹¹ at the next junction. At −22 500 Pa, the ratio between return flow and input flow is exactly 1 after rounding, even though the external fraction is positive (6.791 × 10⁻¹⁷). The value 0.5349 of the convergent reference case refers to a concentration response before normalization. A common factor among constituents cancels out during conversion to molar fractions. It is therefore not an error of 46.51% in the published composition.
 
-## Domaine du correctif
+## Correction domain
 
-Dans le [mélange stationnaire](../../../../../../back/crates/gazflow-core/src/quality/mixing.rs),
-après un échec du système de mélange ou des concentrations invalides,
-un parcours itératif de Kosaraju cherche les composantes fortement connexes
-d’au moins deux nœuds atteignables depuis une injection. Chaque bloc
-substitué reçoit tous ses apports extérieurs d’un seul nœud amont atteignable,
-sans source locale. Les sommes de débits reçus doivent être finies et
-retrouver les dénominateurs. Le travail de graphe est linéaire en nombre de
-nœuds et de transferts. Il n’est pas déclenché en cas de succès.
+In the [steady-state mixture](../../../../../../back/crates/gazflow-core/src/quality/mixing.rs), after a failure of the mixing system or invalid concentrations, an iterative Kosaraju traversal searches for strongly connected components with at least two nodes reachable from an injection. Each substituted block receives all its external inputs from a single upstream node that is reachable, with no local source. The sums of received flows must be finite and recover the denominators. The graph work is linear in the number of nodes and transfers. It is not triggered upon success.
 
-Pour un constituant, la concentration de chaque nœud est une moyenne pondérée
-de celles de ses prédécesseurs. Si le maximum du bloc dépassait la
-concentration d’entrée, tous les prédécesseurs d’un maximum devraient
-atteindre ce même maximum. En remontant les arcs jusqu’à l’entrée, on
-obtient une contradiction. Le raisonnement vaut aussi pour le minimum.
-Les égalités à la concentration amont donnent donc l’unique solution du
-bloc, pour chaque constituant. La seconde tentative inscrit ces égalités
-dans la matrice. Elle conserve tous les débits physiques pour les bilans.
+For a constituent, the concentration at each node is a weighted average of those at its predecessors. If the maximum in a block exceeds the inlet concentration, all predecessors of that maximum must reach the same value. Tracing back along the arcs to the inlet leads to a contradiction. The same reasoning applies to the minimum. Therefore, the equality conditions at the upstream concentration uniquely determine the block solution for each constituent. The second attempt records these equalities in the matrix while preserving all physical flow rates for the balances.
 
-Aucun seuil ne coupe un petit débit. Sans entrée traçable, avec plusieurs
-parents ou une source locale, le bloc garde les équations initiales. Une
-seconde tentative en échec rapporte les deux erreurs. Il n’y a ni troisième
-tentative ni modification du transport transitoire. La bibliothèque de
-factorisation peut écrire son erreur de pivot sur la sortie d’erreur avant
-que le moteur ne l’intercepte. Un calcul déjà accepté peut aussi souffrir
-d’arrondi sans déclencher le correctif.
+No threshold cuts a small flow. Without a traceable inlet, with multiple parents or a local source, the block retains its initial equations. A failed second attempt reports both errors. There is neither a third attempt nor any modification to the transient transport. The factorization library may write its pivot error to the error output before the engine intercepts it. A previously accepted calculation may also suffer from rounding without triggering a correction.
 
-## Vérification de la grille
+## Grid verification
 
-Le [comparateur](comparer.py) vérifie que les dossiers d’entrée enregistrés
-(modèle et paramètres numériques inclus) sont identiques. Il conserve les
-motifs de refus et compare aux anciennes sorties les empreintes des dix
-objets `result` déjà obtenus. L’empreinte porte sur l’encodage JSON compact
-à clés triées de l’objet complet, sans le temps de calcul. Le
-[contrôle des pressions](../nomination50/pression.py) relit les nominations,
-le service, les stations et les bornes, indépendamment du moteur.
+The [comparator](comparer.py) checks that the recorded input directories (including model and numerical parameters) are identical. It preserves rejection patterns and compares the fingerprints of the ten objects `result` already obtained against previous outputs. The fingerprint is based on the compact JSON encoding with sorted keys of the full object, excluding the computation time. The [pressure check](../nomination50/pression.py) re-reads the nominations, services, stations, and terminals, independently of the engine.
 
-* La résolution aboutit pour les 16 réglages. L’écart maximal au service
-  vaut 6,651 × 10⁻¹¹ kg/s. Les dix anciens résultats restent identiques.
-* De −15 000 à −50 000 Pa, les 15 départs satisfont les limites d’étude.
-  Cela inclut les cinq départs auparavant refusés à −20 000, −22 500,
-  −37 500, −40 000 et −50 000 Pa. Chacun conserve 39 violations d’origine.
-* À −100 000 Pa, le refus numérique laisse apparaître **six pressions
-  inférieures au minimum**. La sortie 309 est à 4 973 212 Pa contre
-  5 001 325 Pa requis. On compte 45 violations d’origine. Ce départ reste
-  refusé. Aucun des 16 départs ne respecte le réseau publié.
+* Resolution succeeds for the 16 settings. The maximum deviation from the service is 6.651 × 10⁻¹¹ kg/s. The ten previous results remain unchanged.
+* From −15,000 to −50,000 Pa, the 15 departures satisfy the study limits. This includes the five previously rejected departures at −20,000, −22,500, −37,500, −40,000, and −50,000 Pa. Each retains 39 original violations.
+* At −100,000 Pa, the numerical rejection reveals **six pressures below the minimum**. Output 309 is at 4,973,212 Pa versus the required 5,001,325 Pa. There are 45 original violations. This departure remains rejected. None of the 16 departures respects the published network.
 
-Ce contrôle stationnaire ne valide pas 24 h de fonctionnement. Les trois
-points de la nomination 0685 sont relus pour les besoins de l’audit
-historique et exclus du comparatif.
+This steady-state check does not validate 24 hours of operation. The three points of nomination 0685 are re-read for historical audit purposes and are excluded from the comparison.
 
 ## Reproduction
 
-Dans l’environnement Docker de [nomination50](../nomination50/README.md),
-deux cœurs partagés, sans affinité, préparer trois exemplaires distincts du
-binaire `echelle40`. Compiler dans chaque copie depuis le dossier `back`
-avec `cargo build --offline --locked --release -p gazflow-io --example echelle40`.
-Garder une cible séparée par copie ou forcer la recompilation du noyau.
+In the Docker environment of [nomination50](../nomination50/README.md), two shared cores, without affinity, prepare three distinct copies of the binary `echelle40`. Compile within each copy from the directory `back` using `cargo build --offline --locked --release -p gazflow-io --example echelle40`. Maintain a separate target per copy or force recompilation of the kernel.
 
-1. Pour le témoin, remettre uniquement `back/crates/gazflow-core/src/quality/mixing.rs`
-   à la révision `4183e1a` (SHA-256 `39d2cde93fd760cc52f42fb138adff1dc14936b31ae3a93ed1e37bf64c00b897`).
-   Obtenir le dossier `/old` par [rejouer.sh de nomination50](../nomination50/rejouer.sh)
-   avec ce témoin. Conserver les entrées, l’amorce et les sorties de la grille.
-2. Appliquer [sonde.patch](sonde.patch) au témoin avec `patch -p1` depuis la racine
-   de sa copie. Vérifier le SHA-256 du fichier instrumenté
-   (`608a4e7eea15e59ccd81ebf9a7bbd9b611269a5cad37f7a5d8c41e613065409d`).
-   Conserver le binaire instrumenté sous `/binaires/sonde`.
-3. Compiler le moteur corrigé sans sonde sous `/binaires/apres`. Le SHA-256
-   de `mixing.rs` du rejeu final est `7834559a8fb5d0df40f3cb74896f40b4523d564febb0e19d76df124ebed8d23e`
-   et celui de `echelle40.rs` est `4005517d1132f1b9c4dfcc018293cbe80e78e636030f217036f39dd5b41fbb6e`.
+1. For the reference case, return only `back/crates/gazflow-core/src/quality/mixing.rs` to revision `4183e1a` (SHA-256 `39d2cde93fd760cc52f42fb138adff1dc14936b31ae3a93ed1e37bf64c00b897`). Obtain the directory `/old` via [rejouer.sh of nomination50](../nomination50/rejouer.sh) using this reference case. Preserve the input, initial guess, and output grid.
+2. Apply [sonde.patch](sonde.patch) to the reference case using `patch -p1` from the root of its copy. Verify the SHA-256 of the instrumented file (`608a4e7eea15e59ccd81ebf9a7bbd9b611269a5cad37f7a5d8c41e613065409d`). Store the instrumented binary under `/binaires/sonde`.
+3. Compile the corrected engine without sonde under `/binaires/apres`. The final rejeu SHA-256 of `mixing.rs` is `7834559a8fb5d0df40f3cb74896f40b4523d564febb0e19d76df124ebed8d23e` and that of `echelle40.rs` is `4005517d1132f1b9c4dfcc018293cbe80e78e636030f217036f39dd5b41fbb6e`.
 
-Depuis `/app/back`, avec les données GasLib et les nominations 2476, 1590
-et 0685 sous `dat`, exécuter dans un dossier de sortie `/new` vide.
+From `/app/back`, using GasLib data and nominations 2476, 1590, and 0685 under `dat`, run in an empty output directory `/new`.
 
 ```sh
 d=/app/docs/science/validation/transient/c05/melange50
@@ -124,4 +53,4 @@ python3 -B -m unittest discover -s "$d" -v
 cargo test --locked --offline -p gazflow-core --lib quality::mixing
 ```
 
-Les deux dernières commandes ne nécessitent pas l’archive GasLib.
+The last two commands do not require the GasLib archive.

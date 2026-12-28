@@ -1,55 +1,55 @@
-# Modèle de données du réseau v2
+# Network data model v2
 
-`gazflow_core::network::Network` contient les nœuds, les éléments orientés et les données de gaz indexées par identifiant de source. L’API de calcul valide la structure, puis prend des `SimulationConditions` explicites. Le lecteur GasLib v2 est exposé sous `gazflow_io::v2::gaslib`.
+`gazflow_core::network::Network` contains nodes, directed elements and gas data indexed by source ID. The calculation API validates the structure and then accepts explicit `SimulationConditions`. The GasLib v2 reader is available under `gazflow_io::v2::gaslib`.
 
-Un `controlValve` GasLib peut porter une consigne de sortie locale (`pressureSet`) ou des limites de différentiel. Le modèle garde la première dans `Regulator.pressure_set_pa_abs` en Pa absolus et les secondes dans `differential_bounds_pa` en Pa. Les deux représentations s’excluent selon le schéma XML. [Conditions de référence](../science/model/00-conventions.md)
+A GasLib `controlValve` can carry a local outlet setpoint (`pressureSet`) or differential pressure limits. The model stores the former in `Regulator.pressure_set_pa_abs` in absolute Pa and the latter in `differential_bounds_pa` in Pa. The XML schema makes these representations mutually exclusive. [Reference conditions](../science/model/00-conventions.md)
 
-## Topologie et conditions aux limites
+## Topology and boundary conditions
 
-| Objet | Champs principaux |
+| Object | Main fields |
 |---|---|
-| `Node` | Identifiant stable, rôle `entry`, `exit` ou `interior`, altitude signée en mètres, coordonnées WGS84 facultatives, bornes techniques de pression et de débit massique |
-| `Link` | Identifiant et orientation déclarée `from` → `to`, bornes de débit massique |
-| `GasSource` | Température du gaz en K, masse volumique de référence en kg/m³, masse molaire en kg/mol, pseudo-critiques, valeur calorifique volumique en J/m³, coefficients calorifiques ou fractions molaires déclarées |
-| `SimulationConditions` | Pressions imposées en Pa absolus, injections massiques signées en kg/s et éléments fermés déclarés |
-| `Nomination` | Débits imposés ou bornés en unités source, bornes de pression et de contrat en Pa absolus, propriétés du gaz entrant et données thermiques de conduite éventuellement fournies par le scénario |
+| `Node` | Stable ID, role of `entry`, `exit` or `interior`, signed elevation in meters, optional WGS84 coordinates, technical pressure and mass flow bounds |
+| `Link` | ID, declared orientation `from` → `to` and mass flow bounds |
+| `GasSource` | Gas temperature in K, reference density in kg/m³, molar mass in kg/mol, pseudocritical properties, volumetric heating value in J/m³, heat capacity coefficients or declared mole fractions |
+| `SimulationConditions` | Prescribed pressures in absolute Pa, signed mass injections in kg/s and declared closed elements |
+| `Nomination` | Fixed or bounded flows in source units, pressure and contractual bounds in absolute Pa, incoming gas properties and optional pipe thermal data supplied by the scenario |
 
-Chaque variante d’`Element` possède les paramètres de l’organe. `Pipe` porte longueur, diamètre, rugosité, pression maximale et conductance thermique éventuelle. `ShortPipe` et `CheckValve` portent la liaison. `Valve` peut porter un différentiel maximal. `Resistor` porte soit ζ et un diamètre, soit une perte fixe. `Regulator` et `CompressorStation` portent leurs pertes, limites et données de by-pass. `CvValve` porte le coefficient Cv. Les stations peuvent inclure leurs machines, entraînements et configurations déclarées.
+Each `Element` variant holds device parameters. `Pipe` contains length, diameter, roughness, maximum pressure and optional thermal conductance. `ShortPipe` and `CheckValve` contain the link. `Valve` can specify a maximum differential. `Resistor` contains either ζ and a diameter or a fixed loss. `Regulator` and `CompressorStation` contain losses, limits and bypass data. `CvValve` contains the Cv coefficient. Stations may include declared machines, drives and configurations.
 
-`Network::validate` vérifie les identifiants, les références, les boucles sur soi, la topologie connexe, la géométrie et les bornes. `Network::validate_simulation` vérifie en plus que chaque composante après fermeture des éléments sélectionnés possède une pression imposée. L’erreur expose l’identifiant et le champ rejetés.
+`Network::validate` checks IDs, references, self-loops, connectivity, geometry and bounds. `Network::validate_simulation` also checks that each component has a prescribed pressure after closing the selected elements. The error identifies the rejected ID and field.
 
-## Correspondance GasLib
+## GasLib mapping
 
-| Champ GasLib | Représentation v2 |
+| GasLib field | v2 representation |
 |---|---|
-| `.net` `height`, `pressureMin`, `pressureMax` | Altitude en m et bornes en Pa absolus |
-| `.net` `flowMin`, `flowMax` | Valeurs et unités déclarées dans `GasLibNetwork::declared_flow_bounds` |
-| `.net` `normDensity`, `molarMass`, `gasTemperature`, `calorificValue` | Masse volumique de référence, masse molaire, température d’entrée, valeur calorifique volumique |
-| `.net` `pseudocriticalPressure`, `pseudocriticalTemperature`, `coefficient-{A,B,C}-heatCapacity` | Pseudo-critiques en SI, triplet dans la convention GasLib |
-| `.net` `length`, `diameter`, `roughness`, `heatTransferCoefficient`, `pressureMax` | Géométrie en m, coefficient en W/(m²·K), limite en Pa absolus |
-| `.net` `dragFactor`, `diameter` ou `pressureLoss` | Modèle de résistance ζ sans unité avec section de passage, ou perte fixe en Pa |
-| `.net` `pressureLossIn/Out`, `dragFactorIn/Out`, `diameterIn/Out` | Pertes et paramètres de chaque extrémité d’organe actif |
-| `.net` `pressureInMin`, `pressureOutMax`, `pressureDifferentialMin/Max`, `internalBypassRequired` | Limites absolues, limites de différence en Pa, exigence de by-pass déclarée |
-| `.net` `fuelGasVertex`, `gasCoolerExisting`, `gasPreheaterExisting` | Nœud de prélèvement du carburant et présence du refroidisseur ou réchauffeur |
-| `.cs` turbocompresseur, piston, entraînement | Vitesses en s⁻¹, débits à l’aspiration en m³/s, hauteurs en J/kg, couples en N·m, volumes en m³, puissances en W |
-| `.cs` coefficients, points et configurations | Coefficients dans leur base d’origine GasLib, points de mesure convertis en SI, ordre série et liste des unités par étage parallèle |
-| `.scn` `flow`, `power`, `pressure`, `contractPressureMin/Max` | Bornes déclarées, débit ou puissance fixé si les bornes de même dimension sont identiques, enveloppes techniques et contractuelles séparées |
-| `.scn` `soilTemperature` et propriétés gaz aux frontières | Température globale ou par conduite, propriétés de source spécifiques à la nomination |
+| `.net` `height`, `pressureMin`, `pressureMax` | Elevation in m and bounds in absolute Pa |
+| `.net` `flowMin`, `flowMax` | Declared values and units in `GasLibNetwork::declared_flow_bounds` |
+| `.net` `normDensity`, `molarMass`, `gasTemperature`, `calorificValue` | Reference density, molar mass, inlet temperature, volumetric heating value |
+| `.net` `pseudocriticalPressure`, `pseudocriticalTemperature`, `coefficient-{A,B,C}-heatCapacity` | Pseudocritical properties in SI, coefficient triplet following the GasLib convention |
+| `.net` `length`, `diameter`, `roughness`, `heatTransferCoefficient`, `pressureMax` | Geometry in m, coefficient in W/(m²·K), limit in absolute Pa |
+| `.net` `dragFactor`, `diameter` or `pressureLoss` | Resistance model with dimensionless ζ and flow area, or fixed loss in Pa |
+| `.net` `pressureLossIn/Out`, `dragFactorIn/Out`, `diameterIn/Out` | Losses and parameters at each end of an active device |
+| `.net` `pressureInMin`, `pressureOutMax`, `pressureDifferentialMin/Max`, `internalBypassRequired` | Absolute limits, differential limits in Pa, declared bypass requirement |
+| `.net` `fuelGasVertex`, `gasCoolerExisting`, `gasPreheaterExisting` | Fuel withdrawal node and presence of cooler or preheater |
+| `.cs` turbocompressor, reciprocating compressor, drive | Speeds in s⁻¹, suction flow rates in m³/s, heads in J/kg, torques in N·m, volumes in m³, powers in W |
+| `.cs` coefficients, points and configurations | Coefficients on their original GasLib basis, measurement points converted to SI, series order and list of units per parallel stage |
+| `.scn` `flow`, `power`, `pressure`, `contractPressureMin/Max` | Declared bounds, fixed flow or power if bounds of the same dimension coincide, separate technical and contractual envelopes |
+| `.scn` `soilTemperature` and boundary gas properties | Global or per-pipe temperature, nomination-specific source properties |
 
-Les valeurs dimensionnées utilisent les unités déclarées et, lorsque l’attribut est omis, le défaut publié du type XSD. Ainsi, le défaut d’un débit technique `.net` est `1000m_cube_per_hour`, celui de `flow` dans `.scn` est `m_cube_per_s`, et le type pression emploie `barg`. Un identifiant d’unité inconnu produit une erreur. `ReadOptions::benchmark()` déclare 101 325 Pa comme référence atmosphérique de conversion. Les variantes `*_with_options` acceptent une référence locale fournie par l’appelant. [Schémas GasLib](https://gaslib.zib.de/documentation.html)
+Dimensional values use the declared units or the published XSD type default when the attribute is omitted. For example, a technical flow in `.net` defaults to `1000m_cube_per_hour`, `flow` in `.scn` defaults to `m_cube_per_s`, and the pressure type uses `barg`. An unknown unit ID raises an error. `ReadOptions::benchmark()` specifies 101,325 Pa as the atmospheric reference for conversion. The `*_with_options` variants accept a local reference from the caller. [GasLib schemas](https://gaslib.zib.de/documentation.html)
 
-`gaslib::load_case` reçoit les chemins `.net`, `.cs` et `.scn` explicitement. Les identifiants des stations, des nœuds nominés et des conduites décrites par le scénario sont vérifiés sur le réseau choisi. L’ordre des fichiers dans un dossier ne participe pas à la sélection. `Nomination::to_simulation_conditions` exige une pression de référence fournie par l’appelant et des débits fixés pour les frontières nominées en débit. Une enveloppe de pression reste une contrainte distincte.
+`gaslib::load_case` takes explicit `.net`, `.cs` and `.scn` paths. The reader checks IDs for stations, nominated nodes and pipes specified by the scenario against the selected network. Directory order has no effect on selection. `Nomination::to_simulation_conditions` requires a caller-supplied reference pressure and fixed flows at flow-nominated boundaries. A pressure envelope remains a separate constraint.
 
-## Conversion des débits de référence
+## Reference flow conversion
 
-`GasLibNetwork::to_mass_flow_network` convertit les bornes techniques et `Nomination::to_mass_flows` convertit les limites et consignes de scénario. Pour un débit normal, la conversion utilise `ṁ = ρ₀ Q₀` avec `Q₀` en m³/s. Le lecteur utilise d’abord une surcharge explicite par identifiant, puis la densité locale déclarée dans le scénario ou le réseau. Pour une frontière sans valeur locale, il utilise la densité commune fournie par l’appelant ou, si toutes les sources déclarent exactement la même densité, cette valeur commune. Les soutirages deviennent négatifs et leurs bornes sont réordonnées en conséquence. [Schmidt et al., §2.2.4](https://doi.org/10.3390/data2040040)
+`GasLibNetwork::to_mass_flow_network` converts technical bounds and `Nomination::to_mass_flows` converts scenario limits and setpoints. Normal flow conversion uses `ṁ = ρ₀ Q₀` with `Q₀` in m³/s. The reader first looks for an explicit override by ID, then for a local density declared in the scenario or network. For a boundary without a local value, it uses the common density supplied by the caller or, if all sources declare exactly the same density, that common value. Withdrawals become negative and their bounds are reordered accordingly. [Schmidt et al., §2.2.4](https://doi.org/10.3390/data2040040)
 
-Cas minimal tiré de la difficulté rencontrée sur GasLib-4197. Deux sources déclarent 0,80 et 0,90 kg/m³. Un scénario impose à la sortie 2 m³/s. La lecture conserve cette consigne et la conversion demande une densité pour `exit.flow`. Fournir `FlowDensities.by_id_kg_m3["exit"] = 0.82` donne une injection de −1,64 kg/s. Le même mécanisme accepte une densité de référence commune déclarée par l’appelant. Une consigne en puissance reste disponible dans son unité pour une conversion énergétique explicite.
+A minimal example illustrates the issue encountered on GasLib-4197. Two sources specify 0.80 and 0.90 kg/m³. A scenario prescribes 2 m³/s at the exit. Parsing retains this setpoint and conversion requests a density for `exit.flow`. Supplying `FlowDensities.by_id_kg_m3["exit"] = 0.82` gives an injection of −1.64 kg/s. The same mechanism accepts a caller-supplied common reference density. A power setpoint remains available in its original unit for explicit energy conversion.
 
-Voir le [guide des imports cartographiques](cartographic-import.md) et les [conventions du noyau](../science/model/00-conventions.md).
+See the [map import guide](cartographic-import.md) and [core conventions](../science/model/00-conventions.md).
 
-## Cas de validation
+## Validation cases
 
-`gazflow_io::v2::validation_case` lit et écrit `input.network` dans une enveloppe `validation-case/v1`. Le réseau des cas passifs peut omettre le rôle d’un nœud. Un nœud explicitement présent dans `gas_sources` prend alors le rôle `entry`, les autres le rôle `interior`. L’EOS globale du cas fournit la référence aux déclarations des gaz d’entrée. Le lecteur signale une EOS locale incompatible ou un champ réseau contenant des données que le modèle ne peut pas conserver.
+`gazflow_io::v2::validation_case` reads and writes `input.network` in a `validation-case/v1` envelope. Passive case networks may omit a node's role. In that case, nodes explicitly listed in `gas_sources` take the `entry` role and the others take `interior`. The case-wide EOS provides the reference for inlet gas declarations. The reader reports an incompatible local EOS or a network field containing data that the model cannot preserve.
 
-`read_simulation` vérifie les pressions imposées de `input.boundary_conditions`. `write_network` conserve les conditions aux limites, les options et les comparaisons du document fourni. Un aller-retour du réseau GasLib-582 vérifie la conservation des données des organes et des sources.
+`read_simulation` checks the prescribed pressures in `input.boundary_conditions`. `write_network` preserves the boundary conditions, options and comparisons from the supplied document. A GasLib-582 network round trip checks that device and source data survive unchanged.

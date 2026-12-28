@@ -1,5 +1,5 @@
-# Protocole de validation scientifique
+# Scientific validation protocol
 
-Les entrées, références, tolérances et résultats du noyau actif figurent dans la [matrice de validation v2](../science/validation/README.md). Les [procédures de test](README.md) indiquent les commandes de reproduction.
+The inputs, references, tolerances, and results of the active kernel are listed in the [validation matrix v2](../science/validation/README.md). The [test procedures](README.md) specify the reproduction commands.
 
-Le [protocole historique](../archive/v1/validation.md) documente la version 0.2.x.
+The [historical protocol](../archive/v1/validation.en.md) documents version 0.2.x.

@@ -1,8 +1,8 @@
-# Conduite en régime laminaire
+# Pipe in laminar flow regime
 
-La loi de Poiseuille fournit le facteur de Darcy 64/Re. La génération vérifie que le débit attendu est dans le régime laminaire.
+Poiseuille's law provides the Darcy factor 64/Re. The generation checks that the expected flow rate is within the laminar flow regime.
 
-Niveau V1. Les grandeurs et les unités de chaque point figurent dans [le cas](case.json). La [sortie indépendante](oracle.json) contient la version de l’outil et le SHA-256 du cas. Les couples de tolérances (absolue, relative) utilisés dans cette fiche sont (0, 1e-08).
+Level V1. The values and units of each point are listed in [the case](case.json). The [independent output](oracle.json) contains the tool version and the SHA-256 hash of the case. The absolute and relative tolerance pairs used in this sheet are (0, 1e-08).
 
 ```sh
 back/oracles/run.sh analytical v1_laminar --generated-on 2026-12-04

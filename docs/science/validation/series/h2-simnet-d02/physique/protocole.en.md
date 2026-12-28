@@ -1,0 +1,21 @@
+> English translation. [Original evidence file](protocole.md) preserved verbatim.
+
+# R12, causal reconstruction guided by topology
+
+The nominal scenario `down` has already been subjected to D02 and a sensitivity test. This calculation is a retrospective diagnosis. The definition of predictors, their calibration, and the adjustment of intervals use only authorized data and the static scheme. Reserved targets are only opened after verification of the prediction fingerprints.
+
+## Relations and data
+
+The MATLAB export script and Simscape connections for nominal `down` identify PS2 and PS7 on opposite sides of source 239. Ramp 241 controls it, starting at −0.3 MPa with a slope of −10 Pa/s from 10 s onward. Predict PS2 by adding the negative of that command to PS7. The relation assumes the command is actually applied and the time origin is known. Using the calibration data, check that the 95 % quantile of absolute discrepancies is below three standard deviations of the two sensors' combined noise. Reject this scheme and produce no results if the check fails. Calibrate the band for PS2 from the residuals over seconds 2 800 to 3 999, with no regression on the command.
+
+MFS4 measures the network output upstream of P6. Two approximations of flow are based on a quadratic pressure drop in the slow regime. The first uses the bounds PS10 and PS5 at P6; the second uses the upstream chain P4 + P7, with PS3 and PS12 on one side and PS4 and PS9 on the other. The sensor pairs for the second predictor are located on the same nodes. For each pipe or chain, the square root of the difference of squared pressures is computed after causal sliding average of pressures over 61 seconds, with a reduced window following the data gap. The filter attenuates additive noise and prioritizes accuracy during slow regimes. Slopes and levels are empirical. Temperature, effective gas, lateral withdrawals, and accumulation effects are not resolved by this approximation.
+
+Fit two separate linear regressions, one per pressure drop predictor, from 600 to 2 799 s. The visible calibration observations show a slow regime after approximately 600 s. Each slope must be positive and each pressure predictor must be oriented in the nominal direction of flow. The central prediction is the equal-weight average of the two fitted regressions.
+
+## Uncertainty and notation
+
+For MFS4, the error scale combines in quadrature the declared target standard deviation, half the disagreement between the two predictions, and the jackknife error on the mean prediction. The jackknife sequentially removes each consecutive 11 block of 200 s from the calibration. These lengths exceed the causal filter window. The jackknife calculation extends to predictors outside the regression range. The band is this scale multiplied by the absolute quantile at rank `ceil(0.95 * (n+1))` of the normalized residuals of the second 2 800 to 3 999. This rule is empirical in the presence of temporal dependence and regime change.
+
+Statuses follow the predictors used. For MFS4, flag if any filtered pressure drop exceeds the min-max calibration bounds. For PS2, flag if PS7 exceeds the calibration min-max or if the control command goes beyond the calibration coverage range. The deterministic control remains valid under the assumed model constraint. No extrapolation threshold modifies effect sizes. Flag separately the proportion outside support for only the sensors in PS2. Reject incomplete grids, invalid data, unexpected channels, pressure drop inversions at evaluation, or incompatible slopes. Prohibit opening targets prior to prediction.
+
+The reference is the last measurement of each target at 3 999 s. Lock the protocol, code, inputs, CSV files, and model before evaluation. Use the full grid from 5 000 to 19 999 s of score D02, 15 000 time instants, and one score per channel. Success if the MAE is strictly below the tolerance and at least 90 % of observations are within the band. Report the mean, median, and p95 half-width, p95 error, and status. In case of failure, preserve the result and the lack of qualification. A success in development still requires an independent and reserved compatible series prior to any calculation.

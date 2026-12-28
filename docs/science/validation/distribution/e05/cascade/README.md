@@ -1,30 +1,21 @@
-# R20 · Maille basse pression entre deux détendeurs
+# R20 · Low-pressure mesh between two pressure regulators
 
-Le [banc E05](../README.md) contrôle une maille, une cascade et un choix
-de diamètre sur des réseaux distincts. Ce témoin les réunit dans le même
-calcul stationnaire et ajoute un soutirage dans la maille. Il vérifie
-une inversion de débit, une limite de pression et l'effet d'un renforcement
-au même service demandé.
+The [benchmark E05](../README.md) controls a mesh, a cascade, and a diameter selection on distinct networks. This reference case combines them into a single steady-state calculation and adds a drawdown in the mesh. It verifies a flow reversal, a pressure limit, and the effect of a reinforcement at the same requested service.
 
-## Résultats du 21 décembre 2026
+## Results from December 21, 2026
 
-Le test Rust passe sur les six configurations dans le conteneur backend
-à deux CPU. Les écarts maximaux à la référence sont de 0,000232 Pa et
-9,51 × 10⁻¹⁵ kg/s, arrondis par excès. Le premier détendeur régule dans
-chaque cas. Le vérificateur de nomination accepte cinq configurations
-et refuse le 63 mm à 24 g/s avec une marge de −185,05 Pa. Le remplacement
-par 90 mm maintient les mêmes soutirages et relève la marge à +50 Pa.
+The Rust test passes on six configurations within the backend container using two CPUs. The maximum deviations from reference are 0.000232 Pa and 9.51 × 10⁻¹⁵ kg/s, rounded up. In each case, the first pressure regulator operates. The nomination verifier accepts five configurations and rejects configuration 63 mm at 24 g/s with a margin of −185.05 Pa. Replacing it with 90 mm maintains the same drawdowns and increases the margin to +50 Pa.
 
-| Chemin bas (mm) | Demande aval (g/s) | Débit signé de `a` vers `v` (g/s) | Mode de `r2` | Pression à `d` (Pa abs) | Marge minimale à `d` (Pa) |
+| Low-path (mm) | Downstream demand (g/s) | Signed flow from `a` to `v` (g/s) | Mode of `r2` | Absolute pressure at `d` (Pa) | Minimum margin at `d` (Pa) |
 | ---: | ---: | ---: | --- | ---: | ---: |
-| 63 | 1 | −0,251543 | Régule | 103 400,000 | +50,00 |
-| 63 | 8 | +4,192832 | Régule | 103 400,000 | +50,00 |
-| 63 | 24 | +13,957065 | Grand ouvert | 103 164,951 | −185,05 |
-| 90 | 1 | −0,976619 | Régule | 103 400,000 | +50,00 |
-| 90 | 8 | +1,997258 | Régule | 103 400,000 | +50,00 |
-| 90 | 24 | +8,323851 | Régule | 103 400,000 | +50,00 |
+| 63 | 1 | −0.251543 | Regulates | 103 400.000 | +50.00 |
+| 63 | 8 | +4.192832 | Regulates | 103 400.000 | +50.00 |
+| 63 | 24 | +13.957065 | Fully open | 103 164.951 | −185.05 |
+| 90 | 1 | −0.976619 | Regulates | 103 400.000 | +50.00 |
+| 90 | 8 | +1.997258 | Regulates | 103 400.000 | +50.00 |
+| 90 | 24 | +8.323851 | Regulates | 103 400.000 | +50.00 |
 
-## Réseau et référence
+## Network and reference
 
 ```text
                   a (soutirage de 3 g/s)
@@ -34,45 +25,15 @@ s (3 200 Pa rel) r1 u   v r2 d (soutirage de 1, 8 ou 24 g/s)
                   b
 ```
 
-Les quatre conduites horizontales mesurent 175 m chacune. Les deux
-conduites du chemin haut restent à 75 mm de diamètre intérieur. Le chemin
-bas passe de 63 à 90 mm sur les deux conduites. Le gaz parfait est fictif,
-avec R = 500 J/(kg·K) et T = 300 K. Le coefficient de Darcy est fixé à
-0,02 et la convection est désactivée. Les détendeurs idéaux sont orientés
-de gauche à droite, avec des consignes relatives de 2 675 Pa pour `r1`
-et 2 075 Pa pour `r2`. La pression minimale au client `d` est de 2 025 Pa
-relatifs. Le test convertit depuis une atmosphère uniforme de 101 325 Pa.
-La référence confronte ensuite les résultats absolus et relatifs.
+Each of the four horizontal pipes is 175 m long. The two pipes on the upper route retain an internal diameter of 75 mm. Both pipes on the lower route change from 63 to 90 mm. The ideal gas is synthetic, with R = 500 J/(kg·K) and T = 300 K. The Darcy friction factor is fixed at 0.02 and convection is disabled. The ideal pressure regulators are oriented from left to right, with gauge setpoints of 2 675 Pa for `r1` and 2 075 Pa for `r2`. The minimum gauge pressure at customer `d` is 2 025 Pa. The test converts from a uniform atmospheric pressure of 101 325 Pa. The reference then compares the absolute and gauge results.
 
-La référence [Python](reference.py) résout la loi en pression au carré en
-décimales à 50 chiffres. Pour une conduite, la perte algébrique vaut
-`K q |q|`, avec `K = λ L R T / (D A²)`. Si `x` est le débit signé de `a`
-vers `v` et `Q` le soutirage à `d`, la branche haute porte `x + 0,003`
-en section amont puis `x` en section aval. La branche basse porte `Q − x`
-sur les deux sections. À l'équilibre les deux chemins donnent la même
-perte algébrique. Leur écart croît strictement en `x`, d'où une racine
-unique, déterminée par dichotomie sur `[-0,003, Q]`. Les pressions
-intermédiaires découlent de cette racine et de la consigne de `r1`.
-La sortie de `r2` vaut le minimum entre sa consigne et sa pression amont,
-selon la fermeture idéale sans perte à pleine ouverture. Les
-[cibles](expected.json) sont calculées sans appel au solveur et leurs
-[empreintes](avant-solveur.sha256) sont conservées.
+The reference [Python](reference.py) solves the pressure-squared law to 50 decimal digits. For a pipe, the algebraic loss is `K q |q|`, with `K = λ L R T / (D A²)`. If `x` is the signed flow rate from `a` to `v` and `Q` is the withdrawal at `d`, the upper branch has `x + 0,003` at the upstream section and `x` at the downstream section. The lower branch has `Q − x` at both sections. At equilibrium, both paths have the same algebraic loss. Their difference strictly increases with `x`, leading to a unique root determined by dichotomy on `[-0,003, Q]`. Intermediate pressures are derived from this root and the setpoint of `r1`. The output of `r2` equals the minimum between its setpoint and upstream pressure, according to an ideal closure without loss at full opening. The [targets](expected.json) are computed without solver calls and their [fingerprints](avant-solveur.sha256) are preserved.
 
-Le [test Rust](../../../../../../back/crates/gazflow-core/tests/distribution_cascade.rs)
-appelle le solveur stationnaire puis le vérificateur de nomination du
-produit. Il compare les six débits signés et les six pressions point par
-point à 10⁻⁸ kg/s et 0,02 Pa. Il contrôle la conservation à chaque nœud
-et sur le réseau, les deux modes des détendeurs et la marge au client.
-Une comparaison de pression d'entrée contrôle seulement la conversion.
-Le débit d'alimentation, le partage de la maille et les pressions hors
-consignes viennent du calcul. Les cinq points admissibles doivent être
-confirmés par le vérificateur. Le point 63 mm à 24 g/s doit déclencher
-le seul refus de pression aval, avec la marge prévue par la référence.
+The [test Rust](../../../../../../back/crates/gazflow-core/tests/distribution_cascade.rs) calls the steady-state solver followed by the product nomination verifier. It compares the six signed flow rates and six pressures point-by-point to 10⁻⁸ kg/s and 0.02 Pa. It checks conservation at each node and across the network, the two valve modes, and the margin at the customer. A pressure inlet comparison controls only the conversion. The inlet flow rate, the mesh partitioning, and out-of-setpoint pressures come from the calculation. The five acceptable points must be confirmed by the verifier. The point at 63 mm with 24 g/s must trigger the sole pressure downstream rejection, with the margin as predicted by the reference.
 
 ## Reproduction
 
-Vérifier la référence depuis ce dossier, puis lancer le test Docker depuis
-la racine du dépôt.
+Verify the reference from this folder, then launch the Docker test from the repository root.
 
 ```sh
 sha256sum -c avant-solveur.sha256
@@ -83,8 +44,4 @@ python3 -B reference.py | cmp expected.json -
 docker compose run --rm --no-deps back cargo test --locked -p gazflow-core --test distribution_cascade -- --nocapture
 ```
 
-La portée est stationnaire, isotherme et horizontale. Les sollicitations,
-les consignes, le frottement constant et l'atmosphère sont prescrits.
-Ce test ne qualifie ni la dynamique des détendeurs, ni leur loi de pleine
-ouverture réelle, ni un optimum de dimensionnement, ni la précision sur
-un réseau instrumenté.
+The scope is steady state, isothermal, and horizontal. Loads, setpoints, constant friction, and atmosphere are prescribed. This test neither validates the dynamics of pressure regulators, nor their actual full-open behavior, nor a dimensioning optimum, nor the accuracy on an instrumented network.

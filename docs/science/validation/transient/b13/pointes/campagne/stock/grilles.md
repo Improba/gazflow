@@ -1,19 +1,10 @@
-# Une journée avec recharge en moins de dix secondes
+# A day with recharge in less than ten seconds
 
-La [journée de référence](README.md) monte de 10 % à midi et reçoit
-une injection supplémentaire à quatre entrées. Le réseau est initialisé
-à 53 bar absolus sur `source_1`. Les 29 stations sont en dérivation forcée.
-Le [générateur](journee.py) retrouve la requête mesurée à l’octet près
-à partir du réseau et de la nomination d’origine. Il utilise la table GERG isotherme et
-un maximum de 600 s, avec des arrêts supplémentaires près des changements
-de pente. Les pas de ce banc sont définis à l’avance. Le moteur conserve
-ses réglages habituels pour les autres études.
+The [reference day](README.md) increases by 10 % at noon and receives an additional injection at four entry points. The network is initialized at 53 bar absolute on `source_1`. The 29 stations are forced in parallel. The [generator](journee.py) retrieves the measured request to the nearest byte from the network and from the original nomination. It uses the GERG isothermal table and a maximum of 600 s, with additional stops near slope changes. The time steps of this benchmark are predefined. The solver retains its usual settings for other studies.
 
-## Rejouer sans refaire la recherche
+## Replay without re-searching
 
-Dans le conteneur de [calcul local](../../../../../../../quickstart.md#calculer-en-ligne-de-commande),
-depuis `back/`, avec les fichiers de GasLib-135 installés dans `dat/`,
-Python 3.11 ou plus récent et le moteur release construit, exécuter
+In the [local calculation container](../../../../../../../quickstart.md#run-calculations-from-the-command-line), starting from `back/`, with GasLib-135 files installed in `dat/`, Python 3.11 or later, and the solver release built, execute
 
 ```sh
 d=../docs/science/validation/transient/b13/pointes/campagne/stock
@@ -25,116 +16,62 @@ target/release/gazflow-back run "$out/semaine.json" > "$out/resultat-semaine.jso
 echo "$out"
 ```
 
-La commande vérifie la révision du réseau. L’empreinte SHA-256 du fichier
-d’étude généré est `fef10c34133f299d61bf20a9668f1b0bb22400213e7c25c2e24ba0dbef47d1e8`.
-Pour contrôler le résultat, ouvrir le JSON dans **Étude transitoire**.
-Sur la journée, vérifier 156 pas acceptés, une variation de stock de −6,314 kg à 24 h
-et aucune fin de pas au-delà des limites de pression nodale. Le défaut
-massique signé est de +0,00000119 kg. Ce dernier mesure la fermeture du
-bilan, indépendamment de la variation physique de stock.
+The command checks the network revision. The SHA-256 fingerprint of the generated study file is `fef10c34133f299d61bf20a9668f1b0bb22400213e7c25c2e24ba0dbef47d1e8`. To verify the result, open the JSON in **Transient Study**. On the day, check 156 accepted steps, an inventory variation of −6.314 kg at 24 h, and no step ending beyond nodal pressure limits. The signed mass defect is +0,00000119 kg. This value measures the balance closure, independently of the physical inventory variation.
 
-## Coût et erreur de grille à pas uniforme
+## Grid cost and error at uniform time steps
 
-L’option `--uniforme` restitue le témoin à 600 s sans arrêts supplémentaires.
+The option `--uniforme` returns the reference case at 600 s without additional stops.
 
-Les colonnes d’erreur donnent les maxima absolus sur les 24 heures
-communes avec le calcul à 75 s, pour 135 pressions, les deux extrémités de
-170 ouvrages et le stock. Les seuils de comparaison au pas fin restent
-100 Pa, 0,01 kg/s et 10 kg. Le contrôle distinct de raffinement entre
-150 et 75 s conserve le quart de ces seuils.
+The error columns show the absolute maxima over the 24 common hours with the calculation at 75 s, for 135 pressures, the two ends of 170 facilities, and inventory. The comparison thresholds at the final step remain 100 Pa, 0.01 kg/s, and 10 kg. The distinct refinement control between 150 and 75 s retains one quarter of these thresholds.
 
 <!-- chiffres:recharge -->
-| Pas (s) | Durée CLI (s) | Pression (Pa) | Débit amont (kg/s) | Débit aval (kg/s) | Stock (kg) |
+| Step (s) | CLI runtime (s) | Pressure (Pa) | Inlet flow (kg/s) | Outlet flow (kg/s) | Linepack (kg) |
 |---:|---:|---:|---:|---:|---:|
-| 300 | 12,239 | 3,390 | 0,000619 | 0,000499 | 1,238 |
-| 360 | 12,641 | 4,989 | 0,000911 | 0,000736 | 1,822 |
-| 450 | 9,534 | 7,944 | 0,001453 | 0,001172 | 2,897 |
-| 600 | 6,077 | 14,366 | 0,002629 | 0,002122 | 5,229 |
+| 300 | 12.239 | 3.390 | 0.000619 | 0.000499 | 1.238 |
+| 360 | 12.641 | 4.989 | 0.000911 | 0.000736 | 1.822 |
+| 450 | 9.534 | 7.944 | 0.001453 | 0.001172 | 2.897 |
+| 600 | 6.077 | 14.366 | 0.002629 | 0.002122 | 5.229 |
 
-Sur trois confirmations à 600 s, la médiane CLI vaut **6,178 s**.
+The median CLI runtime over three confirmation runs at 600 s was **6.178 s**.
 <!-- fin:recharge -->
 
-La [série](grilles.json) inclut les quatre essais dans cet ordre, puis les
-répétitions du plus grand pas recevable parmi ces quatre, choisi sans
-utiliser les durées. Les trois confirmations durent 6,028, 6,277 et 6,178 s.
-Les sorties sont identiques hors identifiant de calcul. Chronométrage
-de la commande, chargement, intégration et écriture JSON compris, hors
-fabrication des entrées, démarrage Docker et vérification. Mesure sur
-poste partagé, deux CPU, deux fils, sans affinité, binaire du
-[protocole de recharge](README.md#reproduction).
+The [series](grilles.json) includes the four tests in this order, followed by repetitions of the largest feasible step among these four, chosen without using durations. The three confirmations last 6.028, 6.277, and 6.178 s. The outputs are identical except for the calculation identifier. Timing includes command, loading, integration, and JSON writing, excluding input construction, Docker startup, and verification. Measured on a shared workstation, two CPUs, two threads, no affinity, binary of the [recharge protocol](README.md#reproduction).
 
-Le mode fixe évite les deux demi-pas du contrôle d’erreur par doublement.
-En contrepartie, il faut vérifier le choix du pas à chaque changement de
-profil. Cette mesure ne s’étend ni aux commandes rapides ni aux réseaux
-à compression active. Le choix du pas n’est pas appliqué par défaut.
-Le [contrôle sur sept jours](README.md#sept-jours-sans-réinitialisation)
-utilise une autre grille et montre la limite d’une décision sur 24 h.
+The fixed mode avoids the two half-steps of error control by doubling. In return, the step choice must be verified at every profile change. This measure does not apply to rapid controls or networks with active compression. The step selection is not applied by default. The [seven-day control](README.md#seven-days-without-reinitialization) uses a different mesh and highlights the limitation of a 24-hour decision.
 
-## Contrôler aussi les intervalles
+## Also control the intervals
 
-Le [contrôle supplémentaire](intervalles.json) reprend les seuils horaires
-à toutes les fins de pas communes. Les pas de 300, 450 et 600 s divisibles
-par 75 s sont directement comparables sans interpolation. Sur la sortie
-des ouvrages, le pire écart atteint respectivement 0,01123, 0,01987 et
-0,02721 kg/s. **Les trois dépassent 0,01 kg/s.** Les pics se trouvent
-au premier pas après le sommet des injections de 18 h. Le pas uniforme
-de 600 s manque notamment le débit de sortie de `pipe_98` à 18 h 10.
+The [additional control](intervalles.json) adopts the hourly thresholds for all common time steps. Time steps of 300, 450 and 600 that are divisible by 75 are directly comparable without interpolation. At the outlet of the works, the worst deviation reaches respectively 0.01123, 0.01987 and 0.02721 kg/s. **The three exceed 0.01 kg/s.** The peaks occur at the first step after the peak injection times of 18 h. The uniform step of 600 s notably misses the outlet flow of `pipe_98` at 18 h 10.
 
-La [grille locale](pentes.py) conserve les 144 échéances de 600 s. Après
-le départ, midi et 18 h, elle ajoute quatre dates à +150, +300, +450
-et +900 s. Les profils physiques restent strictement identiques. Les
-dates de restitution supplémentaires imposent des arrêts d’intégration.
-Supprimer ces sorties change donc le calcul.
+The [local grid](pentes.py) retains the 144 scheduled times at 600 s intervals. After startup, noon and 18 h, it adds four times at +150, +300, +450 and +900 s. Physical profiles remain strictly identical. The additional output times force integration stops. Removing these outputs therefore changes the calculation.
 
-| Maxima face à 75 s | 600 s uniformes | Pas resserrés |
+| Maxima against 75 s | 600 s uniform | Tightened steps |
 |---|---:|---:|
-| Fins de pas comparées | 144 | 156 |
-| Pression nodale (Pa) | 35,336 | 10,614 |
-| Débit amont (kg/s) | 0,023994 | 0,002824 |
-| Débit aval (kg/s) | 0,027215 | 0,003527 |
-| Stock (kg) | 5,362 | 4,606 |
+| End-of-step comparisons | 144 | 156 |
+| Node pressure (Pa) | 35.336 | 10.614 |
+| Upstream flow rate (kg/s) | 0.023994 | 0.002824 |
+| Downstream flow rate (kg/s) | 0.027215 | 0.003527 |
+| Inventory (kg) | 5.362 | 4.606 |
 
-Les [trois mesures après chauffe](pentes.json) donnent 6,526, 6,478 et
-6,376 s. La médiane de **6,478 s** inclut la production du résultat complet.
-Les quatre trajectoires coïncident hors identifiant. Le minimum de stock
-à 14 h diffère de 1,93 kg du minimum de la grille fine. Ce contrôle
-exploratoire a été défini après localisation des écarts. Il ne garantit
-pas la précision entre deux pas ni celle d’une autre commande.
+The [three measurements after heating](pentes.json) yield 6.526, 6.478 and 6.376 s. The median of **6.478 s** includes the complete result production. The four trajectories coincide outside the identifier. The minimum inventory at 14 h differs by 1.93 kg from the fine mesh minimum. This exploratory check was defined after identifying discrepancies. It does not guarantee accuracy between time steps nor that of another control action.
 
-## Une semaine continue
+## A continuous week
 
-Le [programme à sept amplitudes](pilotage/README.md) est appliqué sans
-réajustement ni redémarrage du réseau. La requête hebdomadaire sur la
-grille locale porte le SHA-256
-`880cd5b3dd9bcf5c120d4211012342988e9fe9e4204a3c7efa0ee5d23ea5125c`.
+The [seven-amplitude program](pilotage/README.md) is applied without re-adjustment or network restart. The weekly request on the local mesh generates the SHA-256 `880cd5b3dd9bcf5c120d4211012342988e9fe9e4204a3c7efa0ee5d23ea5125c`.
 
-| Rejeu | Durée CLI sur un passage | Pas | Écart de stock au départ à 168 h |
+| Replay | CLI duration per passage | Step | Inventory deviation at departure at 168 h |
 |---|---:|---:|---:|
-| [150 s uniformes](semaine.json) | 158,75 s | 4 032 | −347,905 kg |
-| [600 s uniformes](semaine.json) | 38,41 s | 1 008 | −341,817 kg |
-| [600 s avec arrêts supplémentaires](semaine-pentes.json) | 37,25 s | 1 092 | −342,098 kg |
+| [150 s uniform](semaine.json) | 158.75 s | 4 032 | −347.905 kg |
+| [600 s uniform](semaine.json) | 38.41 s | 1 008 | −341.817 kg |
+| [600 s with additional stops](semaine-pentes.json) | 37.25 s | 1 092 | −342.098 kg |
 
-Face aux 150 s, le pas uniforme de 600 s respecte les seuils aux 168 heures
-mais s’écarte de 0,03478 kg/s au plus sur les débits de sortie de ses
-1 008 pas. Le resserrement local garde les écarts sous **13 Pa, 0,00245 kg/s
-et 6,59 kg** aux 1 092 échéances communes. La référence à 150 s est elle-même
-numérique. La semaine fait intervenir les mêmes profils de demande que le
-premier essai, avec des injections différentes. Elle ne constitue pas un
-échantillon indépendant de configurations. Les durées isolées ne suffisent
-pas pour classer les deux grilles les plus rapides.
+Regarding 150 s, the uniform step of 600 s respects the thresholds at 168 hours but deviates by up to 0.03478 kg/s on the outlet flow rates over its 1 008 steps. Local tightening keeps discrepancies below **13 Pa, 0.00245 kg/s and 6.59 kg** at the common 1 092 intervals. Reference to 150 s is itself numerical. The week involves the same demand profiles as the first trial, with different injections. It does not constitute an independent sample of configurations. Isolated durations are insufficient to rank the two fastest meshes.
 
-Le rejeu resserré tient les 99 demandes dans la tolérance de continuité du
-banc. Le défaut de masse signé cumulé est de +0,0188 g. La plus petite
-marge nodale vaut **0,06745 bar** sous la borne haute de `source_3` le
-septième jour à 2 h. Le [tableau dans Chromium](../../../../../../../assets/stock-168h.png)
-affiche les sept variations quotidiennes. L’écart cumulé de stock reste dans
-la bande de ±2 619 kg à chaque minuit. La [semaine suivante](quinzaine.md) demande de nouvelles consignes.
-Ce calcul ne démontre aucune marge d’exploitation suffisante.
+The tightened replay keeps all 99 demands within the continuity tolerance of the benchmark. The accumulated mass imbalance signed is +0.0188 g. The smallest nodal margin reaches **0.06745 bar** below the upper bound of `source_3` on day seven at 2 h. The [table in Chromium](../../../../../../../assets/stock-168h.png) displays the seven daily variations. The accumulated linepack deviation remains within the ±2,619 kg band at every midnight. The [following week](quinzaine.md) requires new setpoints. This calculation does not demonstrate sufficient operational margin.
 
-## Reproduire la comparaison
+## Reproduce the comparison.
 
-Après la recherche et la génération de la référence à 75 s, monter aussi
-un dossier de résultats vide sous `/chrono` et exécuter dans le même environnement
+After identifying and generating the 75 s reference, also create an empty results folder under `/chrono` and execute within the same environment.
 
 ```sh
 support=/app/docs/science/validation/transient/b13/pointes/campagne/stock
@@ -143,10 +80,7 @@ python3 -B "$support/intervalles.py" /stock /chrono
 python3 -B "$support/pentes.py" /cli/fast /cli/net135.json /stock /chrono
 ```
 
-Après le [rejeu du pilotage](pilotage/README.md#reproduction), continuer
-avec les trajectoires obtenues sous `/stock/pilotage`. Le pas de 150 s
-demande environ 186 Mo de sortie. Laisser les contrôles de semaine se
-terminer avant la comparaison finale.
+After the [replay of control](pilotage/README.md#reproduction), proceed with the trajectories obtained under `/stock/pilotage`. A time step of 150 s generates approximately 186 Mo of output. Allow weekly controls to complete before the final comparison.
 
 ```sh
 python3 -B "$support/semaine.py" /cli/fast /cli/net135.json /stock/pilotage /chrono

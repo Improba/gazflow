@@ -1,169 +1,80 @@
-# R21 · Peut-on corriger les délais en réduisant la section de sortie ?
+# R21 · Can the delays be corrected by reducing the outlet cross-section?
 
-**Passer de 0,80 à 0,62 inverse l’erreur au petit orifice.**
-Les neuf délais initialement trop courts sont désormais trop longs.
-Au fond de la dernière branche de 5,5 m, le calcul passe de 8,29 à
-9,87 s pour environ 9,32 s lus sur la figure. Le premier saut de
-pression à la sortie devient aussi plus faible que celui observé
-près de l’orifice. La seule modification testée ne résout donc
-pas le désaccord.
+**Reducing from 0.80 to 0.62 reverses the error at the small orifice.** The nine initially too-short delays are now too long. At the end of the last branch of 5.5 m, the calculated delay increases from 8.29 to 9.87 s, corresponding to approximately 9.32 s read on the figure. The first pressure drop at the outlet also becomes smaller than that observed near the orifice. Thus, the only tested modification does not resolve the discrepancy.
 
-[Protocole avant le calcul des délais](protocole.md) ·
-[Trace des 36 simulations](contraction.csv) ·
-[Banc de référence](../branches50/README.md) · [Calcul et contrôles](contraction.py)
+[Protocol before delay calculations](protocole.md) · [Trace of the 36 simulations](contraction.csv) · [Reference benchmark](../branches50/README.md) · [Calculation and controls](contraction.py)
 
-## Pourquoi comparer 0,80 et 0,62 ?
+## Why compare 0.80 and 0.62?
 
-Le coefficient de contraction Cc multiplie la section géométrique
-de l’orifice. Le banc de référence utilise 0,80, comme
-[Kage et al., 1993, p. 597](https://www.jstage.jst.go.jp/article/isfp1989/1993/2/1993_2_595/_pdf/-char/en#page=3).
-[Tanaka et al., 1986, p. 3182 à 3184, § 2.3 et 2.4, fig. 4, 6 et 7](https://www.jstage.jst.go.jp/article/kikaib1979/52/481/52_481_3181/_pdf/-char/en#page=3)
-adoptent la valeur théorique 0,62 sur des tubes droits. Ils rapportent
-un bon accord au fond à N = 0,07. Leurs longueurs et leur loi de
-frottement diffèrent de celles du [banc à vingt tés](../branches50/methode.md).
-Ici seul Cc change. Les deux valeurs sont des hypothèses de calcul.
-Les auteurs de 1993 reprennent les essais de 1988, sans nouvelle mesure
-de débit.
+The contraction coefficient Cc multiplies the geometric cross-section of the orifice. The reference benchmark uses 0.80, as [Kage et al., 1993, p. 597](https://www.jstage.jst.go.jp/article/isfp1989/1993/2/1993_2_595/_pdf/-char/en#page=3). [Tanaka et al., 1986, p. 3182–3184, § 2.3 and 2.4, fig. 4, 6 and 7](https://www.jstage.jst.go.jp/article/kikaib1979/52/481/52_481_3181/_pdf/-char/en#page=3) adopt the theoretical value of 0.62 for straight tubes. They report a good agreement at N = 0.07. Their lengths and friction law differ from those of the [twenty-tap benchmark](../branches50/methode.md). Here, only Cc changes. Both values are computational assumptions. The authors of 1993 reanalyze the 1988 experiments, without new flow rate measurements.
 
-L’interprétation de 591 kPa en pression absolue est fortement étayée
-par les rapports de pression de 1986 et les deux calculs qui associent
-591 kPa à 101 kPa atmosphériques. La chute de 17 % vaut alors
-100,47 kPa et le seuil 490,53 kPa. Le
-[rapport expérimental de 1988, p. 1603 et 1604, § 2 et 3.3](https://www.jstage.jst.go.jp/article/kikaib1979/54/503/54_503_1602/_pdf/-char/en#page=2)
-indique la pression initiale et le rapport de chute. Il ne précise pas
-explicitement la référence du capteur ni la température initiale.
-Les 288 K viennent des études numériques.
+The interpretation of 591 kPa as absolute pressure is strongly supported by the 1986 pressure reports and the two calculations associating 591 kPa with 101 kPa atmospheric pressure. The 17% drop then amounts to 100.47 kPa and the threshold to 490.53 kPa. The [experimental report of 1988, p. 1603 and 1604, § 2 and 3.3](https://www.jstage.jst.go.jp/article/kikaib1979/54/503/54_503_1602/_pdf/-char/en#page=2) indicates the initial pressure and the drop ratio. It does not explicitly specify the sensor reference or the initial temperature. The 288 K values come from numerical studies.
 
-## Délais au petit orifice de 7,4 mm
+## Delay at the small orifice of 7.4 mm
 
-Le tableau donne les temps en secondes sur 880 mailles du tronc.
-Les [lectures](../branches50/lectures.csv) portent sur le premier
-passage à 83 % de la pression initiale. La marge de lecture est de
-±0,20 s. Y est la longueur de chaque branche, avec Y = 0 pour le
-témoin droit.
+The table provides times in seconds over 880 mesh cells of the trunk. The [readings](../branches50/lectures.csv) refer to the first passage at 83% of the initial pressure. The reading margin is ±0.20 s. Y is the length of each branch, with Y = 0 for the right reference.
 
-| Y (m) | Prise | Lecture | Cc = 0,80 | Cc = 0,62 |
+| Y (m) | Take | Reading | Cc = 0.80 | Cc = 0.62 |
 |---:|---:|---:|---:|---:|
-| 0 | 3 | 6,09 | 5,05 | 6,64 |
-| 0 | 4 | 7,13 | 6,15 | 7,51 |
-| 0 | 5 | 7,54 | 6,56 | 7,84 |
-| 0 | 6 | 7,51 | 6,63 | 7,89 |
-| 1,5 | 6 | 7,55 | 7,08 | 8,43 |
-| 5,5 | 3 | 7,40 | 6,32 | 8,31 |
-| 5,5 | 4 | 8,92 | 7,69 | 9,39 |
-| 5,5 | 5 | 9,32 | 8,20 | 9,80 |
-| 5,5 | 6 | 9,32 | 8,29 | 9,87 |
+| 0 | 3 | 6.09 | 5.05 | 6.64 |
+| 0 | 4 | 7.13 | 6.15 | 7.51 |
+| 0 | 5 | 7.54 | 6.56 | 7.84 |
+| 0 | 6 | 7.51 | 6.63 | 7.89 |
+| 1.5 | 6 | 7.55 | 7.08 | 8.43 |
+| 5.5 | 3 | 7.40 | 6.32 | 8.31 |
+| 5.5 | 4 | 8.92 | 7.69 | 9.39 |
+| 5.5 | 5 | 9.32 | 8.20 | 9.80 |
+| 5.5 | 6 | 9.32 | 8.29 | 9.87 |
 
-Huit des neuf erreurs absolues diminuent. Avec Y = 1,5 m à la prise 6,
-l’erreur augmente de 0,47 à 0,88 s. Le retard supplémentaire des bras
-longs par rapport au témoin reste dans la plage, 1,98 s contre
-1,80 ± 0,40 s lus. La soustraction masque deux passages tardifs.
+Eight of the nine absolute errors decrease. With Y = 1.5 m at tap 6, the error increases from 0.47 to 0.88 s. The additional delay of long branches relative to the reference remains within the range, 1.98 s versus 1.80 ± 0.40 s as measured. The subtraction masks two late passages.
 
-## Transfert aux autres ouvertures et contrôle numérique
+## Transfer to other openings and numerical check
 
-Sur les quinze autres dates, trois erreurs absolues diminuent et douze
-augmentent. Les trois désaccords à 0,62 sont tardifs. À N = 0,40,
-ils concernent la prise 3 avec les bras longs (+0,225 s) et la prise 6
-avec les bras de 1,5 m (+0,240 s). En pleine section, seule cette
-dernière prise avec les bras de 1,5 m sort de la plage (+0,213 s).
-Les décisions utilisent les valeurs avant arrondi.
+On the fifteen other dates, three absolute errors decrease and twelve increase. The three discrepancies at 0.62 are late. At N = 0.40, they concern tap 3 with long branches (+0.225 s) and tap 6 with 1.5 m branches (+0.240 s). In full section, only this latter tap with 1.5 m branches falls outside the range (+0.213 s). The decisions use values before rounding.
 
-Au total **12 dates sur 24** sont dans les plages à 0,62, contre
-13 à 0,80. Les deux séries donnent 7 accords sur 12 à la prise 6 et
-5 sur 12 aux prises intermédiaires à 0,62. Aucun passage ne manque.
-Les quatre différences de délai entre bras longs et témoin à la prise
-6 restent dans les plages de ±0,40 s.
+In total, **12 out of 24 dates** are within the 0.62 range, compared to 13 at 0.80. The two series show 7 agreements out of 12 at take-off 6 and 5 out of 12 at intermediate takes at 0.62. No missing transitions occur. The four time delays differences between long branches and the reference case at take-off 6 remain within ±0.40 s bands.
 
-L’écart maximal entre grilles successives passe de 0,080 à 0,043 s,
-sous le repère final de 0,05 s. **Une décision change** en pleine
-section pour Y = 1,5 m à la prise 6. Le retard passe de 0,174 s à
-440 mailles à 0,213 s à 880 mailles. Ce cas reste sensible au maillage.
-Les neuf désaccords au petit orifice persistent sur les trois grilles.
-Le CFL reste inférieur à 0,338 et les défauts relatifs de bilan de
-masse et d’énergie restent sous 10⁻¹⁴ pour le réseau et pour les bras.
-Ces contrôles portent sur le calcul.
+The maximum difference between successive grids decreases from 0.080 to 0.043 s, below the final reference of 0.05 s. **A decision changes** in the middle section at Y = 1.5 m at take-off 6. The delay increases from 0.174 s at 440 cells to 0.213 s at 880 cells. This case remains sensitive to mesh resolution. Nine disagreements at the small orifice persist across the three grids. The CFL remains below 0.338, and relative mass and energy balance errors remain under 10⁻¹⁴ for the network and for the branches. These checks pertain to the computation.
 
-## Le premier front donne un autre indice
+## The first wave front provides another indicator.
 
-Sur la [figure 5 de 1988, p. 1604](https://www.jstage.jst.go.jp/article/kikaib1979/54/503/54_503_1602/_pdf/-char/en#page=3),
-les premières marques à gauche donnent la chute relative causée par
-l’onde incidente à la prise 1, à 0,20 m de la sortie. Les cercles
-ouverts et pleins se recouvrent en partie. L’enveloppe réunit le tube
-droit et les bras de 5,5 m. Le calcul porte sur la pression statique
-dans le tronc juste avant la contraction, à l’instant de l’ouverture.
+On [Figure 5 of 1988, p. 1604](https://www.jstage.jst.go.jp/article/kikaib1979/54/503/54_503_1602/_pdf/-char/en#page=3), the first marks to the left show the relative pressure drop caused by the incident wave at take-off 1, at 0.20 m from the outlet. Open and filled circles partially overlap. The envelope combines the right pipe and the 5.5 m branches. The calculation refers to the static pressure in the trunk just before the contraction at the moment of valve opening.
 
-| N | Lecture à la prise 1 | Sortie à Cc = 0,80 | Sortie à Cc = 0,62 |
+| N | Reading at take-off 1. | Outlet at Cc = 0.80. | Outlet at Cc = 0.62. |
 |---:|---:|---:|---:|
-| 0,07 | 4,18 à 5,16 % | 4,54 % | 3,54 % |
-| 0,40 | 23,06 à 28,12 % | 22,76 % | 18,07 % |
+| 0.07 | 4.18 to 5.16 % | 4.54 % | 3.54 % |
+| 0.40 | 23.06 to 28.12 % | 22.76 % | 18.07 % |
 
-À 0,62 le modèle donne une onde plus faible que les deux plages.
-À 0,80, la petite ouverture reste dans la plage. La plus grande est
-juste en dessous et y entre si on élargit la lecture de 12 à 16 pixels.
-Ce changement ne modifie aucun autre classement de ce tableau.
-Le calcul idéal à la sortie ignore le trajet jusqu’au capteur, la
-course du dispositif et la réponse instrumentale. Il ne permet pas
-de déterminer le débit réel.
+At 0.62, the model gives a weaker wave than both bands. At 0.80, the small orifice remains within the band. The largest value is just below and enters the band if the reading is expanded from 12 to 16 pixels. This change does not affect any other classification in this table. The ideal outlet calculation ignores the path to the sensor, the device travel time, and instrumental response. It cannot determine the actual flow rate.
 
-La [loi de sortie](../branches50/methode.md) se simplifie au repos
-initial. Pour β = Cc (d/D)², résoudre M [6/(5 + M²)]³ = β sur [0,1].
-Le rapport P/p₀ vaut [5/(5 + M)]⁷. Vérifier que la pression
-totale P (1 + M²/5)^(7/2) atteint au moins 101 × 1,2^(7/2) kPa, condition
-du col sonique. La chute affichée vaut 1 − P/p₀.
+The [exit law](../branches50/methode.md) simplifies to the initial state. For β = Cc (d/D)², solve M [6/(5 + M²)]³ = β on [0.1]. The pressure ratio P/p₀ equals [5/(5 + M)]⁷. Verify that the total pressure P (1 + M²/5)^(7/2) reaches at least 101 × 1.2^(7/2) kPa, the sonic condition. The displayed drop equals 1 − P/p₀.
 
-Pour retrouver les marques, reprendre le PDF et l’empreinte de la
-[méthode de lecture](../branches50/methode.md) avec ce cadrage.
+To recover the marks, reprocess the PDF and the fingerprint of the [reading method](../branches50/methode.md) with this framing.
 
 ```sh
 pdftoppm -scale-to 4500 -f 3 -l 3 -x 1740 -y 2000 -W 1200 -H 975 -png "$d/1988.pdf" "$d/fig5"
 ```
 
-Vers x = 189 pixels, les graduations 0,5, 0,05 et 0,005 se trouvent
-à y ≈ 86, 446 et 806 pixels depuis le haut. Les centres estimés,
-témoin puis bras longs, sont 462 et 453 pour N = 0,07, 195 et 188
-pour N = 0,40. Prendre les extrêmes élargis de 12 pixels puis convertir
-par 0,5 × 10^((86 − y)/360). Cette plage décrit la lecture graphique.
+Near x = 189 pixels, the graduations 0.5, 0.05, and 0.005 are located at y ≈ 86, 446, and 806 pixels from the top. The estimated centers, reference case then long arms, are 462 and 453 for N = 0.07, 195 and 188 for N = 0.40. Take the expanded extremes by 12 pixels and convert using 0.5 × 10^((86 − y)/360). This range describes the graphical reading.
 
-## Quelles mesures permettraient de départager les causes ?
+## What measurements would allow distinguishing between the causes?
 
-Sur un autre tube droit,
-[Tanaka et Hasegawa, 1986, p. 773 à 776, fig. 2, 3 et 8](https://www.jstage.jst.go.jp/article/kikaib1979/52/474/52_474_772/_pdf/-char/en#page=2)
-décomposent le délai au voisinage du fond. À petite ouverture, la
-baisse après le passage des ondes en occupe la majeure partie.
-La suite utile sur le montage de 1988 serait de comparer séparément
-ce premier saut et la pente qui suit, avec la course d’ouverture, le
-débit rejeté et les températures du gaz et de la paroi synchronisés.
+On another straight tube, [Tanaka and Hasegawa, 1986, p. 773–776, fig. 2, 3 and 8](https://www.jstage.jst.go.jp/article/kikaib1979/52/474/52_474_772/_pdf/-char/en#page=2) decompose the delay near the bottom. At small opening, the drop after the passage of waves occupies most of this delay. The useful portion of the 1988 setup would be to separately compare this first jump and the slope that follows, with the opening course, the rejected flow rate, and the synchronized gas and wall temperatures.
 
-Un témoin thermique distinct existe.
-[Kagawa et al., 1992, p. 658 à 660, fig. 3 à 5 et 7](https://www.jstage.jst.go.jp/article/sicetr1965/28/6/28_6_655/_pdf/-char/en#page=4)
-présentent trois pressions et quatre variations de température à la
-décharge de 591,9 à 101,4 kPa. Acquisition au pas de 1 ms, chambre
-de 196 cm³, tube de 8,9 m de diamètre intérieur 4 mm, restriction
-de section efficace 1,8 mm² à 0,25 m de la chambre. Les auteurs
-rapportent des baisses d’environ 70 K dans la chambre, 40 K juste
-avant la restriction et 10 K après. Cette expérience sans branche
-permet d’examiner l’échange thermique local. Sa géométrie empêche
-de transposer directement ces valeurs au réseau de 443,2 m.
+A distinct thermal reference case exists. [Kagawa et al., 1992, p. 658–660, fig. 3 to 5 and 7](https://www.jstage.jst.go.jp/article/sicetr1965/28/6/28_6_655/_pdf/-char/en#page=4) present three pressures and four temperature variations at discharge from 591.9 to 101.4 kPa. Acquisition at 1 ms intervals, chamber volume of 196 cm³, tube length of 8.9 m with internal diameter 4 mm, effective cross-sectional restriction of 1.8 mm² at 0.25 m from the chamber. The authors report drops of approximately 70 K in the chamber, 40 K just before the restriction, and 10 K after. This branch-free experiment allows examining local heat exchange. Its geometry prevents direct transfer of these values to the 443.2 m network.
 
-**Le refus R21 reste nécessaire.** Ce banc d’air à pression modérée
-ne qualifie ni une rupture à deux lèvres ni le moteur de réseau.
+**The rejection R21 remains necessary.** This moderate-pressure air bench neither qualifies a two-lip rupture nor a network motor.
 
-## Rejeu
+## Replay
 
-Les contrôles rapides requièrent Python 3 standard, la trace de cette
-campagne et le dossier voisin `branches50`.
+Rapid controls require Python 3 standard, the trace of this campaign, and the adjacent folder `branches50`.
 
 ```sh
 python3 -B -m unittest -v test_contraction.py
 python3 -B contraction.py
 ```
 
-Le rejeu scientifique requiert aussi G++ avec C++17 (ici G++ 12.2.0).
-[Le préparateur](preparer.py) vérifie l’empreinte du
-[banc source](../branches50/banc.cpp) puis produit une copie de travail
-avec Cc = 0,62 et la colonne Cc. Les mesures ne sont lues qu’après le
-calcul. Le test du rejeu compare toutes les colonnes aux valeurs
-conservées avec une tolérance relative de 10⁻⁸ ou absolue de 10⁻¹⁰.
+Scientific replay requires G++ with C++17 (here G++ 12.2.0). [The preparer](preparer.py) verifies the fingerprint of the [source bench](../branches50/banc.cpp) and produces a working copy with Cc = 0.62 and column Cc. Measurements are read only after computation. The replay test compares all columns against preserved values with a relative tolerance of 10⁻⁸ or an absolute tolerance of 10⁻¹⁰.
 
 ```sh
 set -eu

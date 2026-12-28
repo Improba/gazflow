@@ -1,82 +1,43 @@
-# R08 · 4 224 nœuds en composantes indépendantes
+# R08 · 4 224 nodes in independent components
 
-**Les 48 calculs satisfont les seuils du banc après correction.** Les
-six journées auparavant refusées à 4 224 nœuds passent avec les deux
-politiques de sortie et les trois tolérances de résolution. Le défaut de
-masse maximal par pas passe de 1,345 × 10⁻⁸ à **6,7812 × 10⁻⁹ kg** pour
-une limite de 10⁻⁸ kg. Les seuils, le gaz, la géométrie, les échelles,
-les sollicitations et les horizons sont inchangés.
+**The 48 calculations satisfy the benchmark thresholds after correction.** The six previous days rejected at 4 224 nodes now pass with both output policies and three resolution tolerances. The maximum mass defect per time step decreases from 1.345 × 10⁻⁸ to **6.7812 × 10⁻⁹ kg** for a limit of 10⁻⁸ kg. The thresholds, gas, geometry, scales, solicitations, and horizons remain unchanged.
 
-Le [cas de repli R08](../../../../plans/plan-implementation-simone.md#registre-des-23-usages)
-mesure la montée en charge sur des motifs indépendants. Le
-[cas de transport sur GasLib-4197](../c05/README.md) comporte des
-interactions entre ouvrages et des commandes distinctes. Ses dépassements
-de pression restent ouverts.
+The [replay case R08](../../../../plans/plan-implementation-simone.md#register-of-23-use-cases) measures load ramp-up on independent patterns. The [transport case on GasLib-4197](../c05/README.md) includes interactions between components and distinct controls. Its pressure oversteps remain open.
 
-## Pourquoi le bilan échouait
+## Why the balance failed
 
-À 16 h, chacune des 2 112 entrées présente le même écart de débit de deux
-unités du dernier bit. Les erreurs s’ajoutent. Le [contrôle indépendant](bilan-16h.md)
-sépare les résidus locaux, l’écart entre les flux aux ports et aux nœuds
-et les arrondis des sommes. La sommation seule aurait masqué une partie
-du problème.
+At 16 h, each of the 2 112 inputs shows the same flow rate deviation of two units from the last bit. The errors accumulate. The [independent control](bilan-16h.md) separates local residuals, the discrepancy between flows at ports and nodes, and rounding errors in sums. Summation alone would have masked part of the problem.
 
-À très haute précision, le [solveur](../../../model/07-numerics.md#précision-proche-de-larrondi)
-essaie la dernière correction disponible de Newton et la conserve si elle
-améliore le résidu tout en respectant les contrôles de convergence. Une
-somme compensée réduit ensuite l’erreur sur les flux nets aux frontières.
-La tolérance ordinaire de 10⁻⁸ n’active aucune de ces deux opérations.
+At very high precision, the [solver](../../../model/07-numerics.md#precision-close-to-rounding) attempts the last Newton correction available and retains it if it improves the residual while respecting convergence controls. A compensated sum then reduces the error on net flow rates at boundaries. The usual tolerance of 10⁻⁸ activates neither of these two operations.
 
-## Journées après correction
+## Days after correction
 
-Les [48 relevés](mesures.json) couvrent les 16 points du protocole à
-chacune des trois tolérances, y compris les deux réglages plus stricts
-à titre de contrôle de non-régression. Chaque ligne ci-dessous concerne
-2 112 conduites sur 24 h. Les deux dernières colonnes donnent les maxima
-absolus sur tous les pas. Les durées et pics résidents sont des mesures
-uniques par cas sur poste partagé.
+The [48 measurements](mesures.json) cover the 16 points of the protocol at each of the three tolerances, including the two stricter settings as non-regression controls. Each line below concerns 2,112 pipes over 24 hours. The last two columns provide the absolute maxima over all time steps. Duration and resident peaks are unique measurements per case on a shared node.
 
 <!-- chiffres:replication -->
-| Tolérance | Sortie | Durée (s) | Pic (Kio) | Pas (kg) | Cumul (kg) |
+| Tolerance | Output | Runtime (s) | Peak (KiB) | Per step (kg) | Cumulative (kg) |
 |---|---|---:|---:|---:|---:|
-| 10⁻¹⁴ | Finale | 0,696789 | 37408 | 6,7812e−09 | 7,3924e−09 |
-| 10⁻¹⁴ | Horaire | 0,819500 | 106060 | 6,7812e−09 | 7,3924e−09 |
-| 10⁻¹⁵ | Finale | 0,772177 | 37232 | 6,7812e−09 | 7,4506e−09 |
-| 10⁻¹⁵ | Horaire | 0,829411 | 105940 | 6,7812e−09 | 7,4506e−09 |
-| 5 × 10⁻¹⁶ | Finale | 0,723724 | 37456 | 2,9104e−11 | 6,9849e−10 |
-| 5 × 10⁻¹⁶ | Horaire | 0,843388 | 105512 | 2,9104e−11 | 6,9849e−10 |
+| 10⁻¹⁴ | Final | 0.696789 | 37408 | 6.7812e−09 | 7.3924e−09 |
+| 10⁻¹⁴ | Hourly | 0.819500 | 106060 | 6.7812e−09 | 7.3924e−09 |
+| 10⁻¹⁵ | Final | 0.772177 | 37232 | 6.7812e−09 | 7.4506e−09 |
+| 10⁻¹⁵ | Hourly | 0.829411 | 105940 | 6.7812e−09 | 7.4506e−09 |
+| 5 × 10⁻¹⁶ | Final | 0.723724 | 37456 | 2.9104e−11 | 6.9849e−10 |
+| 5 × 10⁻¹⁶ | Hourly | 0.843388 | 105512 | 2.9104e−11 | 6.9849e−10 |
 <!-- fin:replication -->
 
-Un second passage complet avec le même exécutable reproduit les 48
-relevés à l’identique, hors durée et pic de mémoire.
+A second complete run with the same executable reproduces the 48 measurements identically, except for duration and memory peak.
 
-Sur les 48 points, l’écart maximal aux pressions analytiques est inférieur
-à 4,66 × 10⁻¹⁰ Pa. Celui des débits est inférieur à 1,78 × 10⁻¹⁵ kg/s.
-Le stock final du grand cas vaut 39 916 792,749 kg. Le stock global est
-identique à N fois le stock unitaire en double précision à chaque heure.
-Les deux modes de sortie donnent les mêmes écarts maximaux et les mêmes
-stocks finaux à précision, taille et durée fixées.
+On the 48 points, the maximum deviation from analytical pressures is below 4.66 × 10⁻¹⁰ Pa. That of flow rates is below 1.78 × 10⁻¹⁵ kg/s. The final inventory of the large case amounts to 39 916 792.749 kg. The global inventory is identical to N times the unit inventory in double precision at each hour. Both output modes yield the same maximum deviations and the same final inventories at fixed precision, mesh size, and duration.
 
-## Ce que contrôle la réplication
+## What is controlled by replication
 
-Le [test Rust](../../../../../back/crates/gazflow-core/tests/transient_r08_replication.rs)
-assemble **un seul système implicite** à N conduites. Les N − 1 vannes
-fermées assurent la connexité de la topologie sans transférer de gaz.
-Chaque conduite a ses propres conditions aux limites. Chaque pression
-locale doit suivre la même solution quand N croît. La masse totale doit
-retrouver à la fois la valeur analytique et N fois la masse d’une conduite
-simulée seule. Le [cas initial](../c05/README.md#r08--réplication-de-conduites-indépendantes)
-conserve son contrôle dissymétrique sur trois conduites.
+The [Rust test](../../../../../back/crates/gazflow-core/tests/transient_r08_replication.rs) assembles **a single implicit system** with N pipes. The N − 1 closed valves ensure topological connectivity without gas transfer. Each pipe has its own boundary conditions. Each local pressure must follow the same solution as N increases. The total mass must recover both the analytical value and N times the mass of a single pipe simulated separately. The [initial case](../c05/README.md#r08--replication-of-independent-pipes) preserves its asymmetric control over three pipes.
 
-Le [protocole](protocole.md) fixe le nouveau profil, les paliers, les
-sorties et les seuils avant mesure. Son SHA-256 est
-`621ba7066458a30b76b26cc054cdca8c6a114115e8cb52b9e0cc7c10a209be78`.
+The [protocol](protocole.en.md) fixes the new profile, steps, outputs, and thresholds prior to measurement. Its SHA-256 is `621ba7066458a30b76b26cc054cdca8c6a114115e8cb52b9e0cc7c10a209be78`.
 
-## Référence avec variation du débit et de la masse volumique
+## Reference with variation of flow rate and volumetric density
 
-Une conduite horizontale de longueur L = 3 600 m et de section A = 0,25 m²
-comprend deux cellules. Le gaz idéal de référence a R = 512 J/(kg·K)
-et T = 256 K. Avec h = t/3 600 et u = x/L, le champ exact vaut
+A horizontal pipe of length L = 3 600 m and cross-section A = 0.25 m² comprises two cells. The reference ideal gas has R = 512 J/(kg·K) and T = 256 K. With h = t/3 600 and u = x/L, the exact field is given by
 
 ```text
 p(h,u) = 3 145 728 − 16 384 h − u          Pa absolus
@@ -85,81 +46,41 @@ q(h,u) = 5 + h/4 + (u − 1)/32             kg/s
 M(h)   = 900 p(h, ½) / 131 072            kg par conduite
 ```
 
-Le calcul reçoit le champ initial puis les deux seules rampes de pression
-amont et de débit aval. Le déstockage est de 112,5 kg par conduite et par
-heure, car q(h,0) − q(h,1) = −1/32 kg/s. La continuité locale
-A ∂ρ/∂t + ∂q/∂x = 0 en découle aussi point par point. La chute de 1 Pa
-accélère le gaz selon ∂q/∂t = −A ∂p/∂x = 1/14 400 kg/s². Ce cas conserve
-l’inertie locale sans convection ni frottement. Ces champs affines
-vérifient également les différences finies et les moyennes des deux
-cellules en Euler implicite. Plusieurs constantes exactes en base deux
-facilitent le contrôle du cumul. Ce choix ne teste pas la sensibilité
-à toutes les représentations numériques.
+The calculation receives the initial field together with the two only upstream pressure and downstream flow ramp inputs. The linepack discharge is 112.5 kg per pipe per hour, since q(h,0) − q(h,1) = −1/32 kg/s. The local continuity equation A ∂ρ/∂t + ∂q/∂x = 0 also holds point by point. A pressure drop of 1 Pa accelerates the gas according to ∂q/∂t = −A ∂p/∂x = 1/14 400 kg/s². This case preserves local inertia without convection or friction. These affine fields also satisfy finite differences and cell averages in Euler implicit scheme. Several exact constants in base two facilitate the accumulation control. This choice does not test sensitivity to all numerical representations.
 
-## Avant correction, mesures du 20 décembre 2026 sur fb7224f
+## Measurements prior to correction, 20 December 2026 on fb7224f
 
-Le tableau reprend les seize points du protocole à 10⁻¹⁴. Les deux modes
-donnent les mêmes maxima absolus et le même stock final pour chaque paire.
-Les deux dernières colonnes donnent les maxima absolus sur tous les pas
-de l’horizon, y compris les heures sans diagnostic détaillé.
+The table reproduces the sixteen points of the protocol at 10⁻¹⁴. Both modes yield the same absolute maxima and the same final inventory for each pair. The last two columns provide the absolute maxima over the entire horizon, including hours without detailed diagnostics.
 
-| h | Conduites | Final (s) | Final (Kio) | Horaire (s) | Horaire (Kio) | Pas (kg) | Cumul (kg) |
+| h | Pipes | Final (s) | Final (Kio) | Schedule (s) | Schedule (Kio) | Step (kg) | Accumulation (kg) |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 2 | 1 | 0,000121 | 5 288 | 0,000114 | 5 468 | 8,015 × 10⁻¹² | 9,621 × 10⁻¹² |
-| 2 | 16 | 0,001163 | 5 820 | 0,001177 | 5 900 | 2,728 × 10⁻¹¹ | 5,434 × 10⁻¹¹ |
-| 2 | 256 | 0,016337 | 9 096 | 0,013140 | 9 316 | 6,912 × 10⁻¹⁰ | 8,222 × 10⁻¹⁰ |
-| 2 | 2 112 | 0,105844 | 35 604 | 0,106601 | 35 620 | 6,403 × 10⁻⁹ | 6,548 × 10⁻⁹ |
-| 24 | 1 | 0,000781 | 5 420 | 0,000421 | 5 576 | 6,396 × 10⁻¹¹ | 6,103 × 10⁻¹⁰ |
-| 24 | 16 | 0,006949 | 5 912 | 0,006624 | 6 660 | 1,113 × 10⁻⁹ | 9,336 × 10⁻⁹ |
-| 24 | 256 | 0,063718 | 9 064 | 0,071394 | 17 740 | 3,260 × 10⁻⁹ | 2,752 × 10⁻⁸ |
-| 24 | 2 112 | 0,646409 | 36 528 | 0,757866 | 105 140 | **1,345 × 10⁻⁸** | **1,906 × 10⁻⁷** |
+| 2 | 1 | 0.000121 | 5 288 | 0.000114 | 5 468 | 8.015 × 10⁻¹² | 9.621 × 10⁻¹² |
+| 2 | 16 | 0.001163 | 5 820 | 0.001177 | 5 900 | 2.728 × 10⁻¹¹ | 5.434 × 10⁻¹¹ |
+| 2 | 256 | 0.016337 | 9 096 | 0.013140 | 9 316 | 6.912 × 10⁻¹⁰ | 8.222 × 10⁻¹⁰ |
+| 2 | 2 112 | 0.105844 | 35 604 | 0.106601 | 35 620 | 6.403 × 10⁻⁹ | 6.548 × 10⁻⁹ |
+| 24 | 1 | 0.000781 | 5 420 | 0.000421 | 5 576 | 6.396 × 10⁻¹¹ | 6.103 × 10⁻¹⁰ |
+| 24 | 16 | 0.006949 | 5 912 | 0.006624 | 6 660 | 1.113 × 10⁻⁹ | 9.336 × 10⁻⁹ |
+| 24 | 256 | 0.063718 | 9 064 | 0.071394 | 17 740 | 3.260 × 10⁻⁹ | 2.752 × 10⁻⁸ |
+| 24 | 2 112 | 0.646409 | 36 528 | 0.757866 | 105 140 | **1.345 × 10⁻⁸** | **1.906 × 10⁻⁷** |
 
-Le [second protocole](precision.md), fixé après le premier refus, conserve
-les mêmes seuils. Son SHA-256 est
-`b78e4800586f7a8477409abee915503df6c103c0163a6abfe9de804a8cdfeff2`.
-Chaque réglage donne 14 acceptations et deux refus. Les six refus
-concernent les mêmes 2 112 conduites sur 24 h. Les chiffres ci-dessous
-sont les deux reprises de ce palier.
+The [second protocol](precision.en.md), fixed after the first rejection, maintains the same thresholds. Its SHA-256 is `b78e4800586f7a8477409abee915503df6c103c0163a6abfe9de804a8cdfeff2`. Each setting yields 14 acceptances and two rejections. The six rejections concern the same 2,112 pipes over 24 hours. The figures below are the two replays of this stage.
 
-| Tolérance relative | Final (s) | Final (Kio) | Horaire (s) | Horaire (Kio) | Pas (kg) | Cumul (kg) |
+| Relative tolerance | Final (s) | Final (Kio) | Schedule (s) | Schedule (Kio) | Step (kg) | Accumulation (kg) |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 10⁻¹⁵ | 0,722435 | 36 540 | 0,756102 | 105 252 | **1,345 × 10⁻⁸** | 9,223 × 10⁻⁸ |
-| 5 × 10⁻¹⁶ | 0,757891 | 36 828 | 0,784008 | 105 440 | **1,345 × 10⁻⁸** | 6,618 × 10⁻⁸ |
+| 10⁻¹⁵ | 0.722435 | 36 540 | 0.756102 | 105 252 | **1.345 × 10⁻⁸** | 9.223 × 10⁻⁸ |
+| 5 × 10⁻¹⁶ | 0.757891 | 36 828 | 0.784008 | 105 440 | **1.345 × 10⁻⁸** | 6.618 × 10⁻⁸ |
 
-À 4 224 nœuds sur 24 h, le stock passe de 45 619 192,749 kg à
-39 916 792,749 kg. Un second passage complet avec le même exécutable reproduit les 48
-relevés à l’identique, hors durée et pic de mémoire.
+At 4,224 nodes over 24 hours, the inventory decreases from 45,619,192.749 kg to 39,916,792.749 kg. A second complete run with the same executable reproduces the 48 readings identically, except for duration and peak memory.
 
-Sur les 48 points, l’écart maximal entre le stock
-calculé et N fois le calcul unitaire est nul en double précision.
-Les maxima absolus contre la solution analytique sont inférieurs à
-7,46 × 10⁻⁹ kg pour le stock, 4,66 × 10⁻¹⁰ Pa pour les pressions,
-3,56 × 10⁻¹⁵ kg/m³ pour les masses volumiques et 1,96 × 10⁻¹⁴ kg/s
-pour les débits. Le pire défaut de continuité d’une cellule est inférieur
-à 1,25 × 10⁻¹⁴ kg/s. Aucun rejet de pas ni aucune réduction.
+Over the 48 points, the maximum deviation between the computed inventory and N times the unitary calculation is zero in double precision. The absolute maxima against the analytical solution are below 7.46 × 10⁻⁹ kg for inventory, 4.66 × 10⁻¹⁰ Pa for pressures, 3.56 × 10⁻¹⁵ kg/m³ for densities, and 1.96 × 10⁻¹⁴ kg/s for flow rates. The worst continuity violation in a cell is below 1.25 × 10⁻¹⁴ kg/s. No step rejection nor any reduction occurs.
 
-Le [bilan du moteur](../../../../../back/crates/gazflow-core/src/transient/study.rs)
-retranche de la variation de stock la masse nette aux frontières.
-L’écart maximal sur cette masse nette atteint 1,3155 × 10⁻⁸ kg au
-réglage initial. À 24 h, le débit d’entrée de 10,96875 kg/s a un
-espacement binaire de 2⁻⁴⁹ kg/s. Un écart de ce seul ordre, de même
-signe sur les 2 112 entrées pendant 3 600 s, représenterait
-1,351 × 10⁻⁸ kg. Ce calcul explique la sensibilité du seuil absolu.
-Il ne localise pas la cause du défaut entre résolution locale et
-sommation des flux. Le [diagnostic ultérieur](bilan-16h.md) les distingue
-à partir des flux et des densités de chaque composante.
+The [motor balance](../../../../../back/crates/gazflow-core/src/transient/study.rs) subtracts from the inventory variation the net mass at the boundaries. The maximum deviation on this net mass reaches 1.3155 × 10⁻⁸ kg at the initial setting. At 24 h, the inlet flow rate of 10.96875 kg/s has a binary spacing of 2⁻⁴⁹ kg/s. A deviation of this order, with the same sign across all 2,112 inlet flows during 3,600 s, would amount to 1.351 × 10⁻⁸ kg. This calculation explains the sensitivity of the absolute threshold. It does not identify the root cause of the defect between local resolution and flow summation. The [subsequent diagnosis](bilan-16h.md) distinguishes these two aspects based on flow rates and component densities.
 
-Ces 4 224 nœuds appartiennent à 2 112 paires indépendantes. Les mesures
-ne qualifient ni le couplage des secteurs, ni les mélanges, ni la
-faisabilité d’une nomination sur [GasLib-4197](../c05/README.md).
+These 4,224 nodes belong to 2,112 independent pairs. The measurements neither validate sector coupling, nor mixing, nor the feasibility of a nomination on [GasLib-4197](../c05/README.md).
 
 ## Reproduction
 
-Dans le conteneur Linux du projet, depuis `/app/back`, limiter Docker à
-deux CPU partagés et 6 Gio. Fixer Rayon à deux fils, OpenMP et BLAS à un.
-Le corpus externe est inutile. Laisser `R08_CASE` et `R08_PRECISION`
-absents de l’environnement avant la première commande. Exécuter chaque
-commande séparément pour garder son statut.
+In the Linux container of the project, since `/app/back`, limit Docker to two shared CPU cores and 6 GiB. Set Rayon to two threads, OpenMP and BLAS to one. The external corpus is unnecessary. Leave `R08_CASE` and `R08_PRECISION` absent from the environment prior to the first command. Execute each command separately to preserve its status.
 
 ```sh
 cargo test --locked --release -p gazflow-core --test transient_r08_replication
@@ -171,35 +92,12 @@ R08_PRECISION=strict cargo test --locked --release -p gazflow-core \
   --test transient_r08_replication -- --ignored --nocapture
 ```
 
-Les quatre tests ordinaires passent, y compris le nouveau profil court
-et un contrôle de refus. Les trois commandes suivantes lancent les
-tolérances 10⁻¹⁴, 10⁻¹⁵ puis 5 × 10⁻¹⁶. Chaque recette étendue exige
-seize objets JSON préfixés par `R08`, tous avec `pass=true`, et un code
-de sortie nul. Sur la version corrigée, les trois commandes renvoient le code zéro avec
-l’exécutable de test Rust 1.88.0 d’empreinte SHA-256
-`4a8823920ff2d59261cbf420d001a4a66b44726d2bbc2c318e028ee4761418af`.
-Conserver les lignes JSON des 48 calculs, sans le préfixe du banc, pour
-former le tableau de [mesures](mesures.json). Le [contrôle documentaire](../../coherence.md)
-recalcule chaque verdict à partir des maxima et vérifie les deux modes.
+The four standard tests pass, including the new short profile and a rejection control. The following three commands launch tolerances 10⁻¹⁴, 10⁻¹⁵, and then 5 × 10⁻¹⁶. Each extended acceptance test requires sixteen JSON objects prefixed by `R08`, all containing `pass=true`, and returns a zero exit code. On the corrected version, the three commands return zero with the Rust 1.88.0 test executable having SHA-256 fingerprint `4a8823920ff2d59261cbf420d001a4a66b44726d2bbc2c318e028ee4761418af`. Preserve the JSON lines from the 48 calculations, without the benchmark prefix, to form the table of [measurements](mesures.json). The [documentary check](../../coherence.md) recalculates each verdict from the maxima and verifies both modes.
 
-Avant correction, les trois commandes renvoyaient le code 101 avec deux
-objets `pass=false` chacune. Les mesures historiques utilisent le binaire
-`f12a70385f1ee8a0df2a5eddc347ebbe4e6516a232b1acd925bd39b7b506e37d`.
+Prior to correction, the three commands returned exit code 101 with two `pass=false` objects each. Historical measurements use the binary `f12a70385f1ee8a0df2a5eddc347ebbe4e6516a232b1acd925bd39b7b506e37d`.
 
-Chaque objet décrit un processus neuf.
-Le pic `VmHWM` en Kio inclut le calcul de référence unitaire préalable
-et les allocations du banc. Le temps écoulé inclut la construction du
-réseau, la validation, la résolution et les contrôles horaires.
-Il exclut la référence unitaire, la compilation et le démarrage du
-processus. Un passage unique sur poste partagé ne permet pas de déduire
-un gain de vitesse.
+Each object describes a new process. The peak `VmHWM` in Kio includes the prior unit reference calculation and benchmark allocations. The elapsed time includes network construction, validation, solution, and hourly controls. It excludes the unit reference, compilation, and process startup. A single run on a shared host does not allow deducing a speed gain.
 
-Dans les deux modes le banc examine l’état à toutes les heures.
-En mode final, seule la dernière heure comporte les diagnostics détaillés
-et reste dans la série. En mode horaire, toutes les heures comportent ces
-diagnostics et restent dans la série. Les vérifications couvrent les deux
-nœuds, les trois points de conduite, les débits nuls des liaisons et les
-bilans, même hors des sorties conservées.
+In both modes, the benchmark examines the state at every hour. In final mode, only the last hour contains detailed diagnostics and remains in the series. In hourly mode, all hours contain these diagnostics and remain in the series. The checks cover both nodes, the three pipe points, zero flows in connections, and balances, even outside the preserved outputs.
 
-Le [diagnostic historique](echelles.md) documente deux pistes insuffisantes
-avant la correction de Newton. Les seuils de la recette restent inchangés.
+The [historical diagnostic](echelles.md) documents two insufficient paths before Newton's correction. The acceptance test thresholds remain unchanged.

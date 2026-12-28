@@ -1,10 +1,10 @@
-# GasLib-11 passif avec pandapipes
+# GasLib-11 passive with pandapipes
 
-Le calcul de référence conserve les débits de `GasLib_11_scenario` sauf à `entry01`, où la pression est fixée à 60 bar absolus et le débit est calculé. La vanne `V01_N01_N03` est fixée ouverte. Le modèle complet emploie deux compresseurs idéaux à rapport 1,03. [Fichiers publics GasLib](https://gaslib.zib.de/testData.html) · [Méthode et régénération](../../../../../back/oracles/pandapipes/README.md)
+The reference calculation preserves the flow rates of `GasLib_11_scenario` except at `entry01`, where pressure is fixed at 60 bar absolute and flow is computed. Valve `V01_N01_N03` is fixed open. The full model uses two ideal compressors with a ratio of 1.03. [Public Files GasLib](https://gaslib.zib.de/testData.html) · [Method and Regeneration](../../../../../back/oracles/pandapipes/README.md)
 
-| Station retirée | Retrait ajouté en amont (kg/s) | Pression imposée en aval (bar abs.) |
+| Node removed | Withdrawal added upstream (kg/s) | Outlet pressure imposed (bar abs.) |
 | --- | ---: | ---: |
-| `CS01_entry03_N01` | 34,88889 | 55,95211 |
-| `CS02_N04_N05` | 43,61111 | 51,83349 |
+| `CS01_entry03_N01` | 34.88889 | 55.95211 |
+| `CS02_N04_N05` | 43.61111 | 51.83349 |
 
-Le modèle réduit conserve 11 nœuds, huit conduites et une vanne ouverte. Les valeurs de coupe signées et de pleine précision sont dans [`reduction.json`](reduction.json). GazFlow et pandapipes satisfont les 20 comparaisons, avec des écarts absolus maximaux de 0,000303 Pa et `2,84e-12 kg/s`.
+The reduced model retains 11 nodes, eight pipes, and one open valve. The signed and full-precision cut values are in [`reduction.json`](reduction.json). GazFlow and pandapipes satisfy the 20 comparisons, with maximum absolute differences of 0.000303 Pa and `2,84e-12 kg/s`.

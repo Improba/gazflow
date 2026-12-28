@@ -1,13 +1,13 @@
-# D4. Partager les équations de maille
+# D4. Share cell equations
 
-## Contexte
+## Context
 
-Deux lois indépendantes peuvent faire dériver un état stationnaire dès le premier pas transitoire.
+Two independent laws can cause a steady state to drift as early as the first transient step.
 
-## Décision
+## Decision
 
-Les deux régimes utilisent la même équation de quantité de mouvement et les mêmes lois des organes. Le terme temporel active le régime transitoire.
+Both regimes use the same momentum equation and device laws. The time derivative activates transient behavior.
 
-## Conséquences
+## Consequences
 
-L6 doit retrouver l’équilibre produit par L4 sur le même maillage.
+L6 must recover the equilibrium produced by L4 on the same mesh.

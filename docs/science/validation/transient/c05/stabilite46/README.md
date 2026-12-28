@@ -1,109 +1,56 @@
-# Transports successifs sans changement de composition
+# Successive transports without composition change
 
-**Note du 25 décembre 2026.** Les calculs transitoires de cette fiche ont été faits en stockage isotherme des conduites, la loi par défaut de l'époque. La loi par défaut est désormais la [relaxation thermique](../../../../model/02-pipe.md#stockage-à-relaxation-thermique). La fiche n'a pas été recalculée et l'écart n'a pas été mesuré ; `pipe_storage: isothermal` rétablit la loi de stockage du calcul publié.
+**Note of December 25, 2026.** The transient calculations for this sheet were performed using isothermal pipe storage, the default law of the era. The default law is now the [thermal relaxation](../../../../model/02-pipe.md#thermal-relaxation-storage). The sheet has not been recalculated and the deviation has not been measured; `pipe_storage: isothermal` restores the storage law from the published calculation.
 
-À débits imposés, la durée médiane diminue de **34,47 %** sur le
-méthane homogène et de **33,76 %** avec 24 parcelles alternées.
-Ces deux cas durent 150 s de temps simulé. La journée hydraulique
-met aussi en jeu onze gaz sources et des variations de débit.
+At imposed flows, the median duration decreases by **34.47 %** for homogeneous methane and by **33.76 %** with 24 alternating parcels. Both cases last 150 seconds of simulated time. The hydraulic day also involves eleven gas sources and variations in flow rates.
 
-## Quand réutiliser le mélange ?
+## When can the mixture be reused?
 
-Le [profil du réseau de 4 197 nœuds](../profil46/README.md) attribue au
-mélange et au déplacement des parcelles deux tiers du temps de calcul.
-Pour déterminer si la résolution précédente reste valable, le moteur
-compare les compositions qui sortent de chaque conduite pendant un
-même intervalle hydraulique. Les apports externes et les flux sont alors
-fixés. Si les compositions restent identiques bit par bit, le dernier
-mélange reste valable. Le réemploi est limité au transport isotherme
-sans audit de livraison et ne franchit pas un changement de plan.
+The [network profile of 4,197 nodes](../profil46/README.md) assigns two-thirds of the computation time to the mixture and to parcel movement. To determine whether the previous solution remains valid, the solver compares the compositions exiting each pipe over a common hydraulic interval. External inputs and flows are then fixed. If the compositions remain identical bit by bit, the last mixture remains valid. Reuse is limited to isothermal transport without delivery audit and does not cross a plan change.
 
-La [description du modèle](../../../../model/06a-transient-quality-coupling.md#conditions-de-réemploi-du-mélange)
-détaille l’invariant. Les [tests](../../../../../../back/crates/gazflow-core/tests/transient_transport.rs)
-vérifient notamment une vidange par les deux extrémités, puis une
-variation de composition sans changement du nombre de parcelles.
+The [model description](../../../../model/06a-transient-quality-coupling.md#conditions-for-mixture-reuse) details the invariant. The [tests](../../../../../../back/crates/gazflow-core/tests/transient_transport.rs) particularly verify a drainage through both ends, followed by a composition variation without changing the number of parcels.
 
-La version complète évite aussi de construire une parcelle de masse
-nulle et de vérifier deux fois la classe de fractions déjà reconnues
-égales. La composition de la parcelle en place est conservée dans ce
-cas comme avant. Les contrôles de masse, de température et de provenance
-restent applicables. Aucune tolérance ne change.
+The complete version also avoids constructing a zero-mass parcel and checks twice whether previously recognized fraction classes are equal. In this case, the composition of the existing parcel is preserved as before. Mass, temperature, and origin controls remain applicable. No tolerance changes.
 
-## Comparaisons courtes
+## Short comparisons
 
-| Version contre le témoin | Cas | Témoin (ms) | Variante (ms) | Réduction des médianes | Paires plus rapides |
+| Version versus benchmark | Case | Benchmark (ms) | Variant (ms) | Median reduction | Faster pairs |
 |---|---|---:|---:|---:|---:|
-| Mélange seul | Méthane homogène | 153,46 | 115,40 | 24,80 % | 8/10 |
-| Mélange seul | 24 parcelles | 174,14 | 138,62 | 20,40 % | 6/10 |
-| Complète | Méthane homogène | 161,66 | 105,93 | 34,47 % | 10/10 |
-| Complète | 24 parcelles | 201,82 | 133,68 | 33,76 % | 8/10 |
+| Mixture only | Homogeneous methane | 153.46 | 115.40 | 24.80 % | 8/10 |
+| Mixture only | 24 parcels | 174.14 | 138.62 | 20.40 % | 6/10 |
+| Complete | Homogeneous methane | 161.66 | 105.93 | 34.47 % | 10/10 |
+| Complete | 24 parcels | 201.82 | 133.68 | 33.76 % | 8/10 |
 
-Les états et les bilans sérialisés concordent à l’octet près. Les durées
-varient avec la charge. La version complète perd du temps sur deux paires
-avec des fronts, jusqu’à 28,35 % sur l’une d’elles. Les deux séries ont
-leurs propres témoins. La différence de leurs réductions ne mesure donc
-pas la contribution isolée de la gestion des parcelles.
+Serialized states and balances match to the byte. Durations vary with load. The complete version incurs extra time on two pairs involving fronts, up to 28.35% on one of them. Both series have their own benchmarks. Thus, the difference in reductions does not measure the isolated contribution of parcel management.
 
-[Commandes et mesures brutes](reproduction.md)
+[Raw commands and measurements](reproduction.md)
 
-## Journée hydraulique
+## Hydraulic day
 
-Sur le réseau piloté, **les quatre paires prennent plus de temps**
-avec les changements. Les gains du banc court ne se retrouvent pas
-sur ces journées. Chaque ligne compare une intégration de 24 h à son
-propre témoin. Une hausse positive indique un ralentissement.
+On the pilot network, **the four pairs take longer** with changes. The gains from the short benchmark do not appear on these days. Each line compares a 24-hour integration against its own benchmark. A positive increase indicates a slowdown.
 
-| Variante | Ordre | Témoin (s) | Variante (s) | Hausse |
+| Variant | Order | Reference case(s) | Variant(s) | Rise |
 |---|---|---:|---:|---:|
-| Mélange seul | Variante puis témoin | 182,119 | 185,275 | 1,73 % |
-| Mélange seul | Témoin puis variante | 160,040 | 166,922 | 4,30 % |
-| Complète | Témoin puis variante | 150,643 | 163,221 | 8,35 % |
-| Complète | Variante puis témoin | 146,031 | 147,582 | 1,06 % |
+| Mixture only | Variant then benchmark | 182.119 | 185.275 | 1.73 % |
+| Mixture only | Benchmark then variant | 160.040 | 166.922 | 4.30 % |
+| Complete | Benchmark then variant | 150.643 | 163.221 | 8.35 % |
+| Complete | Variant then benchmark | 146.031 | 147.582 | 1.06 % |
 
-Les [huit sorties contrôlées](bilan.json) retrouvent exactement la
-même empreinte hors durées et pic de mémoire. Les deux séries utilisent
-un quota de deux CPU. Des compilations et d’autres essais ont eu lieu
-sur le même poste. Les deux témoins de chaque série diffèrent eux-mêmes
-de plusieurs secondes. Deux paires ne permettent pas d’isoler l’effet
-de la modification sur un poste dédié. Avec onze gaz sources, une seule
-sortie différente oblige à reprendre le mélange du réseau entier.
-Il faut compter le coût du contrôle dans ce cas.
+The [eight controlled outputs](bilan.json) recover exactly the same fingerprint, excluding duration and memory peak. Both series use a two-CPU quota. Compilations and other tests were performed on the same machine. The benchmarks of each series differ from each other by several seconds. Two pairs do not allow isolating the effect of the modification on a dedicated machine. With eleven gas sources, only one output differs, requiring a full network mixture restart. The cost of this control must be accounted for in such cases.
 
-La [journée pilotée](../pilotage42/README.md) comporte 325 fins de pas.
-Le bilan de masse recomposé indépendamment à partir des stocks et des
-apports nets présente un défaut maximal de 8,500 × 10⁻⁸ kg, inférieur à
-10⁻⁷ kg. Le stock augmente de 2,102 kg sur la journée. Cette variation
-physique est distincte du défaut de conservation. Aucune fin de pas ne
-dépasse les limites de pression modifiées. Les 38 plafonds de pression
-d’origine et le minimum de débit du régulateur 1 restent enfreints.
+The [piloted day](../pilotage42/README.md) comprises 325 time steps. The mass balance recomputed independently from linepacks and net inflows shows a maximum error of 8.500 × 10⁻⁸ kg, below 10⁻⁷ kg. The linepack increases by 2.102 kg over the day. This physical variation is distinct from the conservation defect. No time step exceeds the modified pressure limits. The 38 original pressure bounds and the minimum flow setpoint of regulator 1 remain violated.
 
-## Deux ou quatre threads pour le même calcul ?
+## Two or four threads for the same calculation?
 
-Les quatre commandes se terminent en **moins de cinq minutes**. La
-médiane passe de **144,51 s à deux threads** à **140,95 s à quatre threads**
-(variation de -2,47 %). Il s’agit du même exécutable de banc
-`echelle40` en profil `release`, avec l’amorce déjà préparée. Les
-[fichiers de mesure](threads.json) et le [protocole](reproduction.md#deux-puis-quatre-threads)
-distinguent le temps écoulé de la consommation CPU.
+The four commands complete in **less than five minutes**. The median drops from **144.51 s with two threads** to **140.95 s with four threads** (a decrease of -2.47%). This refers to the same executable benchmark `echelle40` in profile `release`, with the initial guess already prepared. The [measurement files](threads.json) and the [protocol](reproduction.md#two-then-four-threads) distinguish elapsed time from CPU consumption.
 
-| Ordre | Rayon | Tâches Linux au pic | Stationnaire (s) | Journée (s) | Commande (s) | CPU (s) | Pic (Kio) |
+| Order | Radius | Linux task peaks | Steady-state (s) | Day(s) | Command(s) | CPU (s) | Peak (Kio) |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| 1 | 2 | 3 | 1,10 | 143,58 | 144,97 | 152,93 | 350116 |
-| 2 | 4 | 5 | 1,10 | 139,41 | 140,78 | 154,66 | 350236 |
-| 3 | 4 | 5 | 1,13 | 139,71 | 141,11 | 155,24 | 350520 |
-| 4 | 2 | 3 | 1,14 | 142,65 | 144,05 | 152,02 | 350092 |
+| 1 | 2 | 3 | 1.10 | 143.58 | 144.97 | 152.93 | 350116 |
+| 2 | 4 | 5 | 1.10 | 139.41 | 140.78 | 154.66 | 350236 |
+| 3 | 4 | 5 | 1.13 | 139.71 | 141.11 | 155.24 | 350520 |
+| 4 | 2 | 3 | 1.14 | 142.65 | 144.05 | 152.02 | 350092 |
 
-Le quota reste fixé à quatre CPU partagés, sans réservation de cœur.
-La commande inclut la lecture, l’initialisation, l’intégration et
-l’écriture. Les 325 observations des quatre sorties concordent exactement
-avec le témoin. Elles incluent les pressions aux sorties 309 et 677,
-les débits des régulateurs 1 et 110, les marges les plus proches,
-le stock et les bilans. Le contrôle ne compare pas chaque variable
-interne à chaque itération.
+The quota remains set at four shared CPUs, without core reservation. The command includes reading, initialization, integration, and writing. The 325 observations of the four outputs exactly match the reference case. They include the outlet pressures at 309 and 677, the flow rates from regulators 1 and 110, the closest margins, the linepack, and the balances. The control does not compare each internal variable at every iteration.
 
-L’ordre croisé réduit l’effet d’une dérive régulière de charge.
-Deux passages par réglage ne permettent ni de prévoir le 95ᵉ centile
-ni de recommander quatre threads pour tous les réseaux. Le coût de
-préparation d’une étude et celui de la recherche d’un pilotage ne sont
-pas inclus. Aucune comparaison de débit de calcul avec SIMONE ne
-découle de cette série.
+The cross-order reduces the effect of a regular load drift. Two passes through tuning neither allow prediction of the 95th percentile nor recommend four threads for all networks. The cost of preparing a study and the cost of searching for a control strategy are not included. No comparison of calculated flow rates with SIMONE arises from this series.

@@ -1,40 +1,40 @@
-# Démonstration reproductible des dossiers d’étude
+# Reproducible demonstration of study folders
 
-La recette A10 vérifie trois dossiers `gazflow-study/v1` par l’API v2. Le serveur source calcule et exporte chacun des dossiers. Un deuxième serveur doté d’une base et d’un catalogue vierges importe le ZIP, reconstruit le réseau et recalcule le transitoire. Les deux installations utilisent le même binaire. Les identifiants locaux changent et le résultat hydraulique complet doit rester identique.
+Test A10 verifies three `gazflow-study/v1` folders via API v2. The source server computes and exports each folder. A second server, equipped with an empty database and catalog, imports the ZIP, reconstructs the network, and recalculates the transient. Both installations use the same binary. Local identifiers change, yet the complete hydraulic result must remain identical.
 
-| Dossier | Entrées | Calendrier et restitution |
+| Folder | Inputs | Schedule and delivery |
 |---|---|---|
-| `gaslib11-jour.zip` | `nomination_jour`, deux stations en by-pass forcé, commandes figées du témoin G20 | Maintien de 1 800 s, Euler implicite à pas imposés de 300 s, une cellule par conduite, tous les pas publiés |
-| `gaslib11-pointe.zip` | `nomination_pointe`, deux stations en service, configurations et vitesses figées du témoin G20 | Même calendrier que le jour. Vérification du mode et du débit positif des deux stations |
-| `odre-centrales.zip` | Profil horaire public des centrales du 14 mars 2025, appliqué à la conduite fictive A02 | 24 h en paliers, Euler implicite à pas imposés de 60 s, mailles de 1 000 m, sorties horaires |
+| `gaslib11-jour.zip` | `nomination_jour`, two bypassed stations, fixed controls from reference case G20 | 1,800 s duration, implicit Euler with fixed time steps of 300 s, one cell per pipe, all time steps published |
+| `gaslib11-pointe.zip` | `nomination_pointe`, two operational stations, fixed configurations and speeds from reference case G20 | Same schedule as the day. Verification of operating mode and positive flow rates at both stations |
+| `odre-centrales.zip` | Public hourly profile of power plants from March 14, 2025, applied to fictitious pipe A02 | 24 hours in steps, implicit Euler with fixed time steps of 60 s, mesh size of 1,000 m, hourly outputs |
 
-Les deux maintiens GasLib-11 vérifient le calcul à commandes fixes et le rejeu à froid. Les débits des nominations restent constants pendant ces maintiens. Pour la pointe à `exit01`, le rapport examine la borne basse nominée de 4 701 325 Pa absolus. La marge y vaut 27 678,95 Pa. La borne du réseau seul vaut 4 000 000 Pa absolus et la marge au même point vaut alors 729 003,95 Pa. La vue transitoire utilise les bornes du réseau. Le dossier ZIP rejoue les conditions hydrauliques. Conserver aussi la nomination et le rapport pour vérifier les exigences de livraison.
+Two GasLib-11 cases verify the calculation under fixed controls and the cold restart. Nomination flows remain constant during these runs. For the peak at `exit01`, the report examines the lower nominal boundary of 4,701,325 Pa absolute. The margin at this point is 27,678.95 Pa. The network-only boundary is 4,000,000 Pa absolute, and the margin at the same point is 729,003.95 Pa. The transient view uses network boundaries. The ZIP folder replays hydraulic conditions. Also preserve the nomination and the report to verify delivery requirements.
 
-Le cas ODRÉ sert à contrôler la réduction des sorties sur une journée. Son débit est construit à partir d’une série de consommation publique. Les pressions sont calculées sur une conduite fictive. [Corpus et preuve A02](../../../testing/corpus/synthetic/odre/README.md)
+The ODRÉ case is used to control the reduction of outputs over a day. Its flow is derived from a public consumption series. Pressures are computed on a fictitious pipe. [Corpus and proof A02](../../../testing/corpus/synthetic/odre/README.md)
 
-## Témoin NoVa du front
+## NoVa front reference case
 
-Le test séparé `capture-nova` reprend les options de l’écran **Études**. Il sélectionne **G20, méthane pur**, un coefficient de soutirage de 1 et l’option **Respecter les débits nominés**. Pour chaque station, la recherche d’origine examine la commande d’étude et le by-pass forcé. Son départ à 60 bar absolus sur `entry01` est une initialisation de recherche. Le maintien transitoire emploie la pression absolue effectivement vérifiée avec GERG direct et les commandes publiées dans `outcome.replay_controls`.
+The separate test `capture-nova` reuses the options from the **Studies** screen. It selects **G20, pure methane**, a suction coefficient of 1, and the option **Respect Nominal Flows**. For each station, the origin search examines the study command and the forced bypass. Its start at 60 bar absolute on `entry01` serves as an initialization of the search. The transient phase uses the absolutely verified pressure from GERG direct and the published commands in `outcome.replay_controls`.
 
-| Témoin figé | Pression imposée à `entry01` (Pa absolus) | Pression vérifiée à `exit01` (Pa absolus) | SHA-256 des commandes |
+| Fixed reference | Imposed pressure at `entry01` (Pa absolute) | Verified pressure at `exit01` (Pa absolute) | SHA-256 of the controls |
 |---|---:|---:|---|
-| Jour | 6 251 734,007 | 4 972 627,576 | `81a753e584cd1d3fd2ca0925375c3c001e85bbb7a5a8392a9708556a47d62c87` |
-| Pointe | 6 383 497,681 | 4 729 003,950 | `f4cb08d10ae7ab058c9defe2d74ef6cdd890d8c30b35f942f2a6aac9514dca6e` |
+| Day | 6 251 734.007 | 4 972 627.576 | `81a753e584cd1d3fd2ca0925375c3c001e85bbb7a5a8392a9708556a47d62c87` |
+| Peak | 6 383 497.681 | 4 729 003.950 | `f4cb08d10ae7ab058c9defe2d74ef6cdd890d8c30b35f942f2a6aac9514dca6e` |
 
-L’empreinte porte sur l’objet JSON `controls` encodé en UTF-8, avec les clés triées et sans espaces de séparation. Les témoins conservent les valeurs intégrales, les références des fichiers XML du front et les marges NoVa accompagnées de leurs tolérances. En pointe, les commandes placent les deux stations en configuration `1`. Elles imposent respectivement les vitesses de `T_CS2_M4` (58,988345 s⁻¹) et de `T_CS2_M4_2` (71,779637 s⁻¹). Le combustible stationnaire de référence vaut 0,436111 kg/s. Pour le jour, les deux commandes sont `forced_bypass` et le combustible est nul. [Témoin jour](commandes/gaslib11-jour-commandes.json) · [Témoin pointe](commandes/gaslib11-pointe-commandes.json) · [Démo originale](../nominations/README.md#démonstrations-gaslib-11-dans-linterface)
+The fingerprint is computed on the JSON object `controls` encoded in UTF-8, with sorted keys and no separator spaces. References preserve integer values, XML file references from the front-end, and NoVa margins along with their tolerances. At peak, the commands place both stations in configuration `1`. They impose respectively the speeds of `T_CS2_M4` (58.988345 s⁻¹) and `T_CS2_M4_2` (71.779637 s⁻¹). The reference steady-state fuel value is 0.436111 kg/s. For the day, both commands are `forced_bypass` and the fuel is zero. [Day reference](commandes/gaslib11-jour-commandes.json) · [Peak reference](commandes/gaslib11-pointe-commandes.json) · [Original demo](../nominations/README.md#gaslib-11-demonstrations-in-the-interface)
 
-## Exécuter la recette
+## Execute acceptance test
 
-Utiliser Python 3.10 ou plus récent depuis la racine du dépôt. Démarrer deux serveurs A08 avec le même binaire. Le serveur source dispose du corpus GasLib-11 installé par `scripts/fetch-import-corpus.sh`. Le serveur de destination démarre avec une base distincte et un répertoire de données vide. Le couplage IPOPT est nécessaire pour le test NoVa séparé. Les rejeux transitoires lisent les commandes figées et passent directement à l’intégration hydraulique.
+Use Python 3.10 or later from the repository root. Launch two servers A08 with the same binary. The source server is equipped with the GasLib-11 corpus installed by `scripts/fetch-import-corpus.sh`. The destination server starts with a distinct database and an empty data directory. The IPOPT coupling is required for the separate NoVa test. Transient replays read the fixed commands and proceed directly to hydraulic integration.
 
-Vérifier la démo originale et produire de nouveaux témoins, si nécessaire.
+Verify the original demo and generate new references if necessary.
 
 ```sh
 python3 scripts/validate-demo-studies.py capture-nova \
   --source http://127.0.0.1:3001 --output /tmp/gazflow-a10-capture
 ```
 
-Effectuer la recette de production et de rejeu avec les témoins documentés.
+Perform the production and replay acceptance test using the documented references.
 
 ```sh
 python3 scripts/validate-demo-studies.py verify \
@@ -42,19 +42,19 @@ python3 scripts/validate-demo-studies.py verify \
   --output /tmp/gazflow-a10
 ```
 
-Utiliser `--commands /tmp/gazflow-a10-capture` pour valider une autre capture explicite. L’option `--case jour|pointe|odre` permet d’isoler un essai. Utiliser une nouvelle base de destination à chaque invocation. Les trois ZIP réussis et le rapport `recette-a10.json` sont produits dans le répertoire de sortie. Une divergence dans un cas est consignée et donne un code de sortie non nul. Les autres cas restent évalués.
+Use `--commands /tmp/gazflow-a10-capture` to validate another explicit capture. The `--case jour|pointe|odre` option allows isolating a test case. Use a new destination database on each invocation. Three successful ZIP files and the report `recette-a10.json` are generated in the output directory. A divergence in a case is recorded and results in a non-zero exit code. The other cases remain evaluated.
 
-## Contrôles et portée
+## Checks and scope
 
-- Le script vérifie les SHA-256 des pièces du ZIP, l’intégralité du calendrier accepté et les instants publiés. Il exige un rejet HTTP 400 après modification d’une pièce dans une copie, sans nouvel identifiant de calcul. Il compare le dossier régénéré sur le deuxième serveur et les résultats des deux serveurs, y compris les contraintes actives, les marges publiées et le bilan intégral. Les identités locales de calcul et de réseau sont vérifiées séparément.
-- Les trois requêtes initiales sont en temps relatif. Le dossier fixe la date UTC à la publication. Le rejeu doit reproduire exactement cette date et sa provenance. La comparaison vérifie cette origine avant de la reporter sur une copie de la réponse initiale. Un calendrier invalide ou différent et toute différence de résultat restent bloquants.
-- Les limites et marges des stations sont contrôlées dans le détail des pas publiés, complet pour GasLib-11. Les marges de la nomination NoVa s’appliquent au témoin stationnaire. Le rapport donne l’écart de pression entre ce témoin et le maintien ainsi que la marge transitoire observée aux bornes basses des soutirages. Depuis [B06](../stations/b06.md), la recette confronte les extrema des débits de sortie et de combustible, les modes, les minima par contrainte et leurs dates au balayage intégral. Elle contrôle aussi les extrema normalisés et la couverture des marges.
-- La conduite ODRÉ est calculée en sorties complètes puis horaires sur le même calendrier. Le balayage de la pression aval doit retrouver le maximum accepté à 7 260 s, supérieur au maximum horaire. L’archive horaire contient le calendrier accepté complet et le bilan intégral. Ce maximum aval est vérifié sur la trajectoire complète, car le bilan de pression nodale porte sur l’ensemble des nœuds. La recette compare aussi les bilans intégraux des deux restitutions.
-- GasLib-39 relève du diagnostic A04 séparé. Les dix nominations partagent un réseau avec six bornes `pressureInMin` à zéro en bar. La lecture s’arrête à `CV_E.pressureInMin` avant tout calcul. [Diagnostic d’import GasLib-39](../../../testing/corpus/README.md#gaslib-39-diagnostic-des-bornes-à-zéro)
+- The script verifies the SHA-256 hashes of the ZIP components, the integrity of the accepted schedule, and the published timestamps. It requires an HTTP 400 rejection after modifying a component in a copy, without a new calculation identifier. It compares the regenerated folder on the second server with the results from both servers, including active constraints, published margins, and the overall balance. The local identities for calculation and network are verified separately.
+- The three initial requests are time-relative. The folder fixes the UTC date at publication. The replay must reproduce this date and its origin exactly. The comparison verifies this origin before reporting it on a copy of the initial response. An invalid or different schedule and any difference in results remain blocking.
+- The station limits and margins are controlled in detail for the published time steps, fully implemented for GasLib-11. The NoVa nomination margins apply to the steady-state reference station. The report provides the pressure difference between this reference and the maintained level, as well as the transient margin observed at the low ends of the drawdowns. Since [B06](../stations/b06.md), the acceptance test compares the extrema of outlet flows and fuel, operating modes, constraint minima, and their dates during the full sweep. It also controls normalized extrema and margin coverage.
+- The ODRÉ pipe is computed in complete outputs followed by hourly outputs on the same schedule. The downstream pressure sweep must recover the accepted maximum at 7,260 s, exceeding the hourly maximum. The hourly archive contains the complete accepted schedule and the overall balance. This downstream maximum is verified along the full trajectory, as the nodal pressure balance applies to all nodes. The acceptance test also compares the overall balances from the two restorations.
+- GasLib-39 falls under the separate diagnostic A04. The ten nominations share a network with six terminals at zero bar (`pressureInMin`). Reading stops at `CV_E.pressureInMin` before any calculation. [GasLib-39 Import Diagnostic](../../../testing/corpus/README.md#gaslib-39-boundary-zero-diagnosis)
 
-## Recette automatisée
+## Automated acceptance test
 
-La commande ci-dessous démarre deux processus dans un conteneur temporaire. Le second a un catalogue vide et sa propre base SQLite. Les ports 3001 et 3002 restent internes au conteneur. Le serveur lit la variable `GAZFLOW_PORT` et garde le port 3001 par défaut. Sur une révision propre avec les données GasLib-11 installées, exécuter depuis la racine du dépôt.
+The following command starts two processes within a temporary container. The second process has an empty catalog and its own SQLite database. Ports 3001 and 3002 remain internal to the container. The server reads the variable `GAZFLOW_PORT` and defaults to port 3001. On a clean revision with GasLib-11 data installed, run from the root of the repository.
 
 ```sh
 mkdir -p /tmp/gazflow-demo
@@ -62,11 +62,11 @@ GAZFLOW_BUILD_REVISION="$(git rev-parse HEAD)" docker compose run --rm --no-deps
   -v /tmp/gazflow-demo:/evidence back sh /app/scripts/demo-studies.sh /evidence
 ```
 
-La CI nocturne conserve le rapport, les trois dossiers et les témoins obtenus par la recherche NoVa séparée. La commande de rejeu utilise les commandes versionnées. Elle rejette le lot si le résultat diverge entre installations, si un dossier altéré est accepté, ou si une borne basse de soutirage est violée sur les six pas GasLib-11. Sur le premier essai, la plus petite marge en pointe vaut 27 678,95 Pa en sortie `exit01`. Cette marge est propre à la nomination de démonstration et au maintien sur trente minutes.
+The nightly CI preserves the report, the three folders, and the reference cases obtained through the separate NoVa search. The replay command uses versioned commands. It rejects the work package if the result diverges between installations, if a corrupted folder is accepted, or if a minimum suction boundary is violated over the six GasLib-11 time steps. On the first run, the smallest tip margin is 27,678.95 Pa at output `exit01`. This margin is specific to the demonstration instance and maintained for thirty minutes.
 
-## Sources des dossiers
+## Source folders
 
-Les commentaires des ZIP de cette recette indiquent les crédits. Les six pièces du serveur et leurs empreintes sont conservées à l’identique.
+Comments in the ZIP files of this acceptance test indicate credits. The six server components and their fingerprints are preserved identically.
 
-- [GasLib-11](https://gaslib.zib.de/), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). © 2013 FAU Erlangen-Nuremberg, HU Berlin, LU Hannover, TU Darmstadt, University Duisburg-Essen, WIAS Berlin, Zuse Institute Berlin. Réseau traduit en JSON SI. Les nominations de démonstration et leurs commandes sont propres à GazFlow. Schmidt et al., [GasLib, A Library of Gas Network Instances](https://doi.org/10.3390/data2040040), Data 2(4), 40, 2017.
-- [ODRÉ, centrales à cycle combiné](https://odre.opendatasoft.com/explore/dataset/conso-horaire-cccg-nat/), producteur cité dans le [manifeste](../../../testing/corpus/synthetic/odre/manifest.json), [Licence Ouverte 2.0](https://www.data.gouv.fr/pages/legal/licences/etalab-2-0). Profil horaire des centrales du 14 mars 2025, extrait le 16 décembre 2026, normalisé et appliqué à une conduite fictive dont la demande moyenne vaut 12 kg/s.
+- [GasLib-11](https://gaslib.zib.de/), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). © 2013 FAU Erlangen-Nuremberg, HU Berlin, LU Hannover, TU Darmstadt, University Duisburg-Essen, WIAS Berlin, Zuse Institute Berlin. Gas network translated into JSON SI. Demonstration instances and their commands are specific to GazFlow. Schmidt et al., [GasLib, A Library of Gas Network Instances](https://doi.org/10.3390/data2040040), Data 2(4), 40, 2017.
+- [ODRÉ, combined-cycle power plants](https://odre.opendatasoft.com/explore/dataset/conso-horaire-cccg-nat/), producer cited in the [manifest](../../../testing/corpus/synthetic/odre/manifest.json), [Open License 2.0](https://www.data.gouv.fr/pages/legal/licences/etalab-2-0). Hourly profile of power plants from March 14, 2025, extracted on December 16, 2026, normalized and applied to a fictitious pipe with an average demand of 12 kg/s.

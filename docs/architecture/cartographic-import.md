@@ -1,17 +1,16 @@
-# Import cartographique v2
+# Map import v2
 
-Le service HTTP v2 accepte deux couches dans `POST /api/v2/networks/import` sous la forme multipart `format=cartography`, `mapping` (JSON), `nodes` et `edges`. Chaque couche Shapefile est une archive ZIP avec son fichier `.shp` et les fichiers associés. Le reçu contient la topologie validée, les conditions initiales déclarées dans les couches et les valeurs appliquées par l’import.
+The v2 HTTP service accepts two layers at `POST /api/v2/networks/import` using the multipart fields `format=cartography`, `mapping` (JSON), `nodes` and `edges`. Each Shapefile layer is a ZIP archive containing its `.shp` file and companion files. The receipt contains the validated topology, initial conditions declared in the layers and values applied during import.
 
+The importer reads one node layer and one element layer. It produces the v2 network, prescribed pressures and flows, coordinate systems used and a log of values supplied by the mapping or calculated from geometry. Technical pressure and flow bounds remain separate from prescribed conditions. The `gazflow_io::v2::cartography::import` module and `cartography-import` binary use the same reader.
 
-L'importeur lit une couche de nœuds et une couche d'éléments. Il produit le réseau v2, les pressions et débits imposés, les systèmes de coordonnées utilisés et un journal des valeurs fournies par le mapping ou calculées sur la géométrie. Les bornes techniques de pression et de débit restent distinctes des conditions imposées. Le module `gazflow_io::v2::cartography::import` et le binaire `cartography-import` utilisent le même lecteur.
-
-Depuis la racine de GazFlow, placer les trois fichiers dans `back/dat` et lancer dans Docker :
+From the GazFlow root, place all three files in `back/dat` and run the following in Docker.
 
 ```sh
 docker compose run --rm --no-deps -T back cargo run -p gazflow-io --bin cartography-import -- dat/mapping.yaml dat/nodes.geojson dat/edges.geojson
 ```
 
-Le mapping suivant convient à une couche de points et une couche de conduites. Le journal enregistre la rugosité déclarée pour chaque conduite qui l'utilise. Le calcul de la longueur parcourt tous les sommets transformés sur l'ellipsoïde WGS84. Une longueur présente dans l'attribut cartographique est prioritaire.
+The following mapping works for a point layer and a pipe layer. The log records the specified roughness for each pipe that uses it. The length calculation traverses all transformed vertices on the WGS84 ellipsoid. A length supplied as a map attribute takes precedence.
 
 ```yaml
 format: geojson
@@ -35,12 +34,12 @@ edges:
     max_pressure: {field: pmax, unit: bar_g}
 ```
 
-- **Colonnes.** Les noms sous `fields` désignent les propriétés du réseau. `field` désigne la colonne du fichier, `values` traduit les catégories, `default` fixe explicitement une valeur de remplacement. Une erreur de format dans une colonne renseignée est signalée. Les identifiants texte gardent leur graphie, y compris les zéros initiaux. Un entier numérique tel que `12.0` devient `12`. Un identifiant numérique fractionnaire doit être fourni comme texte.
-- **Unités.** Les longueurs acceptent `m`, `mm` et `km`. Les pressions absolues acceptent `Pa_abs`, `kPa_abs` et `bar_abs`. Les pressions relatives `Pa_g` et `bar_g` exigent une pression atmosphérique positive en Pa absolus dans le mapping. Les différences de pression acceptent `Pa`, `kPa` et `bar`. Les débits massiques acceptent `kg/s` et `kg/h`.
-- **CSV.** Choisir `format: csv`. Désigner les colonnes de coordonnées avec `x` et `y`, ou une colonne de géométrie avec `wkt` au niveau de chaque couche. Pour un tableau sans géométrie, fournir la longueur mesurée ou une valeur explicitement déclarée.
-- **Shapefile.** Choisir `format: shapefile` et passer les deux fichiers `.shp` accompagnés de leurs fichiers associés. Le lecteur confronte le système de référence déclaré dans le mapping au `.prj` lorsqu'ils sont tous deux présents. Il signale les désaccords. L'ordre des coordonnées de fichier est toujours x puis y. Une géométrie multipartie doit former une ligne continue dans l'ordre donné.
-- **Conditions.** `pressure` et `injection` représentent des conditions de simulation. Une colonne de condition ou de borne déclarée avec `optional: true` peut être vide pour les nœuds sans cette condition. `min_pressure`, `max_pressure`, `min_flow`, `max_flow` représentent des bornes. Un réseau topologiquement valide peut encore nécessiter une condition de pression avant sa simulation.
+- **Columns.** Names under `fields` identify network properties. `field` names the source column, `values` maps categories and `default` explicitly sets a fallback value. Format errors in populated columns are reported. Text IDs retain their spelling, including leading zeros. A numeric integer such as `12.0` becomes `12`. Supply fractional numeric IDs as text.
+- **Units.** Lengths accept `m`, `mm` and `km`. Absolute pressures accept `Pa_abs`, `kPa_abs` and `bar_abs`. Gauge pressures `Pa_g` and `bar_g` require a positive atmospheric pressure in absolute Pa in the mapping. Pressure differences accept `Pa`, `kPa` and `bar`. Mass flows accept `kg/s` and `kg/h`.
+- **CSV.** Select `format: csv`. For each layer, identify coordinate columns with `x` and `y` or a geometry column with `wkt`. For a table without geometry, supply the measured length or an explicitly declared value.
+- **Shapefile.** Select `format: shapefile` and supply both `.shp` files with their companion files. The reader compares the reference system declared in the mapping against the `.prj` file when both are present and reports mismatches. File coordinates are always ordered x then y. Multipart geometry must form a continuous line in the supplied order.
+- **Conditions.** `pressure` and `injection` represent simulation conditions. A condition or bound column declared with `optional: true` may be empty for nodes without that condition. `min_pressure`, `max_pressure`, `min_flow`, `max_flow` represent bounds. A topologically valid network may still require a pressure condition before simulation.
 
-Le lecteur de shapefiles suit la [spécification ESRI](https://www.esri.com/content/dam/esrisites/sitecore-archive/Files/Pdfs/library/whitepapers/pdfs/shapefile.pdf) et n’a pas besoin de GDAL. Il lit les points et les polylignes, avec ou sans Z et M, et l’encodage déclaré par le fichier `.cpg` ou par la table `.dbf`. La colonne `wkt` d’un CSV accepte `POINT`, `LINESTRING` et `MULTILINESTRING`. La reprojection et la longueur géodésique utilisent PROJ par pyproj, seule dépendance Python, installée dans les images du dépôt, avec le paquet `.deb` et dans l’installateur Windows. Les tests comparent la lecture à des fichiers écrits par GDAL. [Calcul géodésique PROJ](https://proj.org/en/stable/geodesic.html)
+The shapefile reader follows the [ESRI specification](https://www.esri.com/content/dam/esrisites/sitecore-archive/Files/Pdfs/library/whitepapers/pdfs/shapefile.pdf) and requires no GDAL installation. It reads points and polylines, with or without Z and M, and uses the encoding declared by the `.cpg` file or `.dbf` table. A CSV `wkt` column accepts `POINT`, `LINESTRING` and `MULTILINESTRING`. Reprojection and geodesic length calculations use PROJ via pyproj, the only Python dependency, installed in the repository images, with the `.deb` package and in the Windows installer. Tests compare reader output against files written by GDAL. [PROJ geodesic calculations](https://proj.org/en/stable/geodesic.html)
 
-Pour une collection GeoJSON mixte, passer le même fichier en argument nœuds et éléments. Le lecteur répartit les points et les lignes selon leur type géométrique. Les trois collections de `docs/testing/corpus/synthetic/topo-errors` exercent le diagnostic d'un nœud isolé, de composantes disjointes et d'une composante sans pression imposée.
+For a mixed GeoJSON collection, supply the same file for both nodes and elements. The reader separates points and lines by geometry type. The three collections in `docs/testing/corpus/synthetic/topo-errors` exercise diagnostics for an isolated node, disconnected components and a component without prescribed pressure.

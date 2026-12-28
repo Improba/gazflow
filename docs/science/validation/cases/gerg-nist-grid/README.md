@@ -1,135 +1,64 @@
-# Grille GERG-2008 NIST (V2)
+# GERG-2008 NIST mesh (V2)
 
-Le calcul de référence est le C++ fourni par le NIST avec AGA8 Partie 2, au commit
-`3bdb9ab8ff317c618b0b59d1b704c2c86ddc5fce`. La sonde appelle `SetupGERG`, `DensityGERG`
-avec le drapeau 0, `PropertiesGERG` et `MolarMassGERG`. Seules les sorties numériques
-converties en SI sont versionnées. [Publication du NIST](https://pages.nist.gov/AGA8/)
+The reference calculation is the C++ provided by the NIST with AGA8 Part 2, at commit `3bdb9ab8ff317c618b0b59d1b704c2c86ddc5fce`. The probe calls `SetupGERG`, `DensityGERG` with flag 0, `PropertiesGERG` and `MolarMassGERG`. Only the numerical outputs converted to SI are versioned. [NIST Publication](https://pages.nist.gov/AGA8/)
 
-La grille croise 7 pressions absolues (1 à 250 bar), 6 températures (250 à 350 K) et 7
-compositions. Elle comprend le méthane, deux recettes de gaz naturel (NIST1 et GU1 du
-Tableau 8.1), et les mélanges secs méthane-hydrogène à 10 %, 20 %, 50 % et 100 % H₂.
-NIST1 utilise le rapport exact des parts tabulées, dont le total est 100,001 à cause de
-l'arrondi du tableau. [Monographie GERG TM15, Tableau 8.1](https://www.gerg.eu/wp-content/uploads/2019/10/TM15.pdf#page=284)
+The mesh covers 7 absolute pressures (1 to 250 bar), 6 temperatures (250 to 350 K) and 7 compositions. It includes methane, two natural gas recipes (NIST1 and GU1 from Table 8.1), and dry methane-hydrogen mixtures at 10%, 20%, 50% and 100% H₂. NIST1 uses the exact ratios of the tabulated fractions, whose sum is 100.001 due to rounding in the table. [Monograph GERG TM15, Table 8.1](https://www.gerg.eu/wp-content/uploads/2019/10/TM15.pdf#page=284)
 
-Les 294 états sont comparés sur dix propriétés, avec une tolérance relative de `1e-6`.
-La tolérance concerne l'accord entre deux implémentations de GERG, en dehors de
-l'incertitude entre la formulation et le gaz réel. Le test vérifie l'empreinte de l'entrée
-et confronte le port Rust à la sortie du calcul C++. [Test V2](../../../../../back/crates/gazflow-core/tests/gas_validation.rs)
+The 294 states are compared on ten properties, with a relative tolerance of `1e-6`. This tolerance applies to agreement between two GERG implementations, excluding uncertainty between the formulation and real gas. The test verifies the input fingerprint and compares the Rust output against the C++ calculation output. [Test V2](../../../../../back/crates/gazflow-core/tests/gas_validation.rs)
 
-Pour régénérer la référence, monter le dépôt officiel NIST en lecture seule sous `NIST/`
-et exécuter la commande `provenance.command` de `oracle.json` dans l'image Docker Rust.
-La commande utilise le C++ de référence sans recourir au code Rust d'`aga8`.
+To regenerate the reference, mount the official NIST repository read-only under `NIST/` and execute command `provenance.command` of `oracle.json` within the Docker Rust image. The command uses the reference C++ code without invoking the Rust code from `aga8`.
 
-## Précision de l’inversion
+## Inversion accuracy
 
-Une observation sur le [banc C12](../../nominations/c12-day582/README.md)
-motive un contrôle ponctuel de la masse volumique du gaz H à 288,15 K.
-À 5 000 032,5 Pa, le passage de la pression flottante immédiatement
-inférieure à cette pression augmentait la densité molaire de douze unités
-du dernier rang. La pente locale prédit un changement d’environ une unité.
-La masse volumique des extrémités intervient directement dans les différences
-de stock des cellules d’un pas au suivant.
+An observation on the [C12 benchmark](../../nominations/c12-day582/README.md) triggers a pointwise check of the gas density of H at 288.15 K. At 5,000,032.5 Pa, transitioning from the immediately lower floating-point pressure increased the molar density by twelve units in the last digit. The local slope predicts a change of approximately one unit. The density at the boundaries directly influences the cell linepack differences between consecutive time steps.
 
-Le [calcul décimal](precision.py) lit les constantes de la version verrouillée
-d’`aga8`, vérifie l’empreinte de l’archive et conserve la valeur binaire des
-coefficients et des entrées. Il reconstruit les termes purs et de mélange de
-l’énergie libre résiduelle à température fixée. Pour un terme
-`A δⁿ exp(Σ bₖ δᵏ)`, la contribution à `Z − 1` est ce terme multiplié par
-`n + Σ k bₖ δᵏ`, où δ est la densité réduite. La pression est évaluée
-en Pa. Le script réinjecte chacune des neuf densités molaires historiques
-dans cette équation, puis inverse la pression par la méthode de la fausse
-position entre 39 et 40 kg/m³. Une différence centrée à ±10⁻¹² kg/m³
-donne la pente de pression dont l’inverse fournit `∂ρ/∂p`.
+The [decimal calculation](precision.py) reads the constants from the locked version of `aga8`, verifies the archive fingerprint, and preserves the binary values of the coefficients and inputs. It reconstructs the pure and mixing terms of the residual free energy at fixed temperature. For a term `A δⁿ exp(Σ bₖ δᵏ)`, its contribution to `Z − 1` is this term multiplied by `n + Σ k bₖ δᵏ`, where δ is the reduced density. Pressure is evaluated in Pa. The script reinserts each of the nine historical molar densities into this equation, then inverts the pressure using the false position method between 39 and 40 kg/m³. A centered difference at ±10⁻¹² kg/m³ yields the pressure gradient, whose inverse provides `∂ρ/∂p`.
 
-| Pression centrale (Pa) | Pression recalculée moins demandée à la densité molaire initiale (Pa) | Masse volumique de référence (kg/m³) |
+| Central pressure (Pa) | Recalculated pressure minus requested value at initial molar density (Pa) | Reference mass density (kg/m³) |
 | ---: | ---: | ---: |
-| 4 999 994,25 | +4,646 × 10⁻⁹ | 39,104703679907736 |
-| 5 000 000,125 | −1,105 × 10⁻⁹ | 39,10475468103222 |
-| 5 000 032,5 | +4,075 × 10⁻⁹ | 39,105035730001056 |
+| 4 999 994.25 | +4.646 × 10⁻⁹ | 39.104703679907736 |
+| 5 000 000.125 | −1.105 × 10⁻⁹ | 39.10475468103222 |
+| 5 000 032.5 | +4.075 × 10⁻⁹ | 39.105035730001056 |
 
-Les deux voisins binaires de chaque point complètent l’essai. À la pression
-immédiatement inférieure au troisième point, le défaut initial vaut
-−5,306 × 10⁻⁹ Pa. Le changement de signe existe déjà avant la conversion
-de la densité molaire en masse volumique. Ce contrôle indépendant de
-l’algorithme d’inversion partage les coefficients GERG avec le moteur.
-Il ne mesure ni l’incertitude du modèle ni le bilan du réseau.
+The two binary neighbors of each point complete the test. At the pressure immediately below the third point, the initial defect is −5.306 × 10⁻⁹ Pa. The sign change already exists before the conversion of molar density to mass density. This independent algorithmic inversion control shares the GERG coefficients with the engine. It neither measures the model uncertainty nor the network balance.
 
-Le script vérifie l’identité après arrondi en binaire64 de deux calculs à
-50 et 70 chiffres. Le [test Rust](../../../../../back/crates/gazflow-core/src/gas/eos/gerg.rs)
-confronte les neuf valeurs à ces références, exige une diminution de la
-somme des erreurs absolues de masse volumique et vérifie les pentes.
-Il contrôle aussi la sensibilité de la pression directe à une perturbation
-de la densité molaire et les bornes du domaine. Les critères de la grille
-NIST demeurent inchangés.
+The script verifies identity after binary64 rounding of two calculations performed at 50 and 70 digits. The [Rust test](../../../../../back/crates/gazflow-core/src/gas/eos/gerg.rs) compares the nine values against these references, requires a reduction in the sum of absolute mass density errors, and checks the slopes. It also monitors the sensitivity of direct pressure to molar density perturbations and the domain bounds. The NIST mesh criteria remain unchanged.
 
-Depuis la racine du dépôt, renseigner le chemin de l’archive Cargo locale.
+From the root of the depot, specify the local Cargo archive path.
 
 ```sh
 python3 -B docs/science/validation/cases/gerg-nist-grid/precision.py "$ARCHIVES/aga8-0.6.1.crate"
 ```
 
-Dans le conteneur backend, depuis `/app/back`, exécuter les deux contrôles.
+In the backend container, from `/app/back`, execute the two checks.
 
 ```sh
 cargo test --locked --release -p gazflow-core --lib gas::eos::gerg
 cargo test --locked --release -p gazflow-core --test gas_validation
 ```
 
-## Contrôle élargi de la densité et de ses variations
+## Expanded check of density and its variations
 
-Les neuf sondes locales ont motivé le changement. Une seconde grille écarte
-leurs pressions et leur température. Le protocole porte sur deux recettes,
-le méthane pur et le gaz H NIST1, à 265, 280,15, 305,15, 325 et 345,15 K.
-Les dix pressions absolues en kPa valent 125, 1 250, 2 500, 3 750, 6 250,
-7 500, 8 750, 12 500, 17 500 et 22 500. Chaque état central est complété
-par ses deux voisins binaires immédiats en Pa. Les cent centres et les
-deux cents voisins forment un ensemble déterministe de 300 observations.
+The nine local sondes have triggered the change. A second mesh excludes their pressures and temperatures. The protocol covers two acceptance tests: pure methane and the H NIST1 gas, at 265, 280.15, 305.15, 325, and 345.15 K. The ten absolute pressures in kPa are 125, 1 250, 2 500, 3 750, 6 250, 7 500, 8 750, 12 500, 17 500, and 22 500. Each central state is completed by its two immediate binary neighbors in Pa. The hundred centers and two hundred neighbors form a deterministic set of 300 observations.
 
-L’[exemple Rust](../../../../../back/crates/gazflow-core/examples/gerg_precision.rs)
-rejoue l’ancienne opération `D × M` sur la sortie directe de `aga8` au drapeau
-zéro. Il compare cette valeur à la sortie publique de GazFlow dans le même
-exécutable. Le [lecteur](check_inversion.py) vérifie la couverture ordonnée
-et les deux arrondis fusionnés. Il refuse un point non fini ou une correction
-hors de la garde de premier ordre sur cette grille.
+The [Rust example](../../../../../back/crates/gazflow-core/examples/gerg_precision.rs) replays the previous operation `D × M` on the direct output of `aga8` at flag zero. It compares this value to the public output of GazFlow within the same executable. The [reader](check_inversion.py) verifies the ordered coverage and the two merged roundings. It rejects a non-finite point or a correction outside the first-order guard band on this mesh.
 
-La référence décimale résout l’équation en pression par la sécante entre
-deux valeurs de départ fixes, 0 et 300 kg/m³, indépendantes du résultat
-Rust. L’arrêt exige un résidu inférieur à 10⁻³⁰ Pa. La pente provient
-d’une différence centrée à ±10⁻¹² kg/m³. Les densités voisines sont déduites
-par la tangente puis réinjectées dans l’équation. Le résidu doit rester
-inférieur à 10⁻¹⁹ Pa. Le contrôle aux précisions de 50 et 70 chiffres exige
-que les deux calculs diffèrent de moins de 10⁻³⁰ en unités SI pour chaque
-densité et pente. Ces exigences concernent uniquement la reconstruction
-décimale.
+The decimal reference solves the pressure equation by the secant method between two fixed initial values, 0 and 300 kg/m³, independent of the Rust result. Convergence requires a residual below 10⁻³⁰ Pa. The slope is derived from a centered difference at ±10⁻¹² kg/m³. The neighboring densities are obtained via the tangent and then reinserted into the equation. The residual must remain below 10⁻¹⁹ Pa. The precision checks at 50 and 70 digits require that the two calculations differ by less than 10⁻³⁰ in SI units for each density and slope. These requirements apply exclusively to the decimal reconstruction.
 
-Deux erreurs absolues sont rapportées à l’espacement binaire64 de la
-masse volumique centrale de référence, en unités du dernier rang (ulp).
+Two absolute errors are reported with respect to the binary64 spacing of the central reference volumetric mass density, in units of the last significant digit (ulp).
 
-* Au centre, on confronte la densité calculée à la référence décimale
-  avant arrondi de celle-ci en binaire64.
-* Sur chaque voisin, on confronte la variation de densité depuis le
-  centre à la variation décimale correspondante. Une variation calculée
-  nulle reste comptée dans l’erreur. Une variation de signe opposé
-  contribue aussi au décompte des inversions de pente.
+* At the center, the computed density is compared to the decimal reference before its rounding to binary64.
+* On each neighbor, the density variation from the center is compared to the corresponding decimal variation. A computed variation of zero is still counted in the error. A variation of opposite sign also contributes to the inversion count of the slope.
 
-L’indicateur `smaller_means` exige une moyenne strictement plus faible
-pour chacune des deux erreurs et chacune des deux recettes. Le lecteur
-conserve le nombre de points détériorés, le pire écart de chaque version,
-la plus forte augmentation et l’erreur relative maximale de pente au
-centre. Une amélioration moyenne ne garantit aucune amélioration point par
-point. Les voisins sont corrélés à leur centre. La grille ne couvre ni les
-zones critiques ni toutes les compositions ou phases de GERG. Ces métriques
-ne constituent pas des seuils d’acceptation d’une étude hydraulique.
+The `smaller_means` indicator requires a strictly lower average for each of the two errors and each of the two acceptance tests. The reader retains the number of degraded points, the worst deviation of each version, the largest increase, and the maximum relative slope error at the center. An average improvement does not guarantee point-wise improvement. Neighboring values are correlated to their center. The mesh does not cover critical zones nor all compositions or phases of GERG. These metrics do not constitute acceptance thresholds for a hydraulic study.
 
-Dans le conteneur backend, depuis `/app/back`, enregistrer les paires dans
-un dossier de preuves monté sur `/evidence`.
+In the backend container, since `/app/back`, save the pairs into a proof directory mounted on `/evidence`.
 
 ```sh
 cargo run --locked --release -p gazflow-core --example gerg_precision > /evidence/gerg-grid.jsonl
 ```
 
-Depuis la racine du dépôt avec Python 3.10 ou plus récent, indiquer les
-chemins locaux des preuves et de l’archive verrouillée.
+From the root of the depot using Python 3.10 or a more recent version, specify the local paths of the evidence and the locked archive.
 
 ```sh
 grid=docs/science/validation/cases/gerg-nist-grid
@@ -137,34 +66,22 @@ python3 -B "$grid/test_inversion.py"
 python3 -B "$grid/check_inversion.py" "$ARCHIVES/aga8-0.6.1.crate" "$EVIDENCE/gerg-grid.jsonl"
 ```
 
-## Résultats sur 300 états
+## Results on 300 states
 
-Les [mesures de précision](precision.json) comparent les deux calculs sur
-les mêmes pressions, à 50 centres par gaz et deux voisins par centre.
-Les moyennes sont des erreurs absolues en ulp de la densité centrale.
+The [precision measures](precision.json) compare the two calculations at the same pressures, with 50 centers per gas and two neighbors per center. The averages are absolute errors in ulp of the central density.
 
 <!-- chiffres:precision -->
-| Gaz | Densité avant | Après | Incréments avant | Après | Variations de signe opposé avant et après |
+| Gas | Density before | After | Increments before | After | Wrong-sign changes before and after |
 |---|---:|---:|---:|---:|---:|
-| Méthane pur | 3,754 | 0,721 | 3,492 | 0,550 | 12 puis 1 |
-| Gaz H | 5,441 | 3,058 | 3,285 | 0,613 | 10 puis 2 |
+| Pure methane | 3.754 | 0.721 | 3.492 | 0.550 | 12 then 1 |
+| H-gas | 5.441 | 3.058 | 3.285 | 0.613 | 10 then 2 |
 <!-- fin:precision -->
 
-Les quatre moyennes diminuent. L’erreur au centre augmente cependant dans
-4 cas sur 50 en méthane et 14 sur 50 en gaz H. Sur les incréments, 9 et
-16 écarts augmentent sur 100 respectivement. Les trois inversions de signe
-restantes interdisent de conclure à une monotonie stricte entre voisins
-numériques. Voir aussi les [bilans sur 582 nœuds](../../nominations/c12-day582/README.md).
-La référence décimale partage les coefficients de la bibliothèque. Elle
-contrôle le calcul numérique et ne constitue pas un essai expérimental.
+The four averages decrease. However, the center error increases in 4 out of 50 cases for methane and 14 out of 50 for hydrogen gas. Among increments, 9 and 16 deviations increase out of 100 respectively. The three remaining sign reversals preclude concluding to a strict monotonicity between numerical neighbors. See also the [balances on 582 nodes](../../nominations/c12-day582/README.md). The decimal reference shares the library coefficients. It controls the numerical computation and does not constitute an experimental test.
 
-## Célérité et détente à enthalpie constante
+## Speed of sound and constant enthalpy expansion
 
-Sur les mêmes 294 états, le [test des identités](../../../../../back/crates/gazflow-core/tests/gas_validation.rs)
-recoupe les propriétés et les dérivées à composition constante. La masse
-volumique ρ est celle renvoyée par l’adaptateur, les capacités thermiques sont
-massiques. Les relations utilisées sont celles de la [célérité isentropique](https://shepherd.caltech.edu/EDL/PublicResources/sdt/doc/ShockDetonation/ShockDetonation.pdf#page=333)
-et du [coefficient de Joule-Thomson](https://chem.libretexts.org/Bookshelves/Physical_and_Theoretical_Chemistry_Textbook_Maps/Supplemental_Modules_%28Physical_and_Theoretical_Chemistry%29/Thermodynamics/Real_%28Non-Ideal%29_Systems/Real_Gases_-_Joule-Thomson_Expansion).
+On the same 294 states, the [identity test](../../../../../back/crates/gazflow-core/tests/gas_validation.rs) verifies properties and derivatives at constant composition. The volumetric density ρ is that returned by the adapter; the specific heat capacities are mass-based. The relations used are those of the [isentropic speed of sound](https://shepherd.caltech.edu/EDL/PublicResources/sdt/doc/ShockDetonation/ShockDetonation.pdf#page=333) and the [Joule-Thomson coefficient](https://chem.libretexts.org/Bookshelves/Physical_and_Theoretical_Chemistry_Textbook_Maps/Supplemental_Modules_%28Physical_and_Theoretical_Chemistry%29/Thermodynamics/Real_%28Non-Ideal%29_Systems/Real_Gases_-_Joule-Thomson_Expansion).
 
 ```text
 a² = Cp / [Cv (∂ρ/∂p)T]
@@ -172,23 +89,15 @@ a² = Cp / [Cv (∂ρ/∂p)T]
 μΔ = [T(p+Δp, h) − T(p−Δp, h)] / (2 Δp)
 ```
 
-Le test fixe h au centre puis résout les températures des deux côtés
-avec le même gaz. Les sécantes représentent 1 176 inversions d’enthalpie.
-Les écarts sur μ sont absolus pour rester interprétables près d’un changement
-de signe. La conversion de K/Pa vers K/MPa multiplie le résultat par 10⁶.
+The test fixes h at the center and then solves for temperatures on both sides using the same gas. The secants represent 1,176 enthalpy inversions. The μ deviations are absolute to remain interpretable near a sign change. The conversion from K/Pa to K/MPa multiplies the result by 10⁶.
 
-| Contrôle | Écart maximal | État du maximum | Limite |
+| Check | Maximum deviation | State of the maximum | Limit |
 |---|---:|---|---:|
-| a², relatif | 6,66 × 10⁻¹⁶ | h50-p70-t300 | 10⁻¹⁰ |
-| μJT par les pentes, K/MPa | 9,64 × 10⁻¹³ | h50-p1-t350 | 10⁻¹⁰ |
-| μΔ avec Δp = 2 000 Pa, K/MPa | 5,02 × 10⁻⁸ | gas-h-nist1-p100-t250 | 10⁻⁵ |
-| μΔ avec Δp = 1 000 Pa, K/MPa | 1,26 × 10⁻⁸ | gas-h-nist1-p100-t250 | 10⁻⁵ |
+| a², relative | 6.66 × 10⁻¹⁶ | h50-p70-t300 | 10⁻¹⁰ |
+| μJT by slopes, K/MPa | 9.64 × 10⁻¹³ | h50-p1-t350 | 10⁻¹⁰ |
+| μΔ with Δp = 2 000 Pa, K/MPa | 5.02 × 10⁻⁸ | gas-h-nist1-p100-t250 | 10⁻⁵ |
+| μΔ with Δp = 1 000 Pa, K/MPa | 1.26 × 10⁻⁸ | gas-h-nist1-p100-t250 | 10⁻⁵ |
 
-Le maximum sur les sécantes diminue d’un facteur proche de quatre
-lorsque le pas est divisé par deux. Les identités et l’inversion partagent
-la même équation d’état. Ces chiffres vérifient la cohérence interne.
-La [comparaison expérimentale sur H₂](../../h2-binary-thermophysics/detente-h2/README.md)
-évalue séparément l’écart aux mesures.
+The maximum on the secants decreases by a factor close to four when the step is halved. The identities and inversion share the same equation of state. These values verify internal consistency. The [experimental comparison on H₂](../../h2-binary-thermophysics/detente-h2/README.md) evaluates the deviation from measurements separately.
 
-Depuis `back` dans le conteneur de calcul, exécuter
-`cargo test --locked --release -p gazflow-core --test gas_validation gerg_acoustic_and_isenthalpic_identities_on_nist_grid -- --exact --nocapture`.
+From `back` in the computation container, execute `cargo test --locked --release -p gazflow-core --test gas_validation gerg_acoustic_and_isenthalpic_identities_on_nist_grid -- --exact --nocapture`.

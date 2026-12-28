@@ -1,41 +1,41 @@
-# R14 · Panne de référence pendant une perte simulée
+# R14 · Reference failure during a simulated loss
 
-**Résultat du banc.** Sur le premier témoin, une perte retrouvée, une perte masquée et une fausse alerte donnent une précision et un rappel de 0,5. Sur le second, la première émission arrive **300 s après le début de la perte**, au-delà des 120 s du banc réservé. Les deux observations révèlent des limites de la détection. La reproduction des témoins vérifie le comportement du code, sans valider le délai de détection sur ces nouvelles situations.
+**Benchmark result.** On the first reference case, a detected loss, a masked loss, and a false alarm yield a precision and recall of 0.5. On the second, the first emission occurs **300 s after the onset of the loss**, beyond the 120 s reserved benchmark period. Both observations reveal limitations in detection. The reproduction of the reference cases confirms the code's behavior, without validating the detection delay under these new scenarios.
 
-Le [protocole](r14-horloge.json) a été figé avant le passage. Il traite deux trajectoires de conception distinctes des 627 créneaux réservés de [D05](incidents-d05.md). Le détecteur Rust reçoit les observations et les seuils D05 uniquement. Le lecteur applique ensuite l’appariement un à un de D05 aux annotations. Il contrôle indépendamment les bilans, les candidats, les heures et les absences. Les seuils de confirmation et les verdicts historiques restent inchangés.
+The [protocol](r14-horloge.json) was frozen prior to execution. It handles two distinct design trajectories among the 627 reserved slots of [D05](incidents-d05.md). The Rust detector receives only the observations and D05 thresholds. The reader then performs one-to-one matching of D05 annotations. It independently checks balances, candidates, hours, and absences. The confirmation thresholds and historical verdicts remain unchanged.
 
-Une [variante expérimentale à inventaires indépendants](r14-inventaires.md) ramène le délai du second témoin à 60 s. Sur douze trajectoires supplémentaires, son maximum reste de 240 s et une fausse alerte supplémentaire apparaît. Les résultats des deux témoins historiques ci-dessous restent ceux de D05.
+An [experimental variant with independent inventories](r14-inventaires.md) reduces the second reference case delay to 60 s. Across twelve additional trajectories, its maximum remains at 240 s, and an additional false alarm appears. The results of the two historical reference cases below remain those of D05.
 
-## Deux trajectoires à la minute
+## Two trajectories per minute
 
-La minute 0 correspond à l’origine Unix synthétique. Les intervalles indiqués incluent leurs deux bornes. Deux volumes de contrôle en série conservent chacun 100 000 kg et un débit nominal de 10 kg/s. Les pressions sont fixes à 6 MPa absolus. La perte prescrite de 1 kg/s réduit le débit aval d’autant. Ces signaux isolent le calcul du diagnostic. Ils ne simulent ni la dynamique d’une fuite ni la fiabilité des capteurs.
+Minute 0 corresponds to the synthetic Unix origin. The indicated intervals include both endpoints. Two sequential control volumes each retain 100 000 kg and a nominal flow rate of 10 kg/s. Pressures are fixed at 6 MPa absolute. The prescribed loss of 1 kg/s reduces the downstream flow by the same amount. These signals isolate the diagnostic calculation. They neither simulate leak dynamics nor sensor reliability.
 
-| Témoin | Panne de référence | Bilan inexploitable après le démarrage | Pertes et premières émissions |
+| Reference case | Reference failure | Unusable balance after startup | Losses and first emissions |
 | --- | --- | --- | --- |
-| 18 créneaux | Minutes 10 à 12 | Minutes 10 à 13 | Perte de 3 à 8, émission à 4. Perte de 10 à 12 entièrement masquée. Fausse alerte à 16. |
-| 10 créneaux | Minutes 2 à 4 | Minutes 2 à 5 | Perte de 2 à 8, émission à 7. |
+| 18 slots | Minutes 10 to 12 | Minutes 10 to 13 | Loss from 3 to 8, emission at 4. Loss from 10 to 12 is entirely masked. False alarm at 16. |
+| 10 slots | Minutes 2 to 4 | Minutes 2 to 5 | Pressure drop from 2 to 8, emission at 7. |
 
-Le bilan de la minute 0 manque aussi sur chaque trajectoire, faute de stock antérieur. Les deux pressions deviennent inexploitables pendant l’absence de référence. Dans les deux cas, l’alarme d’indisponibilité est émise 60 s après la coupure. Au retour, le calcul exige deux stocks consécutifs associés à une référence, puis deux bilans consécutifs dépassant le seuil. Sur le second témoin, la référence revient à 5, le premier bilan à 6 et la détection à 7. Le délai de 300 s inclut toute la panne.
+The balance for minute 0 is also missing on each trajectory due to lack of prior inventory. Both pressures become unexploitable during the absence of reference. In both cases, the unavailability alarm is triggered 60 seconds after the interruption. Upon recovery, the calculation requires two consecutive inventories associated with a reference, followed by two consecutive balances exceeding the threshold. On the second reference case, the reference returns to 5, the first balance to 6, and detection occurs at 7. The 300-second delay includes the entire outage.
 
-Sur le premier témoin, la borne d’erreur du débit d’entrée amont est élargie à 0,30 kg/s de 3 à 5. À la première émission, les deux sections sont candidates. À 6, seule la section aval reste candidate, **120 s après l’alerte et 180 s après le début de la perte**. L’attribution initiale reste ambiguë dans le score. La résolution ultérieure exige une attribution correcte au sein du même épisode, avant la fin de la perte. Un rejeu limité aux minutes 0 à 5 restitue les mêmes diagnostics jusqu’à la dernière minute ambiguë.
+On the first reference case, the inlet flow rate error bound is widened to 0.30 kg/s from minute 3 to 5. At the first emission, both sections are candidates. At minute 6, only the downstream section remains a candidate, **120 seconds after the alert and 180 seconds after the onset of the pressure drop**. The initial assignment remains ambiguous in the score. Subsequent resolution requires a correct assignment within the same episode before the end of the pressure drop. A limited replay restricted to minutes 0 to 5 reproduces the same diagnostics until the last ambiguous minute.
 
-Aux minutes 15 et 16, une erreur artificielle de mesure de −1 kg/s excède la borne déclarée du débit de sortie. Il n’y a alors aucune perte. L’alarme de la minute 16 est fausse malgré l’attribution unique. Le taux de faux positifs par créneau négatif sur cette trajectoire est de 1/9. Une émission exactement à la date cible ou après elle, une heure dupliquée et un saut de grille sont chacun refusés sans diagnostic partiel. Une lacune explicite conserve la grille.
+At minutes 15 and 16, an artificial measurement error of −1 kg/s exceeds the declared outlet flow rate bound. Thus, there is no actual loss. The alarm at minute 16 is false despite a unique assignment. The false positive rate per negative interval on this trajectory is 1/9. An emission exactly at the target time or after it, a duplicated hour, and a grid jump are each rejected without partial diagnosis. An explicit gap preserves the grid.
 
-## Rapprochement D10
+## D10 comparison
 
-Le lecteur [compare_r14.py](../../scripts/incidents-d05/compare_r14.py) vérifie séparément les champs D05 et H₂-SimNet de [D10](recette-d10.md). Il reconstitue la décision de perte sur les archives D05 et recalcule les scores sur les dix simulations réservées. Les identifiants et graines de développement et d’évaluation sont disjoints. Les fenêtres d’une même simulation restent ensemble. Les deux trajectoires supplémentaires ne servent ni au calage ni au recalcul du score réservé.
+The reader [compare_r14.py](../../scripts/incidents-d05/compare_r14.py) separately verifies the D05 and H₂-SimNet fields of [D10](recette-d10.md). It reconstructs the loss decision from the D05 archives and recalculates scores on the ten reserved simulations. The identifiers and development and evaluation seeds are disjoint. The windows of a single simulation remain intact. The two additional trajectories serve neither for calibration nor for recalculation of the reserved score.
 
-| Régime réservé | Créneaux | Pertes retrouvées | Localisations uniques à l’émission | Ambiguës | Faux positifs par créneau négatif |
+| Reserved operating mode | Time slots | Losses detected | Unique locations at emission | Ambiguous cases | False positives per negative interval |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Stable | 241 | 2/3 | 1 | 1 | 0/198 |
+| Steady state | 241 | 2/3 | 1 | 1 | 0/198 |
 | Transition | 193 | 1/2 | 1 | 0 | 0/171 |
-| Pointe | 193 | 2/2 | 1 | 1 | 0/147 |
+| Peak | 193 | 2/2 | 1 | 1 | 0/147 |
 
-Les cinq détections réservées interviennent après 60 s. Une perte de transition est entièrement masquée. Les [pièces H₂-SimNet](../science/validation/series/h2-simnet/README.md) décrivent le scénario nominal `down` simulé, dont les étiquettes sont nulles. Les 210 000 valeurs de 14 voies couvrent 15 000 secondes évaluées. Les fenêtres temporelles de ce même scénario ne constituent pas des simulations d’incident indépendantes. Cette source n’établit aucun rappel sur incident réel.
+The five reserved detections occur after 60 s. A transition loss is completely masked. The [H₂-SimNet pieces](../science/validation/series/h2-simnet/README.md) describe the nominal `down` scenario simulated, whose labels are zero. The 210 000 values of 14 routes cover 15 000 seconds evaluated. The time windows of this scenario do not constitute independent incident simulations. This source establishes no recall of a real incident.
 
-## Reproduction hors ligne
+## Offline reproduction
 
-Depuis la racine du miroir dans le conteneur de test D05, choisir un dossier de preuves accessible en écriture dans `PREUVE`, avec un sous-dossier `temoin` encore inexistant. L’exemple Rust est celui de `gazflow-study`. Aucun serveur ni réseau n’est nécessaire.
+From the root of the mirror in the test container D05, select a writable proof directory in `PREUVE`, with a subdirectory `temoin` that still does not exist. The Rust example is that of `gazflow-study`. No server or network is required.
 
 ```bash
 (cd back && cargo build --offline --locked -j 1 -p gazflow-study --example diagnose_d05)
@@ -45,32 +45,24 @@ python3 -B "$S/clock_r14.py" "$PREUVE/temoin" | cmp - "$PREUVE/score.json"
 python3 -B "$S/counter_r14.py" "$PREUVE/temoin"
 ```
 
-Les commandes suivantes nécessitent le dossier externe de D10 et son rapport JSON préalablement produit.
+The following commands require the external directory of D10 and its previously generated JSON report.
 
 ```bash
 python3 -B "$S/compare_r14.py" "$ARCHIVES" "$D10" "$PREUVE/temoin" > "$PREUVE/rapprochement.json"
 python3 -B "$S/counter_r14.py" --archives "$ARCHIVES" --d10 "$D10" "$PREUVE/temoin"
 ```
 
-Le passage de référence a reproduit le score octet par octet. Seize contre-épreuves sur les pièces du détecteur et quatre sur les champs historiques de D10 ont réussi. L’index lie les observations, les annotations, les diagnostics, les refus et les empreintes des fichiers. Les empreintes identifient le passage conservé. Un binaire reconstruit dans un autre environnement peut différer. Le détecteur et le serveur D10 sont deux exécutables distincts.
+The reference run has reproduced the score byte by byte. Sixteen detector pieces and four historical fields from D10 have succeeded. The index links observations, annotations, diagnostics, rejections, and file fingerprints. Fingerprints identify the preserved run. A binary reconstructed in a different environment may differ. The detector and server D10 are two distinct executables.
 
-| Pièce de référence | SHA-256 |
+| Reference piece | SHA-256 |
 | --- | --- |
-| Protocole avant essai | `cb3f4dfcef8f1a7c188021c0956745131f603c84b43587efd84f0d3a0d508a37` |
-| Exemple Rust exécuté | `3cc373bf4cd97282f2ead27693645b9649206aa183e21875c2cb70e9804bca60` |
-| Index des pièces | `75eddfd5f25c54d166f0818667fcdc15ff835f0ef10aa70d44b0d52eb3facdf4` |
-| Score des deux témoins | `27113fea91fb8807aab075bce4bbdef371bacd23302fd73c7e811631271b1285` |
+| Protocol before test | `cb3f4dfcef8f1a7c188021c0956745131f603c84b43587efd84f0d3a0d508a37` |
+| Rust example executed | `3cc373bf4cd97282f2ead27693645b9649206aa183e21875c2cb70e9804bca60` |
+| Piece index | `75eddfd5f25c54d166f0818667fcdc15ff835f0ef10aa70d44b0d52eb3facdf4` |
+| Score of the two reference cases | `27113fea91fb8807aab075bce4bbdef371bacd23302fd73c7e811631271b1285` |
 | D10 ce23221 | `30ca4dbca6ca6e403dce539e65a9e358df182ac6443677387ff76d4dadbb4ca4` |
-| Rapprochement | `3bc9ddc5d9bf0bf8e52747ccdd7801ad3bc4bb269c5758d55305be2e41f30262` |
+| Comparison | `3bc9ddc5d9bf0bf8e52747ccdd7801ad3bc4bb269c5758d55305be2e41f30262` |
 
-## Relecture du 21 décembre avec reprise du journal
+## Rereading of December 21 with journal restart
 
-Le [journal de surveillance](surveillance40.md) a besoin de relire les types
-`Location`, `Alarm`, `Balance` et `Assessment`. Le [contrôle R14](../../scripts/incidents-d05/clock_r14.py)
-vérifie l’empreinte de la source Rust courante puis, en mémoire, celle du
-protocole initial après retrait de ces quatre ajouts de `Deserialize`.
-Le protocole, les scénarios, les règles de détection et le scoreur sont
-inchangés. Les nouveaux index indiquent aussi l’empreinte de la source
-courante. L’index historique ci-dessus garde sa valeur d’origine.
-Les deux fichiers de scores sur les douze trajectoires de
-[contrôle indépendant](r14-inventaires.md) reproduisent leurs empreintes.
+The [monitoring log](surveillance40.md) needs to re-read types `Location`, `Alarm`, `Balance`, and `Assessment`. The [R14 control](../../scripts/incidents-d05/clock_r14.py) checks the current Rust source fingerprint, then, in memory, the initial protocol fingerprint after removal of these four additions from `Deserialize`. The protocol, scenarios, detection rules, and scorer remain unchanged. The new indexes also indicate the current source fingerprint. The historical index above retains its original value. The two score files for the twelve independent [control runs](r14-inventaires.md) reproduce their fingerprints.

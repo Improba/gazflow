@@ -1,63 +1,31 @@
-# Délais expérimentaux et données manquantes
+# Experimental delays and missing data
 
-## Comparaison sur vingt tés
+## Comparison on a network with twenty tees
 
-**Un décalage d'horloge commun ne suffirait pas à réconcilier les neuf
-délais au petit orifice.** Sur les quatre variantes du banc autonome E06,
-les désaccords à cette ouverture résistent au changement de grille et à
-un déplacement d'un pixel des marques lues.
+**A common clock offset cannot reconcile the nine delays at the small orifice.** Across all four variants of the standalone E06 benchmark, the discrepancies at this opening persist when the grid changes and when the reading marks shift by one pixel.
 
-Il s'agit d'une réanalyse des [mesures de Hasegawa, Kawaguchi et Tanaka](https://doi.org/10.1299/kikaib.54.1602)
-sur une décharge d'air, figures 7 et 8. Elles ont déjà servi à l'évaluation
-des [branches](../e06/branches50/README.md), des [échanges thermiques](../e06/branches50/thermique.md)
-et de la [contraction](../e06/branches51/README.md). La référence est le
-temps de chute de 17 % de la pression initiale. La [méthode de lecture](../e06/branches50/methode.md)
-donne 24 temps sur une conduite de 443,2 m avec ou sans bras latéraux.
-Le banc E06 emploie son propre solveur d'Euler compressible. Ce contrôle
-exploratoire ne constitue ni une nouvelle expérience réservée à la
-validation ni une comparaison directe de GazFlow aux mesures.
+This study reanalyzes the [air blowdown measurements by Hasegawa, Kawaguchi and Tanaka](https://doi.org/10.1299/kikaib.54.1602) in Figures 7 and 8. These measurements were already used to assess [branching](../e06/branches50/README.md), [heat transfer](../e06/branches50/thermique.md) and [contraction](../e06/branches51/README.md). The reference is the time required for pressure to drop by 17% of its initial value. The [reading method](../e06/branches50/methode.md) yields 24 times on a 443.2 m pipe with or without lateral branches. The E06 benchmark uses its own compressible Euler solver. This exploratory check provides neither a new experiment held out for validation nor a direct comparison of GazFlow with measurements.
 
-Le [script de contrôle](laboratoire.py) réutilise les traces du dépôt et
-vérifie leurs bilans. Pour chaque délai, il croise les simulations sur
-440 et 880 mailles avec les lectures centrale, haute et basse à un pixel.
-La bande de lecture conserve sa largeur de ±0,20 s. Un accord exige les
-six résidus dans cette bande. Un temps précoce ou tardif exige les six
-résidus hors bande du même côté. Tout autre cas est classé sensible.
-Ce test de sensibilité ne donne pas une incertitude statistique.
+The [verification script](laboratoire.py) reuses the traces in the repository and checks their balances. For each delay, it compares simulations on 440 and 880 cells with the central reading and readings one pixel above and below it. The reading band remains ±0.20 s. Agreement requires all six residuals to lie within this band. An early or late classification requires all six to lie outside the band on the same side. All other cases are classified as sensitive. This sensitivity test does not quantify statistical uncertainty.
 
-| Calcul autonome | Accord | Précoce | Tardif | Sensible |
+| Standalone calculation | Agreement | Early | Late | Sensitive |
 |---|---:|---:|---:|---:|
-| Adiabatique, Cc = 0,80 | 12 | 10 | 0 | 2 |
-| h = 25 W/(m² K), Cc = 0,80 | 0 | 0 | 23 | 1 |
-| h = 100 W/(m² K), Cc = 0,80 | 0 | 0 | 24 | 0 |
-| Adiabatique, Cc = 0,62 | 12 | 0 | 11 | 1 |
+| Adiabatic, Cc = 0.80 | 12 | 10 | 0 | 2 |
+| h = 25 W/(m² K), Cc = 0.80 | 0 | 0 | 23 | 1 |
+| h = 100 W/(m² K), Cc = 0.80 | 0 | 0 | 24 | 0 |
+| Adiabatic, Cc = 0.62 | 12 | 0 | 11 | 1 |
 
-À la plus petite ouverture, N = 0,07, les neuf temps sont précoces
-dans la première variante et tardifs dans chacune des trois autres.
-Pour vérifier l'hypothèse d'un décalage identique d de l'origine des
-temps, on reprend les neuf résidus e = calcul fin − lecture centrale.
-Chaque mesure impose −0,20 − e ≤ d ≤ 0,20 − e. L'intersection est vide
-dans chacune des variantes. Dans la première, il faudrait à la fois
-d ≥ 1,027 s et d ≤ 0,671 s à l'arrondi près. L'essai ne permet pas
-de départager les autres causes possibles, dont la cinématique
-d'ouverture, l'échange avec la paroi et la loi de décharge.
+At the smallest opening, N = 0.07, all nine crossings are early in the first variant and late in each of the other three. To test for a common shift d in the time origin, consider the nine residuals e = fine-grid result − central reading. Each measurement requires −0.20 − e ≤ d ≤ 0.20 − e. The intersection is empty in every variant. In the first, the constraints would require both d ≥ 1.027 s and d ≤ 0.671 s, subject to rounding. The test cannot distinguish other possible causes, including opening kinematics, wall heat transfer and the discharge law.
 
-## Recherche ciblée de séries synchronisées
+## Targeted search for synchronized time series
 
-Les pistes examinées le 28 décembre 2026 laissent ouverte la comparaison
-sur réseau de transport de gaz instrumenté.
+The sources reviewed on 28 December 2026 leave comparison with an instrumented gas transmission network open.
 
-| Source consultée | Données pertinentes | Limite pour le rejet ou l'acceptation d'un calcul |
+| Source reviewed | Relevant data | Limitations for accepting or rejecting a calculation |
 |---|---|---|
-| [Étude en conduite de transport en exploitation](https://www.mdpi.com/2311-5521/8/2/45) | Schéma à deux lignes sur 176,9 km, mesures de pression à la minute pendant cinq à dix jours. | Les auteurs indiquent que les températures mesurées n'ont pas été traitées. Aucune série complète et synchronisée de débits et de commandes identifiée dans cette publication. |
-| [Arrêt de compresseur, PSIG](https://www.atmosi.com/media/1389/modelling-of-rapid-transients-in-natural-gas-pipelines.pdf) | Pression à 0,1 s à la vanne automatique. | Les limites à 10 s ont été interpolées pour le calcul. Pas de jeu brut complet identifié pour un rejeu indépendant avec commandes horodatées. |
-| [Essais d'étanchéité sur PE, Zenodo](https://zenodo.org/records/20582921) | Chute de pression, température ambiante et température du gaz pendant 900 s. | La liste des voies ne fournit ni débits synchronisés ni commandes de compression. |
-| [Deltares, remplissage et vidange](https://pmc.ncbi.nlm.nih.gov/articles/PMC11161508/), [données](https://doi.org/10.57760/sciencedb.13651) | Acquisition simultanée de pressions, débits et températures avec description du montage. | Écoulement diphasique eau et air, hors du modèle de transport gazeux monophasique. |
+| [Study of an operating transmission pipeline](https://www.mdpi.com/2311-5521/8/2/45) | Two-line schematic over 176.9 km and pressure measurements every minute for five to ten days. | The authors state that measured temperatures were not processed. No complete synchronized series of flows and controls was identified in the publication. |
+| [Compressor shutdown, PSIG](https://www.atmosi.com/media/1389/modelling-of-rapid-transients-in-natural-gas-pipelines.pdf) | Pressure sampled every 0.1 s at the automatic valve. | Boundary values at 10 s intervals were interpolated for the calculation. No complete raw dataset was identified for independent replay with timestamped controls. |
+| [PE leak-tightness tests, Zenodo](https://zenodo.org/records/20582921) | Pressure drop, ambient temperature and gas temperature over 900 s. | The channel list provides neither synchronized flows nor compressor controls. |
+| [Deltares, filling and draining](https://pmc.ncbi.nlm.nih.gov/articles/PMC11161508/), [data](https://doi.org/10.57760/sciencedb.13651) | Simultaneous pressure, flow and temperature measurements with a description of the setup. | Two-phase water and air flow lies outside the single-phase gas transport model. |
 
-Sur un prochain jeu admissible, réserver avant réglage une séquence
-complète de manœuvres, y compris les délais de réaction et les retours
-d'onde. Conserver les horodatages natifs, la position des capteurs et
-leurs incertitudes. Distinguer les conditions aux limites des mesures
-intérieures utilisées pour juger la trajectoire. Les témoins analytiques
-et les lectures de laboratoire ci-dessus ne démontrent pas la parité
-industrielle.
+For the next eligible dataset, reserve a complete sequence of operations before tuning, including response delays and wave returns. Retain native timestamps, sensor positions and their uncertainties. Distinguish boundary conditions from internal measurements used to assess the trajectory. The analytical reference cases and laboratory readings above do not establish industrial parity.

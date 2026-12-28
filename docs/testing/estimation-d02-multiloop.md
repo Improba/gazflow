@@ -1,69 +1,60 @@
-# D02 · Recette R12 sur un réseau passif multimailles
+# D02 · Acceptance Test R12 on a passive multi-mesh network
 
-Ce protocole fixe le jeu d’essai, les perturbations et les critères avant exécution. Il étend la [recette à une maille](estimation-d02-mesh.md) sur la même API d’estimation hors ligne. Les pressions de D et E, tous les débits de conduite et l’injection d’équilibrage en A sont réservés au contrôle.
+This protocol defines the test suite, disturbances, and criteria prior to execution. It extends the [acceptance test to a mesh](estimation-d02-mesh.md) on the same offline estimation API. The pressures at D and E, all pipe flows, and the balancing injection at A are reserved for control.
 
-## Vérité analytique
+## Analytical truth
 
-Quatre nœuds A, B, C et D forment un graphe complet. Une conduite relie D au nœud terminal E. Les cycles A-B-C-A, A-B-D-A et A-C-D-A sont indépendants et partagent les conduites AB, AC et AD. Le banc fixe les orientations et les coefficients suivants.
+Four nodes A, B, C, and D form a complete graph. A pipe connects D to the terminal node E. The cycles A-B-C-A, A-B-D-A, and A-C-D-A are independent and share the pipes AB, AC, and AD. The benchmark fixes the following orientations and coefficients.
 
-| Conduite | Orientation | K (10⁸ Pa²/(kg/s)²) |
+| Pipe | Orientation | K (10⁸ Pa²/(kg/s)²) |
 | --- | --- | ---: |
-| `ab` | A → B | 1,0 |
-| `ac` | C → A | 1,4 |
-| `ad` | A → D | 1,7 |
-| `bc` | B → C | 0,8 |
-| `bd` | D → B | 1,3 |
-| `cd` | C → D | 1,1 |
-| `de` | E → D | 1,6 |
+| `ab` | A → B | 1.0 |
+| `ac` | C → A | 1.4 |
+| `ad` | A → D | 1.7 |
+| `bc` | B → C | 0.8 |
+| `bd` | D → B | 1.3 |
+| `cd` | C → D | 1.1 |
+| `de` | E → D | 1.6 |
 
-Le rejeu comporte 16 instants espacés de 300 s, numérotés de 0 à 15. À l’instant `i`, la pression absolue en A vaut `6 000 000 + 600i` Pa. Le paramètre `s` suit `[-4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 4, 3, 2, 1, 0, -1]`. On soustrait respectivement `0`, `9 + 2s`, `24 − 3s`, `32 + s` et `40 + 2s`, en unités de 10⁸ Pa², au carré de la pression en A. Pour chaque conduite orientée de `u` vers `v`, l’inversion directe donne `q = signe(p_u² − p_v²) √(|p_u² − p_v²| / K)`. La somme des débits sortants moins les débits entrants donne l’injection externe de chaque nœud. Cette construction impose les pressions et déduit les observations par des opérations locales, indépendamment de la résolution hydraulique de l’estimateur.
+The replay consists of 16 time steps spaced by 300 s, numbered from 0 to 15. At time `i`, the absolute pressure at node A is `6 000 000 + 600i` Pa. The parameter `s` follows `[-4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 4, 3, 2, 1, 0, -1]`. We subtract respectively `0`, `9 + 2s`, `24 − 3s`, `32 + s`, and `40 + 2s`, in units of 10⁸ Pa², from the square of the pressure at node A. For each oriented pipe from `u` to `v`, the direct inversion yields `q = signe(p_u² − p_v²) √(|p_u² − p_v²| / K)`. The sum of outgoing flows minus incoming flows gives the external injection at each node. This construction imposes pressures and derives observations through local operations, independently of the hydraulic solver's resolution.
 
-Les conduites partagées AB, AC et AD sont traversées sur toute la série. Les débits de BC et CD changent de signe et passent exactement par zéro. Les injections en A varient au cours du rejeu. Les injections signées de B, C, D et E ainsi que les pressions de A, B et C constituent les seules mesures. Le banc exact vérifie aussi l’inversion de toutes les orientations et de l’ordre de déclaration. Fermer BC conserve deux cycles. La vérité de pression y est conservée et les injections sont recalculées en retirant BC du bilan. Fermer DE isole E et doit faire refuser la construction.
+The shared pipes AB, AC, and AD are traversed throughout the series. The flows in BC and CD change sign and pass exactly through zero. The injections at node A vary during the replay. The only measurements are the signed injections at nodes B, C, D, and E, and the pressures at nodes A, B, and C. The benchmark exactly verifies the reversal of all flow directions and declaration orders. Closing BC preserves two cycles. Pressure truth is maintained and injections are recalculated by removing BC from the balance. Closing DE isolates node E and must lead to a rejection of the construction.
 
-## Mesures et seuils fixés
+## Fixed measurements and thresholds
 
-Les écarts-types déclarés valent 30 Pa par pression et 0,005 kg/s par injection. Dans le rejeu perturbé, les pressions reçoivent un bruit déterministe de ±12 Pa, selon `(7i + 11j) modulo 25 − 12` avec `j = 0, 1, 2` pour A, B, C. Un biais supplémentaire de +900 Pa affecte C dès l’instant 8. La pression B a une qualité mauvaise à l’instant 3 et les trois pressions manquent aux instants 5 à 7. L’injection E manque à l’instant 13 et celle de B a une qualité mauvaise à l’instant 14. Les injections exploitables sont exactes.
+The declared standard deviations are 30 Pa for pressure and 0.005 kg/s for injection. In the perturbed replay, pressures receive deterministic noise of ±12 Pa, according to `(7i + 11j) modulo 25 − 12` with `j = 0, 1, 2` for nodes A, B, and C. An additional bias of +900 Pa affects node C starting at time step 8. Pressure B has poor quality at time step 3, and the three pressures are missing at time steps 5 to 7. Injection E is missing at time step 13, and injection B has poor quality at time step 14. Exploitable injections are exact.
 
-L’instantané est comparé à la fenêtre causale de 20 min avec un âge maximal d’ancrage de 10 min. L’incertitude de processus pour un ancrage historique vaut 20 Pa/min. Une demi-largeur dépassant 1 000 Pa déclenche le diagnostic d’intervalle large. Les seuils de la recette sont les suivants.
+The instantaneous state is compared to a causal window of 20 minutes with a maximum anchoring age of 10 minutes. The process uncertainty for a historical anchor is 20 Pa/min. A half-width exceeding 1,000 Pa triggers a diagnosis of a wide interval. The acceptance test thresholds are as follows.
 
-| Contrôle | Critère |
+| Check | Criterion |
 | --- | --- |
-| Banc exact, tous nœuds et variantes connexes | Écart de pression < 10⁻⁵ Pa |
-| Tous les états publiés, débits et injection d’équilibrage | Écart < 10⁻⁸ kg/s |
-| Tous les états publiés, bilans et pertes recalculés d’après les sorties | Résidu nodal < 10⁻¹⁰ kg/s et résidu de conduite < 0,1 Pa² |
-| Erreur maximale sur D et E, instantané et fenêtre | < 250 Pa et < 350 Pa, respectivement |
-| Couverture descriptive des pressions cachées par les intervalles nominaux | ≥ 90 % pour chaque méthode |
-| Erreur absolue moyenne commune sur D et E | Chacune des deux méthodes doit battre le maintien du dernier résultat instantané disponible, sur 20 valeurs communes |
-| Refus de l’instantané | Instants 5, 6, 7, 13 et 14 |
-| Refus de la fenêtre | Instants 7, 13 et 14 |
-| Reprise de pression par la fenêtre | Instants 5 et 6, avec âge de 5 et 10 min et signalement d’un ancrage historique. Ancrage périmé à l’instant 7. |
-| Discordance et intervalle large dans l’instantané | Absence à l’instant 4 et signalement à l’instant 8 |
+| Exact benchmark, all nodes and connected variants | Pressure deviation < 10⁻⁵ Pa |
+| All published states, flows, and balancing injections | Deviation < 10⁻⁸ kg/s |
+| All published states, balances, and pressure losses recalculated from outputs | Node residual < 10⁻¹⁰ kg/s and pipe residual < 0.1 Pa² |
+| Maximum error on nodes D and E, instantaneous and windowed | < 250 Pa and < 350 Pa, respectively |
+| Descriptive coverage of hidden pressures by nominal intervals | ≥ 90% for each method |
+| Common average absolute error on nodes D and E | Each of the two methods must exceed the last available instantaneous result, on 20 common values |
+| Rejection of the instantaneous state | Time steps 5, 6, 7, 13, and 14 |
+| Rejection of the window | Time steps 7, 13, and 14 |
+| Pressure recovery through the window | Time steps 5 and 6, with ages of 5 and 10 minutes and reporting of a historical anchoring. Historical anchoring expired at time step 7. |
+| Discrepancy and wide interval in the snapshot | Absence at time 4 and reporting at time 8 |
 
-Le contrôle de couverture décrit uniquement ce banc synthétique. Le test ne mesure pas un budget de cycle industriel.
+The coverage check describes only this synthetic benchmark. The test does not measure an industrial cycle budget.
 
-Depuis la racine du dépôt, exécuter le test dans le conteneur de développement.
+Starting from the deposit root, run the test in the development container.
 
 ```sh
 docker compose run --rm --no-deps back cargo test --locked -p gazflow-study --test multiloop_estimation -- --nocapture
 ```
 
-## Résultats du 20 décembre 2026
+## Results from December 20, 2026
 
-Le [test Rust](../../back/crates/gazflow-study/tests/multiloop_estimation.rs)
-retrouve les débits signés et les pressions sur les variantes connexes
-du banc exact. La séparation de E est refusée. Le [modèle et son critère
-de fermeture](../science/model/estimation-d02-mesh.md) expliquent pourquoi
-les trois boucles doivent être contrôlées simultanément.
+The [Rust test](../../back/crates/gazflow-study/tests/multiloop_estimation.rs) recovers signed flows and pressures on the variants of the exact benchmark. The separation of E is rejected. The [model and its closure criterion](../science/model/estimation-d02-mesh.md) explain why the three loops must be controlled simultaneously.
 
-| Méthode sur la série perturbée | Pressions D et E publiées sur 32 | Erreur absolue moyenne sur les 20 valeurs communes (Pa) | Maximum sur les pressions publiées (Pa) | Instants refusés |
+| Method on the perturbed series | Pressures D and E published on 32 | Mean absolute error on the 20 common values (Pa) | Maximum on published pressures (Pa) | Rejected instants |
 |---|---:|---:|---:|---|
-| Maintien du dernier instantané antérieur | Hors notation de disponibilité | 885,158 | Hors notation | Hors notation |
-| Instantané robuste | 22 | 15,790 | 28,929 au plus | 5, 6, 7, 13, 14 |
-| Fenêtre causale | 26 | 15,249 | 28,929 au plus | 7, 13, 14 |
+| Preservation of the previous snapshot | Outside availability notation | 885.158 | Outside notation | Outside notation |
+| Robust instantaneous result | 22 | 15.790 | At most 28.929 | 5, 6, 7, 13, 14 |
+| Causal window | 26 | 15.249 | At most 28.929 | 7, 13, 14 |
 
-Toutes les pressions publiées se trouvent dans leur intervalle nominal.
-La fenêtre récupère quatre pressions supplémentaires, sur deux instants.
-Le biais de C est signalé, tout comme l’intervalle large. Les injections
-utilisables sont exactes et connues. Le modèle de vérité partage la loi de
-perte de l’estimateur. Ce résultat valide l’inversion sur ces topologies
-et ne mesure pas l’adéquation de cette loi à une installation réelle.
+All published pressures are within their nominal range. The window recovers four additional pressures on two time steps. The bias of C is reported, as is the wide interval. Usable injections are exact and known. The truth model shares the estimator's loss law. This result validates the inversion on these topologies and does not measure the adequacy of this law for a real installation.

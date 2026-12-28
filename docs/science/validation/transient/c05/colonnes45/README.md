@@ -1,87 +1,42 @@
-# Parcours des colonnes sur GasLib-4197
+# Iteration over columns in GasLib-4197
 
-**Note du 25 décembre 2026.** Les calculs transitoires de cette fiche ont été faits en stockage isotherme des conduites, la loi par défaut de l'époque. La loi par défaut est désormais la [relaxation thermique](../../../../model/02-pipe.md#stockage-à-relaxation-thermique). La fiche n'a pas été recalculée et l'écart n'a pas été mesuré ; `pipe_storage: isothermal` rétablit la loi de stockage du calcul publié.
+**Note of December 25, 2026.** The transient calculations for this sheet were performed using isothermal pipe storage, the default law of the era. The default law is now the [thermal relaxation](../../../../model/02-pipe.md#thermal-relaxation-storage). The sheet has not been recalculated and the deviation has not been measured; `pipe_storage: isothermal` restores the storage law from the published calculation.
 
-Sur **150 s de transport à débits imposés**, le temps médian de calcul
-diminue de **37,68 %** avec du méthane homogène et de **33,28 %** avec
-des fronts de mélange. Les deux versions produisent les mêmes états et
-bilans sérialisés à l’octet près.
+On **150 s of transport at imposed flows**, the median computation time decreases by **37.68%** with homogeneous methane and by **33.28%** with mixture fronts. Both versions produce identical serialized states and balances at the byte level.
 
-| Cas | Médiane initiale (ms) | Parcours ordonné (ms) | Réduction des médianes | Réduction appariée médiane | Paires plus rapides |
+| Case | Initial median (ms) | Ordered traversal (ms) | Median reduction | Paired median reduction | Faster pairs |
 |---|---:|---:|---:|---:|---:|
-| Méthane homogène | 191,02 | 119,05 | 37,68 % | 39,40 % | 10/10 |
-| 24 parcelles alternées | 209,68 | 139,89 | 33,28 % | 36,76 % | 10/10 |
+| Homogeneous methane | 191.02 | 119.05 | 37.68 % | 39.40 % | 10/10 |
+| 24 alternating parcels | 209.68 | 139.89 | 33.28 % | 36.76 % | 10/10 |
 
-Le calcul parcourt les 3 537 conduites et leurs colonnes de gaz dans
-le même ordre. À chaque front, il évite les recherches par identifiant
-pour repérer le prochain événement, lire les compositions et déplacer
-les parcelles. Les deux versions réutilisent déjà la
-[factorisation du mélange](../lu42/README.md).
+The computation traverses the 3,537 pipes and their gas columns in the same order. At each front, it avoids identifier searches to locate the next event, reads compositions, and moves parcels. Both versions already reuse the [mixture factorization](../lu42/README.md).
 
-## Portée de la mesure
+## Measurement scope
 
-Le [banc](../lu42/essai.rs) reprend les 4 197 nœuds et 4 466 liaisons
-du [point stationnaire modifié](../echelle40/README.md). Il mesure
-`TransportState::advance` à débits constants. Le premier cas utilise du
-méthane pur. Le second alterne du méthane et un mélange à 10 % molaire
-d’hydrogène dans `pipe_1103`. Le chronomètre inclut le mélange et les
-contrôles de bilan. Il exclut la préparation de l’état, la sérialisation
-et la résolution hydraulique. Ces résultats ne donnent donc pas le gain
-sur une journée complète.
+The [benchmark](../lu42/essai.rs) includes the 4,197 nodes and 4,466 links of the [steady-state modified case](../echelle40/README.md). It measures `TransportState::advance` at constant flows. The first case uses pure methane. The second alternates between methane and a 10% molar hydrogen mixture in `pipe_1103`. The timer includes the mixture and balance checks. It excludes state preparation, serialization, and hydraulic resolution. These results therefore do not represent the gain over a full day.
 
-Les [durées brutes](rapport.json) proviennent de dix paires alternées
-après échauffement, sous Docker avec un quota de deux CPU partagés et
-le profil Rust `validation` optimisé au niveau 2. Le parcours ordonné
-est plus rapide dans les cinq paires où il passe en premier et les cinq
-où il passe en second, dans les deux cas. Les réductions les plus faibles
-sont respectivement de 28,29 % et 19,32 %. La charge du poste peut varier.
-Les durées de la campagne historique sur la LU ne servent pas de témoin.
+The [raw durations](rapport.json) come from ten alternating pairs after warming up, under Docker with two shared CPU cores and the Rust profile `validation` optimized at level 2. The ordered path is faster in the five pairs where it occurs first and in the five where it occurs second, in both cases. The smallest reductions are respectively 28.29% and 19.32%. The node load may vary. The historical campaign durations on LU do not serve as a reference case.
 
-Le [comparateur du banc](../lu42/compare.py) compare les fichiers produits
-à l’échauffement, puis vérifie leurs empreintes à chaque répétition.
-Les deux empreintes concordent également avec celles de l’archive.
-Les écarts absolus de bilan restent inférieurs à 1,68 × 10⁻¹⁰ kg pour
-la masse et à 3,25 × 10⁻⁷ mol pour chaque constituant.
+The [benchmark comparator](../lu42/compare.py) compares the output files generated during warming-up, then verifies their fingerprints at each repetition. Both fingerprints also match those in the archive. The absolute balance deviations remain below 1.68 × 10⁻¹⁰ kg for mass and below 3.25 × 10⁻⁷ mol for each constituent.
 
-[Reproduction, vérification de l’ordre et lecture des mesures](reproduction.md)
+[Reproduction, order verification, and measurement reading](reproduction.md)
 
-## Journée pilotée
+## Pilot day
 
-Sur le même réseau modifié, le moteur intègre 24 h avec deux sources
-pilotées et 325 fins de pas. Le tableau donne les secondes écoulées
-pendant l’intégration (`day.elapsed_s`), hors calcul stationnaire.
+On the same modified network, the solver integrates over 24 hours with two pilot sources and 325 time steps. The table shows the elapsed seconds during integration (`day.elapsed_s`), excluding steady-state computation.
 
-| Ordre des calculs | Avant (s) | Après (s) | Réduction |
+| Computation order | Before (s) | After (s) | Reduction |
 |---|---:|---:|---:|
-| Nouveau puis témoin | 252,09 | 186,34 | 26,08 % |
-| Témoin puis nouveau | 267,78 | 153,08 | 42,83 % |
+| New then reference | 252.09 | 186.34 | 26.08 % |
+| Reference then new | 267.78 | 153.08 | 42.83 % |
 
-Les quatre sorties ont [la même empreinte](journees.json) une fois
-retirés les deux chronomètres et le maximum de mémoire résidente.
-Le stock final dépasse de 2,10 kg le stock initial de 34,32 millions de kg.
-Aux 325 fins de pas, les pressions respectent les limites de l’étude
-et le bilan recomposé reste sous 10⁻⁷ kg en valeur absolue.
-Les 38 plafonds de pression et le minimum de débit du jeu initial
-restent enfreints. Deux paires mesurées sur le même poste sous Docker
-avec un quota de deux CPU partagés ne suffisent pas à prédire la durée
-sur un autre scénario. La charge du poste a varié. Le terminal de suivi
-s’est fermé pendant le dernier passage, qui s’est poursuivi dans le
-même conteneur jusqu’à son terme. La [campagne suivante](../stabilite46/README.md)
-mesure la commande complète avec un objectif de moins de cinq minutes
-pour les grands réseaux.
+The four outputs have [the same fingerprint](journees.json) once the two timers and the maximum resident memory are removed. The final inventory exceeds the initial inventory of 34.32 million kg by 2.10 kg. At the end of step 325, pressures respect the study limits and the recomposed balance remains below 10⁻⁷ kg in absolute value. The 38 pressure ceilings and the minimum initial flow rate are still violated. Two pairs of measurements taken on the same Docker host with two shared CPU cores are insufficient to predict runtime on another scenario. The host load has varied. The monitoring terminal closed during the last pass, which continued within the same container until completion. The [next campaign](../stabilite46/README.md) measures the full control with a target duration of less than five minutes for large networks.
 
-Suivre la [reproduction du calcul](../pilotage42/README.md#reproduction-du-calcul)
-avec les mêmes entrées et les exécutables `echelle40` en profil
-`release`. Pour le témoin, utiliser la révision `54f9318`. Les mesures
-emploient le binaire conservé de `db42df4`, de même code de calcul.
-Pour la version modifiée, utiliser la révision portant ce dossier.
-Conserver les exports complets dans l’ordre du tableau et lancer depuis
-la racine de la version modifiée la commande suivante.
+Follow the [calculation reproduction](../pilotage42/README.md#calculation-reproduction) using the same inputs and executables `echelle40` in profile `release`. For the reference case, use revision `54f9318`. Measurements employ the preserved binary from `db42df4`, with the same calculation code. For the modified version, use the revision associated with this folder. Preserve all complete exports in table order and launch from the root of the modified version the following command.
 
 ```sh
 d=docs/science/validation/transient/c05/colonnes45
 python3 -B "$d/journees.py" apres1.json avant1.json avant2.json apres2.json
 ```
 
-Le [contrôle](journees.py) vérifie séparément les stocks publiés et les
-autres champs de la référence avant de calculer les gains.
+The [control](journees.py) separately verifies the published inventories and other fields of the reference before computing the gains.

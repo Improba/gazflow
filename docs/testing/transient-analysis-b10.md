@@ -1,19 +1,19 @@
-# Recette B10 d’analyse des résultats transitoires
+# Acceptance test B10 for transient results analysis
 
-Sur **Étude transitoire**, lancer un calcul ou ouvrir un résultat archivé. Le panneau **Analyse des résultats** relie l’objet et l’instant entre ses onglets. Un clic sur une contrainte sélectionne l’objet et l’instant correspondant. Lorsqu’un extremum apparaît avant réduction des sorties, sa provenance reste visible et l’interface attend une sortie détaillée à cet instant avant d’afficher ses valeurs. Les marges de station sur tous les pas acceptés reprennent les décisions et les unités du moteur B06.
+On **Transient Study**, launch a calculation or open an archived result. The **Results Analysis** panel links the object and the time between its tabs. Clicking on a constraint selects the corresponding object and time. When an extremum appears before output reduction, its origin remains visible and the interface waits for a detailed output at that instant before displaying its values. The station margins on all accepted steps reproduce the decisions and units from engine B06.
 
-- **Courbes XY** trace les couples disponibles aux seules sorties publiées. Pour le débit volumique normal, les conditions de référence suivent l’estampille.
-- **Profil par chemin** montre les valeurs nodales publiées sur un chemin topologique. La distance cumule les longueurs des conduites. Les organes de longueur nulle peuvent partager une abscisse.
-- **Carte temporelle** utilise les coordonnées de la révision calculée lorsqu’elles sont complètes ou une disposition topologique. Les couleurs signalent la disponibilité et les dépassements relevés sur les nœuds.
-- **Table et groupes** permet de choisir les objets et colonnes. Le CSV reprend les nombres avec leur précision disponible, l’instant, l’identifiant d’exécution et l’empreinte de révision. Une cellule vide représente une donnée indisponible.
-- **Trajectoire machine** trace le débit volumique réel à l’aspiration et le travail massique adiabatique des points publiés. Les caractéristiques et limites déclarées sont montrées lorsqu’elles existent sur la révision calculée. Les courbes polynomiales sont limitées à l’intervalle de débit affiché. Les marges du moteur portent les décisions de contrainte.
-- **Exporter le rapport comparatif** conserve les résumés des deux variantes, les conditions de provenance disponibles et le diagnostic des événements.
+- **XY Curves** plot the available couples at the only published outputs. For volumetric flow rate, the reference conditions follow the stamp.
+- **Path profile** displays the nodal values published along a topological path. The distance accumulates the lengths of the pipes. Organs with zero length may share an abscissa.
+- **Temporal map** uses the coordinates of the calculated revision when complete or a topological arrangement. Colors indicate availability and overloads detected at the nodes.
+- **Table and groups** allows selection of objects and columns. The CSV includes numbers with their available precision, the time, the execution identifier, and the revision fingerprint. An empty cell represents unavailable data.
+- **Machine trajectory** plots the actual volumetric flow rate at suction and the adiabatic mass work of the published points. Declared characteristics and limits are shown when they exist in the calculated revision. Polynomial curves are restricted to the displayed flow interval. The engine margins carry constraint decisions.
+- **Export comparative report** preserves the summaries of both variants, available source conditions, and event diagnostics.
 
-L’encadrement, l’échéance et la tolérance de chaque déclenchement disponible proviennent du résultat. Le statut échantillonné borne la surveillance aux observations numériques. Un intervalle non résolu reste visible quand le calcul hydraulique converge. Les anciens résultats portent la disponibilité telle que publiée. L’analyse peut utiliser la topologie d’un dossier d’étude rejoué ou du réseau encore disponible à l’empreinte calculée.
+The enclosure, deadline, and tolerance of each available trigger originate from the result. The sampled status bounds monitoring to numerical observations. An unresolved interval remains visible when the hydraulic calculation converges. Previous results carry the availability as published. Analysis may use the topology of a replayed study folder or the network still available at the calculated revision.
 
-## Exécution
+## Execution
 
-Démarrer un front et une API v2 de recette avec les contrats B04 et B06, ainsi qu’une base jetable, puis utiliser la commande ci-dessous.
+Start a front and an API v2 acceptance test with contracts B04 and B06, along with a disposable base, then use the command below.
 
 ```bash
 GAZFLOW_FRONT_URL=http://127.0.0.1:9000 \
@@ -22,4 +22,4 @@ GAZFLOW_FRONT_URL=http://127.0.0.1:9000 \
   node scripts/test-b10-browser.cjs
 ```
 
-Le témoin reprend une pression imposée qui décroît de 50 à 49 bar absolus en 400 s. Le franchissement de 49,5 bar absolus est attendu à 200 s. Le test ouvre un calcul hydraulique convergé dont la tolérance de localisation serrée laisse un intervalle non résolu, et un deuxième calcul dont la surveillance reste échantillonnée. Il vérifie la même restitution pour le flux et la relecture, l’absence de détail à un instant non publié, le lien entre le dépassement sur le nœud aval et le chemin, ainsi que l’identité des données entre le moteur, le CSV de la table et le rapport comparatif. La recette vérifie aussi le débit livré minimal B06 hors publication et la présence du point machine détaillé à 120 s.
+The reference case restores an imposed pressure that decreases from 50 to 49 bar absolute over 400 s. A crossing of 49.5 bar absolute is expected at 200 s. The test initiates a converged hydraulic calculation whose tight localization tolerance leaves an unresolved interval, and a second calculation whose monitoring remains sampled. It verifies the same output for flow and re-read, the absence of detail at an unpublished time instant, the link between the downstream node overshoot and the path, as well as the consistency of data between the solver, the CSV table, and the comparative report. The acceptance test also checks the minimum delivered flow rate B06 outside publication and the presence of the detailed machine point at 120 s.

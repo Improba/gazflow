@@ -1,151 +1,135 @@
-# Mesure D14 sur topologies GasLib complètes
+# D14 measurements on full GasLib topologies
 
-Le banc `d14_full_networks` importe l'intégralité des fichiers GasLib
-`.net` et `.cs`. Il contrôle le nombre de nœuds, le nombre d'arcs
-par famille et l'identité des objets avant et après conversion des
-débits en SI. Lorsqu'une résolution converge, il contrôle aussi la
-couverture des pressions, des débits et des stocks de conduite dans le
-résultat. [Topologies GasLib](https://gaslib.zib.de/data.html) · [GasLib-135](https://gaslib.zib.de/testData.html)
+The `d14_full_networks` benchmark imports entire GasLib `.net` and `.cs`
+files. It checks the node count, arc count by family and object identity
+before and after converting flows to SI units. When a solve converges,
+it also checks coverage of pressures, flows and pipe inventories in the
+result. [GasLib topologies](https://gaslib.zib.de/data.html) · [GasLib-135](https://gaslib.zib.de/testData.html)
 
-| Réseau | Nœuds | Conduites | Raccords courts | Vannes | Résistances | Stations | Régulateurs | Total des arcs |
+| Network | Nodes | Pipes | Short pipes | Valves | Resistors | Stations | Regulators | Total arcs |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | GasLib-135 | 135 | 141 | 0 | 0 | 0 | 29 | 0 | 170 |
 | GasLib-582 | 582 | 278 | 269 | 26 | 8 | 5 | 23 | 609 |
 | GasLib-4197 | 4 197 | 3 537 | 343 | 426 | 28 | 12 | 120 | 4 466 |
 
-Les débits du scénario `published` viennent des nominations `.scn`
-présentes dans le corpus épinglé. Les cas 582 et 4197 utilisent
-`nomination_mild_618.scn` et `nomination_hot_2476.scn`. Une valeur fixe est conservée. Le
-milieu est retenu lorsque la nomination fournit une fourchette de
-débit. Le débit de la source choisie comme référence de pression
-reste une inconnue de la simulation. Les débits volumiques sont
-convertis à 101 325 Pa et 273,15 K avec la masse volumique de méthane
-pur calculée par GERG-2008. Ce choix explicite fournit une convention
-commune aux trois réseaux. Dans `synthetic`, les sorties actives
-soutirent chacune 0,02 kg/s et les pressions de référence sont choisies
-selon la même règle. Sur 582, la première autre entrée par ordre
-lexicographique fournit aussi 0,02 kg/s, ce qui active les deux recettes
-dans le calcul de qualité.
+The `published` scenario draws its flows from the `.scn` nominations in
+the pinned corpus. The 582 and 4197 cases use `nomination_mild_618.scn`
+and `nomination_hot_2476.scn`. Fixed values are preserved. For a flow
+range, the benchmark takes its midpoint. Flow at the source selected as
+the pressure reference remains unknown during simulation. Volumetric
+flows are converted at 101 325 Pa and 273.15 K using pure methane density
+from GERG-2008. This explicit choice provides a common convention across
+the three networks. In `synthetic`, active outlets each withdraw 0.02 kg/s
+and the same rule determines reference pressures. On the 582, the first
+other inlet in lexicographic order also supplies 0.02 kg/s, activating
+both gas compositions in the quality calculation.
 
-Les commandes sont fournies explicitement. Les stations disposant
-d'un by-pass interne sont placées en by-pass, sauf pour la variante
-GasLib-582. Les détendeurs en service utilisent leur consigne importée
-lorsqu'elle existe. Les autres sont placés en by-pass s'il est déclaré,
-ou reçoivent une consigne aval calculée à partir des données ou valeurs
-déclarées dans le banc. GasLib-582 emploie les coupures de la
-contre-épreuve A-H1, une pression de référence sur `source_14` et les
-cinq stations en service à 55 bar absolus pour la nomination publiée.
-Le synthétique 582 rouvre les chemins externes, met les stations 1 à 4
-à l'arrêt et sélectionne le by-pass interne de la station 5. Il ferme
-les régulateurs 1 et 2, dont les ports sont reliés par des chemins
-externes sans pertes. Pour GasLib-4197, la décision `dG_11_d_1`
-de `GasLib-4197-v1-20211129.cdf` ferme `valve_425` et `valve_427`,
-fixe le sens avant du by-pass de `compressorStation_10` et place
-`controlValve_8` en service. Le moteur applique les pertes terminales
-fixes importées dans la branche à débit positif des régulateurs en
-service. Le scénario publié les conserve sous cette forme. Pour les
-organes en service, le scénario synthétique déclare au débit maximal
-de l'organe les références manquantes de ses pertes positives. Cette
-hypothèse est inscrite dans la provenance et sélectionne la loi
-quadratique pour les pertes concernées.
-La fermeture d'un organe est
-une commande et conserve son arc dans le réseau. Les cartes de
-commandes et les empreintes des fichiers et des conditions sont
-imprimées par le banc. [Conditions de la contre-épreuve 582](../../diagnostics/compressor-bypass-582/README.md) · [Convention des pertes de détendeur](../../../../architecture/adr/l5a-pertes-regulateur-gaslib.md)
+Controls are specified explicitly. Stations with internal bypasses operate
+in bypass except in the GasLib-582 variant. Active pressure regulators use
+their imported setpoint when available. Other regulators use a declared
+bypass if available or receive a downstream setpoint computed from data or
+values declared in the benchmark. For the published nomination, GasLib-582
+uses the A-H1 cross-check isolations, a reference pressure at `source_14`
+and all five stations in service at 55 bar absolute. The synthetic 582
+reopens external paths, shuts down stations 1 to 4 and selects internal
+bypass at station 5. It closes regulators 1 and 2, whose ports are connected
+by lossless external paths. For GasLib-4197, decision `dG_11_d_1` from
+`GasLib-4197-v1-20211129.cdf` closes `valve_425` and `valve_427`, sets the
+`compressorStation_10` bypass to forward flow and activates `controlValve_8`.
+The engine applies imported fixed terminal losses in the positive-flow
+branch of active regulators. The published scenario preserves that form.
+For active devices, the synthetic scenario sets missing reference flows
+for positive losses to each device’s maximum flow. This assumption appears
+in the provenance record and selects a quadratic law for the losses in
+question. Closing a device is a control action that keeps its arc in
+the network. The benchmark prints control maps and hashes of the files
+and conditions. [582 cross-check conditions](../../diagnostics/compressor-bypass-582/README.md) · [Regulator loss convention](../../../../architecture/adr/l5a-pertes-regulateur-gaslib.md)
 
-Le stationnaire rapporte la médiane de cinq résolutions à froid.
-L'import et la construction de la table GERG sont hors chronométrage.
-L'étude thermique et de qualité utilise deux recettes, ainsi que des
-températures d'injection et de sol déclarées. Le transitoire utilise
-TR-BDF2 avec pas contrôlé de 60 à 300 s, mailles d'au plus 2 km, et une
-rampe symétrique augmentant les soutirages de 0,01 % à mi-journée. La
-durée du calcul stationnaire initial est donnée séparément. N−1
-parcourt le catalogue complet du noyau à commandes figées et réemploie
-l'état nominal lorsqu'il est disponible. Le catalogue énumère conduites,
-raccords courts, vannes, détendeurs, stations, machines et entrées.
-Les résistances restent dans le réseau et n'ont pas de type de panne
-propre dans ce catalogue. Dans la variante synthétique chaque entrée
-peut fournir jusqu'à la demande cumulée et chaque sortie conserve
-son débit imposé. La publication distingue l'achèvement de la campagne,
-ses diagnostics et le respect du budget.
-NoVa conserve son verdict et les diagnostics d'IPOPT.
+The steady-state benchmark reports the median of five cold solves, excluding
+import and GERG table construction. The thermal and quality study uses two
+gas compositions and declared injection and ground temperatures. The transient
+run uses TR-BDF2 with controlled steps between 60 and 300 s, cells up to 2 km
+long and a symmetric ramp raising withdrawals by 0.01% at midday. The initial
+steady-state solve is timed separately. N−1 runs the full core catalog with
+fixed controls and reuses the nominal state when available. The catalog
+lists pipes, short pipes, valves, pressure regulators, stations, machines and
+inlets. Resistors remain in the network and have no dedicated failure type
+in this catalog. In the synthetic variant each inlet can supply up to total
+demand and each outlet retains its imposed flow. Reporting distinguishes
+campaign completion, diagnostics and compliance with the budget.
+NoVa retains its verdict and IPOPT diagnostics.
 
-## Temps de simulation et seuils
+## Simulation times and thresholds
 
-La [comparaison du 21 décembre](courant.md) donne 10,276 puis 10,369 s en médiane
-sur vingt paires avec le nouveau calcul de la borne inverse de Courant.
-Les empreintes des trajectoires concordent. La cible de 2 s reste ouverte.
+The [21 December comparison](courant.md) reports medians of 10.276 and 10.369 s
+over twenty pairs with the new inverse Courant bound calculation.
+Trajectory hashes match. The 2 s target remains unmet.
 
-Le [bilan du 20 décembre](bilan-20-decembre.md) donne 9,858 s en médiane
-sur cinq simulations de GasLib-135 sans chronométrage par phase.
-Il distingue la cible de 2 s, le contrôle relatif de 20 % entre versions
-et les limites de la comparaison avec SIMONE.
+The [20 December report](bilan-20-decembre.md) gives a median of 9.858 s over five GasLib-135
+simulations with phase timing disabled. It distinguishes the 2 s target,
+the relative 20% check between versions and the limitations of comparison
+with SIMONE.
 
-## Comparaisons successives du moteur
+## Successive engine comparisons
 
-Le [calcul des résidus compacts](residus-compacts.md) sépare les quatre
-valeurs de bilan des dérivées locales. Sur les [vingt paires face à `ff83678`](residus-compacts-mesures.md),
-la médiane de simulation passe de 10,666 à 10,134 s, sans changement
-des sorties observées. Les 29 stations restent en dérivation forcée.
+The [compact residual calculation](residus-compacts.md) separates the four balance values
+from local derivatives. Over [twenty pairs against `ff83678`](residus-compacts-mesures.md),
+median simulation time falls from 10.666 to 10.134 s with no change in
+observed outputs. All 29 stations remain in forced bypass.
 
-Le [réemploi du terme spatial](reemploi.md) est mesuré face à la version
-avec densité affinée, à deux fils et sorties identiques. La médiane
-de simulation passe de 11,026 à 9,766 s. Ces durées proviennent
-d’une nouvelle campagne appariée sur poste partagé.
+[Spatial term reuse](reemploi.md) was measured against the refined density version,
+using two threads and identical outputs. Median simulation time falls
+from 11.026 to 9.766 s in a new paired campaign on a shared workstation.
 
-La [campagne sur la continuité et la friction](optimisation-600bb6e.md)
-oppose le candidat de la première comparaison à `600bb6e` sans changer
-le calendrier. La [mesure à un et deux fils](parallele.md) utilise ensuite le
-moteur avec le raffinement GERG. Ne pas additionner les pourcentages des deux campagnes.
+The [continuity and friction campaign](optimisation-600bb6e.md) compares the candidate from
+the first comparison with `600bb6e` on the same schedule. The subsequent
+[one- and two-thread timing study](parallele.md) uses the engine with the GERG
+refinement. Do not add the percentages from the two campaigns.
 
-## Comparaison directe sur le 135, 20 décembre 2026
+## Direct comparison on GasLib-135, 20 December 2026
 
-La campagne compare `16bf133` à `fe2a512` sur la journée publiée,
-avec la table isotherme préparée et la réutilisation des tableaux de
-travail dans le second binaire. Les deux exécutables instrumentés
-emploient deux fils Rayon sur un poste partagé, avec un quota de deux
-CPU et sans affinité imposée. Une paire de chauffe précède vingt paires
-en ordre alterné. Le pas maximal reste de 300 s avec l'estimateur par
-doublement.
+The campaign compares `16bf133` with `fe2a512` on the published day.
+The second binary prepares the isothermal table and reuses work arrays.
+Both instrumented executables use two Rayon threads on a shared workstation
+with a two-CPU quota and no pinning. A warmup pair precedes twenty pairs
+in alternating order. The maximum step remains 300 s with the step-doubling
+estimator.
 
-| Mesure sur 24 h | Base `16bf133` | Candidat `fe2a512` |
+| 24 h measurement | Base `16bf133` | Candidate `fe2a512` |
 |---|---:|---:|
-| Médiane de simulation en s | 17,530 | 12,450 |
-| 95e centile de simulation en s | 18,023 | 12,778 |
-| Maximum de simulation en s | 18,457 | 12,810 |
-| Médiane du processus en s | 18,369 | 13,302 |
-| Temps CPU médian en s | 28,982 | 20,777 |
-| Pic résident médian en Kio | 585698 | 586378 |
-| Assemblage médian en s | 7,256 | 6,092 |
-| Historique médian en s | 2,470 | 1,238 |
-| Newton médian en s | 10,252 | 8,279 |
-| Préparation médiane en s | 0,882 | 0,620 |
-| Résultats médians en s | 2,873 | 1,574 |
+| Median simulation time (s) | 17.530 | 12.450 |
+| 95th percentile simulation time (s) | 18.023 | 12.778 |
+| Maximum simulation time (s) | 18.457 | 12.810 |
+| Median process time (s) | 18.369 | 13.302 |
+| Median CPU time (s) | 28.982 | 20.777 |
+| Median peak RSS (KiB) | 585698 | 586378 |
+| Median assembly time (s) | 7.256 | 6.092 |
+| Median history time (s) | 2.470 | 1.238 |
+| Median Newton time (s) | 10.252 | 8.279 |
+| Median preparation time (s) | 0.882 | 0.620 |
+| Median results time (s) | 2.873 | 1.574 |
 
-Le candidat est plus rapide dans 20/20 paires. La médiane de simulation
-baisse de 29,0 %. Le rapport des deux médianes vaut 1,408 fois. Le pic
-résident médian augmente de 680 Kio. Les deux bras donnent 0/20 et 0/20
-passages de simulation sous la cible de 2 s. Les phases de calcul
-s'imbriquent et le temps du processus couvre aussi l'import,
-l'initialisation et la sérialisation.
+The candidate is faster in 20/20 pairs. Median simulation time drops by
+29.0%. The ratio of medians is 1.408×. Median peak RSS increases by
+680 KiB. The two versions record 0/20 and 0/20 simulation runs below the
+2 s target. Computational phases overlap, and process time also covers
+import, initialization and serialization.
 
-Les 42 exécutions, chauffe comprise, atteignent 86 400 s avec
-3 533 cellules, 288 pas acceptés, zéro rejet, 1 728 étages et deux
-factorisations numériques. Les empreintes des échantillons sérialisés
-et de l'état terminal concordent. Les compteurs de phases sont
-identiques. Le réducteur du banc retrouve le rapport original sur le
-journal. Les observations sur ce poste partagé restent exploratoires.
-L'[essai à plafond horaire](../../transient/b13/README.md#journée-calme-sur-le-135-20-décembre-2026)
-mesure deux estimateurs avec un seul fil et un autre calendrier.
+All 42 runs, including warmup, reach 86 400 s with 3 533 cells, 288
+accepted steps, zero rejections, 1 728 stages and two numerical
+factorizations. The serialized sample and terminal-state hashes match.
+Phase counters are identical. The benchmark reduction script reproduces
+the original report from the log. Observations on this shared workstation
+remain exploratory. The [hourly cap test](../../transient/b13/README.md#quiet-day-on-gaslib-135-20-december-2026)
+measures two estimators using one thread and a different schedule.
 
-Le [relevé compact](mesures-fe2a512.json) conserve l'ordre, les durées
-mesurées et les compteurs. Il inclut les deux campagnes appariées du
-135 et les six passages du 582. Il reprend les résultats des réducteurs
-pour les écarts de trajectoire et les contrôles de limites. Les
-empreintes identifient les journaux, les exécutables et les trajectoires
-contrôlées lors du calcul initial. Depuis la racine du dépôt, la commande
-suivante recalcule les statistiques et les confronte aux trois README
-avec la bibliothèque standard de Python 3.10 ou plus récent.
+The [condensed record](mesures-fe2a512.json) retains the run order, measured times and counters.
+It includes both paired campaigns on the 135 and all six runs on the 582.
+It records the reduction scripts’ results for trajectory differences and
+limit checks. Hashes identify the logs, executables and trajectories
+checked during the original run. From the repository root, the following
+command recomputes the statistics and compares them with the three
+READMEs using the Python 3.10 or later standard library.
 
 ```bash
 python3 -B docs/science/validation/benchmarks/d14-full-networks/verifier_mesures.py
@@ -153,21 +137,21 @@ python3 -B docs/science/validation/benchmarks/d14-full-networks/verifier_mesures
 
 ## Reproduction
 
-### B13, transitoire publié sur GasLib-135
+### B13, published transient on GasLib-135
 
-Préparer les données avec `scripts/fetch-import-corpus.sh` et utiliser
-l’image backend du projet déjà construite (Rust, IPOPT, Python 3.10 ou plus récent).
+Prepare the data with `scripts/fetch-import-corpus.sh` and use the prebuilt
+project backend image (Rust, IPOPT, Python 3.10 or later).
 
-#### Chronométrage exploratoire sur poste partagé
+#### Exploratory timing on a shared workstation
 
-Depuis la racine du dépôt sous Linux avec cgroup v2, relever les ressources
-visibles sur l’hôte puis passer par le [lanceur CPU](../../../../../scripts/cpu/budget.py).
-Il attribue une part du budget global de quatre CPU au maximum, sans fixer
-l’affinité. Avec 22 processeurs accessibles et une part de deux CPU, le
-banc compare un et deux fils. Le palier quatre reste indisponible.
-Une part inférieure à deux CPU ne donne que la référence séquentielle.
-Pour que le plafond global reste respecté, les autres travaux GazFlow
-simultanés doivent également passer par ce lanceur.
+From the repository root on Linux with cgroup v2, record the resources
+visible on the host and use the [CPU launcher](../../../../../scripts/cpu/budget.py).
+It allocates a share of the overall budget of up to four CPUs without
+setting affinity. With 22 accessible processors and a two-CPU share,
+the benchmark compares one and two threads. Four threads remain unavailable.
+A share below two CPUs allows only the sequential reference. Other
+simultaneous GazFlow jobs must also use this launcher to stay within the
+overall limit.
 
 ```bash
 set -eu
@@ -194,26 +178,23 @@ print(path)" < "$out/build.jsonl")
 python3 -B "$D/measure_d14.py" reduce "$out/raw.jsonl"
 ```
 
-Le relevé `host --shared` porte la mention `mode: shared`. Le journal
-conserve la part attribuée et les plafonds de calcul. Le lancement et la
-relecture confrontent la capacité relevée, la part et le quota effectif.
-Les processeurs logiques d’un même cœur physique peuvent rester accessibles.
-Un quota absent, une demande excessive ou l’option `--dedicated`
-interrompent la recette. Les temps restent exploratoires même après
-vingt paires. Le rapport indique `decision_eligible: false`.
+The `host --shared` record specifies `mode: shared`. The log retains the
+allocated share and computation limits. Launch and replay compare recorded
+capacity, share and effective quota. Logical processors on the same physical
+core may remain accessible. A missing quota, an excessive request or the
+`--dedicated` option stops the acceptance test. Timings remain exploratory
+even after twenty pairs. The report states `decision_eligible: false`.
 
-#### Protocole historique à affinité fixée et qualification
+#### Historical fixed-affinity protocol and qualification
 
-Ce protocole permet de relire les anciens journaux et de préparer une
-qualification sur une machine déjà dédiée au banc. Sur un poste partagé,
-utiliser la commande précédente. Respecter le
-[budget commun](../../../../plans/plan-implementation-simone.md#calcul-multicœur-et-vectorisation).
-Exécuter `host` directement sur le poste, avant la restriction Docker. Il relève
-l’affinité, les couples processeur physique et cœur, les quotas cgroup v2
-visibles jusqu’à la racine et propose un CPU logique par cœur distinct.
-Vérifier que les quotas des groupes parents sont visibles.
-La commande ci-dessous effectue un essai à une paire. Les conditions de
-qualification sont rappelées après la commande.
+This protocol supports replaying old logs and preparing qualification on a
+machine already dedicated to the benchmark. On a shared workstation, use
+the previous command. Observe the [shared budget](../../../../plans/plan-implementation-simone.md#multi-core-computing-and-vectorization).
+Run `host` directly on the workstation before applying Docker restrictions.
+It records affinity, physical processor and core pairs, and cgroup v2 quotas
+visible up to the root, and proposes one logical CPU per distinct core.
+Verify that parent group quotas are visible. The command below runs a
+one-pair test. Qualification conditions follow the command.
 
 ```bash
 set -eu
@@ -247,331 +228,300 @@ SH
 python3 -B "$D/measure_d14.py" reduce "$out/raw.jsonl"
 ```
 
-Le [lanceur](measure_d14.py) vérifie avant et après chaque passage
-l’empreinte du binaire, le modèle de CPU, le quota du conteneur et
-l’affinité. Il conserve les trois limites natives à un fil. Le banc
-contrôle avant l’étude la taille du groupe Rayon, le budget déclaré
-`GAZFLOW_D14_WORKERS` entre 1 et 4, le parallélisme disponible et
-`OMP_NUM_THREADS=1`. Une capacité hôte inférieure à deux oblige à
-limiter le temps CPU du travailleur unique à la moitié de la capacité.
-Le relevé initial reste une déclaration de l’opérateur pour les quotas
-hôtes invisibles depuis Docker. Le lanceur ne coordonne pas les clients
-du serveur ou les autres conteneurs.
+Before and after every run the [launcher](measure_d14.py) checks the binary hash,
+CPU model, container quota and affinity. It retains all three native
+one-thread limits. Before the study the benchmark checks the Rayon pool
+size, declared `GAZFLOW_D14_WORKERS` budget from 1 to 4, available
+parallelism and `OMP_NUM_THREADS=1`. Host capacity below two requires
+limiting the single worker’s CPU time to half the available capacity.
+For host quotas invisible from Docker, the initial record remains the
+operator’s declaration. The launcher does not coordinate server clients
+or other containers.
 
-Le même binaire exécute deux comparaisons séparées, 1 contre 2 puis
-1 contre 4 fils Rayon, selon les paliers autorisés. Sous un seul fil,
-il exécute uniquement la référence. Chaque comparaison commence par
-une chauffe de chaque variante puis alterne l’ordre à chaque paire.
-Avec quatre fils disponibles, la commande réalise huit passages au total.
-Pour comparer deux binaires instrumentés, ajouter
-`--candidate /chemin/variante --threads 1` et ne changer qu’un paramètre.
-Conserver les versions du compilateur et des dépendances, les options
-de construction, les entrées, la configuration et le journal brut.
-L’option `--dedicated` atteste une machine dédiée et exige au moins
-`--pairs 20`, soit 84 passages au total pour les deux comparaisons.
-Une série sur poste partagé demeure exploratoire quel que soit son effectif.
-Les mesures historiques à huit fils restent séparées.
+The same binary runs two separate comparisons, 1 versus 2 and then
+1 versus 4 Rayon threads, subject to allowed thread counts. With one
+thread it runs only the reference. Each comparison starts with one warmup
+per variant and then alternates order for each pair. With four threads
+available, the command runs eight times in all. To compare two instrumented
+binaries, add `--candidate /chemin/variante --threads 1` and vary only one
+parameter. Retain compiler and dependency versions, build options, inputs,
+configuration and raw log. The `--dedicated` option certifies a dedicated
+machine and requires at least `--pairs 20`, totaling 84 runs for the two
+comparisons. Any series on a shared workstation remains exploratory
+regardless of sample size. Historical eight-thread measurements remain
+separate.
 
-La réduction refuse les séries tronquées, les paires hors ordre et les
-écarts d’entrées, de trajectoire sérialisée, de compteurs ou de diagnostics
-dès la chauffe. Elle calcule, hors chauffe, la médiane, le p95 au rang
-supérieur, le maximum, l’accélération des médianes T(1)/T(n) et son
-rapport au nombre de fils. La cible de 2 s porte sur `simulate` uniquement.
-Les temps de Newton incluent notamment l’assemblage et les résolutions
-linéaires. Les durées des phases ne s’additionnent donc pas. Les propriétés
-du gaz restent comprises dans les durées des opérations appelantes.
-Le temps écoulé du processus, son temps CPU et son pic résident en Kio
-incluent aussi l’import, la préparation, la sérialisation en mémoire
-des échantillons et leur empreinte SHA-256. Ce pic inclut le tampon
-JSON de l’instrumentation. Ce banc ne couvre ni l’archivage, ni
-l’interface, ni une campagne de scénarios concurrents.
+The reduction script rejects truncated series, out-of-order pairs and
+differences in inputs, serialized trajectory, counters or diagnostics
+starting with warmup. Excluding warmup, it computes median, nearest-rank
+p95, maximum, speedup based on medians T(1)/T(n) and speedup divided by
+thread count. The 2 s target applies only to `simulate`. Newton times
+include assembly and linear solves, among other operations. Phase times
+therefore cannot be added. Gas properties remain included in the times
+of calling operations. Elapsed process time, CPU time and peak resident
+memory in KiB also include import, preparation, in-memory sample
+serialization and SHA-256 hashing. The peak includes the instrumentation’s
+JSON buffer. This benchmark excludes archiving, the interface and campaigns
+of concurrent scenarios.
 
-### Autres études
+### Other studies
 
-Dans le même conteneur borné, les quatre variables
+In the same resource-limited container, the four variables
 `GAZFLOW_D14_WORKERS=1 RAYON_NUM_THREADS=1 OMP_NUM_THREADS=1 GAZFLOW_D14_STUDY=steady`
-peuvent préfixer `"$D14_BINARY" --bench`. Sans `d14-timings`, les
-compteurs de phases et la sérialisation des échantillons sont désactivés.
+can precede `"$D14_BINARY" --bench`. Without `d14-timings`, phase counters
+and sample serialization are disabled.
 
-`GAZFLOW_D14_DATASET` peut sélectionner un réseau et
-`GAZFLOW_D14_STUDY` une étude parmi `steady`, `thermal_quality`,
-`transient`, `n1` et `nova`. Avec `GAZFLOW_D14_SCENARIO=synthetic`,
-le lancement applique les faibles débits et les commandes détaillés
-plus haut. Le banc imprime un enregistrement JSON par étude et
-renvoie un code non nul si une cible est dépassée ou si une étude
-échoue ou reste non résolue.
+`GAZFLOW_D14_DATASET` selects a network and `GAZFLOW_D14_STUDY` selects
+one of `steady`, `thermal_quality`, `transient`, `n1` and `nova`.
+With `GAZFLOW_D14_SCENARIO=synthetic`, the launcher uses the low flows
+and controls detailed above. The benchmark prints one JSON record per
+study and returns a nonzero code if a target is exceeded or a study fails
+or remains unresolved.
 
-## Relevés historiques sur le poste de référence
+## Historical records on the reference workstation
 
-Les [relevés JSONL](measurements.jsonl) conservent les inventaires, les
-empreintes, les commandes, les tours de Newton, les verdicts, la taille
-du pool Rayon et la liste des CPU épinglés par exécution. Le
-[tableau D14](../../../model/07-numerics.md#budget-d14-sur-les-réseaux-complets)
-reprend les dix cibles. Le laboratoire de mesure est un seul poste
-Core Ultra 7 155H (Linux x86-64, Rust 1.88 dans Docker). Ces relevés
-précèdent les campagnes appariées du 20 décembre 2026. Des simulations
-et compilations concurrentes ont chargé le poste pendant plusieurs
-reprises. Les mesures sous forte charge sont signalées.
+The [JSONL records](measurements.jsonl) retain inventories, hashes, controls, Newton iterations,
+verdicts, Rayon pool sizes and pinned CPUs per run. The [D14 table](../../../model/07-numerics.md#budget-d14-on-complete-networks)
+lists all ten targets. Measurements used a single Core Ultra 7 155H workstation
+(Linux x86-64, Rust 1.88 in Docker). These records predate the paired campaigns
+of 20 December 2026. Concurrent simulations and builds loaded the workstation
+during several reruns. Measurements under heavy load are marked.
 
-- **GasLib-135, stationnaire.** La première médiane est 6,659884 ms et
-  les reprises sous forte charge donnent 18,870069 et 28,536634 ms.
-  Le solveur utilise neuf itérations à chacun des cinq échantillons
-  de chaque passage.
-- **GasLib-135, transitoire.** Les deux passages achèvent 86 400 s
-  simulées en 81,076531 s puis en 567,421207 s sous forte charge.
-  L'initialisation stationnaire est hors chronométrage. Dans les deux
-  cas, les 141 conduites couvrent 3 533 cellules, la rampe s'achève
-  avec 288 pas acceptés, aucun rejet et 5 184 factorisations. L'erreur
-  cumulée de bilan du stock vaut `6,103153e-6 kg`.
-- **GasLib-582, nomination publiée.** Le premier calcul à froid
-  s'arrête sur le rang structurel 574/575 et un pivot numérique nul.
-  Les temps au rejet sont 177,793 ms pour l'isotherme, 551,711 ms pour
-  la thermique et les deux recettes, et 662,714 ms pour
-  l'initialisation du transitoire. Dans le transitoire, le rang du
-  système maillé est 1 810/1 811. La continuation pseudo-transitoire
-  épuise sa limite d'itérations aux trois passages.
-- **GasLib-4197, nomination publiée.** Avec toutes les vannes ouvertes
-  le solveur rejette la circulation indéterminée au by-pass de la
-  station 10. Les commandes CDF suppriment ce premier obstacle. Les
-  deux essais à froid qui suivent ont été arrêtés par l'ancienne loi,
-  qui exigeait un débit de référence pour les pertes terminales fixes
-  de détendeur. Le contrôle
-  à deux fils a pris 42,364 ms en stationnaire et 59,549 ms à
-  l'initialisation du transitoire. Les mêmes rejets sont confirmés
-  sur huit fils avec 150,823 et 125,821 ms au rejet.
-- **GasLib-4197, faible débit synthétique.** Les références de pertes
-  déclarées permettent d'assembler le système. Newton atteint un
-  palier de mérite et la continuation épuise sa limite d'itérations
-  sur les 4 466 arcs, après 4,118 s au stationnaire et 10,042 s à
-  l'initialisation du transitoire.
-- **GasLib-582, faible débit synthétique.** La simulation stationnaire
-  isotherme converge sur les 609 arcs en 29,416507 ms, avec quatre
-  itérations aux cinq résolutions à froid. Le couplage thermique et
-  qualité est rejeté après 1,790 s car une circulation à `source_4`
-  demeure sans provenance dans l'état transmis au mélangeur. La
-  sonde hydraulique avant correction donne `−1,387779e-17 kg/s` dans
-  `shortPipe_31`, orienté de `source_22` vers `source_4`. Ces deux
-  entrées ont des injections exactement nulles. Le vrai débit de
-  `pipe_248` vaut `0,04 kg/s`. Le résidu relatif de bilan, `1,013e-16`,
-  est inférieur au seuil de `1e-12`. Le test de récupération des
-  débits contractés reproduit ce résidu aux deux signes. Après
-  correction, la sonde retrouve un débit exactement nul sur
-  `shortPipe_31`, avec le même débit de `pipe_248` et le même résidu
-  relatif de bilan. En release, les cinq résolutions à froid du
-  couplage thermique convergent sur le même réseau. La médiane vaut
-  28,619123 s pour des temps allant de 27,138 à 30,581 s. La reprise
-  isotherme sous charge donne une médiane de 107,772689 ms et les
-  cinq résolutions conservent quatre itérations de Newton. Le
-  transitoire isotherme achève 86 400 s simulées en 189,532276 s sur
-  huit fils sous charge. Il couvre 896 cellules sur 278 conduites
-  avec 288 pas acceptés, aucun rejet et 5 184 factorisations.
-  Le bilan cumulé du stock est de `−6,751130e-9 kg`.
-- **N−1 GasLib-582, nomination publiée.** Les 641 demandes couvrent
-  601 arcs, neuf machines et 31 entrées. Le nominal ayant échoué, le
-  banc mesure une campagne diagnostique à froid et signale
-  l'indisponibilité du démarrage à chaud. Les 641 demandes reviennent
-  en 42,450 s sur huit fils sous charge et 59,761 s sur quatre fils.
-  Les deux passages aboutissent à 96 isolements, huit cas dont
-  l'impossibilité hydraulique est prouvée et 537 cas non résolus.
-  Le synthétique réemploie le nominal à chaud. Il prend 22,803 s pour
-  259 isolements et 382 cas non résolus sur les 641 demandes.
-- **NoVa GasLib-135.** Le calcul continu à commandes fixées examine
-  une configuration sur les 170 arcs et rejoue un point faisable.
-  IPOPT termine la seconde phase avec le statut 0. Le passage à
-  quatre fils prend 3,892 s et celui à huit fils sous forte charge
-  6,564 s. La conformité au budget de 5 s reste non confirmée.
+- **GasLib-135, steady state.** The first median was 6.659884 ms, followed
+  by 18.870069 and 28.536634 ms under heavy load. The solver used nine
+  iterations in each of the five samples of each run.
+- **GasLib-135, transient.** The two runs completed 86 400 simulated seconds
+  in 81.076531 s and then 567.421207 s under heavy load. Timing excluded
+  steady-state initialization. In both cases the 141 pipes covered 3 533
+  cells, and the ramp finished with 288 accepted steps, no rejections
+  and 5 184 factorizations. The cumulative linepack balance error was
+  `6.103153e-6 kg`.
+- **GasLib-582, published nomination.** The first cold solve stopped at
+  structural rank 574/575 with a zero numerical pivot. Times to rejection
+  were 177.793 ms for the isothermal case, 551.711 ms for thermal modeling
+  with both gas compositions and 662.714 ms for transient initialization.
+  The discretized transient system had rank 1 810/1 811. Pseudo-transient
+  continuation exhausted its iteration limit on all three runs.
+- **GasLib-4197, published nomination.** With all valves open, the solver
+  rejected indeterminate circulation at the station 10 bypass. CDF controls
+  removed this first obstacle. The next two cold runs stopped under the
+  old law, which required a reference flow for fixed regulator terminal
+  losses. The two-thread check took 42.364 ms for steady state and
+  59.549 ms for transient initialization. Eight threads confirmed the
+  same rejections in 150.823 and 125.821 ms.
+- **GasLib-4197, synthetic low flow.** Declared loss references allowed
+  assembly. The Newton merit function plateaued and continuation exhausted
+  its iteration limit across the 4 466 arcs after 4.118 s for steady state
+  and 10.042 s for transient initialization.
+- **GasLib-582, synthetic low flow.** The isothermal steady-state solve
+  converged over all 609 arcs in 29.416507 ms, with four iterations in all
+  five cold solves. Thermal and quality coupling was rejected after 1.790 s
+  because circulation at `source_4` lacked provenance in the state passed to
+  the mixer. Before correction the hydraulic probe gave `−1.387779e-17 kg/s`
+  in `shortPipe_31`, oriented from `source_22` to `source_4`. Both inlets
+  have exactly zero injection. The actual flow in `pipe_248` is `0.04 kg/s`.
+  The relative balance residual of `1.013e-16` falls below the `1e-12`
+  threshold. The contracted-flow recovery test reproduces this residual
+  with both signs. After correction the probe finds exactly zero flow on
+  `shortPipe_31`, with unchanged `pipe_248` flow and relative balance residual.
+  In release mode all five cold solves of the thermal coupling converge
+  on the same network. The median is 28.619123 s with times from 27.138
+  to 30.581 s. The isothermal rerun under load gives a median of
+  107.772689 ms, with four Newton iterations in all five solves.
+  The isothermal transient completes 86 400 simulated seconds in
+  189.532276 s on eight threads under load. It covers 896 cells across
+  278 pipes with 288 accepted steps, no rejections and 5 184 factorizations.
+  The cumulative linepack balance is `−6.751130e-9 kg`.
+- **GasLib-582 N−1, published nomination.** The 641 requests cover 601 arcs,
+  nine machines and 31 inlets. Since the nominal solve failed, the benchmark
+  measures a cold diagnostic campaign and reports warm start unavailable.
+  The 641 requests return in 42.450 s on eight threads under load and
+  59.761 s on four threads. Both runs yield 96 isolations, eight cases of
+  proven hydraulic infeasibility and 537 unresolved cases. The synthetic
+  run reuses the nominal solution as a warm start. It takes 22.803 s for
+  259 isolations and 382 unresolved cases across 641 requests.
+- **GasLib-135 NoVa.** The continuous solve with fixed controls examines
+  one configuration over all 170 arcs and replays a feasible point.
+  IPOPT completes the second phase with status 0. The four-thread run
+  takes 3.892 s and the eight-thread run under heavy load takes 6.564 s.
+  Compliance with the 5 s budget remains unconfirmed.
 
-## Journée à pas imposé sur 582 (lot 2C)
+## Fixed-step day on the 582 (work package 2C)
 
-Le test `gazflow-io/tests/transient_day_582.rs` reprend le scénario
-synthétique 582 de ce banc avec un profil de soutirage sinusoïdal de
-±10 %, un pas imposé de 300 s et des sorties horaires. Le relevé
-historique donne 313 pas sans réduction, un bilan cumulé de
-`4,65e-8 kg` et 62 s en debug. [Détails et hypothèses](../../../model/07-numerics.md)
+The `gazflow-io/tests/transient_day_582.rs` test uses this benchmark’s
+synthetic 582 scenario with a sinusoidal withdrawal profile of ±10%,
+an imposed step of 300 s and hourly output. The historical record shows
+313 steps without reduction, a cumulative balance of `4.65e-8 kg` and
+62 s in debug mode. [Details and assumptions](../../../model/07-numerics.md)
 
-Le noyau transporte le gaz décrit par grandeurs globales en
-transitoire. Le test `transient_global_gas.rs` le vérifie sur un Y à
-deux sources. Sur GasLib-4197, l'essai C05 du 17 décembre 2026 sans
-réduction des parcelles a atteint 24 h en 808 pas acceptés, avec
-701 pressions nodales hors limites à la fin. Le témoin à 256 parcelles
-par conduite s'est arrêté à 81 225 s. La comparaison C05 reste
-incomplète et le scénario « tout ouvert » viole les plages publiées.
-Les chronos du 582 portent sur son propre scénario.
-[Gaz global et journée C05](../../transient/c05/README.md)
+The core transports gas described by bulk properties during transient
+runs. The `transient_global_gas.rs` test verifies this on a two-source
+Y network. On GasLib-4197 the C05 test on 17 December 2026 without parcel
+reduction reached 24 h in 808 accepted steps, with 701 nodal pressures
+outside limits at the end. The reference with 256 parcels per pipe
+stopped at 81 225 s. The C05 comparison remains incomplete and the
+all-open scenario violates the published ranges. The 582 timings apply
+to its own scenario. [Bulk gas properties and the C05 day](../../transient/c05/README.md)
 
-## Reprises du transitoire 135
+## GasLib-135 transient reruns
 
-Le réemploi des facteurs seuls (`cbbad9b`) conserve la nomination,
-les commandes, le maillage, les 288 pas acceptés et zéro rejet. Il
-réduit le nombre de LU numériques de 5 184 à 1 730, soit 66,6 %.
-Le résidu cumulé de linépack est de `6,111289e-6 kg`, à
-`8,136285e-9 kg` du relevé de référence. Sur les huit mêmes cœurs,
-cette reprise a duré 645,972408 s. La charge moyenne du poste sur
-une minute a varié de 56,69 à 74,41 pendant la mesure.
+Reusing factors alone (`cbbad9b`) preserves nomination, controls,
+mesh, 288 accepted steps and zero rejections. It reduces numerical
+LU factorizations from 5 184 to 1 730, a 66.6% decrease. The cumulative
+linepack residual is `6.111289e-6 kg`, differing by `8.136285e-9 kg`
+from the reference record. On the same eight cores this rerun took
+645.972408 s. The workstation’s one-minute load average ranged from
+56.69 to 74.41 during measurement.
 
-La contraction des by-pass avec le réemploi (`d3a449a`) ramène le
-compteur à deux factorisations numériques sur 24 h. La nomination
-et les commandes ont les mêmes empreintes, l'affinité CPU est
-identique et le maillage compte toujours 3 533 cellules. Les 288 pas
-sont acceptés sans rejet et les 29 stations restent en mode by-pass.
-Le maximum
-local du résidu de continuité est de `9,102e-12 kg/s`, soit au plus
-`3,105e-12` en relatif aux termes dynamiques. Le résidu cumulé de
-linépack est de `1,195e-5 kg`, à `5,844e-6 kg` du relevé de
-référence. L'empreinte des pressions et débits de l'état terminal
-figure dans le relevé JSONL.
+Combining bypass contraction with reuse (`d3a449a`) cuts the count to
+two numerical factorizations over 24 h. The nomination and control hashes
+are unchanged, CPU affinity is identical and the mesh still has 3 533
+cells. All 288 steps are accepted without rejection and all 29 stations
+remain in bypass. The maximum local continuity residual is
+`9.102e-12 kg/s`, at most `3.105e-12` relative to the dynamic terms.
+The cumulative linepack residual is `1.195e-5 kg`, differing by `5.844e-6 kg`
+from the reference record. The JSONL record contains the terminal-state
+pressure and flow hash.
 
-Cette reprise a duré 518,265138 s avec une charge moyenne sur une
-minute observée entre 38,83 et 48,16. La cible de 2 s reste dépassée.
-Les variations de charge entre passages empêchent d'attribuer
-l'écart des durées à la seule variante.
+This rerun took 518.265138 s with an observed one-minute load average of
+38.83 to 48.16. The 2 s target is still exceeded. Load variations between
+runs prevent attributing timing differences solely to the variant.
 
-## Profil du transitoire intégral 135
+## Full GasLib-135 transient profile
 
-Le profil gperftools du premier passage complet compte 25 641
-échantillons CPU sur quatre cœurs Efficient distincts de la mesure de
-référence. L’exécution profilée atteint les mêmes 86 400 s simulées,
-3 533 cellules, 288 pas acceptés et 5 184 factorisations. Le temps de
-cette exécution instrumentée, 282,374 s, caractérise uniquement ce
-profil.
+The gperftools profile of the first full run contains 25 641 CPU samples
+on four Efficient cores distinct from those used for the reference
+measurement. The profiled run reaches the same 86 400 simulated seconds,
+3 533 cells, 288 accepted steps and 5 184 factorizations. Its instrumented
+runtime of 282.374 s characterizes only this profile.
 
-| Fonction | Part des échantillons, fonction et appels |
+| Function | Share of samples including calls |
 |---|---:|
-| Fermeture locale des cellules dans l’assemblage | 48,1 % |
-| Calcul de masse volumique | 23,5 % |
-| Interpolation hydraulique de la table GERG | 16,2 % |
-| Facteur de Darcy via Colebrook, variante principale | 15,5 % |
-| Factorisation numérique LU | 11,9 % |
+| Local cell closure during assembly | 48.1% |
+| Density calculation | 23.5% |
+| Hydraulic interpolation of the GERG table | 16.2% |
+| Darcy factor from Colebrook, main variant | 15.5% |
+| Numerical LU factorization | 11.9% |
 
-Les pourcentages inclusifs se recouvrent. Les 18 factorisations par
-pas accepté comprennent l’essai sur le pas entier et les deux
-demi-pas. Les deux leviers à éprouver sur ce cas sont la réutilisation
-des facteurs lorsque les branches actives restent compatibles et la
-réduction du coût local des évaluations de table et de Colebrook.
-La condensation locale des conduites peut aussi réduire la taille
-du système. [Profil détaillé](profile-135.txt)
+Inclusive percentages overlap. The 18 factorizations per accepted step
+include the full-step trial and both half steps. The two approaches to test
+here are factor reuse when active branches remain compatible and lower
+local evaluation costs for the table and Colebrook law. Local pipe
+condensation may also reduce system size. [Detailed profile](profile-135.txt)
 
-## Transitoire 135, doublement et pas imposé
+## GasLib-135 transient, step doubling and fixed steps
 
-`GAZFLOW_D14_ADAPTIVE=0` fait passer le banc au mode à pas imposé (pas
-maximal de 300 s, deux étages par pas, [fiche](../../../model/07-numerics.md#mode-dexploitation-à-pas-imposé)).
-Sur GasLib-135, 24 h, 8 fils Rayon, une passe par mode sur un poste
-chargé en parallèle, le doublement prend 10,39 s avant la modification
-et 9,94 s après (288 pas, 1 728 étages), et le pas imposé 3,24 s avant et
-3,33 s après (288 pas, 576 étages, aucune réduction). Deux passes
-supplémentaires, sous une charge de 6 à 7, donnent 10,98 et 11,58 s pour
-le doublement et 3,80 et 3,75 s pour le pas imposé : l'écart entre passes
-dépasse celui des deux versions, qui exécutent le même code sur ce chemin.
-Le pas imposé divise le temps par 3 environ. L'écart de trajectoire entre
-les deux modes est publié sur `transient_reference` dans la fiche numérique.
+`GAZFLOW_D14_ADAPTIVE=0` switches the benchmark to fixed steps
+(maximum 300 s, two stages per step, [details](../../../model/07-numerics.md#fixed-step-operation-mode)).
+On GasLib-135 over 24 h with 8 Rayon threads and one run per mode on
+a workstation with concurrent loads, doubling takes 10.39 s before the
+change and 9.94 s after (288 steps, 1 728 stages). Fixed steps take
+3.24 s before and 3.33 s after (288 steps, 576 stages, no reduction).
+Two further runs under a load of 6 to 7 yield 10.98 and 11.58 s for
+doubling and 3.80 and 3.75 s for fixed steps. Run-to-run differences
+exceed those between versions, which execute the same code on this path.
+Fixed steps cut runtime by a factor of about 3. The numerics report
+documents the trajectory difference between modes on `transient_reference`.
 
-`GAZFLOW_D14_OUTPUT_EVERY=3600` ajoute des ruptures horaires (même courbe
-de demande) et calcule les résultats détaillés seulement à ces instants ;
-`GAZFLOW_D14_ON_DEMAND=0` garde les ruptures mais calcule tout. Sur six
-passes entrelacées sous charge (6 à 7), les trois variantes donnent
-10,98 à 11,99 s (doublement, hors une passe à 15,3 s sous charge) et 3,55 à 3,96 s
-(pas imposé), sans écart attribuable au calcul à la demande : le dernier
-étage seul construisait déjà le résultat détaillé, et les bilans, l'état
-et les diagnostics de cellules restent calculés à chaque pas.
+`GAZFLOW_D14_OUTPUT_EVERY=3600` adds hourly breakpoints with the same
+demand curve and computes detailed results only at these times.
+`GAZFLOW_D14_ON_DEMAND=0` retains the breakpoints and computes all results.
+In six interleaved runs under load (6 to 7), the three variants give
+10.98 to 11.99 s for doubling, excluding one 15.3 s run under load,
+and 3.55 to 3.96 s for fixed steps. No difference can be attributed to
+on-demand computation. Only the last stage already built the detailed
+result, and balances, state and cell diagnostics still run at each step.
 
-## Historique du 20 décembre 2026, table de gaz préparée
+## Historical results on 20 December 2026, prepared gas table
 
-Le moteur prépare une vue de la ligne isotherme lorsque la table contient
-une recette unique. Le calcul du résidu et de sa première dérivée ne
-construit plus les secondes dérivées. Les diagnostics scalaires conservent
-les huit propriétés et leurs contrôles de validité. Les chemins généraux
-restent disponibles pour les mélanges, les tables thermiques et les
-secondes dérivées. Voir le [modèle de gaz](../../../model/01-gas.md).
+The engine prepares a view of the isothermal row for single-composition
+tables. Computing the residual and its first derivative no longer constructs
+second derivatives. Scalar diagnostics retain all eight properties and
+their validity checks. General paths remain available for mixtures,
+thermal tables and second derivatives. See the [gas model](../../../model/01-gas.md).
 
-Deux exécutables instrumentés construits avec les mêmes options, deux
-fils Rayon, quota de deux CPU partagé, sans affinité. Deux chauffes puis
-vingt paires alternées AB et BA, sans autre campagne GazFlow simultanée.
-Les durées de simulation excluent l’initialisation et la sérialisation.
-Le temps écoulé pour le processus les comprend.
+Both instrumented executables used identical build options, two Rayon
+threads and a shared two-CPU quota without pinning. Two warmups preceded
+twenty alternating AB and BA pairs without any concurrent GazFlow campaign.
+Simulation times exclude initialization and serialization. Elapsed process
+time includes both.
 
-| Mesure sur le 135, 24 h | Base 16bf133 | Table préparée |
+| GasLib-135 measurement, 24 h | Base 16bf133 | Prepared table |
 |---|---:|---:|
-| Médiane de simulation | 18,556 s | 15,202 s |
-| 95e centile | 19,153 s | 15,613 s |
-| Maximum | 19,332 s | 15,777 s |
-| Médiane du processus | 19,499 s | 16,102 s |
-| Temps CPU médian | 30,713 s | 24,158 s |
-| Pic résident médian | 572,15 Mio | 571,88 Mio |
-| Assemblage, médiane | 7,667 s | 6,408 s |
-| Historique, médiane | 2,637 s | 1,954 s |
-| Résultats, médiane | 3,009 s | 1,615 s |
+| Median simulation time | 18.556 s | 15.202 s |
+| 95th percentile | 19.153 s | 15.613 s |
+| Maximum | 19.332 s | 15.777 s |
+| Median process time | 19.499 s | 16.102 s |
+| Median CPU time | 30.713 s | 24.158 s |
+| Median peak RSS | 572.15 MiB | 571.88 MiB |
+| Median assembly time | 7.667 s | 6.408 s |
+| Median history time | 2.637 s | 1.954 s |
+| Median results time | 3.009 s | 1.615 s |
 
-Les vingt paires favorisent la table préparée. La réduction des médianes de
-simulation est de 18,1 %. Les durées de phase sont imbriquées. Le solveur
-linéaire reste proche de 0,4 s, la factorisation de 0,003 s. Aucun passage
-sous 2 s. Les 42 exécutions conservent les mêmes empreintes des échantillons
-et de l’état terminal, les compteurs d’appels, les bilans et tous les
-1 728 étages des 288 pas acceptés sans rejet. Une exécution complémentaire
-par binaire produit deux fichiers de 2 653 739 octets identiques pour les
-pressions, débits et stocks. Les empreintes identifient les exécutables
-de ce poste et dépendent de la chaîne de compilation.
+All twenty pairs favor the prepared table. Median simulation time falls
+by 18.1%. Phase times overlap. Linear solve time stays near 0.4 s and
+factorization near 0.003 s. No run takes under 2 s. All 42 runs retain
+the same sample and terminal-state hashes, call counters, balances and
+all 1 728 stages of the 288 accepted steps without rejection.
+One additional run per binary produces two identical 2 653 739-byte
+files for pressures, flows and linepack. The hashes identify executables
+on this workstation and depend on the build toolchain.
 
-| Objet | SHA-256 |
+| Item | SHA-256 |
 |---|---|
-| Exécutable de base | `f4987009e3ac82e6a0da16e7293c305d47402e3dcc35a4951cd5204678ee7c37` |
-| Exécutable avec table préparée | `c77ff501ef9f696d3537efb19ca96e968731ab6d6fef6a9c191094c47eab8962` |
-| Échantillons sérialisés | `bf79d17259f07e38ab8620bb7841164f7fc0f8ab185b1bd090347543407b505c` |
-| Pressions, débits et stocks | `69fcd265a87b45e3141f5f3f5f812585ca33d66e12f349db6cd3ccdcc582ff4e` |
+| Base executable | `f4987009e3ac82e6a0da16e7293c305d47402e3dcc35a4951cd5204678ee7c37` |
+| Executable with prepared table | `c77ff501ef9f696d3537efb19ca96e968731ab6d6fef6a9c191094c47eab8962` |
+| Serialized samples | `bf79d17259f07e38ab8620bb7841164f7fc0f8ab185b1bd090347543407b505c` |
+| Pressures, flows and linepack | `69fcd265a87b45e3141f5f3f5f812585ca33d66e12f349db6cd3ccdcc582ff4e` |
 
-Le réducteur a été relancé sur le journal et les deux rapports sont
-identiques. La comparaison porte sur deux versions de GazFlow et reste
-exploratoire sur ce poste partagé. Voir les [repères externes](../reperes-publics.md).
+Rerunning the reduction script on the log produced an identical report.
+This comparison of two GazFlow versions remains exploratory on the shared
+workstation. See the [external benchmarks](../reperes-publics.md).
 
-## Historique du 20 décembre 2026, réutilisation des tableaux de travail
+## Historical results on 20 December 2026, reuse of work arrays
 
-Comparer le binaire avec table préparée de la campagne précédente et le
-binaire qui réutilise également les tableaux de Newton et l’historique
-des cellules. Même procédure, même réseau, 288 pas et 1 728 étages,
-deux fils sans affinité. Les valeurs de la base diffèrent entre les deux
-campagnes sur poste partagé. Utiliser les paires de cette série pour
-mesurer l’effet supplémentaire de la modification.
+Compare the binary with the prepared table from the previous campaign
+against the binary that also reuses Newton arrays and cell history.
+Both use the same procedure and network, 288 steps, 1 728 stages and two
+threads without pinning. Base measurements differ between campaigns on
+the shared workstation. Use the pairs from this series to measure the
+additional effect of the change.
 
-| Mesure | Table préparée | Avec réutilisation |
+| Measurement | Prepared table | With reuse |
 |---|---:|---:|
-| Médiane de simulation | 14,173 s | 12,545 s |
-| 95e centile | 14,716 s | 12,798 s |
-| Médiane du processus | 15,035 s | 13,401 s |
-| Temps CPU médian | 22,634 s | 20,901 s |
-| Pic résident médian | 572,18 Mio | 572,54 Mio |
-| Historique, médiane | 1,828 s | 1,244 s |
-| Préparation, médiane | 0,865 s | 0,625 s |
-| Newton, médiane | 8,990 s | 8,298 s |
-| Assemblage, médiane | 6,040 s | 6,111 s |
+| Median simulation time | 14.173 s | 12.545 s |
+| 95th percentile | 14.716 s | 12.798 s |
+| Median process time | 15.035 s | 13.401 s |
+| Median CPU time | 22.634 s | 20.901 s |
+| Median peak RSS | 572.18 MiB | 572.54 MiB |
+| Median history time | 1.828 s | 1.244 s |
+| Median preparation time | 0.865 s | 0.625 s |
+| Median Newton time | 8.990 s | 8.298 s |
+| Median assembly time | 6.040 s | 6.111 s |
 
-Un premier passage isolé avait donné un résultat défavorable à la
-réutilisation. Les 20 paires alternées après chauffe la favorisent toutes,
-avec une réduction de 11,5 % des médianes de simulation. Le pic mémoire
-reste voisin de 572 Mio et le coût de l’assemblage ne diminue pas. Les
-temps des phases sont imbriqués. Aucun passage ne tient le budget de 2 s.
-Le [premier essai à pas horaire](../../transient/b13/README.md#historique-du-20-décembre-2026-avant-la-reprise-finale)
-utilisait le binaire à table préparée. La reprise finale de cet essai
-utilise `fe2a512`.
+The first isolated run was unfavorable to reuse. All 20 alternating
+pairs after warmup favor reuse, with an 11.5% drop in median simulation
+time. Peak memory stays near 572 MiB and assembly cost does not fall.
+Phase times overlap. No run meets the 2 s budget. The [first hourly-step test](../../transient/b13/README.md#historical-results-on-20-december-2026-before-the-final-rerun) used the prepared-table binary. The final rerun uses `fe2a512`.
 
-La trajectoire physique des 288 pas est identique à l’octet près à celle
-de la version de départ. Le réducteur retrouve les mêmes empreintes des
-échantillons et du dernier état dans les 42 exécutions. Les mesures
-restent indicatives. Ne pas additionner les pourcentages des deux séries.
+The physical trajectory over 288 steps is byte-identical to that of
+the base version. The reduction script finds the same sample and final-state
+hashes in all 42 runs. Measurements remain indicative. Do not add the
+percentages from the two series.
 
-| Objet | SHA-256 |
+| Item | SHA-256 |
 |---|---|
-| Binaire avec table préparée | `c77ff501ef9f696d3537efb19ca96e968731ab6d6fef6a9c191094c47eab8962` |
-| Binaire avec réutilisation | `37589fa3644e28b98acae87a244e4aaf2f86616a645a7c8059ac6d8a36f51b74` |
-| Journal de la deuxième campagne | `fe3e82a030f197e49f60a373aed6cd4cd8c8aafbdf2f5ceda17bdfda9e8d4d10` |
+| Binary with prepared table | `c77ff501ef9f696d3537efb19ca96e968731ab6d6fef6a9c191094c47eab8962` |
+| Binary with reuse | `37589fa3644e28b98acae87a244e4aaf2f86616a645a7c8059ac6d8a36f51b74` |
+| Second campaign log | `fe3e82a030f197e49f60a373aed6cd4cd8c8aafbdf2f5ceda17bdfda9e8d4d10` |
 
-### Contrôles sur d’autres régimes
+### Checks in other regimes
 
-Les dix trajectoires du [triangle](../../transient/osiadacz_triangle/simone.md)
-avec les paramètres initiaux sont reproduites à l’octet près. Les quatre
-trajectoires [Yamal](../../transient/yamal/README.md), les deux charges
-synthétiques D02 et les six passages du [582 en charge](../temoin-582/README.md)
-sont inchangés hors champs de durée. Le 582 à 300 s donne 2,322 s,
-2,358 s et 2,437 s. Ces trois chronométrages de rejeu ne constituent pas
-une comparaison appariée. Le contrôle des limites et du raffinement
-conserve le même verdict. Les huit essais de planification avec la
-fonctionnalité Cargo `c12-prefix` passent, y compris les refus en cas
-d’historique incomplet ou modifié.
+All ten [triangle](../../transient/osiadacz_triangle/simone.md) trajectories with the initial parameters are reproduced
+byte for byte. The four [Yamal](../../transient/yamal/README.md) trajectories, two synthetic D02 loads and
+six [loaded 582 runs](../temoin-582/README.md) are unchanged except for timing fields.
+At 300 s the 582 runs take 2.322 s, 2.358 s and 2.437 s. These three
+replay timings do not form a paired comparison. Limit and refinement
+checks retain the same verdict. All eight planning tests with the Cargo
+feature `c12-prefix` pass, including rejections for incomplete or modified
+history.

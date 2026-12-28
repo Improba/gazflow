@@ -34,16 +34,16 @@ def draw(steps):
             yield f'<path d="M{x},{y} V{bottom}" stroke="#d7e1e9"/>'
 
     fig = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 562" role="img" aria-labelledby="titre texte">',
-           '<title id="titre">GasLib-4197, suivi de la journée avec limites modifiées</title>',
-           '<desc id="texte">Le stock baisse avant le premier écart de pression aux nœuds. Les limites de cette étude ont été élargies au départ.</desc>',
+           '<title id="titre">GasLib-4197, daily profile with modified limits</title>',
+           '<desc id="texte">Linepack falls before the first nodal pressure violation. The study limits were relaxed at the outset.</desc>',
            '<rect width="940" height="562" rx="14" fill="#f8fafc"/>',
            '<g font-family="system-ui, sans-serif">',
-           label(32, 41, "GasLib-4197 · Journée avec limites modifiées", 25, ink, 700),
-           label(32, 71, "38 plafonds de pression et un minimum de débit modifiés pour accepter le point de départ", 16, muted),
-           label(32, 117, "Stock par rapport au départ (t)", 17, stock, 700),
-           label(32, 334, "Nœuds hors limites", 17, ink, 700),
-           label(244, 334, "Sous le minimum", 16, alert, 700),
-           label(428, 334, "Au-dessus du maximum", 16, over, 700)]
+           label(32, 41, "GasLib-4197 · One day with modified limits", 25, ink, 700),
+           label(32, 71, "38 pressure ceilings and one minimum flow changed to admit the initial state", 16, muted),
+           label(32, 117, "Change in linepack from initial value (t)", 17, stock, 700),
+           label(32, 334, "Out-of-limit nodes", 17, ink, 700),
+           label(244, 334, "Below minimum", 16, alert, 700),
+           label(428, 334, "Above maximum", 16, over, 700)]
     for values, top, color, interval in [(delta, 145, stock, 100), (outside, 362, alert, 1)]:
         lo = min(0, floor(min(values) / interval) * interval)
         spacing = max(1, ceil((max(values + [0]) - lo) / (4 * interval))) * interval
@@ -62,9 +62,9 @@ def draw(steps):
         fig.append(f'<path d="M{x_at(first):.2f},{top} v134" stroke="{alert}" stroke-dasharray="4 4"/>')
     for hour in range(0, 25, 3):
         fig.append(label(x_at(hour * 3600), 522, f"{hour} h", 14, muted, align="middle"))
-    fig.extend([label(892, 334, f"Premier écart observé à {int(first // 3600)} h {int(first % 3600 // 60):02}",
+    fig.extend([label(892, 334, f"First violation at {int(first // 3600)} h {int(first % 3600 // 60):02}",
                       16, alert, 600, "end"),
-                label(32, 549, f"{len(t)} fins de pas acceptés · Les courbes relient les observations successives.", 14, muted),
+                label(32, 549, f"{len(t)} accepted step ends · Lines connect consecutive observations.", 14, muted),
                 '</g></svg>'])
     return "\n".join(fig) + "\n"
 

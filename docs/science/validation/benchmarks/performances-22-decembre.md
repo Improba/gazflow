@@ -1,263 +1,117 @@
-# Performances et portée des essais du 22 décembre 2026
+# Performance and scope of tests conducted on December 22, 2026
 
-[Accueil](../../../../README.md) · [Méthode scientifique](../../README.md#mesurer-les-performances) · [Journées simulées](#journées-simulées) · [Décisions métier](#décisions-métier)
+[Homepage](../../../../README.md) · [Scientific Method](../../README.md#measuring-performance) · [Simulated Days](#simulated-days) · [Business Decisions](#business-decisions)
 
-Pour estimer la durée d’une étude, choisir un cas de même taille,
-de même physique et de même durée simulée. Pour repérer une régression,
-comparer le même calcul sur deux révisions. Une journée rapide peut
-encore enfreindre une contrainte de pression ou épuiser le stock.
+To estimate the duration of a study, select a case of the same size, same physics, and same simulation duration. To detect a regression, compare the same calculation across two versions. A fast day may still violate a pressure constraint or deplete the inventory.
 
-## Contrôle de la révision `1c341f2`
+## Check of revision `1c341f2`
 
-La [vérification GitHub n° 152](https://github.com/Improba/gazflow/actions/runs/50926949022)
-compare les révisions `410eb55` et `1c341f2` sur la même machine. Les trois
-tâches de publication ont réussi au premier passage. La validation, Docker
-et les mesures de performance ont été exécutés. Les deux tâches conditionnelles
-de nuit et de mutation de conduite ont été ignorées sur cette publication.
+The [GitHub verification #152](https://github.com/Improba/gazflow/actions/runs/50926949022) compares revisions `410eb55` and `1c341f2` on the same machine. The three publication tasks succeeded on the first run. Validation, Docker, and performance measurements were executed. The two conditional tasks-night and pipe modification-were skipped on this publication.
 
-| Série | Mesures | Plus forte hausse de la médiane |
+| Series | Measurements | Higher median increase |
 |---|---:|---:|
-| GasLib-135 | 4 | +2,3 % |
-| GasLib-582 | 4 | +1,3 % |
-| GasLib-4197 | 4 | +1,0 % |
-| Autres calculs, dont propriétés du gaz et systèmes creux | 42 | +17,6 % |
+| GasLib-135 | 4 | +2.3 % |
+| GasLib-582 | 4 | +1.3 % |
+| GasLib-4197 | 4 | +1.0 % |
+| Other calculations, including gas properties and empty systems | 42 | +17.6 % |
 
-**54 comparaisons sur 54 dans la limite de +20 %.** Le calcul de compressibilité
-`gerg_local_thermal_binary/compressibility` présente la plus forte hausse,
-de 63 à 74 ns après arrondi. Le maximum GasLib concerne
-`GasLib-135/gerg_pressure_table_cold`. Une seule campagne ne permet pas
-d’attribuer un écart de durée à une modification précise.
+**54 comparisons out of 54 within a +20% limit.** The compressibility calculation `gerg_local_thermal_binary/compressibility` shows the largest increase, from 63 to 74 ns after rounding. The maximum GasLib relates to `GasLib-135/gerg_pressure_table_cold`. A single campaign does not allow assigning a duration deviation to a specific modification.
 
-[Mesures publiées au format CSV](criterion-152.csv) · [Journal du banc](https://github.com/Improba/gazflow/actions/runs/50926949022/job/157209342115) · [Conditions de reproduction](../../../testing/README.md#validation-scientifique-et-performances)
+[Published measurements in CSV format](criterion-152.csv) · [Benchmark journal](https://github.com/Improba/gazflow/actions/runs/50926949022/job/157209342115) · [Reproduction conditions](../../../testing/README.md#scientific-validation-and-performance)
 
-Les deux colonnes de temps du CSV reprennent les médianes de Criterion
-arrondies à la nanoseconde dans le journal. Le [comparateur](../../../../scripts/compare-bench.py)
-calcule le pourcentage avant cet arrondi, puis l’affiche à une décimale.
-Le seuil porte sur chaque rapport candidat/référence avant arrondi.
-Le fichier conserve les valeurs affichées et ne contient pas les échantillons bruts.
+The two time columns in the CSV reproduce the median values of Criterion rounded to the nanosecond in the journal. The [comparator](../../../../scripts/compare-bench.py) computes the percentage before rounding and displays it to one decimal place. The threshold applies to each candidate/reference ratio before rounding. The file retains the displayed values and does not contain raw samples.
 
-Les [douze mesures GasLib](../../../../back/crates/gazflow-io/benches/steady_gaslib.rs)
-chronomètrent une résolution stationnaire avec GERG direct ou tabulé.
-Pour chaque réseau, le cas `cold` part sans solution antérieure et le cas
-`warm` utilise une solution voisine sur des conditions perturbées.
-Le [script de mesure](../../../../scripts/bench-ci.sh) fixe quatre threads Rayon
-pour ce banc. Les durées de journée ci-dessous proviennent d’autres essais.
+The [twelve GasLib measurements](../../../../back/crates/gazflow-io/benches/steady_gaslib.rs) chronometer a steady-state resolution with GERG direct or tabulated. For each network, case `cold` starts without a prior solution, and case `warm` uses a neighboring solution under perturbed conditions. The [measurement script](../../../../scripts/bench-ci.sh) sets four Rayon threads for this benchmark. The daily durations below originate from other tests.
 
-## Journées simulées
+## Simulated days
 
-### GasLib-135 et GasLib-582
+### GasLib-135 and GasLib-582
 
-Sur **GasLib-135**, le passage calme avec table prend **3,40 s**.
-La [campagne initiale avec table](../transient/b13/pointes/campagne/cli.md)
-donne des médianes de **4,88 s, 8,18 s, 10,34 s et 13,60 s** pour des hausses
-de 0,01 %, 1 %, 5 % et 10 %. La cible de 5 à 10 s dépend donc du scénario.
-Ces durées incluent l’initialisation et l’écriture du résultat. Aux 24 heures
-communes, les deux modes diffèrent de moins de 0,004 Pa sur les pressions
-et de 0,16 kg sur le stock.
+On **GasLib-135**, the quiet run with a table takes **3.40 s**. The [initial campaign with a table](../transient/b13/pointes/campagne/cli.md) gives medians of **4.88 s, 8.18 s, 10.34 s and 13.60 s** for increases of 0.01 %, 1 %, 5 % and 10 %. The target of 5 to 10 s therefore depends on the scenario. These times include initialization and writing the result. Across the 24 common hours, the two modes differ by less than 0.004 Pa in pressure and 0.16 kg in linepack.
 
-Le **mode direct** réutilise automatiquement les états GERG strictement
-identiques. Les [sept résultats de contrôle](../transient/b13/pointes/campagne/cli.md#vérifier-le-mode-direct-avec-cache-exact)
-restent identiques à leur référence du même mode, hors identifiant de calcul.
-La journée calme en mode direct prend 30,68 s en médiane. Le passage à +10 %
-a pris 147 s contre 129 auparavant. Ces deux derniers temps sont isolés.
+The **direct mode** automatically reuses GERG states that are strictly identical. The [seven control results](../transient/b13/pointes/campagne/cli.md#check-the-direct-mode-with-exact-cache) remain identical to their reference from the same mode, except for the calculation identifier. The calm-day run in direct mode takes a median of 30.68 s. The transition to +10% takes 147 s compared to 129 s previously. These two latter times are isolated.
 
-Sur le [banc de 582 nœuds avec compression](../planning/cache42/README.md),
-les deux programmes du lendemain demandent 6,66 s et 6,20 s d’intégration
-en médiane avec le cache. Le maximum observé est de 9,06 s. Le chronomètre exclut la
-préparation. La répétition des mêmes pressions y est particulièrement forte.
+On the [582-node benchmark with compression](../planning/cache42/README.md), the two programs of the next day require a median integration time of 6.66 s and 6.20 s with caching. The maximum observed is 9.06 s. The timer excludes preparation overhead. Pressure repetition is particularly strong in this scenario.
 
-![Temps mesurés sur trois répétitions des deux programmes du 582](../planning/cache42/temps.svg)
+![Measured times over three repetitions of the two 582 programs](../planning/cache42/temps.svg)
 
-### GasLib-4197 et conservation de la masse
+### GasLib-4197 and mass conservation
 
-Le [réseau de 4 197 nœuds](../transient/c05/pilotage42/README.md)
-emploie une autre loi de gaz. Le même scénario piloté demande 409,59 s puis
-356,91 s après réutilisation de la factorisation des mélanges, sur deux
-passages isolés.
+The [4,197-node network](../transient/c05/pilotage42/README.md) uses a different gas law. The same controlled scenario requires 409.59 s followed by 356.91 s after reusing mixture factorization, over two isolated runs.
 
-**Peut-on vérifier le stock à partir des résultats exportés ?** Sur ces
-4 197 nœuds, le défaut de masse recalculé dépasse 10⁻⁷ kg à 77 fins de
-pas avec l’ancienne somme. La [somme compensée](../transient/c05/pilotage42/README.md#stock-publié)
-ramène ce nombre à **zéro sur 325**. Les pressions et débits enregistrés
-restent identiques. Un passage isolé a alors pris 252,94 s.
-Le réseau conserve 39 limites modifiées. Sur le [582](../planning/cache42/README.md#effet-de-la-sommation-des-stocks),
-les archives de minuit restent identiques et l’écart de stock maximal
-est inférieur à 3 × 10⁻⁸ kg.
+**Can the inventory be verified from exported results?** On these 4,197 nodes, the recalculated mass defect exceeds 10⁻⁷ kg at step 77 using the old sum. The [compensated sum](../transient/c05/pilotage42/README.md#inventory-published) brings this value down to **zero for 325 cases**. Recorded pressures and flows remain identical. A single isolated run then takes 252.94 s. The network retains 39 modified limits. On the [582](../planning/cache42/README.md#effect-of-inventory-summation), midnight archives remain identical and the maximum inventory deviation is below 3 × 10⁻⁸ kg.
 
-**Quel gain sur une journée complète ?** Sur les 4 197 nœuds modifiés,
-le [parcours ordonné des colonnes de gaz](../transient/c05/colonnes45/README.md#journée-pilotée)
-ramène le temps de calcul de **252,09 à 186,34 s** et de **267,78 à 153,08 s**
-en inversant l’ordre des essais. Les quatre sorties concordent hors temps
-et mémoire. Ces chronos historiques couvrent l’intégration.
+**What gain on a full day?** On the modified 4,197-node network, the [ordered gas column traversal](../transient/c05/colonnes45/README.md#pilot-day) reduces the computation time from **252.09 to 186.34 s** and from **267.78 to 153.08 s** when reversing the test order. The four outputs agree except for time and memory usage. These historical timings cover the integration process.
 
-**La commande tient-elle en cinq minutes sur grand réseau ?** Oui sur
-cette [journée de 4 197 nœuds](../transient/c05/stabilite46/README.md).
-La commande de banc dure en médiane **144,51 s à deux threads** et
-**140,95 s à quatre threads**, avec un maximum de 144,97 s sur quatre essais.
-Ces durées comprennent la lecture, l’initialisation depuis une amorce
-préparée et l’écriture. Les 325 observations restent identiques. Il faut
-toujours modifier 39 limites du réseau d’origine. La dernière optimisation
-du transport raccourcit les essais à débits fixés, mais allonge les deux
-intégrations comparées sur la journée de 1,06 et 8,35 %.
+**Does the control take five minutes on a large network?** Yes, on this [day of 4 197 nodes](../transient/c05/stabilite46/README.md). The benchmark control duration is median **144.51 s with two threads** and **140.95 s with four threads**, with a maximum of 144.97 s across four runs. These durations include reading, initialization from a prepared initial guess, and writing. The 325 observations remain unchanged. The 39 limits of the original network must always be modified. The last transport optimization shortens the fixed-flow tests but extends both comparisons on the day of 1.06 and 8.35 %.
 
-### GasLib-135, recharge et limites de pression
+### GasLib-135, recharge and pressure limits
 
-À la pression de référence de 60 bar abs,
-le réseau dépasse la borne de `source_3`. À 53 bar abs, les [quatre variantes](../transient/b13/pointes/campagne/consigne.md)
-vont jusqu’à 24 h sans dépassement nodal observé. La plus forte pointe
-prélève 2 619 tonnes sur le stock initial. Les [quatre grilles avec recharge](../transient/b13/pointes/campagne/stock/grilles.md)
-vérifient la restitution sur cette journée. Le pas uniforme de 600 s
-respecte les seuils horaires mais manque une variation de débit à 18 h 10.
-Avec des pas plus courts après chaque changement de pente, le calcul complet
-prend **6,48 s en médiane** et passe les contrôles aux 156 dates calculées.
-Le [rejeu sur sept jours](../transient/b13/pointes/campagne/stock/grilles.md#une-semaine-continue)
-prend **37,25 s** sur un passage. Ces résultats supposent la table GERG
-isotherme et les 29 stations en dérivation. Ils excluent la recherche
-des consignes et ne mesurent aucun rapport de vitesse avec SIMONE.
+At a reference pressure of 60 bar abs, the network exceeds the `source_3` bound. At 53 bar abs, the [four variants](../transient/b13/pointes/campagne/consigne.md) reach up to 24 hours without any observed nodal overstep. The highest peak draws 2,619 tonnes from the initial inventory. The [four grids with recharge](../transient/b13/pointes/campagne/stock/grilles.md) verify the restitution on this day. A uniform time step of 600 s respects hourly thresholds but misses a flow rate variation at 18:10. With shorter time steps after each slope change, the full calculation takes **6.48 s in median** and passes all checks at the 156 calculated dates. The [replay over seven days](../transient/b13/pointes/campagne/stock/grilles.md#a-continuous-week) takes **37.25 s** per passage. These results assume the isothermal GERG table and 29 branch stations. They exclude the search for setpoints and measure no speed ratio with SIMONE.
 
-Sur [GasLib-582 avec compression](../planning/actif40/README.md),
-les trois calculs de 48 h demandent chacun entre 176 et 187 s pour
-l’intégration et l’écriture, hors initialisation et audit. Cette mesure
-partielle ne suffit pas à vérifier le délai de la commande complète.
+On [GasLib-582 with compression](../planning/actif40/README.md), each 48-hour calculation requires between 176 and 187 s for integration and writing, excluding initialization and audit. This partial measurement is insufficient to verify the full control delay.
 
-![La recharge réduit le déficit de stock mais aussi la marge disponible sous la pression maximale](../../../assets/stock-semaine.svg)
+![Recharge reduces inventory deficit but also reduces available margin under maximum pressure](../../../assets/stock-semaine.svg)
 
-### Précision et durée du calcul adaptatif
+### Adaptive calculation precision and duration
 
-Sur le banc de calcul, les mesures isolent la simulation du reste du processus.
+On the benchmark computer, measurements isolate the simulation from the rest of the process.
 
-Pour une journée calme sur **GasLib-135**, on vise une simulation en **5 à 10 s**
-ou moins. À 300 s par pas, la dernière série donne **9,60 s** en médiane,
-avec un passage sur trois à 10,065 s. Le processus du banc prend 12,01 s
-en médiane. Le repère de 2 s reste un objectif d’optimisation.
+For a calm day on **GasLib-135**, a simulation target of **5 to 10 s or less** is set. At 300 s per time step, the final series yields **9.60 s in median**, with three out of four runs at 10.065 s. The benchmark process takes 12.01 s in median. A 2 s reference remains an optimization target.
 
-En autorisant jusqu’à 1 800 s entre deux pas avec contrôle adaptatif, on obtient
-les durées suivantes sur le même réseau. Les 29 stations restent en dérivation forcée.
-Chaque ligne résume trois passages après chauffe sur deux fils partagés.
+By allowing up to 1,800 s between two time steps with adaptive control, the following durations are obtained on the same network. The 29 stations remain in forced derivation. Each pipe summarizes three passes after heating on two shared conductors.
 
-| Hausse de la demande à midi | Simulation médiane | Processus du banc | Écart maximal de stock aux heures communes |
+| Demand increase at noon | Median simulation | Benchmark process | Maximum inventory deviation during common hours |
 |---|---:|---:|---:|
-| 0,01 % | 1,67 s | 1,99 s | 0,010 kg |
-| 1 % | 4,08 s | 4,52 s | 0,819 kg |
-| 5 % | 4,72 s | 5,17 s | 2,565 kg |
-| 10 % | 8,24 s | 8,88 s | 8,442 kg |
+| 0.01 % | 1.67 s | 1.99 s | 0.010 kg |
+| 1 % | 4.08 s | 4.52 s | 0.819 kg |
+| 5 % | 4.72 s | 5.17 s | 2.565 kg |
+| 10 % | 8.24 s | 8.88 s | 8.442 kg |
 
-**Pourquoi regarder entre les heures ?** À 10 %, l’écart entre les minima de stock
-observés sur tous les pas du calcul rapide et du calcul fin atteint 182 kg.
-Cette différence inclut les dates d’échantillonnage. Pour décider d’une marge
-de stock, contrôler le creux avec un pas plus fin ou une sortie ciblée.
-[Protocole, durées et erreurs](../transient/b13/pointes/campagne/README.md) · [Contrôle des minima](../transient/b13/pointes/minima.md).
+**Why check between hours?** At 10%, the difference between the minimum inventory values observed across all time steps of the fast and full simulations reaches 182 kg. This difference includes sampling dates. To determine an inventory margin, control the trough with a finer time step or a targeted output. [Protocol, durations and errors](../transient/b13/pointes/campagne/README.md) · [Minimum control](../transient/b13/pointes/minima.md).
 
-Le [témoin connecté de 4 197 nœuds](../transient/replication/interconnexion.md) vérifie séparément
-un réseau synthétique sans frottement. Il ne prédit pas le temps de GasLib-4197.
+The [connected reference case of 4,197 nodes](../transient/replication/interconnexion.md) independently verifies a synthetic network without friction. It does not predict the GasLib-4197 runtime.
 
-## Décisions métier
+## Business decisions
 
-- **Choisir une consigne.** Sur [GasLib-582 pendant 48 h](../planning/actif40/README.md),
-  la hausse temporaire de pression économise 151 kg de combustible à service
-  égal. Payer 0,02 €/kg de plus les deux matins suffit à la rendre plus chère.
-- **Interpréter une alerte.** Sur [quatre pertes simulées](../../../testing/surveillance40.md),
-  le destinataire de secours reçoit deux alertes dans le délai visé.
-  Avec des [stocks de secours](../../../testing/surveillance42/README.md),
-  trois pertes sur quatre sont localisées. Un biais commun aux instruments
-  peut toujours imiter une fuite. Les [index indépendants](../../../testing/surveillance45/README.md)
-  éliminent 16 minutes de fausse alerte dans huit essais complémentaires.
-  Dans six scénarios de panne des index, les douze pertes ne déclenchent
-  aucune alarme. Le [contrôle complémentaire](../../../testing/surveillance47/README.md)
-  signale un écart après 127 s pour chacune. Un biais partagé peut produire ce
-  même signal hors perte.
-- **Réduire une pointe.** Sur le [banc de régulation](../transient/manoeuvres40/README.md),
-  une réduction à 5 s permet de servir la demande révisée. Le régulateur
-  atteint sa butée après la réduction, le temps que l’onde lui parvienne.
+- **Select a setpoint.** On [GasLib-582 for 48 h](../planning/actif40/README.md), a temporary pressure increase saves 151 kg of fuel at equal service. Paying 0.02 €/kg more on the two mornings is sufficient to make it more expensive.
+- **Interpret an alarm.** On [four simulated losses](../../../testing/surveillance40.md), the backup recipient receives two alarms within the specified time. With [backup inventories](../../../testing/surveillance42/README.md), three out of four losses are localized. A common bias in instruments can still mimic a leak. The [independent indices](../../../testing/surveillance45/README.md) eliminate 16 minutes of false alarms in eight complementary tests. In six failure scenarios, the twelve losses trigger no alarm. The [complementary control](../../../testing/surveillance47/README.md) signals a deviation after 127 s for each. A shared bias can produce this same signal outside of actual loss.
+- **Reduce a peak.** On the [regulation benchmark](../transient/manoeuvres40/README.md), a reduction to 5 s enables serving the revised demand. The regulator reaches its limit after the reduction, while the wave reaches it.
 
-### Vérifier les contraintes d’origine
+### Verify original constraints
 
-Le [test de montée en charge](../transient/replication/README.md)
-passe désormais 48 fois sur 48. Il reproduit jusqu’à 2 112 fois le même
-petit réseau indépendant. Sur un grand réseau interconnecté, une commande
-locale peut modifier les pressions à distance. Sur le
-[réseau public de 4 197 nœuds](../transient/c05/echelle40/README.md),
-le point de départ retenu dépasse 39 limites d’origine. Dans la première journée
-à limites modifiées, deux nœuds passent sous la pression minimale à 4 h 25.
-Le [réglage des sources 10 et 11](../transient/c05/pilotage42/README.md)
-maintient les pressions dans ces limites aux 325 fins de pas et ramène
-l’écart final de stock de +316 tonnes à +2,10 kg. Les 39 écarts aux limites
-d’origine subsistent. Le [bilan reconstruit à partir des totaux](../transient/c05/pilotage42/README.md)
-respecte désormais le seuil de 10⁻⁷ kg à chacune des 325 fins de pas.
+The [load ramp-up test](../transient/replication/README.md) now passes 48 out of 48 times. It reproduces up to 2,112 iterations of the same independent small network. On a large interconnected network, a local control command can modify pressures at a distance. On the [4,197-node public network](../transient/c05/echelle40/README.md), the initial starting point exceeds 39 original boundaries. During the first day with modified limits, two nodes drop below the minimum pressure at 4:25. The [adjustment of sources 10 and 11](../transient/c05/pilotage42/README.md) maintains pressures within these limits over the 325 final time steps and reduces the final linepack deviation from +316 tonnes to +2.10 kg. The 39 original boundary deviations remain. The [balance reconstructed from totals](../transient/c05/pilotage42/README.md) now respects the 10⁻⁷ kg threshold at each of the 325 final time steps.
 
-Avant ce pilotage, le scénario modifié atteint 24 h en **263 s** d’intégration sur deux CPU.
-Sur 302 fins de pas, 114 présentent des sous-pressions, puis 98 des
-surpressions. Le stock termine 316 t au-dessus de l’ouverture. Des
-pressions conformes au départ et un bon bilan de masse ne suffisent donc
-pas à garantir le service sur toute la journée.
+Prior to this control, the modified scenario reached 24 hours in **263 s** of integration on two CPUs. Over 302 final time steps, 114 show subpressures, followed by 98 showing overpressures. The linepack ends 316 t above the opening level. Thus, conforming initial pressures and a good mass balance are insufficient to guarantee service throughout the day.
 
-![Évolution du stock et nombre de nœuds hors pression sur le 4 197 modifié](../transient/c05/echelle40/journee.svg)
+![Evolution of linepack and number of nodes outside pressure bounds on the modified 4,197 network](../transient/c05/echelle40/journee.svg)
 
-### Vérifier la robustesse des prévisions
+### Check the robustness of forecasts
 
-Sur [cinq séries synthétiques](../../../testing/observation-prevision-r12.md),
-la protection contre les conflits de capteurs ramène l’erreur maximale
-de pression de 377 à 141 Pa. Sur le jour atypique du test de prévision,
-la méthode de ce banc manque les 24 valeurs. Une [correction expérimentale](../../../testing/forecast-d03/variation-odre.md)
-en couvre 21, mais elle aggrave l’erreur en pointe dans 9 des 10 comparaisons
-sur données publiques. Les [écarts par usage](../../../plans/ecarts-simone.md)
-précisent les conséquences métier de ces résultats.
+On [five synthetic series](../../../testing/observation-prevision-r12.md), the conflict detection among sensors reduces the maximum pressure error from 377 to 141 Pa. On the atypical day of the forecast test, the method of this benchmark misses 24 values. An [experimental correction](../../../testing/forecast-d03/variation-odre.md) covers 21 of these, but it worsens the peak error in 9 out of 10 comparisons against public data. The [usage-specific deviations](../../../plans/ecarts-simone.md) clarify the operational consequences of these results.
 
-### Transitoires rapides et décharges
+### Rapid transients and discharges
 
-GazFlow calcule la décharge d’une cuve isolée. Les [deux expériences sur air](../transient/e06/cuve/README.md)
-illustrent le rôle des échanges de chaleur. Sur un [tube sans frottement](../transient/e06/detente/amorcage/raffinement-heos.md),
-améliorer la pression initiale dégrade certains temps de passage.
-Sur un [tube d’azote avec paroi d’acier](../transient/e06/detente/thermique40/README.md),
-l’erreur absolue moyenne sur 42 délais passe de 0,994 à 0,352 ms.
-Le [prototype de rupture à deux lèvres](../transient/e06/rupture40/README.md)
-reste sans mesures sur le réseau ramifié. Le moteur refuse ces scénarios.
-Sur [deux bancs pneumatiques](../transient/e06/ondes45/moteur/README.md),
-l’amplitude mesurée après deux périodes vaut 51 à 56 % de sa valeur initiale.
-Le modèle isotherme simplifié avec frottement en conserve 69 à 101 % sur
-la grille la plus fine. Ces essais de faible amplitude laissent ouverte la
-question de la rupture à haute pression.
+GazFlow computes the discharge of an isolated tank. The [two air experiments](../transient/e06/cuve/README.md) illustrate the role of heat exchanges. On a [frictionless tube](../transient/e06/detente/amorcage/raffinement-heos.md), increasing the initial pressure degrades certain passage times. On an [nitrogen tube with steel wall](../transient/e06/detente/thermique40/README.md), the mean absolute error over 42 time steps decreases from 0.994 to 0.352 ms. The [two-valve rupture prototype](../transient/e06/rupture40/README.md) remains without measurements on the branched network. The solver rejects these scenarios. On [two pneumatic benches](../transient/e06/ondes45/moteur/README.md), the measured amplitude after two periods is 51 to 56% of its initial value. The simplified isothermal model with friction conserves 69 to 101% on the finest mesh. These low-amplitude tests leave open the question of rupture at high pressure.
 
-Un [calcul acoustique indépendant](../transient/e06/ondes46/README.md)
-qui tient compte de la viscosité et des échanges thermiques donne **49 à 58 %**.
-Une période reste trop courte et le choix des cycles influence le résultat.
-Ce calcul exploratoire concerne deux petits réseaux d’air à faibles perturbations.
+An independent [acoustic calculation](../transient/e06/ondes46/README.md) accounting for viscosity and thermal exchanges yields **49 to 58 %**. The period remains too short, and the choice of cycles influences the result. This exploratory calculation pertains to two small air networks with low disturbances.
 
-![Amplitude conservée après deux périodes, mesures et modèles](../transient/e06/ondes46/amortissement.svg)
+![Amplitude conserved after two periods, measurements and models](../transient/e06/ondes46/amortissement.svg)
 
-### Établir la faisabilité d’une nomination
+### Establishing the feasibility of a nomination
 
-Sur les [nominations publiées](../nominations/README.md),
-GasLib-40 donne une solution vérifiée. La recherche reste sans point vérifié
-sur GasLib-135 et GasLib-582 `mild_618`. Cela laisse leur faisabilité ouverte.
-Le [dossier scientifique](../../README.md) détaille les équations,
-les comparaisons aux mesures et les [écarts aux courbes publiées de SIMONE](../../README.md#comparaisons-avec-simone).
+On the [published nominations](../nominations/README.md), GasLib-40 provides a verified solution. The search remains without a verified point on GasLib-135 and GasLib-582 `mild_618`. This leaves their feasibility open. The [scientific dossier](../../README.md) details the equations, comparisons with measurements, and the [deviations from SIMONE's published curves](../../README.md#comparisons-with-simone).
 
-## Historique des contrôles de performance
+## History of performance checks
 
-**Contrôle de performance du 20 décembre 2026.** Sur la [vérification GitHub n° 135](https://github.com/Improba/gazflow/actions/runs/50678457844),
-les tests Docker et les cas de validation passent. Le contrôle de performance
-échoue sur une des 54 comparaisons à chaque tentative. L’opération qui dépasse
-le seuil de 20 % change entre les deux passages, à sources de calcul identiques.
-La [vérification suivante, n° 136](https://github.com/Improba/gazflow/actions/runs/50687717130/job/156407552038),
-passe les 54 comparaisons sur le même moteur. La hausse maximale est de 2,7 %.
+**Performance check of December 20, 2026.** On the [GitHub verification #135](https://github.com/Improba/gazflow/actions/runs/50678457844), Docker tests and validation cases pass. The performance check fails on one of 54 comparisons in each attempt. The operation exceeding the 20% threshold changes between the two runs, with identical calculation sources. The [next verification, #136](https://github.com/Improba/gazflow/actions/runs/50687717130/job/156407552038), passes all 54 comparisons on the same solver. The maximum increase is 2.7%.
 
-<details>
-<summary>Quels gains a-t-on mesurés entre versions de GazFlow ?</summary>
+<details> <summary> What gains have been measured between versions of GazFlow? </summary>
 
-![Sur GasLib-135, la médiane passe de 11,026 à 9,766 secondes et le 95e centile de 11,487 à 10,072 secondes. La cible interne est de 2 secondes.](../../../assets/temps-gaslib135.svg)
+![On GasLib-135, the median drops from 11.026 to 9.766 seconds and the 95th percentile from 11.487 to 10.072 seconds. The internal target is 2 seconds.](../../../assets/temps-gaslib135.svg)
 
-Sur GasLib-135, lors d’une première campagne, le réemploi des calculs de conduite fait passer la durée
-médiane de **11,026 à 9,766 s** pour 24 h simulées, soit une baisse
-de **11,4 %** à sorties identiques. Aucun des 20 essais de la nouvelle
-version ne passe sous 2 s. Les 29 stations sont en dérivation forcée.
-Le graphique compare **deux versions de GazFlow**. Il manque un chronométrage
-de SIMONE dans les mêmes conditions pour comparer leur vitesse.
+On GasLib-135, during the first campaign, reusing pipe calculations reduces the median duration from **11.026 to 9.766 s** for 24 h simulated, representing a decrease of **11.4%** at identical outputs. None of the 20 trials in the new version falls below 2 s. All 29 stations are under forced derivation. The graph compares **two versions of GazFlow**. A timing measurement of SIMONE under the same conditions is missing to enable a direct speed comparison.
 
-Lors d’une [seconde campagne](../benchmarks/d14-full-networks/residus-compacts-mesures.md), le moteur évite
-de réécrire les dérivées pendant la recherche du pas de Newton. Sur la même
-journée, la médiane passe de **10,666 à 10,134 s**. Le nouveau moteur
-est plus rapide dans 15 des 20 paires. La charge du poste partagé varie
-entre campagnes. Comparer les versions au sein de chaque campagne.
+During a [second campaign](../benchmarks/d14-full-networks/residus-compacts-mesures.md), the solver avoids rewriting derivatives during Newton step search. On the same day, the median duration drops from **10.666 to 10.134 s**. The new solver is faster in 15 out of 20 pairs. The shared node load varies between campaigns. Comparisons between versions should be made within each campaign.
 
 </details>

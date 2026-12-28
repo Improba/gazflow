@@ -1,159 +1,122 @@
-# GasLib-4197, quelle part du résultat change avec le stockage ?
+# GasLib-4197: what portion of the result changes with storage?
 
-Le banc sépare trois questions. La matière est-elle conservée à chaque pas ? La conduite retrouve-t-elle son stock de départ ? La pression calculée se stabilise-t-elle quand on raccourcit le pas ? **Une journée peut conserver la matière tout en terminant avec une tonne de moins.** Il faut alors regarder le flux net aux frontières et les consignes utilisées.
+The benchmark separates three questions. Is matter conserved at each step? Does the pipe recover its initial inventory? Does the calculated pressure stabilize when the step is reduced? **A day may conserve matter while ending with one ton less.** One must then examine the net flow at boundaries and the setpoints used.
 
-## Périmètre du rejeu
+## Replay perimeter
 
-Les deux nominations publiques de [composition56](../composition56/README.md) sont celles de GasLib-4197, avec 4 197 nœuds, 4 466 liaisons et 3 537 conduites. Le profil de demande de la journée est synthétique. Le départ applique les commandes [isolement55](../isolement55/README.md) et les actions horaires [2476](../isolement55/2476act.json) ou [1590](../isolement55/1590act.json). Les limites XML restent intactes. Les commandes s’écartent du premier choix CDF dans 79 groupes sur 413. Ce banc distingue donc une **journée pilotée** de la nomination brute et des études à bornes modifiées.
+The two public nominations of [composition56](../composition56/README.md) are those of GasLib-4197, with 4 197 nodes, 4 466 links and 3 537 pipes. The daily demand profile is synthetic. The start applies the commands [isolement55](../isolement55/README.md) and the hourly actions [2476](../isolement55/2476act.json) or [1590](../isolement55/1590act.json). The XML limits remain unchanged. The commands deviate from the first CDF choice in 79 groups across 413. This benchmark thus distinguishes a **driven day** from the raw nomination and studies with modified bounds.
 
-Les [empreintes et paramètres](entrees.json) fixent les entrées, la commande, le calendrier, le modèle et la précision. On change uniquement `pipe_storage` à grille donnée, puis uniquement le pas maximal pour chaque loi. EOS Papay directe, mailles de 2 km au plus, composition prédite et corrigée, TR-BDF2 sans adaptation sur erreur, tolérances relative 2 × 10⁻¹³ et de continuité 10⁻¹⁴. Les réductions de pas sur rejet et l’alignement sur l’heure restent actifs. Plafond de 1 024 parcelles par conduite et largeur de fusion de 0,01. La consigne finale, réglée en isotherme, reste inchangée. Le modèle thermique complet est désactivé. La relaxation agit sur la masse volumique de stockage, avec son propre échange gaz-paroi.
+The [fingerprints and parameters](entrees.json) set the inputs, the command, the schedule, the model, and the precision. Only `pipe_storage` is changed to the given grid, and only the maximum time step is adjusted for each law. EOS Papay direct, mesh size up to 2 km, predicted and corrected composition, TR-BDF2 without error adaptation, relative tolerances of 2 × 10⁻¹³ and continuity tolerance of 10⁻¹⁴. Step reductions on rejection and alignment with the hour remain active. Maximum of 1,024 parcels per pipe and fusion width of 0.01. The final setpoint, adjusted isothermally, remains unchanged. The complete thermal model is deactivated. Relaxation acts on the storage volumetric mass, with its own gas-wall exchange.
 
-## Moteur corrigé, révision 9293b12c
+## Corrected engine, revision 9293b12c
 
-Le [rapport complet](corrige.json) contient 16 journées de 86 400 s.
-Les 1 611 648 pressions horaires et 88 575 débits observés sont dans les
-bornes. Le plus grand défaut cumulé recalculé vaut 2,067 × 10⁻⁸ kg,
-sous le seuil de 10⁻⁷ kg. Le maximum atteint 825 parcelles par conduite
-et 11 739 au total. Le pic résident maximal est de 441,4 Mio. Le binaire
-release a l'empreinte `b2f79d5a812ec6ae269d88a58bfdf24ebbfc3c69b9d785a26c9290a9defc99ce`.
+The [complete report](corrige.json) contains 16 days of 86 400 s. The 1 611 648 hourly pressures and 88 575 observed flows are within bounds. The largest accumulated defect recalculated amounts to 2.067 × 10⁻⁸ kg, below the threshold of 10⁻⁷ kg. The maximum reached is 825 parcels per pipe and 11 739 in total. The highest resident peak is 441.4 Mio. The binary release has the fingerprint `b2f79d5a812ec6ae269d88a58bfdf24ebbfc3c69b9d785a26c9290a9defc99ce`.
 
-Les trois écarts de pression sont calculés aux 24 heures rondes pour les
-paires 300 / 150, 150 / 75 et 75 / 37,5 s. Les quatre variations de stock
-sont données aux pas de 300, 150, 75 puis 37,5 s.
+The three pressure differences are computed at 24-hour intervals for the pairs 300 / 150, 150 / 75, and 75 / 37.5. The four storage variations are provided at time steps of 300, 150, 75, and then 37.5 s.
 
-| Nomination | Stockage | Max. tous nœuds (Pa) | Écart quadratique moyen hors nœuds figés (Pa) | Stock final moins départ (kg) |
+| Nomination | Storage | Maximum over all nodes (Pa) | Root-mean-square deviation excluding fixed nodes (Pa) | Final storage minus initial storage (kg) |
 |---|---|---|---|---|
-| 2476 | Isotherme | 27,17 / 23,57 / 3,10 | 3,703 / 0,331 / 0,226 | −2,29 / 2,17 / 3,37 / 3,72 |
-| 2476 | Relaxation | 26,12 / 66,14 / 69,38 | 3,301 / 1,018 / 0,128 | −1 161,29 / −1 154,35 / −1 152,44 / −1 151,71 |
-| 1590 | Isotherme | 31,04 / 10,92 / 16,41 | 3,053 / 0,783 / 0,207 | −4,76 / −25,21 / −27,83 / −28,29 |
-| 1590 | Relaxation | 93,60 / 21,84 / 24,07 | 2,933 / 0,855 / 0,217 | −1 322,31 / −1 329,46 / −1 331,60 / −1 332,16 |
+| 2476 | Isothermal | 27.17 / 23.57 / 3.10 | 3.703 / 0.331 / 0.226 | −2.29 / 2.17 / 3.37 / 3.72 |
+| 2476 | Relaxation | 26.12 / 66.14 / 69.38 | 3.301 / 1.018 / 0.128 | −1 161.29 / −1 154.35 / −1 152.44 / −1 151.71 |
+| 1590 | Isothermal | 31.04 / 10.92 / 16.41 | 3.053 / 0.783 / 0.207 | −4.76 / −25.21 / −27.83 / −28.29 |
+| 1590 | Relaxation | 93.60 / 21.84 / 24.07 | 2.933 / 0.855 / 0.217 | −1 322.31 / −1 329.46 / −1 331.60 / −1 332.16 |
 
-**Seule la 2476 isotherme passe les deux critères de décroissance.**
-Sur les trois autres séries, le maximum de la dernière paire se situe
-à `innode_3133`. Les moyennes quadratiques hors nœuds figés décroissent
-sur les quatre séries. À 37,5 s, le passage à la relaxation change le
-stock final de −1 155,43 kg pour 2476 et de −1 303,87 kg pour 1590.
-La différence entre lois dépasse largement celle des deux derniers pas.
-La commande finale a été réglée en isotherme. Ce test ne détermine
-pas quelle loi représente le mieux la réalité.
+**Only the 2476 isothermal curve passes both decay criteria.** On the other three series, the maximum of the last pair occurs at `innode_3133`. The root-mean-square deviations outside fixed nodes decrease across all four series. At 37.5 s, switching to relaxation changes the final inventory from −1 155.43 kg for 2476 to −1 303.87 kg for 1590. The difference between laws exceeds that of the last two steps. The final control setting was adjusted to isothermal conditions. This test does not determine which law best represents reality.
 
-À 300 s, les durées mesurées isotherme et relaxation atteignent
-444,31 et 434,96 s sur 2476, 440,36 et 447,40 s sur 1590.
-Aucune des quatre journées ne respecte le délai de 300 s ni la
-restitution à moins de 1 kg. Les douze journées plus fines dépassent
-aussi ces deux valeurs. Le verdict d'ensemble reste négatif.
+At 300 s, the measured durations for isothermal and relaxation modes reach 444.31 s and 434.96 s for 2476, and 440.36 s and 447.40 s for 1590. None of the four days meets the 300 s deadline or achieves a restitution below 1 kg. The twelve finer days also exceed both values. The overall verdict remains negative.
 
-### Écart entre moteurs à entrées et grille identiques
+### Difference between engines with identical inputs and grid
 
-Le [rapprochement des traces](comparaison.json) vérifie les empreintes des
-fichiers et des états initiaux. Les écarts de stock sont signés, moteur
-corrigé moins référence. Les maxima de pression sont en valeur absolue.
-Chaque colonne suit l'ordre 300, 150, 75 et 37,5 s.
+The [trace alignment](comparaison.json) verifies file and initial state fingerprints. Inventory discrepancies are signed, motor-corrected minus reference. Maximum pressure values are taken in absolute terms. Each column follows the order 300, 150, 75, and 37.5 s.
 
-| Nomination | Stockage | Maximum tous nœuds (Pa) | Maximum hors nœuds figés (Pa) | Écart de stock final (kg) |
+| Nomination | Storage | Maximum over all nodes (Pa) | Maximum outside fixed nodes (Pa) | Final inventory deviation (kg) |
 |---|---|---|---|---|
-| 2476 | Isotherme | 22,95 / 0,00 / 10,13 / 5,33 | 22,95 / 0,00 / 10,13 / 0,29 | 0,2158 / 0,0000 / 0,0433 / 0,0012 |
-| 2476 | Relaxation | 81,73 / 386,42 / 0,00 / 0,29 | 24,01 / 5,74 / 0,00 / 0,29 | −0,0365 / 0,0169 / 0,0000 / −0,0001 |
-| 1590 | Isotherme | 93,32 / 41,37 / 42,84 / 18,61 | 16,28 / 4,63 / 1,16 / 0,29 | −0,1025 / 0,0082 / −0,0762 / 0,0001 |
-| 1590 | Relaxation | 54,29 / 16,44 / 32,88 / 21,19 | 18,39 / 16,44 / 1,16 / 21,19 | 0,0088 / 1,5129 / −0,0017 / −1,3900 |
+| 2476 | Isothermal | 22.95 / 0.00 / 10.13 / 5.33 | 22.95 / 0.00 / 10.13 / 0.29 | 0.2158 / 0.0000 / 0.0433 / 0.0012 |
+| 2476 | Relaxation | 81.73 / 386.42 / 0.00 / 0.29 | 24.01 / 5.74 / 0.00 / 0.29 | −0.0365 / 0.0169 / 0.0000 / −0.0001 |
+| 1590 | Isothermal | 93.32 / 41.37 / 42.84 / 18.61 | 16.28 / 4.63 / 1.16 / 0.29 | −0.1025 / 0.0082 / −0.0762 / 0.0001 |
+| 1590 | Relaxation | 54.29 / 16.44 / 32.88 / 21.19 | 18.39 / 16.44 / 1.16 / 21.19 | 0.0088 / 1.5129 / −0.0017 / −1.3900 |
 
-Le maximum de 386,42 Pa est observé à 20 h au nœud `innode_3133`.
-Un effet subsiste aussi sur des nœuds mobiles. Sur 1590 en relaxation
-à 37,5 s, l'écart de 21,19 Pa est localisé à `innode_1758` à 19 h.
-Le [premier pas](#diagnostic-séparé-du-premier-pas-et-des-rejets-c4)
-peut différer entre moteurs. Les durées sur hôte partagé ne permettent
-pas d'attribuer un gain de vitesse à un changement de méthode.
+The maximum of 386.42 Pa is observed at 20 h at node `innode_3133`. An effect also persists on mobile nodes. At 1590 during relaxation over 37.5 s, the deviation of 21.19 Pa is localized at `innode_1758` between 19 h. The [first step](#separate-diagnosis-of-the-first-step-and-c4-rejections) may differ between solvers. The durations on shared host do not allow attributing a speed gain to a method change.
 
-## Première paire de référence, moteur 26714570
+## First reference pair, motor 26714570
 
-Chaque journée dispose d’une part de deux processeurs, avec deux fils Rayon et un fil OpenMP. Au plus deux parts s’exécutent en parallèle sur des cœurs distincts. Les temps et pics mémoire sont ceux du calcul observé sur machine partagée. Les dates, pressions, indicateurs, stocks et débits de tous les pas communs entrent dans une empreinte de trajectoire. Les durées, la mémoire et les quatre nouvelles colonnes de pression et de parcelles sont retirées avant comparaison. L’identité de cette empreinte n’est testée qu’à départ identique, loi par loi. La comparaison entre grilles ne mélange jamais deux versions du moteur.
+Each day runs with a portion of two processors, featuring two Rayon threads and one OpenMP thread. At most, two portions execute in parallel on distinct cores. The times and memory peaks are those observed on the shared machine. Dates, pressures, indicators, inventories, and flow rates from all common steps are included in a trajectory fingerprint. Durations, memory usage, and the four new columns of pressure and parcel are removed prior to comparison. The identity of this fingerprint is tested only at identical start conditions, law by law. Comparison between grids never mixes two versions of the motor.
 
-La [paire 2476 à 300 s](resultats.json) couvre les 86 400 s avec le même stock initial de 33 442 486,803 kg. Le passage à la relaxation réduit le stock final de **1 158,753 kg** à commande identique. Aux 24 heures rondes, les pressions diffèrent de 111,81 Pa en moyenne quadratique et de 615,06 Pa au maximum, à `innode_1758` à 14 h. Cette paire mesure une sensibilité à la loi de stockage. Elle ne permet pas de choisir la loi la plus exacte ni d’établir une convergence.
+The [pair 2476 to 300 s](resultats.json) covers 86 400 s with the same initial inventory of 33 442 486.803 kg. Transition to relaxation reduces the final inventory by **1 158.753 kg** at identical setpoint. At 24-hour cycles, pressures differ by an average quadratic deviation of 111.81 Pa and a maximum of 615.06 Pa at `innode_1758` at 14 h. This pair shows sensitivity to the storage law. It does not allow selection of the most accurate law nor establishment of convergence.
 
-| Loi | Pas acceptés / rejetés | Parcelles max. par conduite / total au pic | Stock final moins départ (kg) | Défaut maximal (kg) | Durée (s) | Pic (Mio) |
+| Law | Accepted / rejected steps | Maximum parcels per pipe / total at peak | Final storage minus initial storage (kg) | Maximum defect (kg) | Duration (s) | Peak (Mio) |
 |---|---:|---:|---:|---:|---:|---:|
-| Isotherme | 324 / 16 | 174 / 7 147 | −2,504 | 6,74 × 10⁻⁹ | 643,6 | 367,0 |
-| Relaxation | 316 / 14 | 183 / 7 006 | −1 161,257 | 7,09 × 10⁻⁹ | 561,4 | 384,0 |
+| Isothermal | 324 / 16 | 174 / 7 147 | −2.504 | 6.74 × 10⁻⁹ | 643.6 | 367.0 |
+| Relaxation | 316 / 14 | 183 / 7 006 | −1 161.257 | 7.09 × 10⁻⁹ | 561.4 | 384.0 |
 
-Les deux trajectoires reproduisent celles du 25 sur les champs communs. Les 100 728 pressions horaires par journée et les 3 200 débits de contrôle cumulés respectent leurs bornes. Le stock et la durée manquent les cibles de 1 kg et 300 s pour chaque loi. Les journaux contiennent respectivement quatre et cinq diagnostics de factorisation LU de faer. La [couche d’algèbre linéaire](../../../../../../back/crates/gazflow-core/src/linalg.rs) intercepte ces échecs numériques. Les deux journées ont atteint leur terme.
+Both trajectories reproduce those of 25 on common fields. The 100 728 hourly pressures per day and the 3 200 cumulative control flows remain within their bounds. Inventory and duration miss their targets by 1 kg and 300 s for each law. The logs contain respectively four and five LU factorization diagnostics from faer. The [linear algebra layer](../../../../../../back/crates/gazflow-core/src/linalg.rs) intercepts these numerical failures. Both days have reached their end.
 
-## Quatre grilles du moteur de référence
+## Four grids from the reference engine
 
-Les [seize journées](resultats.json) sont complètes. Les huit trajectoires des deux
-premières grilles recoupent les archives du 25 sur les champs communs. Les 1 611 648
-pressions horaires et 88 640 débits observés restent dans les bornes. Le maximum
-du défaut cumulé recalculé est de 2,35 × 10⁻⁸ kg par excès. Le pic atteint
-643 parcelles par conduite et 10 964 au total. Les durées s'échelonnent de
-509 à 1 736 s et le pic résident maximal atteint 568,2 Mio.
+The [sixteen days](resultats.json) are complete. The eight trajectories from the first two grids overlap with the 25 archive on common fields. The 1 611 648 hourly pressures and 88 640 observed flows remain within bounds. The recalculated maximum accumulated defect is 2.35 × 10⁻⁸ kg in excess. The peak reaches 643 parcels per pipe and 10 964 in total. Durations range from 509 to 1 736 s, and the maximum resident peak reaches 568.2 Mio.
 
-Les triplets de pression comparent 300 à 150 s, 150 à 75 s, puis 75 à 37,5 s,
-aux 24 heures rondes. Les quadruplets de stock sont donnés dans l'ordre des
-quatre pas décroissants. Les nœuds figés restent dans le maximum décisif.
+Pressure triplets compare 300 to 150 s, 150 to 75 s, then 75 to 37.5 s, at 24-hour cycles. Inventory quadruplets are given in order of four decreasing steps. Fixed nodes remain within the decisive maximum.
 
-| Nomination | Stockage | Max. tous nœuds (Pa) | Écart quadratique moyen hors nœuds figés (Pa) | Stock final moins départ (kg) |
+| Nomination | Storage | Maximum over all nodes (Pa) | Root-mean-square deviation excluding fixed nodes (Pa) | Final storage minus initial storage (kg) |
 |---|---|---|---|---|
-| 2476 | Isotherme | 15,69 / 24,75 / 8,04 | 0,899 / 0,450 / 0,133 | −2,50 / 2,17 / 3,33 / 3,72 |
-| 2476 | Relaxation | 383,85 / 320,28 / 69,38 | 1,053 / 0,331 / 0,152 | −1 161,26 / −1 154,37 / −1 152,44 / −1 151,71 |
-| 1590 | Isotherme | 53,69 / 10,92 / 42,01 | 1,641 / 0,401 / 0,130 | −4,65 / −25,22 / −27,76 / −28,29 |
-| 1590 | Relaxation | 38,24 / 29,41 / 32,16 | 1,387 / 0,401 / 0,237 | −1 322,32 / −1 330,98 / −1 331,60 / −1 330,77 |
+| 2476 | Isothermal | 15.69 / 24.75 / 8.04 | 0.899 / 0.450 / 0.133 | −2.50 / 2.17 / 3.33 / 3.72 |
+| 2476 | Relaxation | 383.85 / 320.28 / 69.38 | 1.053 / 0.331 / 0.152 | −1 161.26 / −1 154.37 / −1 152.44 / −1 151.71 |
+| 1590 | Isothermal | 53.69 / 10.92 / 42.01 | 1.641 / 0.401 / 0.130 | −4.65 / −25.22 / −27.76 / −28.29 |
+| 1590 | Relaxation | 38.24 / 29.41 / 32.16 | 1.387 / 0.401 / 0.237 | −1 322.32 / −1 330.98 / −1 331.60 / −1 330.77 |
 
-Seule la 2476 avec relaxation satisfait les deux décroissances exigées.
-Sur la dernière paire isotherme de 1590, le maximum passe de 42,01 à
-3,74 Pa si on retire les nœuds figés. Le nœud `innode_3133` détermine
-le maximum inclusif. L'écart entre les deux lois de stockage à 37,5 s
-reste de −1 155,43 kg pour 2476 et −1 302,48 kg pour 1590 en fin de journée.
+Only 2476 with relaxation satisfies both required decreases. On the last isothermal pair of 1590, the maximum drops from 42.01 to 3.74 Pa when fixed nodes are excluded. Node `innode_3133` determines the inclusive maximum. The difference between the two storage laws at 37.5 s remains at −1 155.43 kg for 2476 and −1 302.48 kg for 1590 at day end.
 
-## Archives du 25 décembre, deux grilles
+## Archive from 25 December, two grids
 
-Le [rapport de relecture](archive25.json) provient de **huit traces complètes antérieures**. Leur exécutable est identifié par SHA-256, sans preuve de la révision Git exacte. Elles ne sont jamais combinées aux sorties du moteur du 26 décembre. Les temps sont exploratoires, relevés avec trois fils. Les minima portent sur les fins de pas, avec le signe du stock moins le stock initial.
+The [replay report](archive25.json) originates from **eight complete previous traces**. Its executable is identified by SHA-256, without proof of the exact Git revision. These traces are never combined with the engine outputs from December 26. Times are exploratory, recorded with three threads. Minima occur at the end of time steps, with the sign of the inventory minus the initial inventory.
 
-| Nomination | Pas max. (s) | Loi | Pas acceptés | Minimum (kg) | Fin à 24 h (kg) | Temps (s) | Pic (Mio) |
+| Nomination | Max step (s) | Law | Accepted steps | Minimum (kg) | End at 24 h (kg) | Time (s) | Peak (Mio) |
 |---|---:|---|---:|---:|---:|---:|---:|
-| 2476 | 300 | Isotherme | 324 | −164 882,73 | −2,50 | 303,9 | 367,5 |
-| 2476 | 300 | Relaxation | 316 | −164 066,45 | −1 161,26 | 295,4 | 385,2 |
-| 2476 | 150 | Isotherme | 609 | −164 884,43 | +2,17 | 385,3 | 369,5 |
-| 2476 | 150 | Relaxation | 613 | −164 068,91 | −1 154,37 | 373,9 | 386,2 |
-| 1590 | 300 | Isotherme | 325 | −165 497,57 | −4,65 | 299,7 | 366,2 |
-| 1590 | 300 | Relaxation | 319 | −164 691,71 | −1 322,32 | 292,0 | 385,1 |
-| 1590 | 150 | Isotherme | 601 | −165 494,29 | −25,22 | 394,5 | 370,9 |
-| 1590 | 150 | Relaxation | 607 | −164 689,49 | −1 330,98 | 387,1 | 388,6 |
+| 2476 | 300 | Isothermal | 324 | −164 882.73 | −2.50 | 303.9 | 367.5 |
+| 2476 | 300 | Relaxation | 316 | −164 066.45 | −1 161.26 | 295.4 | 385.2 |
+| 2476 | 150 | Isothermal | 609 | −164 884.43 | +2.17 | 385.3 | 369.5 |
+| 2476 | 150 | Relaxation | 613 | −164 068.91 | −1 154.37 | 373.9 | 386.2 |
+| 1590 | 300 | Isothermal | 325 | −165 497.57 | −4.65 | 299.7 | 366.2 |
+| 1590 | 300 | Relaxation | 319 | −164 691.71 | −1 322.32 | 292.0 | 385.1 |
+| 1590 | 150 | Isothermal | 601 | −165 494.29 | −25.22 | 394.5 | 370.9 |
+| 1590 | 150 | Relaxation | 607 | −164 689.49 | −1 330.98 | 387.1 | 388.6 |
 
-Les huit journées atteignent 86 400 s. Aucune sortie de pression ou de débit n’est signalée. Le défaut maximal reconstruit sur tous les pas vaut 1,29 × 10⁻⁸ kg. La variation de stock suit l’intégrale nette des échanges aux frontières. La cible de restitution à moins de 1 kg échoue déjà en isotherme à 300 s.
+The eight days reach 86 400 s. No pressure or flow output is reported. The maximum defect reconstructed over all steps amounts to 1.29 × 10⁻⁸ kg. The inventory variation follows the net integral of boundary exchanges. The target for restitution below 1 kg fails already in the isothermal case at 300 s.
 
-Pour la 2476 à 300 s, les minima **aux heures rondes** de −164 439,35 et −163 620,29 kg reproduisent la note de composition56. Les deux minima observés en fin de pas surviennent plus tôt, à 38 100 et 38 037,04 s. La cadence d’observation change donc la valeur du creux.
+For trace 2476 at 300 s, the minima **at round hours** of −164 439.35 and −163 620.29 kg reproduce composition56. The two minima observed at the end of steps occur earlier, at 38 100 and 38 037.04 s. Thus, the observation cadence alters the value of the trough.
 
-### Pressions aux 24 heures rondes
+### Pressures at 24-hour round times
 
-| Nomination | Comparaison | Écart quadratique moyen (Pa) | Maximum tous nœuds (Pa) | Maximum hors nœuds figés (Pa) |
+| Nomination | Comparison | Mean quadratic deviation (Pa) | Maximum over all nodes (Pa) | Maximum outside fixed nodes (Pa) |
 |---|---|---:|---:|---:|
-| 2476 | Lois à 300 s | 111,81 | 615,06 | 615,06 |
-| 2476 | Lois à 150 s | 111,85 | 600,38 | 600,38 |
-| 2476 | Isotherme, 300 / 150 s | 0,90 | 15,69 | 15,69 |
-| 2476 | Relaxation, 300 / 150 s | 4,07 | **383,85** | 14,93 |
-| 1590 | Lois à 300 s | 109,72 | 588,52 | 588,52 |
-| 1590 | Lois à 150 s | 109,71 | 587,83 | 587,83 |
-| 1590 | Isotherme, 300 / 150 s | 1,71 | 53,69 | 31,07 |
-| 1590 | Relaxation, 300 / 150 s | 1,41 | 38,24 | 38,24 |
+| 2476 | Laws at 300 s | 111.81 | 615.06 | 615.06 |
+| 2476 | Laws at 150 s | 111.85 | 600.38 | 600.38 |
+| 2476 | Isothermal, 300 / 150 s | 0.90 | 15.69 | 15.69 |
+| 2476 | Relaxation, 300 / 150 s | 4.07 | **383.85** | 14.93 |
+| 1590 | Laws at 300 s | 109.72 | 588.52 | 588.52 |
+| 1590 | Laws at 150 s | 109.71 | 587.83 | 587.83 |
+| 1590 | Isothermal, 300 / 150 s | 1.71 | 53.69 | 31.07 |
+| 1590 | Relaxation, 300 / 150 s | 1.41 | 38.24 | 38.24 |
 
-Sur 2476 en relaxation, `innode_3133` garde entre 20 h et 24 h une pression de 5 484 535 Pa à 300 s et 5 484 919 Pa à 150 s. Les pressions sont aussi figées de 4 h à 11 h. Ce diagnostic applique la définition de composition56, à 0,001 Pa près entre deux heures adjacentes. La trace horaire ne donne ni l’instant exact ni la cause d’une fermeture. Le maximum sur **les 100 728 valeurs**, nœuds figés inclus, reste le critère principal. Deux grilles ne donnent aucune tendance de convergence.
+On trace 2476 during relaxation, `innode_3133` maintains a pressure of 5 484 535 Pa at 300 s and 5 484 919 Pa at 150 s between 20 h and 24 h. Pressures are also fixed from 4 h to 11 h. This diagnosis applies the definition of composition56, accurate to within 0.001 Pa between adjacent hours. The hourly trace provides neither the exact instant nor the cause of a closure. The maximum over **100 728 values**, including fixed nodes, remains the primary criterion. Two grids show no convergence trend.
 
-### Pourquoi la 1590 ne recoupe pas exactement composition56
+### Why trace 1590 does not exactly recover composition56
 
-Deux amorces de Newton correspondent aux mêmes commandes. Entre leurs états stationnaires, le maximum d’écart de pression est de 1,38 × 10⁻⁵ Pa, celui de débit de 5,69 × 10⁻¹⁴ kg/s. Pourtant, le stock initial de composition56 dépasse de 769,441 kg celui du 25. Le [calcul par volumes XML et densités des mailles](amorce.py) retrouve la différence à 2 × 10⁻⁹ kg près. Les conduites à débit nul `pipe_2146` et `pipe_2147` contribuent pour +565,845 et +203,704 kg avant les autres contributions. Le [détail](amorce1590.json) localise l’écart sans établir sa cause numérique. Ce calcul compare des différences de masses stationnaires. Il ne remplace pas l’intégration des demi-mailles du bilan transitoire.
+Two Newton iterations correspond to the same control settings. Between their steady-state states, the maximum pressure deviation is 1.38 × 10⁻⁵ Pa, and the maximum flow rate deviation is 5.69 × 10⁻¹⁴ kg/s. Nevertheless, the initial linepack composition56 exceeds that of the 25 case by 769.441 kg. The [volume-based calculation XML and mesh densities](amorce.py) recovers this mass difference to within 2 × 10⁻⁹ kg. The pipes with zero flow `pipe_2146` and `pipe_2147` contribute +565.845 kg and +203.704 kg before the contributions from other elements. The [local detail](amorce1590.json) identifies the deviation without establishing its numerical origin. This calculation compares steady-state mass differences. It does not replace the integration of half-cells in the transient balance.
 
-Chaque comparaison de lois ou de pas impose un état initial identique, densités comprises. Pour 1590, le contrôleur ne compare pas les fins de journée à celles de composition56. Pour 2476, l’amorce et les stocks initiaux coïncident.
+Each comparison of laws or time steps requires identical initial conditions, including density values. For case 1590, the controller does not compare end-of-day values to composition56 values. For case 2476, the initial guess and initial inventories coincide.
 
-## Contrôles et limites
+## Checks and limits
 
-Le [contrôle Python](controler.py) relit les XML et les champs SI avec les fonctions de [secteurs54](../secteurs54/verifier.py). Il vérifie 23 284 bornes au départ puis recalcule les bornes nodales aux 24 heures et celles des cinq régulateurs observés à chaque pas (1, 80, 86, 91 et 110). Pour les autres débits et les pressions intermédiaires, il dépend des compteurs et listes d’écarts de l’observateur Rust. Les tolérances de mesure du banc restent de 1 Pa et 10⁻⁸ kg/s. Le bilan est recalculé sur chaque pas à partir du stock, de sa valeur initiale et de la masse nette cumulée. Le contrôle exige un défaut absolu d’au plus 10⁻⁷ kg, la couverture de 24 h et les limites à chaque fin de pas. La plus longue durée non observée est consignée. Une excursion entre les fins de pas reste possible.
+The [Python check](controler.py) reads the XML files and SI fields using functions from [sectors54](../secteurs54/verifier.py). It initially verifies 23,284 nodes, then recalculates nodal bounds at the 24-hour mark and at each time step (1, 80, 86, 91, and 110) for the five observed regulators. For other flow rates and intermediate pressures, it relies on the observer Rust's counters and lists of deviations. The measurement tolerances of the benchmark remain at 1 Pa and 10⁻⁸ kg/s. The balance is recalculated at each time step from the inventory, its initial value, and the accumulated net mass. The check requires an absolute error of at most 10⁻⁷ kg, coverage over 24 hours, and limits at each end of a time step. The longest unobserved duration is recorded. A deviation between time step ends remains possible.
 
-Le rapport sépare les critères historiques de [restitution et de durée](../isolement55/controler.py) à 300 s de la [comparaison temporelle](../pas55/critere.txt). Les seuils de 1 kg et 300 s sont aussi affichés à titre indicatif aux pas fins. La tendance requiert au moins trois grilles complètes et la décroissance stricte du maximum tous nœuds et de l’écart quadratique moyen hors nœuds figés. Une journée interrompue, absente ou refusée ne valide aucune paire. Les archives ne contiennent pas le nombre de parcelles effectivement atteint. Le nouveau lanceur le mesure à chaque pas. Aucun des deux formats ne fournit le stock ramené à température commune.
+The report separates historical criteria of [recovery and duration](../isolement55/controler.py) at 300 s from [temporal comparison](../pas55/critere.txt). Thresholds of 1 kg and 300 s are also displayed as indicative values at final time steps. The trend requires at least three complete grids and a strict decrease in the maximum node-wise value and the mean deviation outside fixed nodes. A broken, missing, or rejected day validates no pair. The archives do not contain the number of parcels actually reached. The new launcher measures this at each time step. Neither format provides the inventory adjusted to common temperature.
 
-Il s’agit d’une comparaison de lois et d’un contrôle numérique interne. La précision sur le terrain, la validité de l’échange thermique et la parité industrielle restent ouvertes.
+This involves a comparison of models and internal numerical control. Field accuracy, thermal exchange validity, and industrial parity remain open issues.
 
-## Reproduire les deux campagnes
+## Reproduce both campaigns.
 
-Utiliser deux copies jetables du backend avec ce dossier de validation, l’une à la révision `267145707c10ac1e298268951f7de9a67536036b`, l’autre à la révision `9293b12c58679ed3f3aa4d0b2daa658468002e2d`. Dans chaque copie, prévoir un répertoire de résultats différent pour chaque binaire. Appliquer le [correctif d’instrumentation](relaxation.patch) dans cette copie, sans modifier l’exemple d’origine.
+Use two disposable copies of the backend with this validation folder, one at revision `267145707c10ac1e298268951f7de9a67536036b`, the other at revision `9293b12c58679ed3f3aa4d0b2daa658468002e2d`. In each copy, provision a separate results directory for each binary. Apply the [instrumentation correction](relaxation.patch) to this copy, without modifying the original example.
 
 ```bash
 d=docs/science/validation/transient/c05/relaxation57
@@ -162,7 +125,7 @@ patch --fuzz=0 --output="$e/relaxation57.rs" "$e/echelle40.rs" < "$d/relaxation.
 python3 -B "$d/test_relaxation.py"
 ```
 
-Dans Docker, utiliser [le budget CPU](../../../../../testing/cpu-budget.md) et monter les sources backend sous `/app/back`, la documentation sous `/app/docs`, les scripts sous `/app/scripts`, le corpus complet en lecture seule sous `/archive`, une sortie neuve sous `/out` et un `dat` temporaire inscriptible sous `/app/back/dat`. Ne jamais écrire dans l’archive. Si le départ contrôlé existe déjà, monter le corpus également en lecture seule sous `/app/back/dat`, les entrées préparées sous `/out/isole`, puis sauter la préparation.
+In Docker, use the [CPU budget](../../../../../testing/cpu-budget.md) and mount backend sources under `/app/back`, documentation under `/app/docs`, scripts under `/app/scripts`, the complete corpus read-only under `/archive`, a new output directory under `/out`, and a temporary, writable `dat` directory under `/app/back/dat`. Never write to the archive. If the controlled start exists already, also mount the corpus read-only under `/app/back/dat`, prepared inputs under `/out/isole`, then skip preparation.
 
 ```bash
 cd /app/back
@@ -186,30 +149,21 @@ python3 -B "$d/relaxation57/rejouer.py" "$b" /archive /out/isole /out/jours
 python3 -B "$d/relaxation57/controler.py" /archive /out/isole /out/jours > /out/resultats.json
 ```
 
-Le [lanceur](rejouer.py) vérifie les empreintes des XML, de l’amorce, du programme et des commandes. En cas d’écart sur la rampe de préparation, conserver l’amorce différente à part. Seule la nomination dont l’empreinte est conforme peut être rejouée avec `--code`. Une nouvelle série sur une autre amorce doit identifier son propre départ. Une relance avec le même binaire reprend les journées manquantes depuis leur état initial. Le contrôleur retourne 1 et imprime le rapport si un critère échoue ou reste non évaluable. Pour une sélection partielle, utiliser les mêmes options `--code` et `--grids` que pour le lancement.
+The [launcher](rejouer.py) checks the fingerprints of the XML files, the initial guess, the program, and the commands. In case of discrepancy on the ramp-up phase, keep the initial guess separate. Only the nomination with a matching fingerprint can be replayed with `--code`. A new run on a different initial guess must identify its own start. A restart with the same binary resumes the missing days from their initial state. The controller returns 1 and prints the report if a criterion fails or remains unevaluated. For a partial selection, use the same options `--code` and `--grids` as for the launch.
 
-La relecture historique nécessite les traces originales et l’option `--archive-25 --grids 2`. Le diagnostic `python3 -B amorce.py /archive /depart56 /depart25` utilise le stationnaire `i1590-res.json` de composition56 et la trace `j1590-300-isothermal.json` du 25 avec leurs commandes et amorces. Les données GasLib et les traces brutes ne sont pas versionnées. L’exécutable du 25 a l’empreinte `5d2ee37724a91846c5b3a1c6142a3fc8d585597a60a5845da04d06655c347ef9`. Celui du moteur de référence du 26, compilé en release, a l’empreinte `c8aa27c876ed19e628a592f940eae20a4da0aa5343885c3d5b78010d52504c60`.
+Historical re-reading requires the original traces and the option `--archive-25 --grids 2`. The diagnostic `python3 -B amorce.py /archive /depart56 /depart25` uses the steady-state `i1590-res.json` of composition 56 and the trace `j1590-300-isothermal.json` of 25 together with their controls and initial guesses. GasLib data and raw traces are not versioned. The executable of 25 has the fingerprint `5d2ee37724a91846c5b3a1c6142a3fc8d585597a60a5845da04d06655c347ef9`. That of the reference engine of 26, compiled in release, has the fingerprint `c8aa27c876ed19e628a592f940eae20a4da0aa5343885c3d5b78010d52504c60`.
 
-Les deux contrôles doivent porter sur les mêmes entrées. Pour le second moteur, reprendre les amorces de la première campagne et remplacer `/out/jours` par `/out/corrige`. Conserver les deux rapports même si le code de retour est 1. Lancer ensuite le [comparateur](comparer.py) sur les deux dossiers complets. Un code de retour nul du comparateur indique que les paires sont comparables. Les verdicts sur les seuils figurent séparément dans les rapports de chaque moteur.
+Both controls must apply to the same inputs. For the second engine, reuse the initial guesses from the first campaign and replace `/out/jours` with `/out/corrige`. Keep both reports even if the return code is 1. Then launch the [comparator](comparer.py) on the two complete directories. A zero return code from the comparator indicates that the pairs are comparable. The threshold verdicts are listed separately in each engine's report.
 
 ```bash
 python3 -B "$d/relaxation57/comparer.py" /archive /out/isole /out/jours /out/corrige > /out/comparaison.json
 ```
 
-### Diagnostic séparé du premier pas et des rejets C4
+### Separate diagnosis of the first step and C4 rejections
 
-À 300 s sur `9293b12c`, le [contrôle de départ](../../../../model/ruptures57.md)
-déclenche une reprise Euler dans les quatre cas. Le calendrier ne présente
-aucun saut déclaré à zéro. Le résidu relatif de continuité du départ vaut
-3,92897 × 10⁻¹³ sur 2476 et 3,93885 × 10⁻¹³ sur 1590. La continuité exigée
-dans la journée est de 10⁻¹⁴. Le contrôle par groupe détecte un déséquilibre
-de frontière à cette précision. Les deux lois acceptent 300 s au premier pas.
-La référence accepte d'abord 75 et 37,5 s sur 2476, puis 150 et 150 s
-sur 1590, dans l'ordre isotherme et relaxation. Il faut donc distinguer un
-changement de trajectoire numérique d'un changement de sollicitation. La
-comparaison entre versions ne sépare pas l'effet de chaque correctif.
+At 300 s on `9293b12c`, the [startup check](../../../../model/ruptures57.md) triggers an Euler restart in all four cases. The schedule has no declared jump at zero. The initial relative continuity residual is 3.92897 × 10⁻¹³ on 2476 and 3.93885 × 10⁻¹³ on 1590. The continuity tolerance for the day is 10⁻¹⁴. The group-level check detects a boundary imbalance at this precision. Both laws accept 300 s on the first step. The reference initially accepts 75 and 37.5 s on 2476, then 150 and 150 s on 1590, in isothermal and relaxation order. A change in the numerical trajectory therefore needs to be distinguished from a change in the forcing. The effects of the individual fixes remain combined in the version comparison.
 
-Dans une troisième copie jetable du moteur corrigé, préparer le même exemple puis appliquer le [diagnostic temporaire](diagnostic.patch) avant compilation. Le premier mode s’arrête au premier pas accepté. Ses sorties sont réservées au diagnostic et ne doivent jamais être placées dans les dossiers des journées. Le second mode relève les tentatives de la [sentinelle C4](../../b13/README.md#contrôle-des-bascules-le-26-décembre-2026).
+In a third disposable copy of the corrected engine, prepare the same example and apply the [temporary diagnosis](diagnostic.patch) before compilation. The first mode stops at the first accepted step. Its outputs are reserved for diagnosis and must never be placed in the daily directories. The second mode records the attempts from the [C4 sentinel](../../b13/README.md#switching-checks-on-26-december-2026).
 
 ```bash
 cd /app/back

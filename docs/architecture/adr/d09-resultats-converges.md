@@ -1,13 +1,13 @@
-# D9. Séparer réussite et diagnostic
+# D9. Separate success from diagnostics
 
-## Contexte
+## Context
 
-En 0.2.x un retour Ok pouvait contenir une itération inachevée ou une charge partielle.
+In 0.2.x an Ok return value could contain an unfinished iteration or a partial load.
 
-## Décision
+## Decision
 
-Le noyau renvoie Result<Solution, SolveError>. La construction de Solution vérifie les normes de convergence. Les erreurs décrivent les équations ou objets en cause.
+The core returns Result<Solution, SolveError>. Constructing a Solution checks convergence norms. Errors describe the equations or objects involved.
 
-## Conséquences
+## Consequences
 
-Les consommateurs peuvent exploiter les valeurs d’une solution vérifiée. Le diagnostic reste disponible en cas d’échec.
+Consumers can use values from a verified solution. Diagnostics remain available on failure.

@@ -1,0 +1,23 @@
+> English translation. [Original evidence file](protocole.md) preserved verbatim.
+
+# R12 and D02: transfer of MFS3 flow between two H₂-SimNet simulations
+
+## Contract fixed prior to reading reserve flow rates
+
+Reserve the entire nominal raw trajectory `up`. Use only the raw CSV `center` for tuning, uncertainty, and reference maintenance. Both CSV files originate from members under `MATLAB_SIMSCAPE_Simulation/normality_scenarios/normality_datasets`, sharing the same header at 10 pressures and 3 flows as the MATLAB exporters. For each CSV repeated in the parent folder of the ZIP, select the first entry by offset, verify the catalog, then perform a CRC check by reading the full content. The SHA-256 of the ZIP is fixed. Public series labeled at 12 pressures and 4 flows are out of scope. No point of `down` is used for tuning, uncertainty, or scoring.
+
+The clock is that of `pressure_sensor1.Time`, in simulation-relative time. Require a grid of 25,001 timestamps at 800 ms for `center` and 22,223 timestamps at 900 ms for `up`, all starting from zero. Retain native grids and reception at the simulated instant. The launcher declares `ode14x` and consistent time steps aligned with these grids. Require routing of `PS1` in absolute MPa to the node immediately upstream of restriction G3 (block 213) and of `MFS3` in kg/s directed from G3 to the atmospheric reservoir (block 200). Verify that the network discharge variant changes between the two models upstream of restriction 453. The local path `MFS3` measures flow at the G3 port. It is not used in the hydraulic calculation of the restriction. The topology of the local path from G3 and its restriction parameters remain common.
+
+## Estimator and uncertainty
+
+The estimator receives only time and pressure PS1 at `up`. The upstream and downstream pressures at G3 are the measured upstream value and the atmospheric value of 0.101325 MPa. Compute the isentropic restriction predictor for a gas with a reference gamma fixed at 1.4, with critical ratio capping. For the pressures at `p` and `p0`, use `PH = max(p,p0)`, `PL = min(p,p0)`, and the ratio `r = max(PL/PH, (2/(gamma+1))**(gamma/(gamma-1)))`. The signed form equals `sign(p-p0) * PH * sqrt(2*gamma/(gamma-1)*(r**(2/gamma)-r**((gamma+1)/gamma)))`. The positive global factor is adjusted without intercept for dates `center` strictly before 12,000 s. The factor absorbs unit conversions and an effective conductance. Gamma and temperature are not identified. This approximation follows a standard compressible orifice law. The deployed Simscape block has its own restriction equations and its own energy model.
+
+Form a symmetric interval using the upper quantile of absolute residuals from `center` starting at 12,000 s, at rank `ceil(0,95 × (n+1))` bounded by `n`. The interval is descriptive in the presence of temporal dependence. Mark each prediction outside the pressure adjustment range. Flag zero measurement age at each date. No future or past value of `up` is required by the estimator.
+
+## Criteria and separation
+
+Compare against maintaining the last known flow rate in development `center` at 20,000 s, at all dates `up`. The evaluator identifies peaks at dates when the absolute flow reaches the 90th empirical percentile of `up` reserved. It also publishes the number and metrics at dates exceeding the threshold calculated in the same manner on `center`. Peak thresholds do not control the predictor nor its interval. Publish counts, biases, MAE, 95th percentile, and maximum absolute errors, coverage, half-width, and extrapolations. Also report the deviation from reference at the date of the highest absolute flow.
+
+Validate the test on simulations if the archive is complete, the global and peak MAE is strictly below the tolerance, the maximum absolute error remains at most 0.5 kg/s, and the global and peak coverage reaches at least 90%. Any absence of prediction is a failure. The peak comparisons on `center` and extrapolations are descriptive. The case covers only a flow rate on branch G3, two runs on the same simulated installation, and only raw signals. It does not assess sensor measurement uncertainty, the validity of an EOS for H₂, or operation under pressure loss.
+
+The preparation phase exports `center` (clock, PS1 and MFS3), and the sole predictor PS1 from `up` with clock. The prediction phase only uses these two files. Before numerical reading of MFS3 on `up`, fix the fingerprints of the programs, of this protocol, of the archive, and of the predictions. At notation, verify these fingerprints, re-read the reference, and compare exactly the authorized projection to the sealed projection. Keep the first report, including if any criterion fails.

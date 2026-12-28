@@ -1,96 +1,95 @@
-# Licence commerciale GazFlow (projet)
+# GazFlow commercial licence (draft)
 
-> **Statut** : document de travail, non contractuel.  
-> Les termes définitifs seront établis dans un contrat signé entre Improba et le Licencié.
+> **Status**. This working document is non-binding.
+> Improba and the Licensee will establish the final terms in a signed agreement.
 
 ---
 
 ## 1. Parties
 
-- **Concédant** : Improba, [adresse légale à compléter], représentée par [nom, fonction].
-- **Licencié** : la personne morale identifiée dans le bon de commande ou le contrat cadre signé.
+- **Licensor**. Improba, [registered address to be completed], represented by [name, position].
+- **Licensee**. The legal entity identified in the purchase order or signed master agreement.
 
-## 2. Objet
+## 2. Purpose
 
-Improba accorde au Licencié un droit d'utilisation **non exclusif**, **non transférable** (sauf accord écrit) et **limité dans le temps** (sauf licence perpétuelle explicitement convenue) sur le logiciel GazFlow et ses mises à jour couvertes par le contrat.
+Improba grants the Licensee a **non-exclusive**, **non-transferable** (unless otherwise agreed in writing) and **time-limited** (unless a perpetual licence is expressly agreed) right to use GazFlow and the updates covered by the agreement.
 
-Sans cette licence, tout usage du Licencié relève de la [GazFlow Public License](LICENSE), qui **interdit** l'usage entreprise sans contrat commercial.
+In the absence of this licence, the [GazFlow Public License](LICENSE) governs all use by the Licensee and **prohibits** enterprise use without a commercial agreement.
 
-## 3. Droits accordés
+## 3. Rights granted
 
-Sous réserve du paiement des redevances et du respect des présentes conditions, le Licencié est autorisé à :
+Subject to payment of the fees and compliance with these terms, the Licensee may exercise the following rights.
 
-1. **Utiliser** GazFlow en environnement de production pour ses propres besoins internes ou ceux de ses clients finaux.
-2. **Modifier** le code source pour l'adapter à ses besoins.
-3. **Déployer** GazFlow sous forme d'application interne, d'appliance ou de **service réseau** (SaaS, API, plateforme).
-4. **Intégrer** GazFlow (ou des parties substantielles) dans des produits ou prestations commerciales du Licencié, si le contrat le prévoit.
-5. **Reproduire** le logiciel sur un nombre de déploiements ou d'instances défini au contrat (illimité si non précisé dans une offre « Enterprise »).
+1. **Use** GazFlow in production for its own internal needs or those of its end customers.
+2. **Modify** the source code to meet its needs.
+3. **Deploy** GazFlow as an internal application, an appliance or a **network service** (SaaS, API, platform).
+4. **Integrate** GazFlow (or substantial parts of it) into the Licensee's commercial products or services if the agreement permits it.
+5. **Reproduce** the software on the number of deployments or instances specified in the agreement (unlimited if unspecified in an Enterprise offer).
 
 ## 4. Restrictions
 
-Le Licencié **ne peut pas** :
+The Licensee **must not** do any of the following.
 
-1. Revendre, sous-licencier ou redistribuer GazFlow en tant que produit logiciel autonome concurrent, sauf accord écrit d'Improba.
-2. Retirer ou altérer les mentions de copyright d'Improba dans le code source.
-3. Utiliser la marque « GazFlow » ou le logo Improba d'une manière suggérant un partenariat ou une certification sans autorisation écrite.
-4. Étendre la licence à des tiers non couverts (filiales incluses uniquement si mentionnées au contrat).
+1. Resell, sublicense or redistribute GazFlow as a competing standalone software product without Improba's written agreement.
+2. Remove or alter Improba's copyright notices in the source code.
+3. Use the GazFlow trademark or Improba logo in a way that suggests a partnership or certification without written authorisation.
+4. Extend the licence to third parties outside its scope (subsidiaries are included only if named in the agreement).
 
-## 5. Définitions
+## 5. Definitions
 
-- **Entreprise** : toute personne morale ou entité visée par la section 4 de la GazFlow Public License.
-- **Service réseau** : mise à disposition de GazFlow (ou d'un dérivé) via un réseau, permettant à des utilisateurs distants d'en bénéficier sans recevoir une copie du logiciel sur leur propre machine.
-- **Filial** : entité contrôlant, contrôlée par, ou sous contrôle commun avec le Licencié (> 50 % du capital ou des droits de vote).
+- **Enterprise** means any legal person or entity covered by section 4 of the GazFlow Public License.
+- **Network service** means making GazFlow (or a derivative) available over a network so that remote users can benefit from it without receiving a copy of the software on their own machines.
+- **Affiliate** means an entity that controls, is controlled by or is under common control with the Licensee (> 50% of share capital or voting rights).
 
-## 6. Redevances et durée
+## 6. Fees and term
 
-| Offre (indicatif) | Périmètre | Tarif indicatif |
+| Offer (indicative) | Scope | Indicative price |
 |-------------------|-----------|-----------------|
-| **Team** | ≤ 25 utilisateurs, 1 déploiement production | [X XXX € / an] |
-| **Business** | ≤ 100 utilisateurs, SaaS interne autorisé | [X XXX € / an] |
-| **Enterprise** | Utilisateurs illimités, multi-sites, SLA optionnel | Sur devis |
+| **Team** | ≤ 25 users, 1 production deployment | [X XXX € / year] |
+| **Business** | ≤ 100 users, internal SaaS permitted | [X XXX € / year] |
+| **Enterprise** | Unlimited users, multiple sites, optional SLA | On request |
 
-- Facturation **annuelle**, renouvellement tacite sauf résiliation 30 jours avant échéance.
-- Option **perpétuelle + maintenance annuelle** : sur devis.
-- Les montants définitifs figurent sur le bon de commande signé.
+- **Annual** billing with automatic renewal unless cancelled 30 days before expiry.
+- **Perpetual licence plus annual maintenance** available on request.
+- The signed purchase order specifies the final amounts.
 
-## 7. Support et mises à jour
+## 7. Support and updates
 
-Sauf stipulation contraire :
+Unless otherwise specified, the following terms apply.
 
-- **Support** : canal email `support@improba.fr`, délai de réponse best-effort (SLA disponible en option Enterprise).
-- **Mises à jour** : versions mineures et correctives incluses pendant la période de validité ; versions majeures selon politique de maintenance du contrat.
+- **Support** is available by email at `support@improba.fr` with best-effort response times (optional SLA under the Enterprise offer).
+- **Updates** include minor and patch releases during the licence term. Major releases are subject to the agreement's maintenance policy.
 
-## 8. Propriété intellectuelle
+## 8. Intellectual property
 
-Improba conserve l'intégralité des droits de propriété intellectuelle sur GazFlow. Le Licencié acquiert uniquement les droits d'usage définis au présent document.
+Improba retains all intellectual property rights to GazFlow. The Licensee acquires only the usage rights set out in this document.
 
-Les modifications apportées par le Licencié lui appartiennent ; Improba ne revendique aucun droit sur celles-ci, sauf contribution volontaire sous la licence publique.
+The Licensee owns its modifications. Improba claims no rights to them unless they are voluntarily contributed under the public licence.
 
-## 9. Garanties et responsabilité
+## 9. Warranties and liability
 
-LE LOGICIEL EST FOURNI « EN L'ÉTAT ». IMPROBA NE GARANTIT PAS QUE GAZFLOW CONVIENT À UN USAGE PARTICULIER NI QU'IL EST EXEMPT D'ERREURS.
+THE SOFTWARE IS PROVIDED “AS IS”. IMPROBA DOES NOT WARRANT THAT GAZFLOW IS FIT FOR A PARTICULAR PURPOSE OR FREE FROM ERRORS.
 
-GazFlow est un **outil d'étude comparative**, non certifié pour l'exploitation temps réel de réseaux gaziers. Le Licencié reste seul responsable des décisions prises sur la base des résultats de simulation.
+GazFlow is a **comparative study tool** and has no certification for real-time operation of gas networks. The Licensee remains solely responsible for decisions based on simulation results.
 
-La responsabilité totale d'Improba est limitée au montant des redevances payées par le Licencié au cours des douze (12) mois précédant le fait générateur.
+Improba's total liability is limited to the fees paid by the Licensee during the twelve (12) months preceding the event giving rise to liability.
 
-## 10. Résiliation
+## 10. Termination
 
-Improba peut résilier la licence en cas de non-paiement (> 30 jours après mise en demeure) ou de violation substantielle des présentes conditions.
+Improba may terminate the licence for non-payment (> 30 days after formal notice) or a material breach of these terms.
 
-En cas de résiliation, le Licencié doit **cesser toute utilisation** de GazFlow.
+Upon termination, the Licensee must **cease all use** of GazFlow.
 
-## 11. Droit applicable
+## 11. Governing law
 
-Droit **français**. Tribunaux compétents du siège social d'Improba, sauf disposition impérative contraire.
+**French** law applies. The courts with jurisdiction over Improba's registered office have jurisdiction unless mandatory provisions require otherwise.
 
 ## 12. Contact
 
-Pour obtenir une licence commerciale :
+To obtain a commercial licence, email `licensing@improba.fr`.
 
-- Email : `licensing@improba.fr`
-- Objet suggéré : `[GazFlow] Demande de licence commerciale — [Nom organisation]`
+Suggested subject line: `[GazFlow] Commercial licence request - [Organisation name]`
 
 ---
 
-*Document rédigé le 10 juillet 2026. Version 0.2 (projet).*
+*Drafted on 10 July 2026. Version 0.2 (draft).*

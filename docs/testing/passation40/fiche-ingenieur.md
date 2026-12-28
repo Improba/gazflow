@@ -1,29 +1,29 @@
-# Reprendre une étude de transport sur 24 heures
+# Restart a 24-hour transport study
 
-Vous reprenez une étude de bureau simulée sur le réseau public **GasLib-40**. Le dossier contient les consignes, trois archives d’étude et un rapport de remise. Votre collègue vous demande de vérifier si les résultats sont reproductibles et de lui expliquer l’effet de la pointe par rapport au nominal. Travaillez dans l’installation d’essai qui vous a été attribuée. Vous pouvez utiliser son aide habituelle.
+You restart a simulated office study on the public network **GasLib-40**. The folder contains the instructions, three study archives, and a handover report. Your colleague asks you to verify if the results are reproducible and to explain the peak effect relative to nominal. Work within the test installation assigned to you. You may use your usual assistance.
 
-## 1. Reprendre le dossier
+## 1. Restart the folder
 
-Identifiez le réseau, sa révision et le fichier de consignes utilisé. Retrouvez les trois variantes **Nominal**, **Pointe** et **Indisponibilité**. Rejouez leurs archives. Vérifiez le lien de chaque résultat avec les consignes et ouvrez de nouveau l’un des résultats depuis son identifiant ou son adresse.
+Identify the network, its revision, and the used instruction file. Retrieve the three variants: **Nominal**, **Peak**, and **Unavailability**. Replay their archives. Verify the link between each result and the instructions and reopen one result via its identifier or address.
 
-| Variante | Identifiant transmis | Identifiant du rejeu | État du calcul | Pas acceptés | Temps atteint, en s | Dernier stock connu, en kg |
+| Variant | Identifier transmitted | Replay identifier | Calculation status | Accepted steps | Time reached, in seconds | Last known inventory, in kg |
 |---|---|---|---|---:|---:|---:|
 | Nominal | | | | | | |
-| Pointe | | | | | | |
-| Indisponibilité | | | | | | |
+| Peak | | | | | | |
+| Unavailability | | | | | | |
 
-- Révision du réseau et empreinte du fichier de consignes
-- Pour l’indisponibilité, entrée ou ouvrage modifié et modification observée
-- Résultat rouvert et moyen employé
+- Network revision and instruction file fingerprint
+- For unavailability, modified input or component and observed change
+- Reopened result and method used
 
-## 2. Comparer les résultats
+## 2. Compare the results
 
-Prenez le nominal comme référence et la pointe comme variante. Pour le nœud **sink_12**, relevez le nombre d’instants publiés comparables et le plus grand écart absolu de pression en Pa, avec son instant en secondes écoulées. Joignez le rapport comparatif exporté.
+Take the nominal as reference and the peak as variant. For node **sink_12**, record the number of comparable time steps published and the largest absolute pressure deviation in Pa, along with the corresponding time in seconds elapsed. Attach the exported comparative report.
 
-Pour la pointe, relevez aussi la pression nodale minimale sur les pas acceptés, son nœud, son instant et la couverture indiquée. Situez cette observation par rapport aux points de la courbe. Expliquez en quelques lignes ce que vous pouvez conclure des pressions, du stock et du service demandé. Indiquez les données auxquelles vous vous référez et les limites qui affectent votre conclusion.
+For the peak case, also record the minimal nodal pressure over accepted time steps, its node, its time, and the indicated coverage. Position this observation relative to the curve points. Explain in a few lines what you can conclude regarding pressures, linepack, and requested service. Indicate the data referenced and the limitations affecting your conclusion.
 
-## 3. Traiter un dossier qui pose question
+## 3. Handle a questionable case
 
-Ouvrez le dossier supplémentaire remis à part pendant l’essai. Notez le résultat de la tentative, le message exact, l’identifiant éventuellement disponible et les valeurs que vous pouvez encore attribuer à ce dossier. Indiquez la suite que vous proposeriez au collègue.
+Open the additional dossier submitted separately during the test. Note the outcome of the attempt, the exact message, any available identifier, and the values you can still assign to this dossier. Indicate the next step you would propose to the colleague.
 
-Pour chaque étape incomplète, notez où vous vous êtes arrêté et ce dont vous auriez besoin pour continuer. Les valeurs indisponibles peuvent être indiquées comme telles. Remettez vos observations et les exports demandés sous le code d’essai fourni, sans nom, jeton, adresse interne ni capture montrant des identifiants de connexion.
+For each incomplete step, note where you stopped and what you would need to continue. Indicate unavailable values as such. Return your observations and the requested exports under the provided test code, without a name, token, internal address, or connection identifier capture.

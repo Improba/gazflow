@@ -1,91 +1,91 @@
-# Que vaut une simulation avec un pas maximal d’une heure ?
+# How reliable is a simulation with a maximum step of one hour?
 
-**À retenir.** Contrôler une journée aux seules heures rondes peut masquer un creux. À 1 %, le calcul fin descend de 139,64 kg sous les relevés voisins. À 10 %, les deux méthodes adaptatives s’arrêtent à midi avec les réglages du banc.
+**Key finding.** Checking a day only on the hour can hide a dip. At 1%, the fine-step calculation drops 139.64 kg below the neighboring readings. At 10%, both adaptive methods stop at noon with the benchmark settings.
 
-[Mesures, diagnostics et empreintes](mesures.json) · [Test initial B13](../README.md) · [Méthode numérique](../../../../model/07-numerics.md)
+[Measurements, diagnostics and fingerprints](mesures.json) · [Initial B13 test](../README.md) · [Numerical method](../../../../model/07-numerics.md)
 
-Le réseau GasLib-135 comporte ici 29 stations forcées en dérivation. Les soutirages augmentent linéairement jusqu’à midi, puis reviennent à leur valeur initiale à minuit. On change seulement la hauteur de la pointe. L’essai utilise le moteur publié dans f20088e avec un lanceur local dérivé du [banc D14](https://github.com/Improba/gazflow/blob/f20088ebd23ad72e844e9d8746efd49087753e98/back/crates/gazflow-io/benches/d14_full_networks.rs). La variante traite le multiplicateur des injections négatives comme un paramètre. Les trois valeurs sont 1,0001, 1,01 et 1,10. Le lanceur calcule les empreintes des résultats hors chronométrage.
+The GasLib-135 network here has 29 stations in forced bypass. Withdrawals rise linearly until noon and then return to their initial value at midnight. Only the peak height varies. The test uses the engine published in f20088e with a local launcher derived from the [D14 benchmark](https://github.com/Improba/gazflow/blob/f20088ebd23ad72e844e9d8746efd49087753e98/back/crates/gazflow-io/benches/d14_full_networks.rs). This variant treats the multiplier for negative injections as a parameter. The three values are 1.0001, 1.01 and 1.10. The launcher computes result fingerprints outside the timed interval.
 
-## Temps de calcul avec un plafond de 3 600 s
+## Runtime with a 3,600 s step limit
 
-Cinq mesures après chauffe, deux fils sur le poste partagé, en alternant l’ordre des méthodes. Le processus comprend notamment l’initialisation, l’export et les vérifications. Le seuil de 2 s porte sur la simulation. Les durées de ce tableau ne valent pas pour le cas de référence à 300 s.
+Five measurements after warm-up, with two threads on a shared workstation and alternating method order. Process time includes initialization, export and checks, among other tasks. The 2 s threshold applies to simulation time. The times in this table do not apply to the 300 s reference case.
 
-| Pointe | Méthode | Simulation médiane en s | Étendue en s | Sous 2 s | Processus médian en s |
+| Peak | Method | Median simulation time (s) | Range (s) | Under 2 s | Median process time (s) |
 | --- | --- | ---: | ---: | ---: | ---: |
-| 0,01 % | Doublement | 0,766 | 0,748 à 0,883 | 5/5 | 0,958 |
-| 0,01 % | Embarqué | 0,278 | 0,274 à 0,293 | 5/5 | 0,461 |
-| 1 % | Doublement | 2,280 | 2,157 à 2,385 | 0/5 | 2,526 |
-| 1 % | Embarqué | 1,567 | 1,450 à 1,642 | 5/5 | 1,923 |
+| 0.01% | Step doubling | 0.766 | 0.748 to 0.883 | 5/5 | 0.958 |
+| 0.01% | Embedded | 0.278 | 0.274 to 0.293 | 5/5 | 0.461 |
+| 1% | Step doubling | 2.280 | 2.157 to 2.385 | 0/5 | 2.526 |
+| 1% | Embedded | 1.567 | 1.450 to 1.642 | 5/5 | 1.923 |
 
-À 1 %, seul l’estimateur embarqué reste sous 2 s de simulation sur les cinq essais. Le processus complet ne passe sous 2 s que trois fois sur cinq. Autoriser 3 600 s ne force pas un pas d’une heure. Les pas acceptés vont de 662 à 3 600 s pour le doublement et de 149 à 2 400 s pour l’embarqué, en secondes arrondies. Les empreintes des trajectoires complètes, des sorties et des états finaux concordent entre les passages de chaque configuration.
+At 1%, only the embedded estimator keeps simulation time below 2 s in all five trials. The full process takes less than 2 s only three times out of five. Allowing 3,600 s does not force hour-long steps. Accepted steps range from 662 to 3,600 s for step doubling and from 149 to 2,400 s for the embedded method, rounded to the nearest second. Fingerprints of full trajectories, outputs and final states match across runs of each configuration.
 
-## Précision aux 24 heures communes
+## Accuracy at the 24 common hourly times
 
-Le [protocole numérique B13](../README.md) impose une comparaison sans interpolation sur les 135 pressions, 170 débits et le stock de gaz du réseau. Les écarts absolus maximaux face au pas fixe de 75 s doivent rester dans 100 Pa, 0,01 kg/s et 10 kg. Le défaut de bilan à 24 h doit rester dans 1 g. Ces critères servent à comparer deux discrétisations. Ils ne mesurent pas la précision face au terrain.
+The [B13 numerical protocol](../README.md) requires a comparison without interpolation across 135 pressures, 170 flow rates and network gas inventory. Maximum absolute differences from the fixed 75 s step must stay within 100 Pa, 0.01 kg/s and 10 kg. The balance residual at 24 h must stay within 1 g. These criteria compare two discretizations. They do not measure accuracy against field data.
 
-| Pointe | Plafond en s | Méthode | Pas acceptés / rejetés | Pression en Pa | Débit en kg/s | Stock en kg | Bilan en g | Critères respectés |
+| Peak | Step limit (s) | Method | Accepted / rejected steps | Pressure (Pa) | Flow (kg/s) | Inventory (kg) | Balance (g) | Criteria met |
 | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | --- |
-| 0,01 % | 3600 | Doublement | 24 / 0 | 0,0615 | 0,00000252 | 0,0403 | 0,0034 | oui |
-| 0,01 % | 3600 | Embarqué | 24 / 0 | 0,3191 | 0,00001423 | 0,1514 | 0,0040 | oui |
-| 0,01 % | 300 | Doublement | 288 / 0 | 0,0003 | 0,00000007 | 0,0002 | 0,0114 | oui |
-| 0,01 % | 300 | Embarqué | 288 / 0 | 0,0015 | 0,00000010 | 0,0010 | 0,0070 | oui |
-| 1 % | 3600 | Doublement | 40 / 6 | 0,5667 | 0,00003325 | 3,4860 | 0,0050 | oui |
-| 1 % | 3600 | Embarqué | 60 / 9 | 1,2060 | 0,00004844 | 4,7260 | 0,0173 | oui |
-| 1 % | 300 | Doublement | 288 / 0 | 0,0291 | 0,00000683 | 0,0209 | 0,0097 | oui |
-| 1 % | 300 | Embarqué | 290 / 2 | 0,1218 | 0,00001200 | 0,1039 | 0,0040 | oui |
-| 10 % | 3600 | Doublement | - | - | - | - | - | incomplet |
-| 10 % | 3600 | Embarqué | - | - | - | - | - | incomplet |
-| 10 % | 300 | Doublement | - | - | - | - | - | incomplet |
-| 10 % | 300 | Embarqué | - | - | - | - | - | incomplet |
+| 0.01% | 3600 | Step doubling | 24 / 0 | 0.0615 | 0.00000252 | 0.0403 | 0.0034 | yes |
+| 0.01% | 3600 | Embedded | 24 / 0 | 0.3191 | 0.00001423 | 0.1514 | 0.0040 | yes |
+| 0.01% | 300 | Step doubling | 288 / 0 | 0.0003 | 0.00000007 | 0.0002 | 0.0114 | yes |
+| 0.01% | 300 | Embedded | 288 / 0 | 0.0015 | 0.00000010 | 0.0010 | 0.0070 | yes |
+| 1% | 3600 | Step doubling | 40 / 6 | 0.5667 | 0.00003325 | 3.4860 | 0.0050 | yes |
+| 1% | 3600 | Embedded | 60 / 9 | 1.2060 | 0.00004844 | 4.7260 | 0.0173 | yes |
+| 1% | 300 | Step doubling | 288 / 0 | 0.0291 | 0.00000683 | 0.0209 | 0.0097 | yes |
+| 1% | 300 | Embedded | 290 / 2 | 0.1218 | 0.00001200 | 0.1039 | 0.0040 | yes |
+| 10% | 3600 | Step doubling | - | - | - | - | - | incomplete |
+| 10% | 3600 | Embedded | - | - | - | - | - | incomplete |
+| 10% | 300 | Step doubling | - | - | - | - | - | incomplete |
+| 10% | 300 | Embedded | - | - | - | - | - | incomplete |
 
-Les deux références à pas imposé, 150 s et 75 s, doivent couvrir toute la journée sans réduction, avec un bilan conforme. Leurs écarts mutuels doivent rester dans le quart des trois seuils. Elles servent aux deux plafonds.
+Both fixed-step references, 150 s and 75 s, must cover the entire day without step reduction and meet the balance criterion. Differences between them must stay within one quarter of each of the three thresholds. The same references apply to both step limits.
 
-| Pointe | Pression en Pa | Débit en kg/s | Stock en kg | Référence suffisante |
+| Peak | Pressure (Pa) | Flow (kg/s) | Inventory (kg) | Reference adequate |
 | --- | ---: | ---: | ---: | --- |
-| 0,01 % | 0,0003 | 0,00000007 | 0,0002 | oui |
-| 1 % | 0,0291 | 0,00000683 | 0,0209 | oui |
-| 10 % | 0,3100 | 0,00005865 | 0,2006 | oui |
+| 0.01% | 0.0003 | 0.00000007 | 0.0002 | yes |
+| 1% | 0.0291 | 0.00000683 | 0.0209 | yes |
+| 10% | 0.3100 | 0.00005865 | 0.2006 | yes |
 
-## Pourquoi les calculs à 10 % s’arrêtent-ils à midi ?
+## Why do the 10% calculations stop at noon?
 
-À midi, la pente de la demande change de signe. Sur les quatre tentatives, l’erreur locale normalisée dépasse 1 au plus petit pas autorisé par le banc, 60 s. Elle vaut 1,806 pour le doublement et environ 18,78 pour l’embarqué. La durée d’une simulation interrompue est exclue de la comparaison des performances.
+At noon, the demand slope changes sign. In all four attempts, normalized local error exceeds 1 at the smallest step allowed by the benchmark, 60 s. It reaches 1.806 for step doubling and about 18.78 for the embedded estimator. The performance comparison excludes the runtime of interrupted simulations.
 
-**Diagnostic complémentaire, décidé après ces échecs.** Un seul paramètre change pour les calculs adaptatifs à 10 %. Le pas minimal demandé passe de 60 à 15 s. Le maillage, les tolérances, les seuils et les deux références restent identiques. Chaque configuration est exécutée une fois. Le plancher de 60 s appartient au banc D14. La valeur par défaut de [StepControl](../../../../../../back/crates/gazflow-core/src/options.rs) dans le moteur est de 0,1 s.
+**Additional diagnostic chosen after these failures.** Only one parameter changes for the adaptive 10% calculations. The requested minimum step drops from 60 to 15 s. The mesh, tolerances, thresholds and both references stay the same. Each configuration runs once. The 60 s lower bound belongs to the D14 benchmark. The engine's [StepControl](../../../../../../back/crates/gazflow-core/src/options.rs) default is 0.1 s.
 
-| Plafond en s | Estimateur | Durée pour 24 h en s | Pas acceptés / rejetés | Écart maximal de stock en kg | Décision |
+| Step limit (s) | Estimator | Runtime for 24 h (s) | Accepted / rejected steps | Maximum inventory difference (kg) | Decision |
 | ---: | --- | ---: | ---: | ---: | --- |
-| 300 | Doublement | 21,923 | 314 / 12 | 0,178 | Critères numériques respectés, budget dépassé |
-| 3 600 | Doublement | 6,346 | 81 / 20 | 11,585 | Seuil de 10 kg et budget dépassés |
-| 300 | Embarqué | - | - | - | Arrêt à midi |
-| 3 600 | Embarqué | - | - | - | Arrêt à midi |
+| 300 | Step doubling | 21.923 | 314 / 12 | 0.178 | Numerical criteria met, budget exceeded |
+| 3,600 | Step doubling | 6.346 | 81 / 20 | 11.585 | 10 kg threshold and budget exceeded |
+| 300 | Embedded | - | - | - | Stopped at noon |
+| 3,600 | Embedded | - | - | - | Stopped at noon |
 
-Pour l’embarqué, la [réserve prévue pour le doublement](../../../../model/07-numerics.md#plancher-inverse-de-courant-et-réemploi-des-facteurs) porte le minimum effectif à 19,856 s. L’erreur normalisée y atteint encore environ 6,21 aux deux plafonds. Dans cette première série, le seul calcul à 10 % qui passe les critères numériques emploie le doublement avec le plafond de 300 s. Il reste bien au-dessus des 2 s. Ces diagnostics ne changent ni les refus de la première série ni la méthode par défaut.
+For the embedded estimator, the [reserve for step doubling](../../../../model/07-numerics.md#inverse-courant-floor-and-reuse-of-factors) raises the effective minimum to 19.856 s. The normalized error there still reaches about 6.21 for both step limits. In this first series, the only 10% calculation that meets the numerical criteria uses step doubling with a limit of 300 s. It remains well above 2 s. These diagnostics leave both the first series' rejections and the default method unchanged.
 
-Le [raffinement du 21 décembre](raffinement.md) ajoute les plafonds de 900 et 1 800 s, une référence de 37,5 s et un contrôle de la sensibilité au maillage. Il conserve les seuils de la première série.
+The [21 December refinement](raffinement.md) adds limits of 900 and 1,800 s, a 37.5 s reference and a mesh sensitivity check. It retains the thresholds from the first series.
 
-## Ce que les valeurs horaires peuvent masquer
+## What hourly values can hide
 
-Sur la seule trajectoire de référence à 75 s, on mesure de combien le minimum ou le maximum intérieur de chaque heure sort de l’intervalle entre les deux valeurs horaires. Le tableau donne le plus grand dépassement pour chaque grandeur. Le calcul porte sur 23 heures entières, de 1 h à 24 h, car le relevé ne contient pas l’état à 0 h. Aucune interpolation. Des extrema plus brefs que 75 s peuvent aussi échapper au relevé.
+Using only the 75 s reference trajectory, we measure how far the minimum or maximum within each hour falls outside the range between the two hourly readings. The table shows the largest excursion for each quantity. The calculation covers 23 full hours from 1 h to 24 h because the record lacks the state at 0 h. No interpolation is used. Extrema lasting less than 75 s may also escape detection.
 
-| Pointe | Pression en Pa | Débit en kg/s | Stock en kg |
+| Peak | Pressure (Pa) | Flow (kg/s) | Inventory (kg) |
 | --- | ---: | ---: | ---: |
-| 0,01 % | 0,1327 | 0,00001839 | 1,4310 |
-| 1 % | 12,9797 | 0,00179425 | 139,6406 |
-| 10 % | 176,7771 | 0,01463734 | 1119,1857 |
+| 0.01% | 0.1327 | 0.00001839 | 1.4310 |
+| 1% | 12.9797 | 0.00179425 | 139.6406 |
+| 10% | 176.7771 | 0.01463734 | 1119.1857 |
 
-![Creux de stock sur la pointe de 1 % entre 21 h et 22 h](../../../../../assets/stock-horaire.svg)
+![Inventory dip at the 1% peak between 21 h and 22 h](../../../../../assets/stock-horaire.svg)
 
-À 21 h 38 min 45 s, le stock de la trajectoire à 75 s descend 139,64 kg sous le plus bas des deux relevés horaires. Ce creux entre 21 h et 22 h est supérieur aux écarts de 3,49 et 4,73 kg mesurés aux heures communes entre méthodes et référence sur cette même journée.
+At 21 h 38 min 45 s, the inventory on the 75 s trajectory falls 139.64 kg below the lower of the two hourly readings. This dip between 21 h and 22 h exceeds the differences of 3.49 and 4.73 kg measured between the methods and the reference at common hourly times on the same day.
 
-Ces dépassements mesurent l’information perdue à l’affichage horaire. Ils sont calculés indépendamment de l’écart numérique de chaque méthode. Un bilan de masse correct ne suffit pas à garantir la précision du stock à chaque instant.
+These excursions quantify the information lost in an hourly display. They are calculated independently of each method's numerical error. A correct mass balance alone cannot guarantee accurate inventory at every instant.
 
-## Reproduire les essais
+## Reproducing the tests
 
-Les [mesures](mesures.json) identifient le moteur `f20088e`, les fichiers d’entrée, les deux lanceurs et les trajectoires. Le poste partagé utilise un Intel Core Ultra 7 155H, un quota de deux CPU sans affinité et deux fils Rayon. Le calcul utilise un gaz tabulé fixe, 3 533 cellules, 141 conduites et 29 dérivations forcées. La courbe de demande est construite pour le banc. Aucun temps de SIMONE à conditions identiques n’est disponible.
+The [measurements](mesures.json) identify the `f20088e` engine, input files, both launchers and trajectories. The shared workstation uses an Intel Core Ultra 7 155H, a two-CPU quota without affinity and two Rayon threads. The calculation uses fixed tabulated gas properties, 3,533 cells, 141 pipes and 29 forced bypasses. The demand curve was constructed for this benchmark. No SIMONE runtime under identical conditions is available.
 
-1. Préparer une copie de travail de la révision mesurée et le jeu de données selon le [protocole D14](../../../benchmarks/d14-full-networks/README.md). Conserver le présent répertoire de scripts à part. Appliquer le [correctif du lanceur](lanceur.patch) au seul fichier `back/crates/gazflow-io/benches/d14_full_networks.rs` de la copie avec `patch --fuzz=0 back/crates/gazflow-io/benches/d14_full_networks.rs < lanceur.patch`. Le moteur reste inchangé. Vérifier le SHA-256 du fichier obtenu avec `launcher_60.overlay_sha256`.
-2. Dans le conteneur de développement, depuis `back`, compiler avec `cargo bench --locked -p gazflow-io --features nlp-ipopt --bench d14_full_networks --no-run`. Utiliser le binaire annoncé par Cargo. Le banc requiert `sha256sum`. Les empreintes supplémentaires sont calculées en flux après la simulation.
-3. Dans un conteneur borné à deux CPU, exécuter les calculs en série. Pour chaque facteur parmi `1.0001`, `1.01` et `1.10`, lancer les références sans adaptation à 150 puis 75 s. Lancer ensuite les deux estimateurs adaptatifs à 3 600 puis 300 s. Utiliser un dossier neuf par calcul et renseigner les variables du bloc suivant. La valeur `doubling` sélectionne la branche par défaut, `embedded` la paire embarquée.
+1. Prepare a working copy of the measured revision and the dataset according to the [D14 protocol](../../../benchmarks/d14-full-networks/README.md). Keep this script directory separate. Apply the [launcher patch](lanceur.patch) only to `back/crates/gazflow-io/benches/d14_full_networks.rs` in the copy using `patch --fuzz=0 back/crates/gazflow-io/benches/d14_full_networks.rs < lanceur.patch`. The engine remains unchanged. Check the resulting file's SHA-256 against `launcher_60.overlay_sha256`.
+2. In the development container, build from `back` with `cargo bench --locked -p gazflow-io --features nlp-ipopt --bench d14_full_networks --no-run`. Use the binary reported by Cargo. The benchmark requires `sha256sum`. The extra fingerprints are computed by streaming the data after simulation.
+3. Run the calculations sequentially in a container limited to two CPUs. For each of the factors `1.0001`, `1.01` and `1.10`, run the nonadaptive references at 150 and then 75 s. Next run both adaptive estimators at 3,600 and then 300 s. Use a fresh directory per run and set the variables in the following block. The value `doubling` selects the default branch and `embedded` selects the embedded pair.
 
 ```sh
 export RAYON_NUM_THREADS=2 GAZFLOW_D14_WORKERS=2
@@ -97,10 +97,10 @@ GAZFLOW_D14_ADAPTIVE="$adaptive" GAZFLOW_D14_ESTIMATOR="$method" \
 GAZFLOW_D14_DUMP="$dest/samples.json" "$D14_BINARY" --bench > "$dest/record.json"
 ```
 
-Utiliser `adaptive=0` pour les pas fixes et `adaptive=1` pour les autres. Le code de sortie 1 peut signaler un dépassement de durée ou une erreur du solveur. Examiner `outcome` et la présence de la trajectoire complète. Regrouper les quatre bras par facteur et plafond. Les clés de la fonction `compare` du [lecteur B13](../audit.py) sont `fine`, `coarse`, `default` et `embedded`. Lui transmettre les échantillons des 24 heures exactes et les valeurs absolues des bilans de fin de journée. Conserver les bras incomplets dans les diagnostics. Le lanceur historique à un fil garde ses contrôles propres.
+Use `adaptive=0` for fixed steps and `adaptive=1` otherwise. Exit code 1 may indicate a runtime overrun or a solver error. Inspect `outcome` and check for the complete trajectory. Group the four variants by factor and step limit. The `compare` function in the [B13 reader](../audit.py) uses the keys `fine`, `coarse`, `default` and `embedded`. Pass it the samples at the 24 exact hourly times and the absolute end-of-day balance residuals. Retain incomplete variants in the diagnostics. The original single-thread launcher retains its own checks.
 
-4. Pour chaque méthode ayant terminé avec le plafond de 3 600 s, écarter une chauffe puis conserver cinq répétitions dans l’ordre alterné, doublement en premier lors de la première paire mesurée. Le temps de simulation est le champ `duration_ms`. Le temps du processus va du lancement à la fin de l’exécutable. Le premier script de collecte a ignoré les répétitions et s’est terminé en erreur après écriture de la matrice. Une commande séparée a réalisé les répétitions manquantes. Les trajectoires, signatures et mesures de la matrice initiale ont été relues séparément.
-5. Pour le diagnostic à 10 %, dans la copie du lanceur modifié, remplacer uniquement `min_seconds: 60.0,` par `min_seconds: 15.0,`. Vérifier l’empreinte `launcher_15.overlay_sha256`, recompiler et relancer les quatre configurations adaptatives. Garder les références initiales.
-6. Appliquer `python3 -B extrema.py /chemin/vers/samples.json` aux sorties de chaque référence à 75 s. Le [lecteur](extrema.py) vérifie la grille, les identifiants et les valeurs finies. Il calcule les écarts sur les débits signés. Les options `--by-id` et `--windows fichier.csv` détaillent les résultats. Tout écart strict, même d’arrondi, est compté. Pour vérifier le lecteur, lancer `python3 -B -m unittest discover` dans ce répertoire.
+4. For each method that completed with a 3,600 s limit, discard one warm-up run and retain five repetitions in alternating order, starting with step doubling in the first measured pair. Simulation time is the `duration_ms` field. Process time runs from launch to executable termination. The first collection script skipped the repetitions and failed after writing the matrix. A separate command ran the missing repetitions. The trajectories, signatures and measurements in the original matrix were checked separately.
+5. For the 10% diagnostic, in the modified launcher copy, replace only `min_seconds: 60.0,` with `min_seconds: 15.0,`. Check the `launcher_15.overlay_sha256` fingerprint, rebuild and rerun the four adaptive configurations. Keep the original references.
+6. Run `python3 -B extrema.py /chemin/vers/samples.json` on the outputs of each 75 s reference. The [reader](extrema.py) checks the grid, IDs and finite values. It calculates differences using signed flow rates. The `--by-id` and `--windows fichier.csv` options provide details. Every strict difference counts, even rounding error. To check the reader, run `python3 -B -m unittest discover` in this directory.
 
-Les 24 instants de comparaison et les 23 intervalles d’observation ne renseignent ni les variations plus rapides que le pas fin ni les marges sur un réseau avec compression active. Les [échecs sur les manœuvres](../README.md) limitent également l’usage de l’embarqué.
+The 24 comparison times and 23 observation intervals provide no information about changes faster than the fine step or margins on a network with active compression. The [maneuver failures](../README.md) also limit the use of the embedded estimator.

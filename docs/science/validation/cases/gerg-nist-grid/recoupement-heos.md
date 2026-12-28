@@ -1,36 +1,36 @@
-# Recoupement GERG et CoolProp HEOS
+# GERG and CoolProp HEOS interoperability
 
-Sur les 294 états de la grille, le flash pression-température libre de CoolProp 7.1.0 fournit 252 états. Pour chacun, le tableau donne l'écart maximal à la référence NIST du lot L2. Les erreurs sont relatives à la valeur NIST, sauf pour Joule-Thomson, où une différence absolue évite la division par une valeur proche d'un point d'inversion. L'outil compare aussi les dérivées de masse volumique, le coefficient isentropique et la capacité calorifique à volume constant. Le JSON adjacent conserve pour chaque maximum le point, les deux valeurs et l'écart. L'origine conventionnelle de l'enthalpie dépend du modèle.
+On the 294 grid states, the free pressure-temperature flash from CoolProp 7.1.0 provides 252 states. For each, the table gives the maximal deviation from the NIST reference for batch L2. Errors are relative to the NIST value, except for Joule-Thomson, where an absolute difference avoids division by a value near an inversion point. The tool also compares the mass density derivatives, the isentropic index, and the constant-volume heat capacity. The adjacent JSON preserves for each maximum the point, the two values, and the deviation. The conventional origin of enthalpy depends on the model.
 
-| Composition | Flashs réussis | Z, % | ρ, % | cₚ, % | c, % | μⱼₜ, K/MPa |
+| Composition | Successful flashes | Z, % | ρ, % | cₚ, % | c, % | μⱼₜ, K/MPa |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Méthane pur | 42/42 | 0,02894 | 0,03061 | 0,19985 | 0,11644 | 0,01180 |
-| Gaz H, NIST 1 | 42/42 | 0,02454 | 0,02662 | 0,23739 | 0,11509 | 0,01308 |
-| Gaz B, GU1 | 42/42 | 0,02208 | 0,02376 | 0,13304 | 0,08943 | 0,00882 |
-| 10 % H₂ dans CH₄ | 42/42 | 0,10667 | 0,10899 | 0,27407 | 0,03177 | 0,00662 |
-| 20 % H₂ dans CH₄ | 42/42 | 0,11121 | 0,11350 | 0,26479 | 0,04699 | 0,01042 |
-| 50 % H₂ dans CH₄ | 0/42 | indisponible | indisponible | indisponible | indisponible | indisponible |
-| Hydrogène pur | 42/42 | 0,04181 | 0,04179 | 0,20009 | 0,05204 | 0,01870 |
+| Pure methane | 42/42 | 0.02894 | 0.03061 | 0.19985 | 0.11644 | 0.01180 |
+| Gas H, NIST 1 | 42/42 | 0.02454 | 0.02662 | 0.23739 | 0.11509 | 0.01308 |
+| Gas B, GU1 | 42/42 | 0.02208 | 0.02376 | 0.13304 | 0.08943 | 0.00882 |
+| 10% H₂ in CH₄ | 42/42 | 0.10667 | 0.10899 | 0.27407 | 0.03177 | 0.00662 |
+| 20% H₂ in CH₄ | 42/42 | 0.11121 | 0.11350 | 0.26479 | 0.04699 | 0.01042 |
+| 50% H₂ in CH₄ | 0/42 | unavailable | unavailable | unavailable | unavailable | unavailable |
+| Pure hydrogen | 42/42 | 0.04181 | 0.04179 | 0.20009 | 0.05204 | 0.01870 |
 
-GERG-2008 sert de référence pour le calcul monophasique du noyau. HEOS utilise les équations propres à ses fluides et ses paramètres binaires. Ces modèles peuvent donner des écarts même sur un corps pur. Le seuil relatif de 10⁻⁶ s'applique à la comparaison avec le programme GERG du NIST. [NIST GERG-2008, révision épinglée](https://github.com/usnistgov/AGA8/blob/3bdb9ab8ff317c618b0b59d1b704c2c86ddc5fce/AGA8CODE/C/GERG2008.cpp) · [Modèles de mélanges de CoolProp](https://coolprop.org/fluid_properties/Mixtures.html) · [Hydrogène dans CoolProp](https://coolprop.org/fluid_properties/fluids/Hydrogen.html)
+GERG-2008 serves as reference for the single-phase core calculation. HEOS uses its own fluid equations and binary parameters. These models can still produce discrepancies even for a pure substance. A relative threshold of 10⁻⁶ applies to the comparison with the NIST GERG program. [NIST GERG-2008, pinned revision](https://github.com/usnistgov/AGA8/blob/3bdb9ab8ff317c618b0b59d1b704c2c86ddc5fce/AGA8CODE/C/GERG2008.cpp) · [CoolProp mixture models](https://coolprop.org/fluid_properties/Mixtures.html) · [Hydrogen in CoolProp](https://coolprop.org/fluid_properties/fluids/Hydrogen.html)
 
-## Diagnostic du mélange équimolaire
+## Equimolar mixture diagnosis
 
-À 250 K et 100 000 Pa, le flash libre échoue pendant la recherche de densité pour une composition intermédiaire. Les 42 échecs du mélange équimolaire restent dans le rapport. Deux calculs supplémentaires permettent de caractériser la branche gazeuse à ce seul point.
+At 250 K and 100 000 Pa, the free flash fails during the density search for an intermediate composition. The 42 failures of the equimolar mixture remain in the report. Two additional calculations allow characterizing the gaseous branch at this single point.
 
-| Vérification à 250 K | Résultat |
+| Verification at 250 K | Result |
 | --- | ---: |
-| GERG du NIST, masse volumique | 0,434644652192 kg/m³ |
-| HEOS, branche gaz explicitement imposée à 100 000 Pa | 0,434644256393 kg/m³ |
-| HEOS, pression évaluée à la densité massique NIST | 100 000,091010 Pa |
-| HEOS, dérivée isotherme de p par rapport à ρ sur la branche gaz | 229 940,06 Pa·m³/kg |
-| HEOS, capacité calorifique à volume constant sur cette branche | 2 545,88 J/(kg·K) |
+| NIST GERG, volumetric density | 0,434644652192 kg/m³ |
+| HEOS, gas branch explicitly set at 100 000 Pa | 0,434644256393 kg/m³ |
+| HEOS, pressure evaluated at mass density NIST | 100 000.091010 Pa |
+| HEOS, isothermal derivative of p with respect to ρ on the gas branch | 229 940.06 Pa·m³/kg |
+| HEOS, constant-volume specific heat capacity on this branch | 2 545.88 J/(kg·K) |
 
-Le programme NIST utilise `DensityGERG(0)`. La comparaison porte sur la solution homogène, sans détermination de frontière de phase. Pour le diagnostic HEOS, imposer la phase court-circuite la recherche de stabilité du flash libre. La pente isotherme et la capacité calorifique positives établissent des conditions de stabilité locale. L'équilibre global et une validation indépendante de phase à 50 % H₂ restent ouverts. [Flash de CoolProp 7.1.0](https://github.com/CoolProp/CoolProp/blob/v7.1.0/src/Backends/Helmholtz/FlashRoutines.cpp)
+The NIST program uses `DensityGERG(0)`. The comparison is performed on the homogeneous solution, without phase boundary determination. For the HEOS diagnosis, imposing the phase short-circuits the search for stability of the free flash. Positive isothermal slope and positive specific heat capacity establish local stability conditions. Global equilibrium and independent phase validation at 50% H₂ remain open. [Flash from CoolProp 7.1.0](https://github.com/CoolProp/CoolProp/blob/v7.1.0/src/Backends/Helmholtz/FlashRoutines.cpp)
 
 ## Reproduction
 
-Avec l'image CoolProp 7.1.0 construite par le lot LV, depuis la racine du dépôt :
+With the CoolProp 7.1.0 image built by the LV work package, from the root of the repository:
 
 ```sh
 docker run --rm --network none --entrypoint python -v "$PWD:/src:ro" gazflow-lv-coolprop:7.1.0 /src/back/oracles/nist-gerg/compare_heos.py /src/docs/science/validation/cases/gerg-nist-grid

@@ -1,45 +1,21 @@
-# Hypothèse de normalisation
+# Normalization hypothesis
 
-Le calcul direct de la somme des injections et variations cellulaires
-avec `math.fsum` sur les sorties à 5 × 10⁻¹⁶ laisse subsister un écart de
-3,21 × 10⁻⁸ kg à 16 h. Tester une normalisation par des puissances de deux
-pour rendre les allers-retours entre débits et pressions SI et inconnues
-adimensionnées exacts pour les nombres normaux du banc. Prendre la plus
-petite puissance de deux supérieure ou égale à chaque échelle. Reprendre
-sans autre changement les trois niveaux de précision et les seize points.
-Les seuils sur les grandeurs physiques restent identiques. Une réussite ne
-généralise pas ce résultat aux réseaux réels ni aux autres lois de gaz.
+The direct computation of the sum of injections and cell-level variations with `math.fsum` on outputs at 5 × 10⁻¹⁶ leaves a discrepancy of 3.21 × 10⁻⁸ kg at 16 h. Test normalization by powers of two to ensure exact conversions between flow rates and pressures in SI units and dimensionless unknowns for the normal numbers of the benchmark. Take the smallest power of two greater than or equal to each scale. Reapply without further changes the three levels of precision and the sixteen points. The thresholds on physical quantities remain unchanged. A success does not generalize this result to real networks or other gas laws.
 
-## Diagnostic sur les sommes
+## Diagnosis on sums
 
-Sur la variante horaire stricte à 2 112 conduites, le pire pas survient
-à 16 h. Pour reproduire le diagnostic, relever pour chaque état observé
-les 4 224 termes de variation et les 4 224 injections nodales avant
-sommation. Les termes sont issus de [la variation de stock](../../../../../back/crates/gazflow-core/src/assembly/system/transient.rs)
-et de [la masse aux limites](../../../../../back/crates/gazflow-core/src/transient/study.rs).
-Il n’y a aucun combustible. Conserver les signes et l’ordre de parcours.
+For the strict hourly variant at 2 112 pipes, the worst time step occurs at 16 h. To reproduce the diagnosis, record for each observed state the 4 224 variation terms and the 4 224 nodal injections before summation. These terms originate from [inventory variation](../../../../../back/crates/gazflow-core/src/assembly/system/transient.rs) and [mass at boundaries](../../../../../back/crates/gazflow-core/src/transient/study.rs). There is no fuel. Preserve signs and traversal order.
 
 ```text
 dᵢ = (0,5 A) Δx [(ρ₀ − ρ₀ ancien) + (ρ₁ − ρ₁ ancien)]
 e = somme(dᵢ) − 3 600 somme(qⱼ)
 ```
 
-La réduction de gauche à droite en binaire64 retrouve exactement les
-deux totaux du moteur aux 24 dates. En remplaçant les deux sommes par
-`math.fsum` sur les mêmes termes, le défaut maximal passe de
-1,345 × 10⁻⁸ à 3,210 × 10⁻⁸ kg. La somme signée des défauts passe de
-6,618 × 10⁻⁸ à 1,206 × 10⁻⁷ kg. L’écart maximal de masse aux limites
-par rapport à la rampe analytique vaut alors 2,701 × 10⁻⁸ kg.
-L’erreur sur les termes eux-mêmes subsiste. Dans ce cas précis,
-l’arrondi de la somme ordinaire la compense en partie.
+Left-to-right binary64 reduction exactly recovers the two totals from the solver at the 24 time points. By replacing the two sums with `math.fsum` on the same terms, the maximum defect drops from 1.345 × 10⁻⁸ to 3.210 × 10⁻⁸ kg. The signed sum of defects increases from 6.618 × 10⁻⁸ to 1.206 × 10⁻⁷ kg. The maximum mass at boundary deviation relative to the analytical ramp then amounts to 2.701 × 10⁻⁸ kg. The error on the individual terms remains. In this specific case, the rounding of the ordinary sum partially compensates for it.
 
-## Expérience de changement d’échelle
+## Scaling change experiment
 
-Sur une copie du moteur, dans `System::prepare_reusing_layout` du
-[module d’assemblage](../../../../../back/crates/gazflow-core/src/assembly/system.rs),
-intercaler le bloc suivant après le calcul de `flow_ref` et avant les
-contrôles des deux échelles. Reprendre les trois [commandes de la recette](README.md).
-La transformation ci-dessous est limitée aux nombres positifs normaux.
+On a copy of the solver, in `System::prepare_reusing_layout` of the [assembly module](../../../../../back/crates/gazflow-core/src/assembly/system.rs), insert the following block after the calculation of `flow_ref` and before the checks of the two scales. Reapply the three [recipe commands](README.md). The transformation below is limited to positive normal numbers.
 
 ```rust
 let up = |x: f64| if transient_setup.is_some() && x.is_normal() && x.is_sign_positive() {
@@ -49,14 +25,10 @@ let up = |x: f64| if transient_setup.is_some() && x.is_normal() && x.is_sign_pos
 let (pressure_ref, flow_ref) = (up(pressure_ref), up(flow_ref));
 ```
 
-| Tolérance | Cas acceptés avant | Avec puissances de deux | Pire pas à 4 224 nœuds sur 24 h après modification (kg) |
+| Tolerance | Cases accepted before | With powers of two | Worst step at 4,224 nodes over 24 h after modification (kg) |
 |---|---:|---:|---:|
-| 10⁻¹⁴ | 14/16 | 8/16 | 2,783 × 10⁻⁷ |
-| 10⁻¹⁵ | 14/16 | 14/16 | 1,301 × 10⁻⁸ |
-| 5 × 10⁻¹⁶ | 14/16 | 14/16 | 1,301 × 10⁻⁸ |
+| 10⁻¹⁴ | 14/16 | 8/16 | 2.783 × 10⁻⁷ |
+| 10⁻¹⁵ | 14/16 | 14/16 | 1.301 × 10⁻⁸ |
+| 5 × 10⁻¹⁶ | 14/16 | 14/16 | 1.301 × 10⁻⁸ |
 
-Modifier les échelles change aussi les résidus normalisés qui gouvernent
-l’arrêt de Newton. Les résultats se dégradent au premier réglage et le
-bilan par pas reste au-dessus de 10⁻⁸ kg aux deux autres. Cette variante
-est donc écartée. Le [relevé à 16 h](bilan-16h.md) distingue les écarts
-de débit aux limites, les résidus locaux et les arrondis des réductions.
+Modifying the scales also changes the normalized residuals that govern Newton’s termination. Results degrade at the first setting and the per-step balance remains above 10⁻⁸ kg at the other two. This variant is therefore rejected. The [16 h record](bilan-16h.md) distinguishes boundary flow deviations, local residuals, and rounding errors from reductions.

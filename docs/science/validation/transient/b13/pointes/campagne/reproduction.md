@@ -1,16 +1,10 @@
-# Rejouer la campagne GasLib-135
+# Replay the GasLib-135 campaign
 
-[Protocole avant lancement](plan.json) · [Correctif du banc D14](lanceur.patch) · [Lanceur des calculs](campagne.py) · [Vérification des sources](sources.py) · [Contrôle B13 des sorties](controle.py)
+[Protocol before launch](plan.json) · [D14 benchmark correction](lanceur.patch) · [Calculation launcher](campagne.py) · [Source verification](sources.py) · [Output check B13](controle.py)
 
-## Sources et image
+## Sources and image
 
-Préparer une copie de la révision `13c25531a37abe0ff63b438ac04811d2e6180b25`
-et les données GasLib selon le [protocole D14](../../../../benchmarks/d14-full-networks/README.md).
-Le répertoire des résultats doit être neuf et réservé à la campagne dans le
-conteneur. Les commandes suivantes supposent que `src` désigne la copie,
-`out` le répertoire des résultats et `support` ce répertoire documentaire.
-Exécuter les commandes de préparation depuis le dépôt Git qui contient
-la révision.
+Prepare a copy of revision `13c25531a37abe0ff63b438ac04811d2e6180b25` and the GasLib data according to the [D14 protocol](../../../../benchmarks/d14-full-networks/README.md). The results directory must be new and dedicated to the campaign within the container. The following commands assume that `src` designates the copy, `out` the results directory, and `support` the documentary directory. Execute these preparation commands from the Git repository containing the revision.
 
 ```sh
 D=docs/science/validation/benchmarks/d14-full-networks
@@ -22,12 +16,7 @@ python3 -B "$src/$D/measure_d14.py" host --shared > "$out/host.json"
 docker image inspect gazsim-back:latest --format '{{.Id}}' > "$out/image.txt"
 ```
 
-Le conteneur utilise le corpus dans `$src/back/dat`, les caches du
-[banc D14](../../../../benchmarks/d14-full-networks/README.md) et un
-répertoire `$out` accessible en écriture. Le programme contrôle
-le quota de deux CPU et l’affinité héritée de l’hôte. Actualiser les
-dates des deux bibliothèques dans la copie pour obtenir une compilation
-même si le volume Cargo contient déjà des artefacts.
+The container uses the corpus in `$src/back/dat`, the caches from the [D14 benchmark](../../../../benchmarks/d14-full-networks/README.md), and a writable directory `$out`. The program monitors a two-CPU quota and inherits the host's affinity settings. Update the dates of both libraries in the copy to enable compilation, even if the Cargo volume already contains artifacts.
 
 ```sh
 find "$src/back/crates/gazflow-core" "$src/back/crates/gazflow-io" \
@@ -65,24 +54,14 @@ docker run --rm --cpus=2 --memory=6g --network none \
   '
 ```
 
-Le lanceur préserve chaque tentative, y compris les chauffes et les
-rejets, sous `runs/<pointe>/<bras>/`. `samples.json` contient
-les pressions, débits et stocks aux fins de chaque pas accepté lorsque
-le moteur rend une série. `record.json`, `stderr.log` et `meta.json`
-conservent le diagnostic, le statut de sortie, le chronométrage et les
-empreintes. Le banc compte séparément le seuil historique de 2 s.
-Son statut de sortie peut donc être 1 même pour une journée complète
-qui respecte les seuils numériques.
+The launcher preserves each attempt, including warm-ups and rejections, under `runs/<pointe>/<bras>/`. `samples.json` contains pressures, flow rates, and linepacks at the end of each accepted step when the engine produces a series. `record.json`, `stderr.log`, and `meta.json` retain the diagnosis, output status, timing, and fingerprints. The benchmark separately tracks a historical threshold of 2 s. Its output status can therefore be 1 even for a full day that satisfies numerical thresholds.
 
-## Relire les exports
+## Re-read the exports
 
-Avec Python 3.11 ou supérieur sur l’hôte, depuis le même dépôt.
+With Python 3.11 or higher on the host, from the same Git repository.
 
 ```sh
 PYTHONPATH="$src/$D" python3 -B "$support/controle.py" "$out" > "$out/relecture.json"
 ```
 
-Le contrôle restitue toutes les tentatives dans le JSON, localise les
-maxima et renvoie 1 si un bras manque ou si un calcul manque les seuils
-B13. Un rejeu compare les empreintes des trajectoires et les écarts sur
-les 24 heures communes. Les durées peuvent varier avec la charge du poste.
+The check restores all attempts in JSON, identifies maxima, and returns 1 if a branch is missing or if a calculation fails to meet thresholds B13. A replay compares trajectory fingerprints and deviations over the common 24-hour period. Durations may vary with node load.

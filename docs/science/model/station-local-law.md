@@ -1,172 +1,56 @@
-# Équations locales de la station pilotée
+# Local equations at the controlled station
 
-La loi locale reçoit les pressions absolues des deux ports et le débit
-massique d’entrée. La première ligne résiduelle porte la commande de
-station. Les autres lignes ferment les lois machine, les répartitions
-de charge et, selon l’équipement, le carburant et le recyclage.
-Les vitesses, pressions intermédiaires et débits de partage figurent
-parmi les inconnues en unités SI. Le solveur normalise les résidus avec
-les échelles de chaque grandeur. Les échelles de pression et de débit
-proviennent de l’étude. Les références numériques des grandeurs propres
-à la station sont 100 kJ/kg pour la hauteur, le produit de cette hauteur
-par le débit de référence pour la puissance, 300 K pour la température,
-et la vitesse maximale déclarée de chaque machine pour sa vitesse.
+The local law receives the absolute pressures at the two ports and the mass flow rate at the inlet. The first residual line carries the station control command. The other lines close the machine laws, the load distribution, and, depending on the equipment, the fuel and recycling. The velocities, intermediate pressures, and split flow rates are among the unknowns in SI units. The solver normalizes the residuals using the scales of each quantity. The pressure and flow rate scales come from the study. The numerical references for station-specific quantities are 100 kJ/kg for the height, the product of this height by the reference flow rate for the power, 300 K for the temperature, and the declared maximum speed of each machine for its speed.
 
-En marche, la pression d’aspiration interne est la pression amont
-diminuée de la perte d’entrée. La pression de refoulement interne est la
-pression aval augmentée de la perte de sortie. Chaque extrémité prend
-soit la perte fixe GasLib, soit ζ·ṁ·|ṁ|/(2ρA²) avec la masse volumique
-au port réseau, prise à la température d’aspiration, y compris au
-refoulement (perte dynamique sous-estimée d’environ 10 %, voir
-[limitations](../limitations.md)). Les résistances terminales appartiennent au chemin de
-compression. Le by-pass d’une station native est un clapet sans perte
-propre avec 0 ≤ ṁ ⟂ p_aval − p_amont ≥ 0. À débit et différentiel
-nuls, le rapport signale le point de contact des deux régions du
-clapet. La vanne de by-pass d’une station importée de GasLib impose
-p_aval = p_amont. Son débit signé reste déterminé par les bilans
-réseau, dans les limites du lien. Une direction CDF choisie
-explicitement intersecte ces limites avec ṁ ≥ 0 ou ṁ ≤ 0.
-Le rapport conserve le débit issu des bilans, identifie toute borne
-violée et enregistre la caractéristique du by-pass et la direction
-demandée. La branche de compression active reste en sens direct.
-L’arrêt impose le débit nul et libère les deux pressions. Une consigne
-de refoulement inférieure à l’aspiration active le by-pass déclaré ou
-l’arrêt. Il en va de même d’une pression de refoulement maximale
-inférieure à l’aspiration : la limite interdit alors toute compression
-et la hauteur demandée serait négative. Le by-pass d’une station native
-lamine sans perte et n’est donc jamais un laminage à hauteur négative.
-[Schmidt et al., §2.2.1, figures 13 et 14](https://optimization-online.org/wp-content/uploads/2015/11/5216.pdf#page=11) ·
-[Pfetsch et al., §2.3 et équation (12)](https://optimization-online.org/wp-content/uploads/2012/11/3694.pdf#page=6)
+In operation, the internal suction pressure is the upstream pressure minus the inlet loss. The internal discharge pressure is the downstream pressure plus the outlet loss. Each end adopts either a fixed loss from GasLib or ζ·ṁ·|ṁ|/(2ρA²) with the density at the network port, taken at the suction temperature, including at discharge (a dynamically induced loss underestimated by approximately 10%, see [limitations](../limitations.md)). Terminal resistances belong to the compression path. The bypass of a native station is a valve with no intrinsic loss and satisfies 0 ≤ ṁ ⟂ p_aval − p_amont ≥ 0. At zero flow and differential, the ratio indicates the contact point between the two regions of the valve. The bypass valve of an imported station from GasLib enforces p_aval = p_amont. Its signed flow remains determined by network balances within the link limits. A chosen CDF direction explicitly intersects these limits with ṁ ≥ 0 or ṁ ≤ 0. The ratio preserves the flow derived from balances, identifies any violated bound, and records the bypass characteristic and the requested direction. The active compression branch remains in direct flow. Shutdown imposes zero flow and releases both pressures. A discharge setpoint below suction activates the declared bypass or shutdown. The same applies when the maximum discharge pressure is below suction: the limit then prohibits any compression and would result in a negative required head. The bypass of a native station operates with no loss and thus never results in negative head lifting. [Schmidt et al., §2.2.1, figures 13 and 14](https://optimization-online.org/wp-content/uploads/2015/11/5216.pdf#page=11) · [Pfetsch et al., §2.3 and equation (12)](https://optimization-online.org/wp-content/uploads/2012/11/3694.pdf#page=6)
 
-## Commande en service : complémentarité avec le débit
+## Control in service: complementarity with flow rate
 
-Notation : `m` est le débit net livré par la station (débit d’entrée moins le
-carburant d’aspiration), `c = min(r₀, …, r_k)` est la plus petite des marges
-de commande normalisées (consigne, aspiration minimale, refoulement maximal,
-débit d’entrée maximal, vitesse haute, étouffement, puissance disponible).
-La ligne de commande en service est la complémentarité
-`0 ≤ m ⟂ −c ≥ 0`. Sous forme de résidu, avec la fonction `min` de
-`complementarity.rs`, `r = −min(m, −c) = max(c, −m)`. La forme de
-Fischer-Burmeister, `r = −φ(m, −c)`, a les mêmes racines. Dès que `c ≥ −m`,
-ce qui est le cas de tout point en service, `r = c` : le comportement du
-régime en service est celui qui précédait.
+Notation: `m` is the net flow delivered by the station (input flow minus suction fuel), `c = min(r₀, …, r_k)` is the smallest of the normalized control margins (setpoint, minimum suction, maximum discharge, maximum input flow, high speed, choking, available power). The in-service control is represented by complementarity `0 ≤ m ⟂ −c ≥ 0`. In residual form, with function `min` of `complementarity.rs` and `r = −min(m, −c) = max(c, −m)`. The Fischer-Burmeister form, `r = −φ(m, −c)`, has the same roots. As soon as `c ≥ −m`, which holds for all points in service, `r = c`: the in-service operating behavior is that which preceded.
 
-| `m` | `c` | Lecture |
+| `m` | `c` | Reading |
 |---|---|---|
-| `m > 0` | `c = 0` | En service : une marge est nulle et les autres sont positives. Mode compression ou recyclage. Seule racine avec un débit direct. |
-| `m > 0` | `c > 0` | Pas une racine. Aucune limite n’est atteinte alors que la station pourrait encore agir. |
-| `m > 0` | `c < 0` | Pas une racine. Un point qui viole une limite n’est plus une solution. |
-| `m = 0` | `c ≤ 0` | Fermée par la loi. Aucune marge ne peut s’annuler à débit positif. Mode arrêtée, équation active égale à la marge la plus négative. |
-| `m = 0` | `c > 0` | Pas une racine. La consigne peut être servie : la station ne se ferme pas. |
-| `m < 0` | quelconque | Pas une racine. Le clapet de la machine interdit tout débit inverse. |
+| `m > 0` | `c = 0` | In service: one margin is zero and the others are positive. Compression or recycling mode. Only one root with a direct flow. |
+| `m > 0` | `c > 0` | No root. No limit is reached, yet the station could still act. |
+| `m > 0` | `c < 0` | No root. A point violating a limit is no longer a solution. |
+| `m = 0` | `c ≤ 0` | Closed by law. No margin can vanish at positive flow. Shutdown mode; the active equation equals the most negative margin. |
+| `m = 0` | `c > 0` | No root. The setpoint can be served: the station does not shut down. |
+| `m < 0` | Any case | No root. The machine's valve prevents any reverse flow. |
 
-### Marche et arrêt par rampe : fraction `ramp_fraction`
+### Start and stop by ramping: fraction `ramp_fraction`
 
-Le champ optionnel `ramp_fraction = w ∈ [0, 1]` de la commande en service module
-la seule marge de consigne `r₀` (`setpoint_margin`), pas les limites. Avec `p₁`
-et `p₂` les pressions aux ports et `m` le débit d'entrée :
+The optional field `ramp_fraction = w ∈ [0, 1]` of the control command in the service module limits only the setpoint margin `r₀` (`setpoint_margin`), not the limits. With `p₁` and `p₂` the pressures at the ports and `m` the inlet flow rate:
 
-| Consigne | Marge à `w` |
+| Setpoint | Margin at `w` |
 |---|---|
-| pression aval `p*` | `p₁ + w(p* − p₁) − p₂` |
-| rapport `ρ*` | `(1 + w(ρ* − 1))·p₁ − p₂` |
-| pression amont `p*` | `p₁ − (p₂ + w(p* − p₂))` |
-| débit d'entrée `q*` | `w·q* − m` |
-| vitesse | refusée si `w` est déclaré (aucune carte à vitesse nulle) |
+| Downstream pressure `p*` | `p₁ + w(p* − p₁) − p₂` |
+| Ratio `ρ*` | `(1 + w(ρ* − 1))·p₁ − p₂` |
+| Upstream pressure `p*` | `p₁ − (p₂ + w(p* − p₂))` |
+| Input flow `q*` | `w·q* − m` |
+| Speed | Rejected if `w` is declared (no speed card at zero) |
 
-Absent et `w = 1` retrouvent les marges sans fraction au bit près (le code garde
-les expressions d'origine). Valeur déclarée hors de `[0, 1]`, ou non finie :
-refus nommé `ramp_fraction`. À `w = 0` la cible n'a plus de hauteur : pour les
-trois consignes de pression, avec `p₂ > p₁` la marge `p₁ − p₂` est négative et la
-complémentarité ferme la station à débit nul, sans singularité. Avec `p₂ = p₁`
-exactement, la marge est nulle : le point est une frontière de la règle de
-fermeture (marge strictement négative requise), qu'aucune garantie ne tranche. Pour la consigne de
-débit, `w = 0` impose `m = 0` en service, sans fermeture par la loi. Le calendrier
-transitoire interpole `w` (absent vaut un) ; voir la fiche des
-[organes pilotés](10-organes-pilotes.md), section 5.3, cas C8, test `station_ramp.rs`.
+Absent and `w = 1` recover margins without bit-level fraction (the code retains original expressions). Declared value outside of `[0, 1]`, or infinite: rejection named `ramp_fraction`. At `w = 0`, the target has no height: for the three pressure setpoints, with `p₂ > p₁` the margin `p₁ − p₂` is negative and complementarity closes the station at zero flow, without singularity. With `p₂ = p₁` exactly, the margin is zero: the point lies on the boundary of the closure rule (strictly negative margin required), which no guarantee resolves. For the flow setpoint, `w = 0` imposes `m = 0` in service, without closure by law. The transient schedule interpolates `w` (absent equals one); see the document on the [piloted organs](10-organes-pilotes.md), section 5.3, case C8, test `station_ramp.rs`.
 
-Fermeture : la région fermée est celle où une marge de port (consigne de
-pression ou de rapport, aspiration minimale, refoulement maximal, débit
-d’entrée maximal) vérifie `r < −m`. Les inconnues internes (vitesses,
-pressions intermédiaires, partages, carburant, recyclage) n’ont alors aucun
-sens physique : elles sont ramenées à leur valeur de départ, aucune machine
-ni aucun entraînement n’est évalué, et la puissance, le carburant et le
-recyclage sont nuls. Une limite de machine (vitesse, étouffement, puissance)
-ne ferme jamais la station : à débit nul ces marges sont positives, et à débit
-positif la limite atteinte fixe le point de fonctionnement.
+Closure: the closed region is where a margin of port (pressure setpoint or ratio, minimum suction, maximum discharge, maximum inlet flow) satisfies `r < −m`. Internal unknowns (velocities, intermediate pressures, splits, fuel, recycling) then have no physical meaning: they are reset to their initial values, no machine or drive is evaluated, and power, fuel, and recycling are zero. A machine limit (velocity, choking, power) never closes the station: at zero flow these margins are positive, and at positive flow the achieved limit fixes the operating point.
 
-Cas d’illustration, avec `a` fixé à 30 bar et la station orientée de `a` vers `b`.
+Illustrative case, with `a` fixed at 30 bar and the station oriented from `a` to `b`.
 
-| Situation | Racine | Observation |
+| Current situation | Root | Observation |
 |---|---|---|
-| Consigne de refoulement 40 bar, conduite `b`–`c`, `c` fixé à 50 bar | `m = 0`, `p_b = 50 bar` | `r₀ = −10 bar`. Fermée, limite nommée : consigne. Aucun débit inverse. |
-| Aspiration imposée à 25 bar, aspiration minimale 30 bar | `m = 0` | Marge d’aspiration constante négative. Fermée, limite nommée : aspiration minimale. |
-| Consigne de refoulement 40 bar, `c` fixé à 35 bar | `m > 0`, `p_b = 40 bar` | En service, `c = 0`. Comportement inchangé. |
+| Discharge setpoint at 40 bar, pipe `b`–`c`, `c` fixed at 50 bar | `m = 0`, `p_b = 50 bar` | `r₀ = −10 bar`. Closed, limit named: setpoint. No reverse flow. |
+| Suction imposed at 25 bar, minimum suction set at 30 bar | `m = 0` | Constant suction margin negative. Closed, limit named: minimum suction. |
+| Discharge setpoint at 40 bar, `c` fixed at 35 bar | `m > 0`, `p_b = 40 bar` | In service, `c = 0`. Behavior unchanged. |
 
-Une station fermée ne produit aucune erreur de paramètre : le compresseur à
-piston à débit nul a une vitesse nulle, et la puissance maximale d’un
-entraînement n’est évaluée que pour une puissance d’arbre positive. Dans le domaine du NLP (sans fermeture), la marge de puissance maximale d’un entraînement arrêté vaut `−P` (nulle à puissance nulle) au lieu d’être absente : le nombre de lignes de la station est le même à chaque itéré, ce que le bloc creux du NLP exige.
+A closed station does not generate any parameter error: a piston compressor with zero flow rate has zero speed, and the maximum power of a drive is evaluated only for positive shaft power. In the NLP domain (without closure), the maximum power margin of a stopped drive is equal to `−P` (zero at zero power) rather than being absent: the number of lines in the station remains the same at each iteration, which is required by the sparse block of the NLP.
 
-Hauteur négative. Une station ne lamine jamais, par un moteur ni par une
-machine à hauteur négative. Quand la cible de refoulement (consigne ou limite
-maximale) est inférieure à la pression d’aspiration, la station prend le
-by-pass déclaré, sinon elle se ferme. Quand la hauteur dépend du point de
-réseau seul (consigne d’aspiration, de débit ou de vitesse), le signe de la
-hauteur n’est pas une propriété locale de la loi : le rapport reste
-alors hors enveloppe avec la limite de hauteur nommée, et ce point ne peut pas
-servir de témoin de faisabilité. [Plan §4.4 et §4.5](../../plans/plan-noyau-v2.md)
+Negative height. A station never operates through a pump or a negative height machine. When the discharge target (setpoint or maximum limit) is below the suction pressure, the station takes the declared bypass; otherwise, it shuts down. When the height depends solely on the network point (suction setpoint, flow rate, or velocity), the sign of the height is not a local property of the law: the ratio then remains outside the height limit, and this point cannot serve as a feasibility reference case. [Plan §4.4 and §4.5](../../plans/plan-noyau-v2.md)
 
-Chaque turbo lie sa vitesse et son débit d’aspiration à la hauteur
-isentropique calculée par la même EOS que la masse volumique. Le piston
-lie le débit à sa cylindrée nominale et à sa vitesse. La commande en
-service ferme le minimum des marges normalisées de consigne et de
-limites hautes. Les marges couvrent la pression d’aspiration minimale,
-le refoulement maximal, le débit d’entrée maximal déclaré, la vitesse
-haute, l’étouffement, la puissance disponible et les limites de couple
-ou de taux du piston quand elles sont déclarées. Une limite atteinte
-peut laisser une marge de consigne positive. Le rapport donne les
-marges en SI, leurs échelles, la première équation active et toutes
-les limites simultanément atteintes. [Fiche des turbocompresseurs](turbo-gaslib.md) ·
-[Fiche thermodynamique](04-stations.md)
+Each turbocharger links its speed and suction flow rate to the isentropic height calculated by the same EOS used for volumetric density. The piston links flow to its nominal displacement and speed. In service, the control closes the minimum of the normalized margins from setpoints and upper limits. These margins cover the minimum suction pressure, maximum discharge pressure, declared maximum inlet flow rate, high speed, choking, available power, and piston torque or rate limits when declared. A reached limit may still leave a positive setpoint margin. The ratio provides margins in SI units, their scales, the first active equation, and all simultaneously reached limits. [Turbocharger Sheet](turbo-gaslib.md) · [Thermodynamic Sheet](04-stations.md)
 
-En parallèle, les unités partagent les mêmes pressions d’aspiration
-et de refoulement. Le débit du dernier membre ferme le bilan de
-l’étage. Les machines d’un même arbre partagent la vitesse. Les unités
-identiques en parallèle sur cet arbre partagent également le débit.
-Avec plusieurs arbres libres, les unités identiques et libres d’un même
-étage partagent également le débit. Les autres montages exigent des
-vitesses individuelles déclarées pour fixer leur répartition de charge.
-Les vitesses nominales du catalogue servent de graines. Les étages se
-succèdent selon leurs numéros et transportent la température issue
-du bilan d’enthalpie de l’étage précédent. Le refroidisseur déclaré
-peut plafonner la température après le dernier étage.
-[Schmidt et al., §2.2.2](https://optimization-online.org/wp-content/uploads/2015/11/5216.pdf#page=14)
+In parallel, units share the same suction and discharge pressures. The flow rate of the last closed member balances the stage. Units on the same shaft share the same speed. Identical units in parallel on the same shaft also share the flow rate. With multiple free shafts, identical and free units on the same stage also share the flow rate. Other configurations require individually declared speeds to define their load distribution. Nominal speeds from the catalog serve as seeds. Stages succeed one another in numerical order and carry the temperature resulting from the enthalpy balance of the previous stage. The declared cooler may cap the temperature after the last stage. [Schmidt et al., §2.2.2](https://optimization-online.org/wp-content/uploads/2015/11/5216.pdf#page=14)
 
-La puissance d’arbre est sommée par entraînement. Le prélèvement gaz
-se fait une seule fois après le calcul de l’énergie de l’entraînement,
-sur PCI massique déclaré ou calculé pour la composition de l’étude.
-Un prélèvement avant la compression réduit le débit machine frais
-et le débit aval net. Un prélèvement sur un autre nœud laisse le
-débit net de la station égal à son débit d’entrée et ajoute une
-consommation sur ce nœud. Le rapport publie les deux débits ports
-et le débit combustible.
+The shaft power is summed via drive. Gas withdrawal occurs only once, after the calculation of the drive energy, based on the declared or calculated mass flow rate on PCI for the study composition. A withdrawal before compression reduces the fresh machine flow rate and the net downstream flow. A withdrawal on another node keeps the station's net flow equal to its inlet flow and adds a consumption at that node. The report publishes both port flows and fuel flow.
 
-Si un recyclage est déclaré, son débit est complémentaire à la plus
-petite marge de vitesse basse ou de pompage. Il augmente le débit
-interne machine tout en laissant inchangés les débits nets des ports.
-Le mélange d’aspiration conserve l’enthalpie du gaz frais et du gaz
-de retour, ramené à la pression d’aspiration par détente isenthalpique.
-L’inconnue de température du mélange ferme ce bilan. Sans recyclage,
-une limite basse franchie donne le statut hors enveloppe et nomme
-la marge physique. Les régimes de cylindrée réduite du piston et les
-couples maximaux absents restent signalés par des diagnostics.
+If a recycle is declared, its flow rate is complementary to the smallest low-speed or pumping margin. It increases the internal machine flow while leaving the net port flows unchanged. The suction mixture preserves the enthalpy of the fresh gas and return gas, reduced to suction pressure via isenthalpic expansion. The mixture temperature unknown closes this balance. Without recycle, a lower limit breach grants an out-of-envelope status and names the physical margin. Reduced piston displacement modes and missing maximum torques remain flagged by diagnostics.
 
-Dans les essais locaux, le piston à 8 kg/s aspire à 30 bar absolus.
-Un rapport de température isentropique de 1,1 donne une hauteur de
-52,5 kJ/kg, une température réelle de 337,5 K à η = 0,8 et une puissance
-de 525 kW. Une limite de puissance à 525 kW et une aspiration minimale
-à 30 bar sont restituées simultanément lorsqu’une consigne aval
-plus haute reste hors d’atteinte. Les tests recoupent les deux formes
-de complémentarité, les températures d’étages, le partage parallèle,
-l’entraînement commun et le recyclage. [Tests locaux](../../../back/crates/gazflow-core/tests/station_law.rs) ·
-[Tests réseau](../../../back/crates/gazflow-core/tests/steady_l5c.rs)
+In local tests, an 8 kg/s piston aspirates at 30 bar absolute. An isentropic temperature ratio of 1.1 yields a height of 52.5 kJ/kg, a real temperature of 337.5 K at η = 0.8, and a power of 525 kW. A power limit of 525 kW and a minimum suction pressure of 30 bar are simultaneously restored when a downstream setpoint remains unattainable. The tests confirm both forms of complementarity: stage temperatures, parallel sharing, common drive, and recycle. [Local Tests](../../../back/crates/gazflow-core/tests/station_law.rs) · [Network Tests](../../../back/crates/gazflow-core/tests/steady_l5c.rs)

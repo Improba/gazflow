@@ -1,43 +1,11 @@
-# GasLib-11 TRR154 à l'état initial
+# GasLib-11 TRR154 at initial state
 
-Le rejeu applique les fermetures hydrauliques ISO4 documentées pour
-`t = 0`. La célérité de 340 m/s fixe `ρ = p/115600`, ce que représente
-le gaz idéal isotherme avec `Rₛ=400 J/(kg·K)` et `T=289 K`. Ce couple
-sert à porter le produit `Rₛ T` en unités SI. Le facteur de Darcy est
-`[2 log₁₀(D/k) + 1,138]⁻²`. Les conduites sont horizontales.
-[Gabriel et Krug, §2.2](https://www.trr154.fau.de/wp-content/uploads/2022/01/Report.pdf#page=7)
+The replay applies the ISO4 documented hydraulic closures for `t = 0`. The wave speed of 340 m/s sets `ρ = p/115600`, representing ideal gas isothermal behavior with `Rₛ=400 J/(kg·K)` and `T=289 K`. This pair is used to express `Rₛ T` in SI units. The Darcy factor is `[2 log₁₀(D/k) + 1,138]⁻²`. The pipes are horizontal. [Gabriel and Krug, §2.2](https://www.trr154.fau.de/wp-content/uploads/2022/01/Report.pdf#page=7)
 
-Le rejeu est conditionné par l'ensemble actif initial du calcul publié.
-La vanne V01 est fermée et les deux premiers points de retrait atteignent
-leurs minima de 40 bar issus de la topologie. Les trois pressions de
-frontière viennent de l'état publié et les soutirages viennent du
-fichier BCD. Avec ces conditions et trois branches d'alimentation, une
-équation de continuité et l'égalité des deux pressions calculées en N04
-déterminent le partage de débit. La récurrence ISO4 évalue le frottement
-en aval de chaque intervalle de 5 km. Les deux pressions de refoulement incluses parmi les
-six pressions intérieures ou de sortie, ainsi que huit débits sont déterminés
-par la récurrence et le bilan massique. Sur les six valeurs reconstruites
-de pression et les huit débits, les écarts à la publication restent
-sous `3e−9 Pa` et `6e−14 kg/s`. [Provenance et reconstruction](../../transient/trr154_gaslib11/README.md)
+The replay is conditioned by the initial active set of the published calculation. Valve V01 is closed and the first two withdrawal points reach their minimum values of 40 bar derived from the topology. The boundary pressures come from the published state and the withdrawals are taken from the BCD file. With these conditions and three supply branches, a continuity equation and the equality of the two pressures calculated at N04 determine the flow split. The ISO4 recurrence evaluates the friction downstream of each 5 km interval. Among the six internal or outlet pressures, two are included in the reflux pressures, and eight flow rates are determined by the recurrence and mass balance. For the six reconstructed pressure values and the eight flow rates, the deviations from publication remain below `3e−9 Pa` and `6e−14 kg/s`. [Origin and reconstruction](../../transient/trr154_gaslib11/README.md)
 
-Le cas GazFlow coupe les deux stations. Il impose aux refoulements
-les pressions calculées par la reconstruction ISO4. La coupure en N04
-reprend le soutirage des deux sorties situées après CS02. Le solveur
-compare les six pressions libres restantes et les huit débits des
-conduites. L'oracle de la matrice résout indépendamment cette coupe
-par intégration analytique en pression au carré. Le seuil de 0,1 Pa
-répond à la tolérance normalisée de Newton appliquée à une pression
-de 5,7 MPa. Le seuil de 1e−6 kg/s couvre la même échelle numérique
-sur des débits de quelques dizaines de kg/s.
+The GazFlow case cuts the two stations. It imposes on the pumps the pressures computed by the ISO4 reconstruction. The cut at N04 resumes the withdrawal of the two outlets located downstream of CS02. The solver compares the remaining six free pressures and the eight pipe flow rates. The matrix oracle independently solves this cut by analytical integration of pressure squared. The threshold of 0.1 Pa corresponds to the normalized Newton tolerance applied at a pressure of 5.7 MPa. The threshold of 1e−6 kg/s covers the same numerical scale for flow rates in the tens of kg/s range.
 
-La comparaison aux [sorties FAU en ISO4](observed-iso4.json) est
-descriptive. Les écarts maximaux sont de 15,471 kPa à `exit01` et
-0,08929 kg/s sur les conduites du partage en N04. L'intégrale
-analytique indépendante donne les mêmes écarts à la récurrence aval
-de 5 km. Les enveloppes initialement examinées, 20 kPa et 0,12 kg/s,
-avaient été choisies après observation de l'ordre de grandeur. La
-matrice qualifie le solveur face à l'intégrale analytique.
+The comparison to the [ISO4 FAU outputs](observed-iso4.json) is descriptive. The maximum deviations are 15.471 kPa at `exit01` and 0.08929 kg/s on the N04 split pipe flows. The independent analytical integral yields the same deviations at the downstream recurrence of 5 km. The initially examined envelopes, 20 kPa and 0.12 kg/s, were chosen based on order-of-magnitude observations. The matrix qualifies the solver against the analytical integral.
 
-Le fichier `.bcd` définit 24 h de consignes. La qualification de la
-trajectoire et celle des commandes de station demandent une référence
-qui contient leurs sorties temporelles. [Données FAU](https://www.trr154.fau.de/transient-data/)
+The `.bcd` file defines 24 hours of setpoints. Trajectory and station control qualification require a reference containing their temporal outputs. [FAU Data](https://www.trr154.fau.de/transient-data/)

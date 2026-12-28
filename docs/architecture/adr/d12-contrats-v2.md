@@ -1,13 +1,13 @@
-# D12. Versionner les contrats applicatifs
+# D12. Version application contracts
 
-## Contexte
+## Context
 
-Les unités, statuts et modes d’organes changent le sens des champs retournés.
+Units, statuses and device modes affect the meaning of returned fields.
 
-## Décision
+## Decision
 
-Publier API et exports v2 avec estampille du modèle. La migration du front et de Workproba relève de L11.
+Publish the v2 API and exports with a model stamp. L11 covers frontend and Workproba migration.
 
-## Conséquences
+## Consequences
 
-Les exports v1 doivent rester lisibles avec indication explicite de leur modèle.
+v1 exports must remain readable with an explicit indication of their model.

@@ -1,158 +1,65 @@
-# R08 · Changer la demande sur le réseau à 4 197 nœuds
+# R08 · Change the network demand to 4,197 nodes
 
-**Note du 25 décembre 2026.** Les calculs transitoires de cette fiche ont été faits en stockage isotherme des conduites, la loi par défaut de l'époque. La loi par défaut est désormais la [relaxation thermique](../../../../model/02-pipe.md#stockage-à-relaxation-thermique). La fiche n'a pas été recalculée et l'écart n'a pas été mesuré ; `pipe_storage: isothermal` rétablit la loi de stockage du calcul publié.
+**Note of December 25, 2026.** The transient calculations for this sheet were performed using isothermal pipe storage, the default law of the era. The default law is now the [thermal relaxation](../../../../model/02-pipe.md#thermal-relaxation-storage). The sheet has not been recalculated and the deviation has not been measured; `pipe_storage: isothermal` restores the storage law from the published calculation.
 
-**Le réglage de la journée initiale ne passe sur aucune des trois nouvelles
-nominations.** La plus proche peut néanmoins être simulée sur 24 h après
-une correction de pression. Le point de départ, la trajectoire, le stock
-et le défaut de bilan répondent à quatre questions différentes.
+**The initial day setting is not applied to any of the three new nominations.** The closest one can still be simulated over 24 hours after a pressure correction. The starting point, trajectory, linepack, and balance error respond to four distinct questions.
 
-[Sélection préalable](protocole.md) · [Données retenues](selection.json) ·
-[Résultats au départ](resultats.json) · [Recherche de pression](pression.json)
+[Pre-selection](protocole.en.md) · [Retained data](selection.json) · [Initial results](resultats.json) · [Pressure search](pression.json)
 
-## Le point de départ est-il admissible ?
+## Is the starting point admissible?
 
-Sur [GasLib-4197 v1](https://gaslib.zib.de/data.html), le
-[témoin](../echelle40/README.md) utilise la nomination `hot_2476`. La
-[sélection](selection.py) vérifie le manifeste des 2 859 fichiers de
-nominations. Elle classe les 451 autres nominations chaudes dont les
-débits diffèrent du témoin. La distance est la somme des écarts absolus
-en volume normal aux entrées et sorties, divisée par la somme des valeurs
-absolues du témoin. Les rangs 1, 226 et 451 sont choisis avant calcul des
-pressions. Ces trois points ne donnent aucune fréquence de succès.
+On [GasLib-4197 v1](https://gaslib.zib.de/data.html), the [reference case](../echelle40/README.md) uses nomination `hot_2476`. The [selection](selection.py) checks the manifest of the 2,859 nomination files. It classifies the other 451 hot nominations whose flow rates differ from the reference case. The distance is the sum of absolute volume deviations at inputs and outputs, divided by the sum of absolute values of the reference case. Ranks 1, 226, and 451 are selected prior to pressure calculation. These three points yield no success frequency.
 
-| Nomination | Distance | Débits modifiés | Limites d’origine enfreintes | Limites d’étude enfreintes | Diagnostic du départ |
+| Nomination | Distance | Modified flows | Original boundaries violated | Study boundaries are violated | Start-up diagnosis |
 |---|---:|---:|---:|---:|---|
-| 2476 | 0 % | 0 | 39 | 0 | Référence |
-| 1590 | 10,02 % | 746 | 39 | 6 | Surpression, jusqu’à 0,129 bar à la sortie 677 |
-| 0685 | 55,65 % | 776 | 41 | 2 | Pression insuffisante de 11,41 bar aux sorties 298 et 704 |
-| 2596 | 86,90 % | 790 | 43 | 19 | 15 plafonds et 4 débits de régulateur, en plus de l’écart à la source 11 |
+| 2476 | 0 % | 0 | 39 | 0 | Reference |
+| 1590 | 10.02 % | 746 | 39 | 6 | Overpressure, up to 0.129 bar at outlet 677 |
+| 0685 | 55.65 % | 776 | 41 | 2 | Insufficient pressure of 11.41 bar at outlets 298 and 704 |
+| 2596 | 86.90 % | 790 | 43 | 19 | 15 setpoints and 4 regulator flows, in addition to the deviation from source 11 |
 
-Le [banc Rust](../../../../../../back/crates/gazflow-io/examples/echelle40.rs)
-lit une autre nomination de la même archive avec `--nomination`. Si la
-source qui injecte le plus change, il conserve la pression imposée à
-la source 11 et rétablit le débit de l’autre source. L’[audit](audit50.py)
-relit l’entrée XML et les champs hydrauliques. Sur 2596, le débit réel à la
-source 11 s’écarte de la nomination de 1,11 × 10⁻⁹ kg/s en valeur absolue.
-Le seuil est de 6,20 × 10⁻¹⁰ kg/s. Le contrôle de service s’arrête là.
+The [benchmark Rust](../../../../../../back/crates/gazflow-io/examples/echelle40.rs) reads another nomination from the same archive with `--nomination`. If the source injecting the most changes, it retains the imposed pressure at source 11 and restores the flow rate of the other source. The [audit](audit50.py) re-reads the XML input and hydraulic fields. On 2596, the actual flow rate at source 11 deviates from nomination 1.11 × 10⁻⁹ kg/s in absolute value. The threshold is 6.20 × 10⁻¹⁰ kg/s. The service control stops here.
 
-Les essais gardent les 4 292 cellules, la loi de Papay, les
-[consignes](../echelle40/commandes.json), la source 11 à 56,01325 bar
-absolus et les [39 modifications de bornes](../echelle40/bornes.json).
-Les décisions observées s’écartent du premier choix de 85 groupes du
-fichier de décisions. Les [obstacles en lecture stricte](../echelle40/README.md#lecture-stricte-des-données)
-restent applicables. Un résultat sous les limites d’étude ne vaut pas
-respect du réseau publié.
+Tests retain the 4,292 cells, Papay's law, the [setpoints](../echelle40/commandes.json), source 11 at 56.01325 bar absolute, and the [39 boundary modifications](../echelle40/bornes.json). Observed decisions differ from the initial choice of 85 groups in the decision file. The [strict reading obstacles](../echelle40/README.md#strict-data-reading) remain applicable. A result below study boundaries does not constitute compliance with the published network.
 
-## Pourquoi reprendre un calcul refusé ?
+## Why restart a rejected calculation?
 
-Avec la même amorce, les trois résolutions directes perdent une référence
-de pression en cours de recherche. Les régulateurs indiqués sont les 72,
-73 et 74 pour 1590, le 96 pour 0685 et le 31 pour 2596. Cela ne démontre
-pas que le système d’équations est insoluble.
+With the same initial guess, the three direct solutions lose a pressure reference during the search process. The indicated regulators are 72, 73, and 74 for 1590, 96 for 0685, and 31 for 2596. This does not prove that the system of equations is unsolvable.
 
-La [continuation](continuation.py) part de la solution du témoin. On fait
-varier chaque débit de façon linéaire entre sa valeur de référence et sa
-cible. Le premier incrément vaut 1/8. Après un succès, on double l’incrément
-en utilisant les pressions et débits calculés comme amorce. Après un refus,
-on revient au dernier état résolu et on divise par deux la distance à la
-tentative refusée. La fraction est discrétisée en 1 024 unités avec arrêt
-au bout de 22 tentatives ou si l’incrément s’annule. Le dernier fichier
-doit être identique à l’original, et toutes les conditions de frontière
-doivent retrouver celles de l’essai direct. Il faut 4, 17 et 4 résolutions
-supplémentaires. Les états intermédiaires sont des amorces numériques,
-sans signification temporelle ou contractuelle.
+The [continuation](continuation.py) starts from the reference case solution. Each flow rate is varied linearly between its reference value and its target. The first increment is 1/8. After a success, the increment is doubled using the calculated pressures and flows as an initial guess. After a rejection, we return to the last resolved state and halve the distance to the rejected attempt. The fraction is discretized into 1 024 units, with termination after 22 attempts or if the increment vanishes. The final file must be identical to the original, and all boundary conditions must recover those from the direct run. 4, 17, and 4 additional resolutions are required. Intermediate states are numerical initial guesses and have no temporal or contractual significance.
 
-## Peut-on corriger le départ avec une seule consigne ?
+## Can the start-up be corrected with a single setpoint?
 
-L’[essai de pression](pression.py) est exploratoire et postérieur au
-classement. Pour 0685, une hausse de 3 bar laisse les deux manques de
-pression et crée 38 dépassements de plafonds. Une hausse de 6 ou 9 bar
-supprime les deux manques en conservant les 38 dépassements. Ce sondage
-ne prouve pas l’impossibilité d’une solution à d’autres réglages.
+The [pressure test](pression.py) is exploratory and conducted after classification. For 0685, an increase of 3 bar leaves both pressure shortages and creates 38 pressure overlimits. An increase of 6 or 9 bar eliminates both shortages while preserving the 38 overlimits. This survey does not prove the impossibility of a solution under other settings.
 
-Pour 1590, la plus petite baisse essayée, 15 000 Pa, suffit. La source 11
-passe à 55,86325 bar absolus. La marge de la sortie 677 sous son plafond
-de 53 bar vaut 2 310 Pa au départ. La recherche porte sur des baisses de
-15 à 50 kPa par pas de 2,5 kPa et un essai à 100 kPa. Les six refus de mélange
-du moteur précédent sont conservés dans le fichier de résultats. Le
-[traitement des boucles à entrée unique](../melange50/README.md)
-permet de résoudre les 16 régimes avec le moteur corrigé. Les 15 premiers
-respectent les limites d’étude. À −100 kPa, six pressions sont sous le
-minimum, dont la sortie 309 à 49,73212 bar absolus. Cette sélection utilise déjà
-les résultats du cas 1590.
+For 1590, the smallest tested reduction, 15,000 Pa, is sufficient. Source 11 reaches 55.86325 bar absolute. The margin of outlet 677 below its 53 bar ceiling is initially 2,310 Pa. The search involves reductions from 15 to 50 kPa in steps of 2.5 kPa, with a single test at 100 kPa. The six previous mixer rejections are retained in the results file. The [handling of single-input loops](../melange50/README.md) enables solving the 16 operating regimes with the corrected engine. The first 15 regimes satisfy the study limits. At −100 kPa, six pressures fall below the minimum, including outlet 309 at 49.73212 bar absolute. This selection already uses results from case 1590.
 
-![Pressions aux sorties 309 et 677 et variation du stock pendant la journée](pression.svg)
+![Pressures at outlets 309 and 677 and inventory variation during the day](pression.svg)
 
-Le graphique montre un relevé par heure avec le programme de
-[pilotage42](../pilotage42/commandes.json) inchangé à partir du nouveau
-départ. La pression de la sortie 309 est rapportée à son minimum de
-50,01325 bar absolus. Les contrôles portent sur les 320 fins de pas.
-Les 38 plafonds d’origine et la limite basse de débit du régulateur 1
-restent franchis à chacune de ces dates. Aucune fin de pas ne dépasse les
-pressions d’étude. Le minimum entre deux pas n’est pas garanti.
+The graph shows an hourly recording with the [pilotage42](../pilotage42/commandes.json) control program unchanged from the new start. Outlet 309 pressure is referenced to its minimum of 50.01325 bar absolute. Controls are applied to the 320 end-of-step points. The original 38 ceilings and the regulator 1’s minimum flow limit remain exceeded at each of these times. No end-of-step point exceeds the study pressures. The minimum between two steps is not guaranteed.
 
-Sous deux cœurs partagés, l’intégration TR-BDF2 a pris **180,5 s** hors
-préparation. La variation de stock est de **−2 450,002 kg**. Le défaut de
-bilan est la variation de stock moins l’apport net cumulé. La différence
-recalculée en arithmétique rationnelle à partir des valeurs publiées vaut
-+1,1745 × 10⁻⁷ kg, contre +1,1838 × 10⁻⁷ kg dans le bilan interne.
-**La journée est refusée au seuil de 10⁻⁷ kg.** Le contrôle indépendant
-franchit le seuil à sept fins de pas, dont la dernière.
+Under two shared cores, the TR-BDF2 integration took **180.5 s** excluding preparation. The inventory variation is **−2,450.002 kg**. The balance defect is the inventory variation minus the net cumulative inflow. The recalculated difference using rational arithmetic from published values is +1.1745 × 10⁻⁷ kg, compared to +1.1838 × 10⁻⁷ kg in the internal balance. **The day is rejected at the 10⁻⁷ kg threshold.** The independent check exceeds the threshold at seven end-of-step points, including the last one.
 
-## Précision et reconstitution du stock
+## Accuracy and inventory reconstruction
 
-Le [contrôle de précision](precision.py) conserve le même stationnaire, la
-même demande, le même intégrateur et les mêmes commandes pour les deux
-premières lignes. Le [réglage renforcé](../../../planning/newton50/README.md)
-fixe les tolérances relative et de continuité à 2 × 10⁻¹³ et 10⁻¹⁴.
-Il change également les instants de certains pas. Sur les 294 dates communes,
-l’écart de stock atteint 8,59 kg. Les deux pressions suivies diffèrent au
-plus de 15,17 Pa à la sortie 309 et de 6,61 Pa à la sortie 677.
-Le changement de bilan ne peut pas être imputé au seul raffinement final.
+The [precision control](precision.py) maintains the same steady state, the same load, the same integrator, and the same controls for the first two lines. The [enhanced tuning](../../../planning/newton50/README.md) sets the relative and continuity tolerances to 2, ×, 10⁻¹³, and 10⁻¹⁴. It also modifies some step times. On the common 294 dates, the inventory deviation reaches 8.59 kg. The two followed pressures differ by at most 15.17 Pa at outlet 309 and by 6.61 Pa at outlet 677. The balance change cannot be attributed solely to the final refinement.
 
-| Rejeu continu | Pas acceptés / rejetés | Défaut interne à 24 h (kg) | Défaut recalculé à 24 h (kg) | Variation du stock à 24 h (kg) | Intégration (s) |
+| Continuous replay | Accepted / rejected steps | Internal defect at 24 h (kg) | Recalculated defect at 24 h (kg) | Inventory variation at 24 h (kg) | Integration time (s) |
 |---|---:|---:|---:|---:|---:|
-| Service | 320 / 20 | 1,184 × 10⁻⁷ | 1,174 × 10⁻⁷ | −2 450,002 | 180,50 |
-| Précision renforcée | 324 / 23 | −3,162 × 10⁻¹⁰ | 2,546 × 10⁻⁹ | −2 450,052 | 194,27 |
-| Précision renforcée et dernière consigne modifiée | 324 / 23 | −1,008 × 10⁻⁹ | 8,313 × 10⁻¹⁰ | −1,401 × 10⁻⁶ | 185,35 |
+| Service | 320 / 20 | 1.184 × 10⁻⁷ | 1.174 × 10⁻⁷ | −2 450.002 | 180.50 |
+| Enhanced precision | 324 / 23 | −3.162 × 10⁻¹⁰ | 2.546 × 10⁻⁹ | −2 450.052 | 194.27 |
+| Enhanced precision with last setpoint modified | 324 / 23 | −1.008 × 10⁻⁹ | 8.313 × 10⁻¹⁰ | −1.401 × 10⁻⁶ | 185.35 |
 
-**Seule la dernière ligne change la commande.** En partant de 23 h, quatre
-essais de la sécante en 57,58 s proposent de relever de 1 870,37 Pa
-la pression finale de la source 11. Le décalage par rapport à la pression
-de départ à cette échéance devient -3763,04 Pa.
-Le [rapport des deux rejeux renforcés](precision.json) contrôle chaque
-échéance, le même état initial, les tolérances et le programme. Dans les
-deux cas, les défauts recalculés restent sous 10⁻⁷ kg à chaque fin de pas,
-les pressions d’étude sont respectées, les 39 écarts aux limites d’origine
-persistent. Le temps par intégration exclut la recherche de consigne et
-l’initialisation. La mise au point complète a demandé plusieurs simulations.
+**Only the last line modifies the control.** Starting from 23 h, four secant trials lasting 57.58 s suggest increasing the final source 11 pressure by 1,870.37 Pa. The deviation from the initial pressure at this time step becomes -3763.04 Pa. The [ratio of the two enhanced replays](precision.json) checks each time step, the same initial state, tolerances, and program. In both cases, recalculated defects remain below 10⁻⁷ kg at each step end, the studied pressures are respected, and the 39 original boundary deviations persist. Integration time excludes the search for setpoint and initialization. The full calibration required several simulations.
 
-Le retour du stock concerne une masse totale simulée, sans garantie de
-répartition spatiale, de contenu énergétique identique ni de reconduction
-le lendemain. Les contrôles temporels portent sur les pressions aux
-nœuds, les plafonds des conduites et la borne basse du régulateur 1.
-Ils ne vérifient pas de nouveau toutes les autres contraintes techniques
-du stationnaire à chaque instant.
+The inventory return refers to a total simulated mass, without spatial distribution guarantee, identical energy content, or continuity to the next day. Temporal checks focus on node pressures, pipe upper bounds, and the lower bound of regulator 1. They do not reverify all other technical constraints of the steady state at each instant.
 
-Le [rejeu à échanges compensés](../../../planning/bilan52/README.md)
-reprend la dernière ligne avec le même programme. Les trois lignes du
-tableau ci-dessus restent celles de la version antérieure à cette modification.
+The [replay with compensated exchanges](../../../planning/bilan52/README.md) restarts the last line with the same program. The three lines in the table above remain those from the version prior to this modification.
 
-## Reproduction du calcul
+## Calculation reproduction
 
-Lire le [protocole](protocole.md) et télécharger séparément
-[GasLib-4197](https://gaslib.zib.de/data.html) et ses nominations dans
-`back/dat`. Le jeu d’origine est monté sous `/archive` en lecture seule.
-La continuation a besoin d’un répertoire de nominations **vide** dans le
-conteneur pour essayer les débits intermédiaires. Le
-[lanceur](rejouer.sh) vérifie que les dossiers sont vides et que le fichier
-de départ reproduit l’empreinte de l’amorce intermédiaire. Les fichiers
-dérivés et les journaux volumineux restent hors dépôt.
+Read the [protocol](protocole.en.md) and download [GasLib-4197](https://gaslib.zib.de/data.html) and its nominations separately into `back/dat`. The original dataset is mounted read-only under `/archive`. Continuation requires an **empty** nominations directory in the container to try intermediate flows. The [launcher](rejouer.sh) checks that the directories are empty and that the starting file matches the fingerprint of the intermediate initial state. Derived files and large logs stay outside the repository.
 
-Depuis la racine du dépôt, préparer deux répertoires accessibles à
-l’utilisateur du conteneur. Les résultats publiés utilisent deux fils
-Rayon sous un plafond de deux CPU.
+From the root of the repository, prepare two user-accessible directories. Published results use two Rayon threads under a two-CPU ceiling.
 
 ```bash
 ./scripts/fetch_gaslib.sh GasLib-4197
@@ -172,36 +79,13 @@ docker compose run --rm --no-deps -T \
 '
 ```
 
-Les deux étapes d’amorce reproduisent toutes les valeurs numériques
-historiques. Le vecteur binaire trié des pressions et débits a pour
-empreinte `f48c60dfdfed34512949fe86bdf11c1e5ed9322cf9c8d0c199568df87adbf957`.
-Le JSON compact de l’amorce a une empreinte distincte du JSON avec espaces
-de la première campagne. Le calcul à 55 bar relatifs peut afficher un
-diagnostic interne de la factorisation creuse de faer. Le lanceur exige le
-résultat et son empreinte avant de poursuivre.
+The two initialization steps reproduce all historical numerical values. The sorted binary vector of pressures and flows has fingerprint `f48c60dfdfed34512949fe86bdf11c1e5ed9322cf9c8d0c199568df87adbf957`. The compact JSON of the initialization has a distinct fingerprint from the JSON with spaces from the first campaign. The 55 bar relative calculation can display an internal diagnosis of the sparse factorization of faer. The launcher requires both the result and its fingerprint before proceeding.
 
-Le fichier `pression.json` conserve le résultat historique avant correction
-du mélange. Le [rejeu du mélange](../melange50/README.md#reproduction)
-explique comment obtenir les deux exécutables et la sonde. Pour reproduire
-les refus historiques, lancer aussi `rejouer.sh` avec le témoin historique
-dans deux répertoires neufs. Conserver ce résultat séparé pour le
-comparatif des deux versions. Le [rapport corrigé](../melange50/resultats.json)
-couvre la grille de 1590. Les résultats hydrauliques des dix points déjà
-résolus, dont le départ du calcul sur 24 h, restent identiques. La campagne
-de précision utilise le moteur corrigé.
+The file `pression.json` preserves the historical result prior to mixture correction. The [mixture replay](../melange50/README.md#reproduction) explains how to obtain the two executables and the probe. To reproduce historical rejections, also launch `rejouer.sh` with the historical reference case in two new directories. Keep this result separate for comparative analysis between the two versions. The [corrected report](../melange50/resultats.json) covers the 1590 grid. The hydraulic results of the ten already solved points, including the 24-hour calculation start, remain identical. The precision campaign uses the corrected engine.
 
-Le [contrôle rapide](test_nomination.py) ne demande ni fichiers GasLib ni
-compilateur. Lancer `python3 -B -m unittest discover -s docs/science/validation/transient/c05/nomination50`
-à la racine. Le [générateur SVG](figure.py) lit les relevés horaires
-archivés. Il ne fait aucune interpolation hydraulique.
+The [quick check](test_nomination.py) does not require any GasLib files or a compiler. Launch `python3 -B -m unittest discover -s docs/science/validation/transient/c05/nomination50` from the root. The [SVG generator](figure.py) reads archived hourly records. It performs no hydraulic interpolation.
 
-Pour vérifier le réglage de précision et la recherche du stock initial,
-conserver les deux dossiers. Le programme à précision renforcée reprend le même
-état stationnaire et les mêmes contrôles de pression. Le mode
-`jour-strict` change uniquement les tolérances du transitoire.
-L’option `ajuster` recherche un décalage sur la dernière heure par la méthode
-de la sécante. Le calcul du dernier bloc d’une heure donne une proposition.
-Seul le nouveau rejeu continu partant du début décide du bilan final.
+To verify the precision setting and the search for the initial inventory, keep both directories. The enhanced precision program recovers the same steady-state state and the same pressure controls. The mode `jour-strict` modifies only the transient tolerances. The option `ajuster` searches for a one-hour lag using the secant method. The calculation of the last block of an hour provides a proposal. Only the new continuous replay starting from the beginning determines the final balance.
 
 ```bash
 docker compose run --rm --no-deps -T -e RAYON_NUM_THREADS=2 \

@@ -1,83 +1,31 @@
-# R12 · Reconstruction par relations physiques sur H₂-SimNet
+# R12 · Physical relation-based reconstruction on H₂-SimNet
 
-La reconstruction de PS2 satisfait les deux critères sur le scénario `down`.
-La reconstruction de MFS4 améliore l’erreur moyenne et échoue au seuil de
-couverture de 90 %. Le scénario avait déjà été évalué avec le modèle D02.
-Cette expérience de développement ne qualifie aucun des deux capteurs sur
-une série indépendante ou sur un réseau réel.
+The PS2 reconstruction satisfies both criteria on the `down` scenario. The MFS4 reconstruction improves the mean error but fails the 90% coverage threshold. The scenario had already been evaluated with model D02. This development experiment qualifies neither of the two sensors on an independent series or on a real network.
 
-| Canal | MAE | MAE du maintien | Couverture | Demi-largeur médiane | Demi-largeur p95 | Verdict de développement |
+| Channel | MAE | Maintenance MAE | Coverage | Median half-width | Half-width p95 | Development verdict |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
-| PS2 | 401,57 Pa | 39 736,07 Pa | 99,40 % | 1 354,94 Pa | 1 354,94 Pa | Deux critères satisfaits |
-| MFS4 | 0,40121 kg/s | 0,82408 kg/s | 89,81 % | 0,79164 kg/s | 2,01431 kg/s | Couverture insuffisante |
+| PS2 | 401.57 Pa | 39 736.07 Pa | 99.40 % | 1 354.94 Pa | 1 354.94 Pa | Two criteria satisfied |
+| MFS4 | 0.40121 kg/s | 0.82408 kg/s | 89.81 % | 0.79164 kg/s | 2.01431 kg/s | Insufficient coverage |
 
-Le modèle de pression applique à PS7 la différence imposée par la source
-nominale Simscape. Les identifiants de blocs permettent de suivre le chemin
-dans `simulink/systems/system_root.xml`. Le capteur 51 est sur l’entrée de
-la source 239 et le capteur 318 sur sa sortie. La rampe 241 pilote la
-source. Les blocs 57 et 319, les tags S2 et S7, le sous-système 462 et
-`save_model_data_down.m` relient ces deux capteurs aux colonnes du CSV.
-Les pressions PS7 du test restent dans la plage mesurée en calibration.
-La rampe se prolonge au-delà de la plage de calibration au cours des 15 000
-instants. L’essai utilise donc une extrapolation de commande fixée par le
-schéma. La MAE de PS2 est voisine de celle qu’on attend du bruit de PS7 seul.
+The pressure model applies to PS7 the difference imposed by the nominal source in Simscape. Block identifiers allow tracing the path in `simulink/systems/system_root.xml`. Sensor 51 is located at the inlet of source 239, and sensor 318 is at its outlet. Ramp 241 controls the source. Blocks 57 and 319, tags S2 and S7, subsystem 462, and `save_model_data_down.m` connect these two sensors to the CSV columns. The PS7 pressure during the test remains within the calibration-measured range. The ramp extends beyond the calibration range over the 15,000 time instants. The test thus involves a fixed command extrapolation scheme. The MAE of PS2 is close to that expected from PS7 noise alone.
 
-Pour MFS4, le bloc 196, son convertisseur 199, le tag M4, le sous-système
-462 et le script d’export relient la mesure à l’entrée de la conduite P6.
-Les deux prédicteurs de débit exploitent respectivement la perte de
-pression dans P6 (bloc 108, PS10 et PS5) et dans la chaîne amont P4 + P7
-(blocs 106 et 221, PS3/PS12 et PS4/PS9). Les pertes observées sortent de la
-plage du régime de calibration sur les 15 000 instants. La demi-largeur
-moyenne passe de 0,730 à 1,592 kg/s après le changement de régime à 17 000 s.
-La couverture passe de 100 % à 49,03 % et le biais de −0,034 à −1,581 kg/s.
-Au total, 13 471 instants sur 15 000 sont couverts, soit 29 de moins que le
-seuil. Le p95 de l’erreur absolue atteint 2,203 kg/s. L’incertitude estimée
-à partir de la calibration ne suffit pas pour la baisse de la pression du
-réservoir qui débute à 17 000 s. Le schéma place ce changement dans la
-rampe du bloc 439 du sous-système 12. Il ne fait pas partie des entrées du
-modèle de débit. Le résultat et le seuil restent tels qu’ils ont été fixés.
+For MFS4, block 196, its converter 199, tag M4, subsystem 462 and the export script link the measurement to the inlet of pipe P6. The two flow predictors use the pressure loss in P6 (block 108, PS10 and PS5) and in the upstream chain P4 + P7 (blocks 106 and 221, PS3/PS12 and PS4/PS9), respectively. Observed losses fall outside the calibration regime's range at all 15 000 times. Mean half-width increases from 0.730 to 1.592 kg/s after the regime change at 17 000 s. Coverage falls from 100 % to 49.03 % and bias shifts from −0.034 to −1.581 kg/s. In total, 13 471 of 15 000 times are covered, 29 short of the threshold. The p95 absolute error reaches 2.203 kg/s. The uncertainty estimated from calibration is insufficient for the reservoir pressure drop beginning at 17 000 s. The diagram places this change in the ramp of block 439 in subsystem 12. It is absent from the flow model inputs. The result and threshold remain as originally set.
 
-## Correction de lecture du schéma après notation
+## Schema reading correction after annotation
 
-Le protocole scellé regroupe PS4 et PS9 au même nœud. La vérification
-du schéma montre que la restriction 172 sépare ces deux capteurs.
-Leur moyenne reste une approximation empirique. PS3 et PS12 partagent
-bien le même nœud. Le protocole original, les prédictions et le verdict
-sont conservés sans modification. Le [contrôle du bilan](bilan/README.md)
-précise quelles mesures complémentaires permettraient de déterminer MFS4.
+The sealed protocol groups PS4 and PS9 at the same node. Schema verification shows that restriction 172 separates these two sensors. Their average remains an empirical approximation. PS3 and PS12 correctly share the same node. The original protocol, predictions, and verdict are preserved without modification. The [balance check](bilan/README.md) specifies which additional measurements would be required to determine MFS4.
 
-## Séries complémentaires disponibles dans l’archive locale
+## Supplementary time series available in the local archive
 
-`center` et `up` restent écartés. Leurs modèles ne comportent que dix voies
-de pression et trois de débit, alors que les CSV en annoncent douze et
-quatre. La correspondance requise pour MFS4 manque. [Contrôle D01](../../h2-simnet/README.md).
+`center` and `up` remain disconnected. Their models contain only ten pressure and three flow pathways, while the CSV files indicate twelve and four, respectively. The required correspondence for MFS4 is missing. [Control D01](../../h2-simnet/README.md).
 
-L’archive contient des séries de perturbation `anom_gestdown`, dont
-`constant_segment/leakG3.csv` et `constant_segment/startdelayC1.csv`.
-Le modèle `Anomalous_HNetwork_gest_down.slx` conserve les connexions
-pertinentes des modèles de pression et de débit, ainsi que les valeurs de
-la rampe 241. Les données de chaque cas restent à relier au modèle et aux
-commandes effectivement appliquées. Ces cas ont été repérés dans l’archive
-sans ouvrir leurs cibles. Ils pourraient servir d’essais de transfert avec
-modification de régime une fois cette provenance établie, à condition de
-réserver les cibles avant développement et de contrôler séparément les
-segments communs au nominal et les segments réellement perturbés. Les
-versions bruitée et propre d’une même simulation ne constituent qu’une
-seule réalisation. Aucune autre série n’a été qualifiée ni notée ici.
+The archive contains perturbation series `anom_gestdown`, including `constant_segment/leakG3.csv` and `constant_segment/startdelayC1.csv`. Model `Anomalous_HNetwork_gest_down.slx` preserves the relevant connections from the pressure and flow models, as well as the values of ramp 241. The data of each case remains to be linked to the model and to the actually applied controls. These cases have been identified in the archive without opening their targets. They could serve as transfer tests with operating mode modification once provenance is established, provided that targets are reserved prior to development and that both nominal and actually perturbed segments are separately controlled. The noisy and clean versions of a single simulation constitute only one realization. No other series has been classified or noted here.
 
-La [vérification de provenance](provenance/README.md) examine les modèles,
-les scripts et le répertoire de l’archive sans lire les cibles. Le schéma
-générique montre la commande G3 à 1 s et le démarrage de C1 à 10 s.
-Le lien entre ces commandes et les deux fichiers manque. Les scénarios
-restent hors qualification indépendante.
+The [provenance verification](provenance/README.md) examines models, scripts, and the archive directory without reading the targets. The generic schema shows command G3 at 1 s and the start of C1 at 10 s. The link between these commands and the two files is missing. The scenarios remain unqualified independently.
 
 ## Reproduction
 
-Utiliser Python 3.10+ avec la bibliothèque standard. Le code reprend les
-contrôles D02 pour les entrées, la grille UTC, les unités et la notation.
-Suivre la [conversion D01](../../h2-simnet/README.md) pour préparer les
-fichiers autorisés et le fichier réservé à l’évaluateur. Depuis la racine
-du dépôt, remplacer `out` par le répertoire de conversion.
+Use Python 3.10+ with the standard library. The code inherits the D02 controls for inputs, the UTC mesh, units, and notation. Follow the [conversion D01](../../h2-simnet/README.md) to prepare the authorized files and the evaluator-reserved file. From the root of the repository, replace `out` with the conversion directory.
 
 ```sh
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
@@ -92,9 +40,4 @@ python3 -B "$physique/evaluate.py" "$out/physique" \
 cmp "$out/verdict-physique.json" "$physique/verdict.json"
 ```
 
-Deux exécutions ont produit les mêmes prédictions, modèle, scellé et
-verdict à l’octet près. Une modification du CSV a été rejetée avant
-l’ouverture des cibles. Les cinq tests ciblés passent. Le
-[protocole](protocole.md) et le [scellé](seal.json) ont été fixés avant la
-notation. Le [verdict numérique](verdict.json) couvre les 15 000 instants
-entiers, indépendamment du statut d’extrapolation.
+Two executions produced identical predictions, model, sealed and verdict byte-by-byte. A CSV modification was rejected before opening the targets. The five targeted tests pass. The [protocol](protocole.en.md) and the [seal](seal.json) were fixed prior to notation. The [numerical verdict](verdict.json) covers the 15,000 integer instants, independently of extrapolation status.

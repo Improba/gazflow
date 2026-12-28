@@ -1,57 +1,39 @@
-# GasLib-4197, restituer le stock à 24 h par la pression de la source 11
+# GasLib-4197: restore the inventory to 24 hours by setting source pressure to 11.
 
-Ce banc de pilotage numérique cherche une consigne pour chaque paire de nomination et de loi de stockage, au pas maximal de 300 s. Les commandes de débit et les soutirages restent identiques. La seule modification porte sur la pression de la source 11 à 24 h. Le [pilote du banc](../../../../../../back/crates/gazflow-io/examples/echelle40/pilotage42.rs) l'interpole linéairement depuis la valeur à 23 h.
+This digital control benchmark seeks a setpoint for each pair of nomination and storage law, at a maximum time step of 300 s. The flow commands and withdrawals remain unchanged. The only modification is the source pressure at 11 set to 24 hours. The [bench control](../../../../../../back/crates/gazflow-io/examples/echelle40/pilotage42.rs) linearly interpolates this value from the 23-hour value.
 
-## Témoins à commandes fixes
+## Fixed-command reference cases
 
-La contre-épreuve historique utilise les [16 journées de relaxation57](../relaxation57/corrige.json). Les écarts de stock à 300 s sont de −2,29 et −1 161,29 kg sur 2476, de −4,76 et −1 322,31 kg sur 1590, en isotherme puis en relaxation. Les quatre bilans de matière sont conformes. Les quatre restitutions échouent. Entre 300 et 37,5 s, le stock final de la 1590 isotherme varie de plus de 23 kg à consignes fixes. Une consigne réglée à 300 s doit donc être requalifiée si le pas change.
+The historical counter-test uses the [16 days of relaxation57](../relaxation57/corrige.json). Inventory deviations at 300 s are −2.29 and −1,161.29 kg out of 2476, and −4.76 and −1,322.31 kg out of 1590, in isothermal then relaxation phases. All four mass balances are correct. All four restorations fail. Between 300 and 37.5 s, the final inventory of the 1590 isothermal case varies by more than 23 kg under fixed setpoints. A setpoint adjusted at 300 s must therefore be requalified if the time step changes.
 
-Le [contrôle hors ligne](verifier.py) vérifie les empreintes des 16 traces historiques et réexamine les quatre journées à 300 s. Chaque campagne de recalage requiert ses **propres témoins à commandes fixes**, exécutés avec le même binaire, les mêmes fils et les mêmes [entrées de référence](../relaxation57/entrees.json). Les scripts contrôlent aussi l'identité de l'état initial, densités comprises. Les observations jusqu'à 23 h incluse doivent toutes coïncider avec celles du témoin de la paire, y compris les champs supplémentaires éventuels de l'instrumentation.
+The [offline control](verifier.py) checks the fingerprints of the 16 historical traces and re-examines the four days at 300 s. Each calibration campaign requires its own **fixed-control reference cases**, executed with the same binary, the same threads, and the same [reference inputs](../relaxation57/entrees.json). The scripts also verify the initial state identity, including density values. Observations up to 23 h inclusive must all match those of the pair reference case, including any additional instrument fields.
 
-## Essais à 300 s
+## Tests at 300 s
 
-Le [premier essai](reglage.py) estime le gain en kg/Pa à partir des écarts arrondis de +6 931 et +5 245 kg publiés par [isolement55](../isolement55/README.md) et de la différence de pression finale des programmes avant et après correction. Cette estimation donne uniquement le premier déplacement de pression, égal à l'opposé du défaut de stock du nouveau témoin divisé par le gain. Si le résultat reste hors cible, le [pilote](piloter.py) recalcule la pente sur les deux dernières journées par la méthode de la sécante. Il refuse une pente nulle ou négative et conserve une rampe montante entre la consigne de 23 h et la pression de départ. Le calcul s'arrête après quatre propositions au plus, au premier refus ou dépassement des bornes, ou dès que la cible est atteinte.
+The [first test](reglage.py) estimates the gain in kg/Pa from the rounded deviations of +6 931 and +5 245 kg published by [isolement55](../isolement55/README.md) and the final pressure difference between the programs before and after correction. This estimate provides only the first pressure displacement, equal to the negative of the new reference case's linepack defect divided by the gain. If the result remains outside the target, the [pilot](piloter.py) recalculates the slope over the last two days using the secant method. It rejects a zero or negative slope and maintains an ascending ramp between the 23 h setpoint and the initial pressure. The calculation stops after at most four proposals, upon the first rejection or bound violation, or as soon as the target is reached.
 
-Chaque proposition est écrite avant simulation et rejouée sur 86 400 s depuis l'amorce contrôlée. Aucune reprise à 23 h ni modification de commande au cours du calcul. Les résultats servent au réglage, sans constituer une validation indépendante de la commande sur une autre grille ou une autre journée.
+Each proposal is written before simulation and replayed over 86 400 s starting from the controlled initial state. No restart at 23 h or command modification occurs during the calculation. The results are used for tuning, without constituting an independent validation of the control on another grid or another day.
 
-Les contrôles [de relaxation57](../relaxation57/README.md) conservent 23 284 bornes au départ, 100 728 pressions horaires, cinq débitmètres à chaque pas et les signalements du moteur sur les autres limites en fin de pas. La pression de la source 11 doit aussi reproduire les 24 consignes. Le défaut cumulé recalculé doit rester au plus à 10⁻⁷ kg à chaque pas. La restitution exige un écart absolu strictement inférieur à 1 kg. La durée du rejeu doit être strictement inférieure à 300 s pour satisfaire l'ensemble des critères. Chaque durée exclut les essais précédents. Une excursion entre deux observations et la disponibilité réelle de la source restent ouvertes.
+The relaxation controls [relaxation57](../relaxation57/README.md) preserve 23 284 initial bounds, 100 728 hourly pressures, five flow meters at each step, and the solver's signals on other limits at the end of each step. The source pressure 11 must also reproduce the 24 setpoints. The accumulated defect recalculated must remain at most 10⁻⁷ kg at each step. The restitution requires an absolute error strictly below 1 kg. The replay duration must be strictly below 300 s to satisfy all criteria. Each duration excludes previous tests. A deviation between two observations and the actual source availability remain open.
 
-## Résultats du 27 décembre 2026
+## Results as of December 27, 2026
 
-Les [quatre réglages](resultats.json) respectent les trois critères. Le
-[binaire de la campagne](../convergence58/README.md) utilise le noyau
-`5a9a71d8` et la compilation native sur Intel Core Ultra 7 155H. Le pas
-maximal vaut 300 s. Les durées portent sur une journée complète chacune.
-Les témoins ont tourné deux par deux. Les essais de réglage ont tourné un
-par un avec la même part de deux CPU. Leur différence de durée ne mesure
-donc pas l'effet de la consigne.
+The [four settings](resultats.json) satisfy the three criteria. The [campaign binary](../convergence58/README.md) uses the `5a9a71d8` kernel and native compilation on Intel Core Ultra 7 155H. The maximum time step is 300 s. Each duration covers a full day. The references have run in pairs. The tuning tests have run individually, each using the same share of two CPU cores. Their duration difference therefore does not reflect the effect of the setpoint.
 
-| Cas | Stock du témoin (kg) | Variation de consigne par rapport au témoin (Pa) | Essais | Stock final moins initial (kg) | Témoin (s) | Dernier essai (s) |
+| Case | Reference case inventory (kg) | Setpoint variation relative to reference case (Pa) | Tests | Final inventory minus initial inventory (kg) | Reference case(s) | Last trial (s) |
 |---|---:|---:|---:|---:|---:|---:|
-| 2476 isotherme | −2,283 | +1,764 | 1 | +0,015006 | 296,52 | 236,67 |
-| 2476 relaxation | −1 161,293 | +910,476 | 2 | −0,016354 | 293,94 | 227,11 |
-| 1590 isotherme | −4,757 | +3,614 | 1 | +0,024645 | 290,46 | 224,13 |
-| 1590 relaxation | −1 322,312 | +1 020,687 | 2 | −0,022999 | 279,90 | 223,43 |
+| 2476 isothermal case | −2.283 | +1.764 | 1 | +0.015006 | 296.52 | 236.67 |
+| 2476 relaxation case | −1 161.293 | +910.476 | 2 | −0.016354 | 293.94 | 227.11 |
+| 1590 isothermal case | −4.757 | +3.614 | 1 | +0.024645 | 290.46 | 224.13 |
+| 1590 relaxation case | −1 322.312 | +1 020.687 | 2 | −0.022999 | 279.90 | 223.43 |
 
-Le stock du témoin est également exprimé en variation depuis le départ.
-Les premiers essais en relaxation ont laissé −16,495 et −20,771 kg.
-Les six essais gardent l'empreinte du témoin jusqu'à 23 h incluse et
-le défaut cumulé maximal recalculé reste inférieur à 1,07 × 10⁻⁸ kg.
-Les six simulations de réglage représentent environ 23 minutes au total,
-hors témoins et contrôles. La cible de 300 s porte sur le rejeu d'une
-consigne établie. Le réglage est spécifique à chaque loi et à cette grille.
-Une précision numérique au gramme sur quelque 33 millions de kg ne donne
-pas la précision d'une mesure du stock en exploitation.
+The reference case inventory is also expressed as variation from the start. The first relaxation trials left −16.495 and −20.771 kg. The six tuning trials retain the reference case fingerprint up to 23 h inclusive, and the accumulated defect maximum remains below 1.07 × 10⁻⁸ kg. The six tuning simulations represent a total of approximately 23 minutes, excluding reference cases and controls. The 300 s target applies to replaying a setpoint. Tuning is specific to each law and this mesh. A numerical precision at the gram level over some 33 million kg does not provide the precision of an operational inventory measurement.
 
-Pour obtenir les quatre programmes sans recalcul, exécuter
-`python3 -B programmes.py /out/programmes` depuis ce dossier. Le
-[générateur](programmes.py) vérifie que chaque fichier a exactement
-l'empreinte utilisée par le moteur. Les valeurs arrondies du tableau ne
-servent pas à reconstruire les programmes.
+To obtain the four programs without recomputation, execute `python3 -B programmes.py /out/programmes` from this directory. The [generator](programmes.py) verifies that each file has exactly the fingerprint used by the engine. The rounded values in the table are not used to reconstruct the programs.
 
-## Reproduire
+## Reproduce
 
-Reprendre la [préparation de relaxation57](../relaxation57/README.md#reproduire-les-deux-campagnes) dans le conteneur backend, avec le même budget CPU. Le binaire instrumenté choisi pour la campagne est désigné par `$b`. Monter les 16 traces historiques du moteur corrigé sous `/historique`, les amorces sous `/out/isole` et le corpus sous `/archive` et `dat` en lecture seule. Utiliser une sortie neuve pour chaque binaire.
+Restart the [relaxation preparation57](../relaxation57/README.md#reproduce-both-campaigns) in the backend container, with the same CPU budget. The instrumented binary selected for the campaign is designated by `$b`. Load the 16 historical traces of the corrected engine under `/historique`, the initial guesses under `/out/isole`, and the corpus under `/archive` and `dat` in read-only mode. Use a new output for each binary.
 
 ```bash
 cd /app/back
@@ -69,4 +51,4 @@ done
 python3 -B "$d/stock58/verifier.py" /archive /out/isole /historique /out/stock > /out/stock58.json
 ```
 
-Le [préparateur facultatif](preparer.py) prend `/out/stock` après création des témoins et permet de consulter les quatre premières propositions. Le pilote accepte une relance avec les mêmes entrées et conserve les refus. Son code de sortie 0 indique une restitution dans les bornes avec bilan conforme, indépendamment de la durée. Le vérificateur hors ligne inclut la durée dans son verdict et imprime aussi le rapport en cas d'échec de ce critère. En omettant le dernier répertoire, il vérifie uniquement la contre-épreuve historique. Aucune donnée GasLib brute ne doit être versionnée.
+The [optional preparer](preparer.py) performs `/out/stock` after creating reference cases and allows viewing the first four proposals. The pilot accepts a restart with the same inputs and retains the rejections. Its exit code 0 indicates a restitution within bounds with a conforming balance, regardless of duration. The offline verifier includes duration in its verdict and prints the report in case this criterion fails. By omitting the last directory, it verifies only the historical counter-test. No raw GasLib data shall be versioned.

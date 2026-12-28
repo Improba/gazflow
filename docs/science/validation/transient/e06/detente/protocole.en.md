@@ -1,0 +1,11 @@
+> English translation. [Original evidence file](protocole.md) preserved verbatim.
+
+# Exploratory protocol N₂ 11
+
+Setpoint choices made prior to extraction of the first passages. The geometry, metadata, and extrema of the [audit](../azote/README.md) are already known. No physical acceptance criterion. No parameter is adjusted.
+
+* Theoretical reference case set at 5.13 MPa absolute, 283.15 K, γ = 1.4, R derived from 28.0134 g/mol, 61.654 m and 40.8 mm. Hypothetical backpressure of 0.1 MPa absolute. Secondary sensitivity case with another initial pressure convention at 5.23 MPa absolute. Do not select between these hypotheses based on consistency.
+* Only the first five internal pressure sensors PT201 to PT205 along the tPT axis, at 10 °C rack positions. This choice follows the method of [Munkejord et al., §2.4.3](https://www.pvv.ntnu.no/~stm/dring/depress-co2-exp.pdf#page=10) for high pressures. Verify the continuity of the rapid cadence from −45 to +20 ms, without added filtering. Local reference by equal path is the median of values from −45 to −5 ms. Then search for the first drops of 2, 5, 10, 15, and 20 bar up to +20 ms. Keep the two raw timestamps bounding each drop and interpolate linearly between them. Signal any returns above each level. A series lacking a unique first passage in the sense of the first identifiable descending interval or with non-strictly ordered intermediate timestamps prohibits velocity estimation.
+* Compare the time delay PT205 minus PT201 and the inverse of the ordinary least squares slope of t versus x with a free constant to the ideal solution. The five timestamps must be preserved. Neither the absolute zero of tPT nor a separate additive constant per manometer is required.
+* Perturb the threshold of ±1.2 bar, sum of the two amplitudes of 60 kPa indicated by the authors for a single measurement. For each path, extend the bounds to the enclosing samples. Propagate the bounds using the sign of the regression weights. This sensitivity scenario is not a confidence interval. It does not account for position uncertainties, instrumental delays, or filtering effects. Do not reuse any global velocity uncertainty from another test.
+* Do not compare temperature, flow rate, linepack, gas material velocity, or energy balance against measurements. The E06 domain remains rejected.

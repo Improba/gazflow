@@ -1,8 +1,8 @@
-# Rejouer l'essai avec des entrées séparées
+# Replay the test with separate inputs
 
-Préparer les données et le point initial `c12-582.jsonl` selon la [procédure C12](../../nominations/c12-582/README.md#reproduction-et-provenance). Le journal doit être contrôlé par `audit.py`. L'essai publié reprend une copie du journal stationnaire C12 historique. Les horodatages et durées d'un nouveau calcul peuvent changer l'empreinte du journal stationnaire et de toutes les archives qui le désignent.
+Prepare the data and initial point `c12-582.jsonl` according to the [procedure C12](../../nominations/c12-582/README.md#reproduction-and-origin). The log must be checked by `audit.py`. The published test reuses a copy of the historical steady-state log C12. Timestamps and durations of a new calculation may alter the fingerprint of the steady-state log and all archives that reference it.
 
-Depuis la racine d'une copie de travail jetable de la révision historique `4183e1a1f0bf73d8ec8d753b5064976f8a0cd797`, reconstruire le banc sans modifier la bibliothèque. Cette révision est celle qui précède le [raffinement intégré](../newton50/README.md). Pour tester le nouveau moteur, suivre plutôt le [protocole actuel](../replan50/README.md).
+From the root of a disposable working copy of the historical revision `4183e1a1f0bf73d8ec8d753b5064976f8a0cd797`, reconstruct the bench without modifying the library. This revision is the one preceding the [integrated refinement](../newton50/README.md). To test the new engine, follow instead the [current protocol](../replan50/README.md).
 
 ```sh
 set -eu
@@ -18,7 +18,7 @@ patch -s -o - "$tmp/replan42.rs" < "$lot/replan49/replan49.patch" > "$src/replan
 echo "20c88121c8825e285a09b464742d2f238908131c90ad777e743b3d0973e71b19  $src/replan49.rs" | sha256sum -c -
 ```
 
-Utiliser le conteneur backend limité à deux CPU, hors réseau. Monter les sources et `dat` sous `/app/back`, les documents sous `/app/docs`, le registre et la cible Cargo partagés entre les lancements et le journal stationnaire en lecture seule sous `/steady`. Conserver hors dépôt les données, exécutables, mesures, états et journaux. Préparer cinq répertoires vides `day1`, `truth`, `estimate`, `plans` et `actual` sous un répertoire de résultats neuf. Pour chaque lancement, depuis `/app/back`, définir ces variables.
+Use the backend container limited to two CPU cores, disconnected from the network. Mount the sources and `dat` under `/app/back`, documents under `/app/docs`, the registry and Cargo target shared between runs, and the steady-state log read-only under `/steady`. Keep outside the repository the data, executables, measurements, states, and logs. Prepare five empty directories `day1`, `truth`, `estimate`, `plans`, and `actual` under a new results directory. For each run, starting from `/app/back`, define these variables.
 
 ```sh
 set -eu
@@ -27,9 +27,9 @@ lot=/app/docs/science/validation/planning/replan49
 exe=target/release/examples/replan49
 ```
 
-## Préparation et référence
+## Preparation and reference
 
-Monter `day1` sous `/out`.
+Mount `day1` under `/out`.
 
 ```sh
 cargo build --offline --locked --release -p gazflow-io --example replan49
@@ -37,27 +37,27 @@ python3 -B -m unittest discover -s "$lot" -v
 "$exe" /steady day1 /out/h18.json > /out/day1.jsonl
 ```
 
-Dans un nouveau conteneur, monter uniquement `day1/h18.json` sous `/h18` en lecture seule et `truth` sous `/out` en plus des volumes communs.
+In a new container, mount only `day1/h18.json` under `/h18` in read-only mode and `truth` under `/out`, in addition to the common volumes.
 
 ```sh
 "$exe" /steady truth /h18 /out/actual.json > /out/truth.jsonl
 ```
 
-Monter `truth/truth.jsonl` sous `/truth` en lecture seule et `estimate` sous `/out` pour produire les mesures.
+Mount `truth/truth.jsonl` under `/truth` in read-only mode and `estimate` under `/out` to produce the measurements.
 
 ```sh
 python3 -B "$lot/mesures.py" /truth > /out/mesures.json
 ```
 
-## Estimation et décision
+## Estimation and decision
 
-Monter `day1/h18.json` sous `/h18` et `estimate/mesures.json` sous `/mesures` en lecture seule, ainsi que `estimate` sous `/out`. Le journal et l'état simulé de référence ne sont plus montés.
+Mount `day1/h18.json` under `/h18` and `estimate/mesures.json` under `/mesures` in read-only mode, as well as `estimate` under `/out`. The log and the reference simulated state are no longer mounted.
 
 ```sh
 "$exe" /steady estimate /h18 /mesures /out/h24.json > /out/estimate.jsonl
 ```
 
-Pour le test négatif, monter à la place de `/out` un répertoire neuf et conserver les deux entrées en lecture seule. La seconde réception est reportée d'une seconde après la décision.
+For the negative test, mount instead of `/out` a new directory and keep the two read-only entries. The second reception is deferred by one second after the decision.
 
 ```sh
 python3 -c 'import json
@@ -72,7 +72,7 @@ test ! -s /out/late.jsonl
 test ! -e /out/h24.json
 ```
 
-Monter `estimate/h24.json` sous `/h24` en lecture seule et `plans` sous `/out`.
+Mount `estimate/h24.json` under `/h24` in read-only mode and `plans` under `/out`.
 
 ```sh
 for plan in hold quarter
@@ -83,11 +83,11 @@ python3 -B "$lot/choix.py" /out > /out/choice.json
 sha256sum /out/choice.json
 ```
 
-Conserver l'empreinte avant les réalisations et placer `choice.json` à la racine des résultats.
+Preserve the fingerprint before execution and place `choice.json` at the root of the results.
 
-## Réalisations et contrôle
+## Executions and checks
 
-Monter `truth/actual.json` sous `/actual` en lecture seule et le répertoire `actual` sous `/out`.
+Mount `truth/actual.json` under `/actual` in read-only mode and the directory `actual` under `/out`.
 
 ```sh
 for plan in actual_hold actual_quarter
@@ -96,22 +96,22 @@ do
 done
 ```
 
-Enfin monter les résultats complets sous `/results`. Contrôler que l'empreinte de `choice.json` coïncide avec celle conservée avant les réalisations. Le lecteur recalcule ce choix depuis les seules prévisions et vérifie les sept journaux.
+Finally, mount the complete results under `/results`. Check that the fingerprint of `choice.json` matches the one preserved before execution. The reader recalculates this choice from the only forecasts and verifies the seven logs.
 
 ```sh
 sha256sum /results/choice.json
 python3 -B "$lot/controle.py" /results /steady dat > /results/rapport.json
 ```
 
-L'option `--j1`, avant les trois chemins, permet une relecture partielle dès la fin de l'estimation. Elle ne donne aucun verdict économique. En mode complet, une pièce incohérente provoque une exception. Un refus de bilan ou de stock donne un rapport avec `validated: false`, les motifs dans `failures`, `scoring: null` et le code 1. Comparer les empreintes des pas, les bilans et les écarts économiques au [rapport publié](rapport.json). Les durées varient avec la machine.
+The option `--j1`, before the three paths, allows partial re-reading already at the end of estimation. It provides no economic verdict. In full mode, an inconsistent entry triggers an exception. A balance or inventory rejection generates a report with `validated: false`, the reasons in `failures`, `scoring: null`, and error code 1. Compare the fingerprints of the steps, the balances, and the economic differences against the [published report](rapport.json). The durations vary with the machine.
 
-## Incidents de préparation
+## Preparation incidents
 
-Deux démarrages Docker sans intégration ont échoué, d'abord parce que la copie en lecture seule ne contenait pas le répertoire `back/dat`, puis parce qu'un montage masquait les exemples Cargo existants. La copie jetable complète, avec `back/dat` et `back/target` préparés, a compilé. Une erreur de lecture du lanceur local modifié en cours d'exécution est survenue après l'écriture complète de `day1` et de l'état de 18 h. La suite a repris à `truth`, en conservant les 216 pas et leur archive.
+Two Docker starts without integration failed: first because the read-only copy did not contain the directory `back/dat`, then because a mount masked the existing Cargo examples. The complete disposable copy, with `back/dat` and `back/target` prepared, compiled successfully. A launcher reading error occurred during runtime after the complete writing of `day1` and the 18 h state. Execution resumed at `truth`, preserving the 216 steps and their archive.
 
-## Deux reprises complémentaires
+## Two additional restarts
 
-Depuis la copie de travail où `replan49.rs` vient d'être généré, construire les deux variantes séparément à partir du même fichier.
+Starting from the working copy where `replan49.rs` has just been generated, build the two variants separately from the same file.
 
 ```sh
 set -eu
@@ -126,62 +126,62 @@ echo "d48c2c7ea3a220564dd479af601b0f28339bd09d94dea1b243657e81ca95c13c  $src/rep
 echo "9f73ddeb96ba195b17b868d7be61ab99825fd76c3e2a8432946b87e8c8ece780  $src/replan49c.rs" | sha256sum -c -
 ```
 
-Dans le conteneur backend, compiler ces bancs.
+In the backend container, compile these benchmarks.
 
 ```sh
 cargo build --offline --locked --release -p gazflow-io --example replan49b --example replan49c
 ```
 
-### Essai B, reprise de six heures
+### Test B, restart of six hours
 
-Conserver la première campagne. Ajouter les répertoires `review` et `review2` à sa racine. Dans `review`, recopier le répertoire `truth` de la première campagne. Pour `review2`, créer un répertoire `truth` vide et y générer une nouvelle référence avec la même archive de 18 h. Utiliser les montages de l'étape de référence ci-dessus.
+Keep the first campaign. Add directories `review` and `review2` to its root. In `review`, copy the directory `truth` from the first campaign. For `review2`, create an empty directory `truth` and generate a new reference within it using the same archive at 18 h. Use the reference setup from the above reference step.
 
 ```sh
 target/release/examples/replan49b /steady truth /h18 /out/actual.json > /out/truth.jsonl
 ```
 
-Pour chaque reprise, créer un sous-répertoire `estimate` neuf. Monter le journal de référence de cette reprise sous `/truth` en lecture seule et `estimate` sous `/out`.
+For each restart, create a new subdirectory `estimate`. Mount the reference log of this restart under `/truth` in read-only and under `estimate` under `/out`.
 
 ```sh
 python3 -B "$lot/mesures_b.py" /truth > /out/mesures.json
 ```
 
-Retirer le montage du journal. Monter l'état commun de 18 h sous `/h18` en lecture seule, en conservant uniquement le répertoire de l'estimation concernée sous `/out` en plus des volumes communs.
+Remove the mount of the log. Mount the common state at 18 h under `/h18` in read-only, keeping only the estimation directory concerned under `/out`, in addition to the common volumes.
 
 ```sh
 target/release/examples/replan49b /steady estimate /h18 /out/mesures.json /out/h24.json > /out/estimate.jsonl
 ```
 
-Pour la relecture, monter la première campagne enrichie des deux reprises sous `/results`. Le code 1 sans exception signale un refus de bilan.
+For replay, mount the first campaign enriched with the two restarts under `/results`. Code 1 unconditionally signals a rejection of the balance.
 
 ```sh
 python3 -B "$lot/controle_b.py" /results /steady dat > /results/rapport_b.json
 ```
 
-### Essai C, Newton resserré
+### Test C, Newton tightened
 
-Reprendre toute la première campagne dans un répertoire neuf en remplaçant `exe` par `target/release/examples/replan49c`. Conserver les mêmes scripts de mesures et de classement, et la séparation des montages. Une fois la décision enregistrée, exécuter les deux réalisations. Pour cette variante, les deux prévisions ont été exécutées simultanément dans le même conteneur limité à deux CPU. Les deux réalisations ont ensuite partagé le même quota. Attendre la fin des deux processus avant de lancer l'étape suivante. Les temps individuels ne sont pas directement comparables à ceux des calculs séquentiels.
+Restart the entire first campaign in a new directory, replacing `exe` with `target/release/examples/replan49c`. Keep the same measurement and classification scripts, and the separation of mounts. Once the decision is recorded, execute the two runs. For this variant, both forecasts were executed simultaneously within the same container limited to two CPU cores. The two runs then shared the same quota. Wait for both processes to complete before launching the next step. Individual run times are not directly comparable to sequential calculations.
 
 ```sh
 python3 -B "$lot/controle.py" --strict /results /steady dat > /results/rapport_c.json
 ```
 
-Pour le [diagnostic du maintien](diagnostic.py), placer le rapport de C dans `verification/rapport.json` sous les résultats de C. Le lecteur vérifie l'empreinte des pas avant de calculer en décimal les flux aux ports, les défauts de cellule et le bilan de la seconde moitié de J2.
+For the [maintenance diagnosis](diagnostic.py), place the C report under `verification/rapport.json` within the C results. The reader checks the fingerprint of the steps before computing decimal flow rates at ports, cell defects, and the balance of the second half of J2.
 
 ```sh
 python3 -B "$lot/diagnostic.py" /results /steady dat > /results/diagnostic.json
 ```
 
-### Essai D, décision après reprise enrichie
+### Test D, decision after enriched restart
 
-Partir du même dossier d'exemples que B et C. Les réalisations C doivent avoir passé les contrôles même si une prévision est refusée. Vérifier l'absence de motif commençant par `actual` dans `failures`. Réutiliser les répertoires `day1`, `truth` et `actual` de C en lecture seule. Créer de nouveaux répertoires `estimate` et `plans`.
+Start from the same example directory as B and C. The runs of C must have passed the checks even if one forecast is rejected. Verify the absence of any pattern starting with `actual` in `failures`. Reuse directories `day1`, `truth`, and `actual` from C in read-only. Create new directories `estimate` and `plans`.
 
 ```sh
 patch -s -o - "$src/replan49b.rs" < "$lot/replan49d.patch" > "$src/replan49d.rs"
 echo "0ad636b54433c58f822280e264785bd964b4f9409d2bd5c2739986d65e320cd2  $src/replan49d.rs" | sha256sum -c -
 ```
 
-Dans Docker, compiler l'exemple `replan49d`. Reprendre les montages de B avec le journal de référence de C pour produire `mesures.json` par `mesures_b.py`. Lancer l'estimation de B avec `replan49d` et l'état de 18 h de C. Pour les prévisions, monter les mesures et l'état estimé en lecture seule sous `/mesures` et `/h24`, le répertoire `plans` sous `/out`.
+In Docker, compile the example `replan49d`. Rebuild setup B using the reference log of C to generate `mesures.json` by `mesures_b.py`. Launch the estimation of B using `replan49d` and the 18 h state of C. For forecasts, mount the measurements and the estimated state in read-only under `/mesures` and `/h24`, the directory `plans` under `/out`.
 
 ```sh
 for plan in hold quarter
@@ -191,15 +191,15 @@ done
 python3 -B "$lot/choix.py" /out > /out/choice.json
 ```
 
-Les deux calculs prévisionnels publiés partagent simultanément le quota de deux CPU. Placer `choice.json` à la racine des résultats de D. Monter sous `/results` les cinq répertoires indiqués et le choix de D pour le contrôle rétrospectif.
+The two published forecast calculations share simultaneously the quota of two CPU cores. Place `choice.json` at the root of D's results. Mount under `/results` the five indicated directories and the choice of D for retrospective control.
 
 ```sh
 python3 -B "$lot/controle_d.py" /results /steady dat > /results/rapport_d.json
 ```
 
-### Essai E, correctif expérimental de Newton
+### Test E, experimental correction based on Newton
 
-Utiliser exclusivement une deuxième copie jetable et sa propre cible Cargo. Préparer `replan49c.rs` comme indiqué ci-dessus. Vérifier l'empreinte du moteur avant et après le correctif. Aucune modification du moteur n'est nécessaire pour les quatre essais précédents.
+Use exclusively a second disposable copy and its own target Cargo. Prepare `replan49c.rs` as indicated above. Verify the engine fingerprint before and after the correction. No modification of the engine is necessary for the four previous tests.
 
 ```sh
 set -eu
@@ -213,21 +213,21 @@ patch -s -o - "$src/replan49c.rs" < "$lot/replan49e.patch" > "$src/replan49e.rs"
 echo "1ff506bddd1b142c6be7e4be0475c52d6ecf9ee0e890a31ce72942520433f165  $src/replan49e.rs" | sha256sum -c -
 ```
 
-Compiler `replan49e` dans le conteneur. Refaire la procédure C au complet dans un nouveau dossier de résultats, jusqu'au seul maintien prévisionnel inclus. Monter les journaux de C et leur rapport `verification/rapport.json` en lecture seule sous `/strict`. Les résultats de E sont sous `/results`.
+Compile `replan49e` in the container. Repeat procedure C completely in a new results directory, up to the sole inclusion of the forecast maintenance. Mount the logs of C and their report `verification/rapport.json` in read-only under `/strict`. The results of E are under `/results`.
 
 ```sh
 python3 -B "$lot/controle_e.py" --hold /results /steady dat /strict > /results/hold.json
 ```
 
-S'arrêter si cette commande échoue. En cas de succès seulement, calculer la prévision `quarter`, enregistrer le choix par `choix.py`, puis calculer les deux réalisations comme pour C. Conserver la séparation des montages entre estimation, prévisions et réalisations. Pour le contrôle final, utiliser les mêmes montages que pour le contrôle du maintien.
+Stop if this command fails. In case of success only, compute forecast `quarter`, save the choice by `choix.py`, then compute the two realizations as for C. Maintain the separation between estimation, forecasts, and realizations. For the final control, use the same setups as for the maintenance control.
 
 ```sh
 python3 -B "$lot/controle_e.py" /results /steady dat /strict > /results/rapport_e.json
 ```
 
-### Essai F, prévisions enrichies sur la copie expérimentale
+### Test F, enriched forecasts on the experimental copy
 
-Uniquement après acceptation du maintien prévu dans E, repartir d'une copie séparée avec le correctif Newton de E inchangé. Reconstruire l'exemple D dans cette copie et y appliquer le correctif F.
+Only after acceptance of the forecasted maintenance in E, restart from a separate copy with the unchanged Newton correction of E. Reconstruct example D in this copy and apply correction F.
 
 ```sh
 set -eu
@@ -237,9 +237,9 @@ patch -s -o - "$src/replan49d.rs" < "$lot/replan49f.patch" > "$src/replan49f.rs"
 echo "c251bbe1f9a4889a56c5cd4dfdcd9f7da32553f219689caf090913d36f84a7ab  $src/replan49f.rs" | sha256sum -c -
 ```
 
-Compiler `replan49f` dans le conteneur. Répéter exactement l'estimation et les prévisions D en remplaçant l'exemple par `replan49f` et les entrées issues de C par celles de E. Les prévisions peuvent être calculées pendant l'intégration des réalisations de E. Évaluer les coûts seulement si ces deux réalisations sont recevables.
+Compile `replan49f` in the container. Repeat exactly the estimation and forecasts of D, replacing the example with `replan49f` and using inputs from E instead of those from C. Forecasts can be computed during the integration of E's realizations. Evaluate costs only if these two realizations are acceptable.
 
-Utiliser pour le contrôle les journaux de C et le rapport `verification/rapport.json` sous `/strict`, les prévisions de D et le rapport `verification/rapport_d.json` sous `/enriched`, les prévisions et le choix de F sous `/results`. Y monter également `day1`, `truth`, `actual` de E et le rapport de E sous `/results/reference.json` en lecture seule. La relecture exige les mêmes empreintes de pas que E pour les séquences réutilisées. Elle compare les modes des nouvelles prévisions à ceux de D et les modes des réalisations à ceux de C.
+Use for control the logs of C and the report `verification/rapport.json` under `/strict`, the forecasts of D and the report `verification/rapport_d.json` under `/enriched`, the forecasts and selection of F under `/results`. Also include `day1`, `truth`, `actual` from E and E's report under `/results/reference.json` in read-only mode. Re-reading requires the same step fingerprints as E for reused sequences. It compares the operating modes of new forecasts to those of D and the actual realizations to those of C.
 
 ```sh
 python3 -B "$lot/controle_f.py" /results /steady dat /strict /enriched > /results/rapport_f.json

@@ -1,18 +1,12 @@
-# Une alerte a-t-elle été reçue à temps ?
+# Was an alert received in time?
 
-Le [premier essai](../surveillance40.md) perdait le collecteur lors d’un
-redémarrage complet. À présent le moteur de calcul peut sortir après la
-réception, puis reprendre avant l’acquittement. Deux questions restent
-distinctes. La réception peut être tardive malgré un journal complet. Et même
-reçue à temps, une alerte peut provenir des instruments.
+The [first attempt](../surveillance40.md) previously lost the collector during a full restart. Currently, the solver can exit after reception and then resume before acquittal. Two issues remain distinct. Reception may be delayed even with a complete log. And even if received on time, an alert may originate from instruments.
 
-[Critères avant essai](protocole.md) · [Notation par scénario](resultats.json) · [Méthode de calcul](../../science/model/12-offline-estimation.md#vérifier-une-livraison-avec-un-volume-tampon)
+[Pre-test criteria](protocole.md) · [Scenario notation](resultats.json) · [Calculation method](../../science/model/12-offline-estimation.md#verify-a-delivery-with-a-buffer-volume)
 
-## Refaire les essais
+## Retry the tests
 
-Depuis la racine du dépôt, après la [préparation de Docker](../../quickstart.md),
-choisir un **nouveau dossier vide** pour chaque campagne. Le script crée
-le sous-dossier `essai` et compare les résultats à la référence.
+From the root of the repository, after [Docker preparation](../../quickstart.md), select a **new empty folder** for each campaign. The script creates the subfolder `essai` and compares the results against the reference.
 
 ```bash
 sortie=$(mktemp -d)
@@ -20,107 +14,51 @@ docker compose run --rm --no-deps -T -v "$sortie:/out" back sh ../docs/testing/s
 echo "$sortie/essai"
 ```
 
-Dans **Transitoire**, utiliser **Lire les résultats** pour ouvrir d’abord
-`backup-prefix.json`, puis `backup-out.json`. Le premier montre les douze
-premières réceptions et un acquittement en attente. Le second permet de
-vérifier les délais et la zone désignée. **Points à examiner uniquement**
-inclut les indisponibilités et les réductions de service. Les minutes en
-alerte ne sont pas un nombre de pertes. Seul le JSON de résultat produit
-par la commande est destiné à cette vue. Garder la base SQLite sur disque.
+In **Transient**, use **Read Results** to open `backup-prefix.json` first, then `backup-out.json`. The first shows the first twelve receptions and an acquittal in progress. The second allows checking delays and designated zones. **Only examine** the points including outages and service reductions. Alert minutes are not a loss count. Only the JSON result produced by the command is intended for this view. Keep the on-disk SQLite database.
 
-![Détail des alertes, des délais et des propositions](../../assets/surveillance.png)
+![Alert details, delays, and proposals](../../assets/surveillance.png)
 
-## Ce que le moteur conserve
+## What the solver preserves
 
 ```text
 gazflow-back replay-shift requete.json journal.sqlite 24 > partiel.json
 gazflow-back replay-shift requete.json journal.sqlite > complet.json
 ```
 
-Le [générateur](../../../back/crates/gazflow-study/examples/surveillance42.rs)
-produit une requête `gazflow-shift/v1` avec une archive D01 synthétique,
-une première clôture UTC en millisecondes et trois types d’action. `tick`
-traite une minute, `receive` enregistre la première réception sans acquitter
-et `publish` livre puis acquitte le premier message de la file. Le dernier
-argument désigne le nombre total d’actions à atteindre depuis le début.
-Omettre cette valeur pour finir. Le moteur accepte 16 Mio et 6 000 actions
-au maximum. Il refuse le mode protégé et les fichiers existants étrangers au
-journal. La commande fonctionne hors ligne avec un fichier local de confiance.
+The [generator](../../../back/crates/gazflow-study/examples/surveillance42.rs) produces a request `gazflow-shift/v1` with a synthetic archive D01, a first closure UTC in milliseconds, and three types of action. `tick` processes for one minute, `receive` records the first reception without acquittal, and `publish` delivers and acquires the first message from the queue. The last argument specifies the total number of actions to reach since the beginning. Omitting this value completes the operation. The engine accepts up to 16 Mio and 6 000 actions. It rejects the protected mode and foreign files not in the log. The command operates offline with a local trusted configuration file.
 
-Une [transaction SQLite](../../../back/crates/gazflow-server/src/shift.rs)
-par action valide le rapport éventuel et met à jour la tête du journal.
-À la reprise, le moteur relit les événements depuis le début, vérifie
-l’identité des octets de la requête, la séquence et les empreintes des
-résultats. Les cycles hydrauliques validés sont relus. Les observations,
-le détecteur et les reçus sont reconstruits sans nouveau calcul hydraulique
-du passé. La relecture et la mémoire employée croissent avec l’historique.
-Les coûts de calcul dans les rapports peuvent changer entre deux journaux
-neufs. Les empreintes ne constituent ni une signature ni une protection
-contre la restauration intégrale d’une ancienne copie.
+A single SQLite [transaction](../../../back/crates/gazflow-server/src/shift.rs) per valid action validates the potential report and updates the journal head. On restart, the engine re-reads events from the beginning, verifies the request's byte identity, sequence, and result fingerprints. Valid hydraulic cycles are re-read. Observations, the detector, and receipts are reconstructed without re-computing past hydraulic calculations. Reading and memory usage grow with the history. Computation costs in reports may vary between two new journals. Fingerprints do not constitute a signature nor provide protection against full restoration of an old copy.
 
-Les [tests](../../../back/crates/gazflow-server/tests/replay_shift.rs)
-couvrent des processus successifs, une transaction abandonnée, une archive
-différente et un journal tronqué ou modifié. Les deux rôles partagent un
-disque. Une coupure électrique, la perte du disque et le basculement entre
-deux sites indépendants restent hors essai.
+[Tests](../../../back/crates/gazflow-server/tests/replay_shift.rs) cover successive processes, an abandoned transaction, a different archive, and a truncated or modified journal. Both roles share a disk. A power outage, disk loss, and switching between independent sites remain untested.
 
-## Résultats
+## Results
 
-Les sept redémarrages restituent exactement les douze premiers reçus.
-La répétition de la minute 11 conserve le premier délai de 7 s. Les plans
-des minutes 1 et 2 ont expiré et ne contiennent aucun soutirage proposé.
-L’[audit](audit.py) compare aussi les reçus de la troisième ouverture à ceux
-de la deuxième et vérifie le nombre d’actions déjà relues.
+Seven restarts restore exactly the first twelve receipts. Repeating minute 11 preserves the initial 7 s delay. The plans for minutes 1 and 2 have expired and contain no proposed drawdown. The [audit](audit.py) also compares the receipts from the third opening to those from the second and verifies the number of already read actions.
 
-| Scénario | Pertes repérées | Réception par événement (s) | Minutes de fausse alerte | Minutes indéterminées |
+| Scenario | Detected losses | Receipts by event (s) | False alarm minutes | Indeterminate minutes |
 |---|---:|---|---:|---:|
-| `base`, compteur tiers | 2/4 | 67, 67, absente, absente | 0/17 | 20/30 |
-| `backup`, stocks redondants | 3/4 | 67, 67, 67, absente | 0/17 | 16/30 |
-| `counter`, trois compteurs | 1/2 | 127, absente | 2/14 | 11/20 |
-| `buffer`, bilan de réception | 2/2 | 127, 67 | 0/14 | 11/20 |
-| `late`, consommation en retard | 1/2 | 127, absente | 0/14 | 13/20 |
-| `missing`, stock absent | 1/2 | 127, absente | 0/14 | 13/20 |
-| `common`, biais partagé | 2/2 | 127, 67 | 2/14 | 8/20 |
+| `base`, third-party counter | 2/4 | 67, 67, absent, absent | 0/17 | 20/30 |
+| `backup`, redundant inventories | 3/4 | 67, 67, 67, absent | 0/17 | 16/30 |
+| `counter`, three counters | 1/2 | 127, absent | 2/14 | 11/20 |
+| `buffer`, reception balance | 2/2 | 127, 67 | 0/14 | 11/20 |
+| `late`, delayed consumption | 1/2 | 127, absent | 0/14 | 13/20 |
+| `missing`, absent inventory | 1/2 | 127, absent | 0/14 | 13/20 |
+| `common`, shared bias | 2/2 | 127, 67 | 2/14 | 8/20 |
 
-Le délai part de la **fin de la première minute touchée**. Depuis le début
-de cette minute, 67 et 127 s deviennent 127 et 187 s. Le premier épisode
-de vingt minutes est détecté à la deuxième clôture touchée. La réception
-attend le retour du destinataire après la troisième clôture. L’objectif
-de 120 s est donc dépassé sur cet épisode malgré la détection. La simulation
-ne mesure pas le délai d’un réseau de télécommunications réel.
+The delay starts from the **end of the first touched minute**. Since the beginning of this minute, 67 and 127 s become 127 and 187 s. The first twenty-minute episode is detected at the second touched closure. Receipts wait for the recipient's response after the third closure. The 120 s target is thus exceeded on this episode despite detection. The simulation does not measure the delay of a real telecommunications network.
 
-Sur trente minutes, les pertes occupent les minutes 2 à 4, 10 à 12,
-14 à 16 et 23 à 26 incluses. Le stock de secours lève l’ambiguïté du
-premier épisode et rend le troisième observable. La panne de calcul du
-dernier interrompt toujours la confirmation. Le gain vient de l’information
-supplémentaire, sans modification de seuil.
+Over a thirty-minute period, losses occur during minutes 2 to 4, 10 to 12, 14 to 16, and 23 to 26 inclusive. The linepack resolves the ambiguity of the first episode and makes the third episode observable. The calculation failure in the last episode always interrupts confirmation. The gain comes from additional information, without any threshold modification.
 
-Sur vingt minutes, les pertes couvrent 1 à 3 et 6 à 8. Le contrôle
-par un volume récepteur permet de suppléer l’absence du troisième compteur
-à 6, 7 et 8. Un seul retard de 1 ms au-delà de la clôture de la mesure de
-consommation à 7, ou l’absence de stock à 6, suffit à perdre le second épisode.
-Le biais commun de −0,9 kg/s aux minutes 16 à 18 atteint aussi la consommation
-dans `common` et ramène deux minutes de fausse alerte. Ces scénarios construits
-à partir des mêmes observations n’estiment pas une probabilité de détection
-sur réseau réel.
+Over a twenty-minute period, losses cover minutes 1 to 3 and 6 to 8. Receiver volume control compensates for the absence of the third meter at times 6, 7, and 8. A single delay of 1 ms beyond the end of consumption measurement at time 7, or the absence of inventory at time 6, is sufficient to lose the second episode. The common bias of −0.9 kg/s between minutes 16 and 18 also affects consumption in `common` and causes two minutes of false alarms. These scenarios, constructed from the same observations, do not estimate a detection probability on a real network.
 
-## Coût du redémarrage
+## Restart cost
 
-Avec `backup.json`, dans le conteneur de validation limité à deux CPU,
-en profil de développement, cinq passages après un passage de chauffe donnent
-les médianes suivantes. Le banc mesure la durée du processus, du lancement
-à la sortie JSON, sur stockage temporaire local. Le générateur et l’analyse
-du JSON sont hors chronomètre.
+With `backup.json`, in a validation container limited to two CPU cores, under development profile, five runs after a heating phase yield the following medians. The benchmark measures the duration of the process, from launch to JSON output, on local temporary storage. The JSON generation and analysis are outside the timer.
 
-| Travail du processus | Durée médiane |
+| Process workload | Median duration |
 |---|---:|
-| Calculer les 30 cycles et écrire un journal neuf | 503 ms |
-| Relire 12 cycles puis en calculer 18 | 330 ms |
-| Restituer les 30 cycles déjà validés | 66 ms |
+| Compute 30 cycles and write a new log | 503 ms |
+| Re-read 12 cycles and then compute 18 additional cycles | 330 ms |
+| Return the 30 previously validated cycles | 66 ms |
 
-Le journal final occupe 233 472 octets. Le [chronomètre](chrono.py)
-compare les décisions d’une exécution neuve et d’une reprise. Les empreintes
-incluant les temps machine ne sont comparées qu’au sein d’un même journal.
-Depuis `back` dans le conteneur, après le script de reproduction, exécuter
-`python3 -B ../docs/testing/surveillance42/chrono.py target/debug/gazflow-back /out/essai/backup.json`.
-Un journal long et un stockage distant demandent une autre mesure.
+The final log occupies 233,472 bytes. The [timer](chrono.py) compares decisions from a new execution and a restart. Fingerprints including machine times are compared only within the same log. Since `back` in the container, after the reproduction script, execute `python3 -B ../docs/testing/surveillance42/chrono.py target/debug/gazflow-back /out/essai/backup.json`. A long log and remote storage require another measurement.

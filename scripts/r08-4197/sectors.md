@@ -1,63 +1,33 @@
-# R08 · Reprise stationnaire de huit secteurs
+# R08 · Steady-state restart of eight sectors
 
-Cette étude de développement reprend [G et les douze départs régulés](radial.md)
-sur le réseau GasLib-4197. Les pressions proposées sont des hypothèses.
-La nomination publique ne donne pas les consignes. Aucune valeur calculée
-ici ne modifie les entrées de la journée C05.
+This development study reuses [G and the twelve regulated departures](radial.md) on the GasLib-4197 network. The proposed pressures are hypotheses. The public designation does not provide setpoints. No computed value here modifies the C05 day inputs.
 
-## Résultats
+## Results
 
-| État stationnaire | Nœuds hors pression | Conduites hors pression |
+| Steady state | Unpressurized nodes | Unpressurized pipes |
 |---|---:|---:|
 | G | 669 | 1 967 |
-| Régulateur 70 à 383 825 Pa | 656 | 1 916 |
-| Puis 56 à 5 MPa | 656 | 1 897 |
-| Puis 56 à 2,5 MPa | 656 | 1 897 |
-| Puis 56 à 1,6 MPa | 646 | 1 897 |
-| Huit secteurs supplémentaires | 545 | 1 570 |
+| Regulator at 383,825 Pa (70) | 656 | 1 916 |
+| Then at 5 MPa (56) | 656 | 1 897 |
+| Then at 2.5 MPa (56) | 656 | 1 897 |
+| Then at 1.6 MPa (56) | 646 | 1 897 |
+| Eight additional sectors | 545 | 1 570 |
 
-Les deux premières zones comportent des boucles. L'amorce réutilise
-les débits et multiplie les pressions des nœuds et de l'intérieur des
-conduites par le rapport de la nouvelle consigne à l'ancienne pression
-de sortie. Les paliers sont des initialisations successives du solveur stationnaire.
+The first two zones contain loops. The initial guess reuses flow rates and multiplies node and pipe pressures by the ratio of the new setpoint to the previous outlet pressure. The stages are successive steady-state solver initializations.
 
-Le [lecteur](sectors.py) sépare ensuite les composantes aux stations et
-aux régulateurs sans dérivation interne. Les six zones 107, 1221, 1174,
-3019, 2848, 1304 et les deux zones couplées 1 et 1060 sont nommées par le
-premier identifiant dans l'ordre lexicographique, par exemple `innode_107`.
-Pour chaque zone on prend la moyenne entre le plus grand minimum nodal et
-le plus petit des plafonds nodaux et des sorties de régulateur qui alimentent
-la zone. La pression maximale des entrées observée sur l'état précédent est
-ramenée à cette moyenne arrondie au Pa près. Le rapport obtenu sert à
-initialiser toute la zone et à calculer les consignes aux entrées.
+The [reader](sectors.py) then separates components at stations and regulators without internal derivation. The six zones 107, 1221, 1174, 3019, 2848, 1304 and the two coupled zones 1 and 1060 are named by the first identifier in lexicographical order, for example `innode_107`. For each zone, the mean is taken between the highest nodal minimum and the lowest nodal ceiling or regulator outlet ceiling feeding the zone. The maximum inlet pressure observed in the previous state is reduced to this mean, rounded to the nearest Pa. The resulting ratio is used to initialize the entire zone and to compute inlet setpoints.
 
-Trois adaptations ont été retenues après les essais de développement.
+Three adaptations were retained after development tests.
 
-* Sur le secteur 1304, le minimum amont du 62 relève la borne basse
-  à 801 325 Pa. Avec la première consigne du 60 à 801 325 Pa, le 62 tombe
-  à 801 068 Pa et sort de ses limites. La consigne révisée de 1 001 325 Pa
-  conserve son mode régulé.
-* Le régulateur 10 reçoit le maximum des minima nodaux de la zone 1060,
-  soit 701 325 Pa. Il reste fermé. Le 63 régule l'autre entrée.
-* Le 58 reçoit la borne basse de la zone 1, soit 4 101 325 Pa.
-  Le 65 est à 4 301 325 Pa. Avant cette dernière adaptation, l'itération
-  de qualité échoue après 80 tours avec les deux variantes de réglage du 10.
+* On sector 1304, the upstream minimum of node 62 raises the lower bound to 801 325 Pa. With the first setpoint of node 60 at 801 325 Pa, node 62 drops to 801 068 Pa and exceeds its limits. The revised setpoint of 1 001 325 Pa maintains its regulated mode.
+* Regulator 10 receives the maximum of the nodal minima from zone 1060, i.e. 701 325 Pa. It remains closed. Regulator 63 regulates the other inlet.
+* Node 58 receives the lower bound of zone 1, i.e. 4 101 325 Pa. Node 65 is at 4 301 325 Pa. Prior to this last adaptation, the quality iteration fails after 80 cycles with both variants of regulator 10.
 
-Le résultat final supprime 101 dépassements nodaux et 327 dépassements de
-conduite par rapport au palier à 1,6 MPa. Aucun autre identifiant n'entre
-dans la liste. Les sept références flottantes sont conservées. Les contrôles
-couvrent les nominations, le bilan, les modes et les pressions des entrées
-réglées. Ils ne constituent pas une vérification de toutes les limites
-techniques du réseau. La consigne centrale de 1 156 325 Pa du 56 demeure
-refusée dans l'expérience antérieure. Le réseau reste hors pression.
+The final result eliminates 101 nodal overflows and 327 pipe overflows compared to the 1.6 MPa stage. No other identifier appears in the list. The seven floating references are preserved. The checks cover nominations, balances, operating modes, and regulated inlet pressures. They do not constitute a verification of all technical network limits. The central setpoint of 1 156 325 Pa for node 56 remains rejected in the previous experiment. The network remains unpressurized.
 
 ## Reproduction
 
-Utiliser un journal G accepté par le [lecteur de G](radial.py), le corpus
-GasLib externe `DAT` et un répertoire neuf `OUT`. Les empreintes des trois
-fichiers du corpus et des commandes de G sont vérifiées. Les journaux et
-entrées intermédiaires restent hors dépôt. Depuis la racine du dépôt, sur
-l'hôte disposant des quotas du projet, lancer les étapes dans l'ordre.
+Use an accepted G journal by the [G reader](radial.py), the external GasLib corpus `DAT`, and a new repository `OUT`. The fingerprints of the three corpus files and G commands are verified. Journals and intermediate inputs remain outside the repository. From the root of the repository, on the host with project quotas, launch the steps in order.
 
 ```sh
 set -eu
@@ -76,17 +46,8 @@ done
 python3 -B "$a" "$DAT" "$G_LOG" "$OUT"
 ```
 
-Le statut Cargo seul indique que le banc a produit son journal. La dernière
-commande refuse une résolution en échec, un champ incomplet, une empreinte
-d'amorçage différente, un écart de bilan ou un dépassement supplémentaire.
-Elle exige la disparition des violations dans les huit secteurs et conserve
-les violations du reste du réseau. La pression est vérifiée aux nœuds,
-aux extrémités et dans les cellules de chaque conduite.
+The Cargo status alone indicates that the benchmark has produced its journal. The last command rejects a resolution failure, an incomplete field, a different initial fingerprint, a balance discrepancy, or an additional violation. It requires the elimination of violations in the eight sectors and retains violations in the rest of the network. Pressure is verified at nodes, at endpoints, and within each pipe's cells.
 
-Pour vérifier les refus, exécuter ensuite
-`python3 -B scripts/r08-4197/test_sectors.py "$DAT" "$G_LOG" "$OUT"`.
-Les tests modifient des copies en mémoire des amorces, des références de
-pression, des limites, d'une nomination et d'un mode d'appareil.
+To verify rejections, then execute `python3 -B scripts/r08-4197/test_sectors.py "$DAT" "$G_LOG" "$OUT"`. The tests modify memory copies of initial guesses, pressure references, limits, a nomination, and an equipment operating mode.
 
-La [coupure de deux vannes](cut.md) applique ensuite des décisions
-publiées du fichier CDF et mène aux [reprises cumulées](chain.md).
+The [closure of two valves](cut.md) then applies published decisions from the CDF file and leads to [cumulative restarts](chain.md).

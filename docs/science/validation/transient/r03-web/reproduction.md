@@ -1,12 +1,12 @@
-# R03, rejouer la comparaison hydraulique B09 et B10
+# R03, replay hydraulic comparison B09 and B10
 
-[Analyse de la reprise Euler et nouveau maillage](raffinement/README.md). Le refus de la série initiale est conservé.
+[Analysis of Euler restart and new mesh](raffinement/README.md). The rejection of the initial series is preserved.
 
-Lire d'abord le [protocole figé](README.md). Le réseau est synthétique. La seule décision d'exploitation de ce témoin est le **refus pour pression aval insuffisante**. Une réussite informatique du banc signifie que la décision négative et les valeurs ont été correctement reproduites.
+First read the [frozen protocol](README.md). The network is synthetic. The only operational decision for this reference case is the **rejection due to insufficient downstream pressure**. A successful computational run of the benchmark means that the negative decision and the values have been correctly reproduced.
 
-## Exécution
+## Execution
 
-Employer une instance jetable sans authentification, un espace de données vide, le front et l'API d'une même révision, Chromium installé avec Playwright et Python 3.10 ou plus récent. La recette crée un réseau et modifie sa borne aval. Depuis la racine du projet, en adaptant les adresses et, si nécessaire, PLAYWRIGHT_MODULE au chemin du module Playwright installé, exécuter les commandes suivantes.
+Use a disposable instance without authentication, an empty data space, the front-end and API of the same version, Chromium installed with Playwright and Python 3.10 or later. The acceptance test creates a network and modifies its downstream boundary. From the project root, adapt the addresses and, if necessary, set PLAYWRIGHT_MODULE to the installed Playwright module path, then execute the following commands.
 
 ```sh
 b=docs/science/validation/transient/r03-web
@@ -19,61 +19,52 @@ R03_DIR="$out/essais" GAZFLOW_FRONT_URL=http://127.0.0.1:9000 \
 python3 -B "$b/check.py" "$out/essais" "$out/replay.log" > "$out/result.json"
 ```
 
-Conserver le code de retour de chaque commande, les empreintes des scripts, du binaire et du front, la révision, le journal et les 29 fichiers. La dernière commande seule suffit pour relire ces pièces. Code 0 si tous les contrôles sont satisfaits, 1 si une exigence échoue sur des pièces complètes, 2 si une pièce ou un champ manque. Dans tous les cas consulter `missing`, `studies.*.failures` et les marges. Un état incomplet ne doit jamais effacer les échecs mesurés.
+Preserve the return code of each command, the fingerprints of the scripts, the binary, and the front-end, the revision, the log, and the 29 files. The last command alone is sufficient to reload these components. Return code 0 if all checks are satisfied, 1 if a requirement fails on complete items, 2 if an item or field is missing. In all cases, consult `missing`, `studies.*.failures`, and the margins. An incomplete state must never erase measured failures.
 
-Le pilote importe la géométrie par l'API puis ouvre la chronologie. Il règle la pression initiale à 30 bar, la durée à 8 s, le soutirage de `end` à zéro et la rampe côté `source` en bar absolus d'après contract.json. Il surveille `end`, ferme `gate` sur seuil bas, sans délai, retient cette étude comme référence puis abaisse seulement le seuil et calcule une variante sans fermeture. À chaque fois, il sélectionne l'infraction dans B10, télécharge la table au temps du minimum, examine la conduite sur la carte et compare les deux rapports. Chacune des six requêtes du navigateur est aussi rejouée par lot avec un identifiant distinct. Le pilote de ce23221 saisit le modèle et le solveur dans le champ JSON avancé. Il ne démontre ni l'édition intégrale sans JSON ni le rejeu par un autre utilisateur. L'option `GAZFLOW_R03_GUIDED=1` vise un front disposant de la saisie guidée et exige sa propre recette.
+The pilot imports the geometry via the API and then opens the timeline. It sets the initial pressure to 30 bar, the duration to 8 s, the `end` suction to zero, and the ramp on the `source` side in absolute bar according to contract.json. It monitors `end`, closes `gate` at a low threshold with no delay, retains this study as a reference, then lowers only the threshold and computes a variant without closure. At each step, it selects the violation in B10, downloads the table at the time of minimum, examines the pipe on the map, and compares the two reports. Each of the six browser requests is also replayed in batch with a distinct identifier. The ce23221 pilot enters the model and solver into the advanced JSON field. It neither demonstrates full editing without JSON nor replay by another user. The `GAZFLOW_R03_GUIDED=1` option targets a front with guided input and requires its own acceptance test.
 
-## Première série, ce23221
+## First series, ce23221
 
-Les [critères R03 et F1](../../../../plans/plan-implementation-simone.md) demandent une dynamique vérifiée indépendamment. Les quatre régimes constants de la section 6, l'[onde libre](../b05/README.md) et la [fermeture sur onde initiale](../isolation-r03.md) restent des preuves distinctes. Le signal de six valeurs à la minute donne 150 s dans le seul contrôle d'interpolation. La présente expérience relie une pression aval calculée aux commandes et aux restitutions sur une même conduite.
+The [R03 and F1 criteria](../../../../plans/plan-implementation-simone.md) require independent verification of dynamics. The four steady-state regimes in section 6, the [free wave](../b05/README.md), and the [closure on initial wave](../isolation-r03.md) remain distinct proofs. A signal of six values per minute yields 150 s in the sole interpolation control. This experiment links the calculated downstream pressure to commands and restorations on the same pipe.
 
-Les essais web antérieurs de ce23221 contrôlaient notamment les journées de 23 h et 25 h et leurs intégrales signées de −414 000 et −450 000 kg. Pour la pression imposée qui atteint le seuil à 200 s, B09 indiquait 208,333 s et une action 50 s plus tard. B10 conservait un cas non résolu à 201,294 s et une marge de −70 166,679 Pa. Ces témoins sont conservés séparément de la rampe de 8 s.
+Previous web tests of ce23221 particularly monitored the days of 23 h and 25 h and their signed integrals of −414 000 and −450 000 kg. For the imposed pressure reaching the threshold at 200 s, B09 indicated 208.333 s and an action at 50 s later. B10 retained an unresolved case at 201.294 s and a margin of −70 166.679 Pa. These reference cases are separately stored from the ramp of 8 s.
 
-Le premier lecteur avait supposé des pas tous égaux et un stock initial toujours publié. Il a renvoyé le code 2 sans exploiter les six séries. La relecture des mêmes fichiers garde les critères d'origine et le code 2 pour le stock initial manquant.
+The first reader assumed equal time steps and a consistently published initial inventory. It returned code 2 without exploiting the six series. Re-reading the same files preserves the original criteria and returns code 2 for the missing initial inventory.
 
-* Le service de ce23221 passe `None` à `TransientBalance::new` dans `gazflow-study/src/transient.rs`. La pression uniforme initiale de 3 MPa donne 15 079,644737 kg par l'EOS idéale. Cette estimation n'est jamais comptée comme une observation du stock initial. Une observation publiée doit couvrir exactement un état à l'instant zéro et respecter l'écart relatif de 10⁻¹¹.
-* Le redémarrage après saut de commande commence à un demi-pas, puis `fit_interval` raccorde le dernier intervalle à 8 s. Le lecteur impose la grille nominale jusqu'à la commande, le demi-pas, le nombre total de pas, les bornes, le temps final et la présence de tous les états. Il examine chacun des 899 états des six trajectoires, y compris les reprises Euler. Aucune réduction déclarée. Pour la fermeture fine, deux dates après l'action tombent entre instants de référence. La pression de référence est interpolée linéairement entre points consécutifs de la grille à 512 cellules. Les écarts aux deux voisins restent contrôlés séparément et ne dépassent pas 5,040 Pa. Le débit nul et le stock conservé après action ne demandent aucune interpolation.
-* Les six diagnostics d'équilibre sont positifs avec résidus initiaux nuls. Les six sorties par lot concordent avec les résultats archivés en flux. Les trois rapports comparatifs et les six extractions CSV donnent les mêmes valeurs contrôlées. La surveillance échantillonnée n'indique aucun intervalle non résolu. Chaque crochet commence à 6,625 s et contient le passage acoustique à 6,640625 s et le passage avec frottement à 6,640824 s. Aucune fermeture sur les seuils témoins.
+* The ce23221 service passes `None` to `TransientBalance::new` in `gazflow-study/src/transient.rs`. The initial uniform pressure of 3 MPa yields 15 079.644737 kg using the ideal EOS. This estimate is never counted as an observation of the initial inventory. A published observation must exactly cover the zero-time state and satisfy a relative error of 10⁻¹¹.
+* Restart after command jump begins at half-step, then `fit_interval` connects the last interval to 8 s. The reader enforces the nominal mesh until the command, half-step, total number of steps, bounds, final time, and presence of all states. It examines each of the 899 states across the six trajectories, including Euler restarts. No declared reduction. For fine closure, two dates after the action fall within reference instants. The reference pressure is linearly interpolated between consecutive grid points at 512 cells. The deviations to the two neighboring points are separately controlled and remain below 5.040 Pa. Zero flow and preserved inventory after the action require no interpolation.
+* The six equilibrium diagnostics are positive with initial residuals set to zero. The six batch outputs match the archived results in flow. The three comparative reports and the six CSV extractions yield identical controlled values. The sampled monitoring indicates no unresolved interval. Each curve starts at 6.625 s and contains the acoustic passage at 6.640625 s and the friction passage at 6.640824 s. No closure on reference case thresholds.
 
-Les écarts maximaux ci-dessous portent sur tous les états publiés, face à la méthode des caractéristiques avec frottement. Le débit est mesuré en amont et la pression en aval. Le minimum de pression survient à 8 s dans les six études.
+The maximum deviations below cover all published states compared to the friction-based characteristic method. Flow is measured upstream and pressure downstream. The minimum pressure occurs at 8 s in all six studies.
 
-| Mailles | Fermeture (s) | Écart P (Pa) | Écart q (kg/s) | Écart M (kg) | Passage de la baisse de 100 Pa (s) | Marge aval (Pa) |
+| Cells | Closure (s) | Pressure deviation (Pa) | Flow deviation (kg/s) | Mass deviation (kg) | Drop of 100 Pa passage (s) | Downstream margin (Pa) |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 64 | 6,75 | 18,9064 | 3,414 × 10⁻⁸ | 1,997 × 10⁻⁷ | 5,599434 | −318,758 |
-| 64 | aucune | 4,8287 | 0,003868 | 0,0004963 | 5,599434 | −304,677 |
-| 128 | 6,6875 | 11,3169 | 7,003 × 10⁻⁹ | 4,529 × 10⁻⁸ | 5,600094 | −311,168 |
-| 128 | aucune | 3,0807 | 0,002456 | 0,0001994 | 5,600094 | −302,931 |
-| 256 | 6,65625 | 5,7052 | 7,895 × 10⁻¹⁰ | 9,916 × 10⁻⁹ | 5,600106 | −305,556 |
-| 256 | aucune | 1,9559 | 0,001555 | 0,0000799 | 5,600106 | −301,806 |
+| 64 | 6.75 | 18.9064 | 3.414 × 10⁻⁸ | 1.997 × 10⁻⁷ | 5.599434 | −318.758 |
+| 64 | none | 4.8287 | 0.003868 | 0.0004963 | 5.599434 | −304.677 |
+| 128 | 6.6875 | 11.3169 | 7.003 × 10⁻⁹ | 4.529 × 10⁻⁸ | 5.600094 | −311.168 |
+| 128 | none | 3.0807 | 0.002456 | 0.0001994 | 5.600094 | −302.931 |
+| 256 | 6.65625 | 5.7052 | 7.895 × 10⁻¹⁰ | 9.916 × 10⁻⁹ | 5.600106 | −305.556 |
+| 256 | none | 1.9559 | 0.001555 | 0.0000799 | 5.600106 | −301.806 |
 
-Le repère indépendant de 100 Pa est à 5,600106 s avec frottement. Le front analytique à 4 s n'est pas mesuré par ce repère. Le débit après isolation est nul, la dérive du stock reste inférieure à 2,01 × 10⁻¹¹ kg et le défaut de bilan relatif par pas à 3,39 × 10⁻¹⁵. Le cumul signé absolu est inférieur à 1,34 × 10⁻⁹ kg.
+The independent reference at 100 Pa is at 5.600106 s with friction. The analytical front at 4 s is not measured by this reference. The flow rate after isolation is zero, the linepack drift remains below 2.01 × 10⁻¹¹ kg, and the relative balance error per time step is 3.39 × 10⁻¹⁵. The signed absolute cumulative is below 1.34 × 10⁻⁹ kg.
 
-**Deux refus numériques subsistent.** Avec fermeture sur 64 mailles, l'erreur à 8 s vaut 18,758 Pa face à la limite acoustique et 18,906 Pa face à la référence dissipative, au-delà de 12,5 Pa. Aux instants communs, le maximum d'erreur de pression est à 6 s dans les deux séries. Il passe de 4,828675 à 3,080715 puis 1,955882 Pa. Les ratios 0,6380 et 0,6349 dépassent 0,6. Ni la grille grossière ni les raffinements ne peuvent être retirés. Une correction de la publication initiale ne suffirait donc pas à accepter cette campagne. Ce témoin court n'établit ni la conformité de TRR154, ni une journée complète avec stations, ni la qualification de F1.
+**Two numerical rejections persist.** With a mesh of 64 cells, the error at 8 s is 18.758 Pa against the acoustic limit and 18.906 Pa against the dissipative reference, exceeding 12.5 Pa. At common time points, the maximum pressure error occurs at 6 s in both series, decreasing from 4.828675 to 3.080715 and then to 1.955882 Pa. The ratios 0.6380 and 0.6349 exceed 0.6. Neither the coarse mesh nor the refinements can be removed. Therefore, a correction to the initial publication would not suffice to accept this campaign. This short reference case neither establishes compliance with TRR154, nor a full day with stations, nor qualifies as F1.
 
-Empreintes SHA-256 de la première campagne, à conserver avec les pièces.
+SHA-256 fingerprints of the first campaign, to be retained with the artifacts.
 
-| Pièce | Empreinte |
+| Piece | Fingerprint |
 | --- | --- |
-| Binaire de débogage | ade24ee646a670364a441ad7dae13268cb02445c528bc9536777f9b33d4d03bb |
-| Ancien journal B09 et B10 | 817433263108ff260be28902f6bbb8dcbde7656f6dafb3828fc5d72d346dc3cc |
-| Journal des six études | 086350595aee864c75f39fe360cab2ea6936dada840099936ec26f41b8744559 |
-| Premier lecteur | 746431b3d3a411f1ed93ed3b2a8f6c85370aea098161a3ae45471ab3a6dc8a6a |
-| Première sortie incomplète | 91d14a78eda2ba33ed6fd628fa7c83338c05ba47da9adc07b0bcd8634cb1dd01 |
-| Relecture | 3fbe33c7aad70042b63a3693a1e16aa23aca0623ed95846941f40c3d6a0654cc |
+| Debug binary | ade24ee646a670364a441ad7dae13268cb02445c528bc9536777f9b33d4d03bb |
+| Old logs B09 and B10 | 817433263108ff260be28902f6bbb8dcbde7656f6dafb3828fc5d72d346dc3cc |
+| Logs of the six studies | 086350595aee864c75f39fe360cab2ea6936dada840099936ec26f41b8744559 |
+| First reader | 746431b3d3a411f1ed93ed3b2a8f6c85370aea098161a3ae45471ab3a6dc8a6a |
+| First incomplete output | 91d14a78eda2ba33ed6fd628fa7c83338c05ba47da9adc07b0bcd8634cb1dd01 |
+| Re-read. | 3fbe33c7aad70042b63a3693a1e16aa23aca0623ed95846941f40c3d6a0654cc |
 
-## Saisie guidée et stock initial du 19 décembre 2026
+## Guided input and initial inventory as of December 19, 2026
 
-Pour éprouver la saisie guidée, ajouter `GAZFLOW_R03_GUIDED=1` à
-l’environnement de la commande navigateur ci-dessus. La nouvelle lecture
-contrôle les six valeurs initiales et la couverture de leur bilan.
-Le témoin donne 15 079,644737 kg à l’instant zéro. Les six bilans sont
-complets à cet instant et conformes à la référence à 10⁻¹¹ près en
-relatif. Les calendriers et les six décisions sont conservés.
+To test the guided input, add `GAZFLOW_R03_GUIDED=1` to the browser command environment above. The new reading checks the six initial values and their balance coverage. The reference case gives 15,079.644737 kg at zero time. The six balances are complete at this instant and conform to the reference to within 10⁻¹¹ in relative error. The schedules and six decisions are preserved.
 
-Le lecteur rend le code 1. Le défaut de pression sur 64 mailles et les
-rapports de raffinement restent hors tolérance. Ce constat est distinct
-du code 2 obtenu avec la publication initiale incomplète. Les critères
-et les équations de propagation sont inchangés.
+The reader returns code 1. The pressure defect on 64 cells and the refinement ratios remain outside tolerance. This finding is distinct from code 2 obtained with the incomplete initial publication. The criteria and propagation equations remain unchanged.
 
-Le SHA-256 du rapport de la copie de travail est
-`f9c34b37dd0d5c1bbfc1991e50b01dfaaea0e93ba52864eeb5168e3e2ca23c8c`.
+The SHA-256 of the work copy report is `f9c34b37dd0d5c1bbfc1991e50b01dfaaea0e93ba52864eeb5168e3e2ca23c8c`.

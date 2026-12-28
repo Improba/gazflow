@@ -1,10 +1,10 @@
-# Dossier gazflow-study/v1
+# gazflow-study/v1 package
 
-Le dossier décrit les entrées et les conditions d’un calcul transitoire, avec un calendrier effectivement suivi et une publication distincte. Les deux exemples sont des données de test construites. Ils ne constituent ni une mesure ni un rejeu du moteur. Ce contrat de fichiers est indépendant du transport HTTP.
+The package describes the inputs and conditions of a transient calculation, the actual integration schedule and a separate publication record. Both examples are synthetic test data. Neither represents measurements or an engine replay. This file contract is independent of HTTP transport.
 
-## Vérification
+## Verification
 
-Depuis la racine du dépôt avec Python 3.10+, PyYAML et jsonschema 4. Le contrôle CI utilise les dépendances des tests OpenAPI.
+Run the following from the repository root with Python 3.10+, PyYAML and jsonschema 4. CI uses the OpenAPI test dependencies.
 
 ```sh
 python3 -m unittest discover -s docs/contracts/study-v1
@@ -13,49 +13,49 @@ python3 docs/contracts/study-v1/check.py docs/contracts/study-v1/interrupted
 python3 docs/contracts/study-v1/check.py --schema > /tmp/gazflow-study-v1.schema.json
 ```
 
-Le validateur rejette les fichiers absents, les liens symboliques des pièces, les clés répétées, les nombres non finis, les incohérences de calendrier, les versions inconnues et les empreintes fausses. La commande accepte aussi un fichier [gazflow-export/v2](../../architecture/export-contract.md), vérifie sa structure et renvoie `replayable: false`. Elle ne reconstruit pas les entrées à partir des résultats publiés.
+The validator rejects missing files, symbolic links to package files, duplicate keys, nonfinite numbers, inconsistent schedules, unknown versions and incorrect fingerprints. The command also accepts a [gazflow-export/v2](../../architecture/export-contract.md) file, checks its structure and returns `replayable: false`. It does not reconstruct inputs from published results.
 
-Le schéma autonome généré avec `--schema` valide un objet regroupant les six documents sous leurs noms de fichier. Il assemble `schema.template.json` et les définitions de [l’API v2](../openapi-v2.yaml) du même commit. Le contrôle des empreintes et de l’ordre des instants reste dans `check.py`. Conserver le schéma résolu à la révision de l’étude. Toute évolution incompatible nécessitera une autre version du contrat. Le validateur ne vérifie pas la faisabilité physique et n’exécute aucun fichier.
+The standalone schema generated with `--schema` validates an object containing all six documents keyed by filename. It combines `schema.template.json` with [API v2](../openapi-v2.yaml) definitions from the same commit. Fingerprint and time ordering checks remain in `check.py`. Keep the resolved schema for the study revision. Any incompatible change will require another contract version. The validator neither checks physical feasibility nor executes files.
 
-## Fichiers et portée
+## Files and scope
 
-| Fichier obligatoire | Signification |
+| Required file | Contents |
 |---|---|
-| manifest.json | Version et SHA-256 des cinq fichiers ci-dessous. Les noms sont fixes, sans chemin externe. |
-| network.json | Réseau de calcul normalisé selon le type Network v2. Une modification d’ouvrage change l’empreinte du réseau. |
-| scenario.json | Origine UTC, source, hypothèses de transformation, unités SI, requête v2 explicite avec maillage résolu. Pressions absolues, référence normale dans model_options, profil et état initial par conditions stationnaires ou valeurs fournies. Consignes et configurations retenues dans les conditions et événements. |
-| engine.json | Révision source, empreinte Cargo.lock, profil et fonctionnalités. Si le binaire n’est pas identifiable, binary_sha256 vaut null. Cela interdit d’affirmer que les exécutables sont identiques. |
-| calendar.json | Fins de pas imposées (output_times_s) et pas effectivement acceptés, en secondes depuis l’origine. Listes strictement croissantes, sans le zéro initial. Le statut du calcul est indépendant de la restitution. Une interruption conserve le préfixe et son motif. |
-| publication.json | Filtre, instants effectivement publiés et état de restitution. En cas d’échec il reste un préfixe strict et un motif. Le filtre requested retient les fins de pas demandées déjà atteintes et l’échéance finale si elle est atteinte. |
+| manifest.json | Version and SHA-256 hashes of the five files below. Names are fixed and exclude external paths. |
+| network.json | Calculation network normalized to the Network v2 type. Modifying equipment changes the network fingerprint. |
+| scenario.json | UTC origin, source, transformation assumptions, SI units, explicit v2 request with resolved mesh. Absolute pressures, normal reference conditions in model_options, profile and initial state from steady-state conditions or supplied values. Conditions and events retain setpoints and configurations. |
+| engine.json | Source revision, Cargo.lock fingerprint, profile and features. If the binary cannot be identified, binary_sha256 is null and executable identity cannot be asserted. |
+| calendar.json | Required step endpoints (output_times_s) and actual accepted steps, in seconds from the origin. Lists are strictly increasing and exclude the initial zero. Calculation status is independent of publication. An interruption preserves the completed prefix and reason. |
+| publication.json | Filter, actual publication times and publication status. A failure leaves a strict prefix and a reason. The requested filter retains requested step endpoints already reached and the final time if reached. |
 
-Développer les préréglages avant archivage. Les identifiants locaux de réseau et le mode de transport HTTP sont exclus. Lors d’une conversion depuis v2, retirer le zéro éventuel de la liste des fins imposées. Ne pas déduire le calendrier accepté des seuls pas publiés. Le statut de calcul et celui de publication doivent provenir de l’exécution elle-même.
+Expand presets before archiving. Exclude local network IDs and HTTP transport mode. When converting from v2, remove any initial zero from the list of required endpoints. Do not infer the accepted schedule from published steps alone. Both calculation and publication status must come from the run itself.
 
-### Lecture des versions antérieures
+### Reading earlier versions
 
-Le serveur vérifie d’abord les empreintes des fichiers reçus. Il interprète ensuite les options absentes dans la requête archivée selon les conventions de l’époque.
+The server first verifies the fingerprints of the received files. It then interprets options omitted from the archived request according to the conventions in effect at the time.
 
-| Champ absent | Dossier historique | Nouvelle requête HTTP |
+| Missing field | Legacy package | New HTTP request |
 |---|---|---|
 | `model_options.pipe_storage` | `isothermal` | `thermal_relaxation` |
 | `solver_options.composition_coupling` | `lagged` | `predicted` |
 
-Les valeurs explicites sont conservées. Le dossier produit après rejeu indique les deux options. Pour comparer une journée au dossier, `POST /api/v2/runs/{run_id}/study/match` écarte le zéro initial facultatif des instants demandés après validation. Chaque instant positif reste significatif.
+Explicit values are preserved. The package produced after replay specifies both options. When comparing a day's schedule with the package, `POST /api/v2/runs/{run_id}/study/match` removes the optional initial zero from requested times after validation. Every positive time remains significant.
 
-## Identités
+## Identities
 
-Pour chaque pièce, prendre le SHA-256 des octets UTF-8 exacts, exprimé en hexadécimal minuscule. Une nouvelle sérialisation peut modifier l’empreinte même si les nombres restent égaux. Le manifeste contrôle l’intégrité relative des pièces, sans attester leur auteur.
+For each file, compute the SHA-256 digest of its exact UTF-8 bytes and express it in lowercase hexadecimal. Reserializing may change the fingerprint even when numbers remain equal. The manifest checks the relative integrity of the files without authenticating their author.
 
-Pour combiner deux ou trois empreintes, hacher en ASCII une ligne `gazflow-study/v1` puis une ligne par empreinte dans l’ordre suivant. Chaque ligne se termine par un unique LF, dernière ligne incluse.
+To combine two or three fingerprints, hash an ASCII line containing `gazflow-study/v1` followed by one line per fingerprint in the order below. End each line with a single LF, including the last line.
 
-1. Le scénario combine réseau et scénario, y compris les choix explicites de modèle et de résolution.
-2. Le calcul combine identité du scénario, moteur et calendrier.
-3. La publication combine identité du calcul et métadonnées de restitution.
+1. Scenario identity combines network and scenario, including explicit model and solver choices.
+2. Calculation identity combines scenario identity, engine and schedule.
+3. Publication identity combines calculation identity and publication metadata.
 
-La réduction des sorties seule ne change donc pas l’identité du calcul. Les cinq fichiers ne contiennent aucune trajectoire de résultats. L’empreinte de publication porte sur ses métadonnées. Le stockage, le contrôle du contenu des résultats exportés, l’intégrité d’une archive et le rejeu à froid relèvent des lots A06 à A08 du [plan](../../plans/plan-implementation-simone.md).
+Reducing outputs alone therefore leaves the calculation identity unchanged. The five files contain no result trajectory. The publication fingerprint covers its metadata. Work packages A06 to A08 of the [plan](../../plans/plan-implementation-simone.md) cover storage, verification of exported result content, archive integrity and cold replay.
 
-## Export et rejeu par HTTP
+## Export and replay over HTTP
 
-Chaque nouvelle exécution transitoire enregistre le résultat et le dossier dans la même transaction SQLite. La première migration laisse consultables les résultats antérieurs. Sans dossier, la route de téléchargement de l’étude retourne 404. La route historique `/export` reste celle des résultats et ne suffit pas au rejeu.
+Each new transient run stores its result and package in the same SQLite transaction. Earlier results remain accessible after the first migration. If there is no package, the study download route returns 404. The legacy `/export` route provides results alone, which are insufficient for replay.
 
 ```sh
 curl -fS "http://localhost:3001/api/v2/runs/$RUN_ID/study" -o etude.zip
@@ -63,10 +63,10 @@ curl -fS -H 'Content-Type: application/zip' --data-binary @etude.zip \
   http://localhost:3002/api/v2/studies/replay
 ```
 
-Le serveur lit six pièces à la racine d’un ZIP32 monovolume, sans écrire les entrées sur disque. La taille du ZIP et le cumul décompressé sont chacun limités à 64 Mio. Les fichiers stockés sans compression et Deflate sont acceptés. Les empreintes sont vérifiées avant calcul. Le dossier contient le réseau et les commandes nécessaires sans dépendre d’un accès au catalogue d’origine. Vérifier les droits de redistribution du réseau avant tout partage.
+The server reads six files at the root of a single-volume ZIP32 archive without writing the inputs to disk. The ZIP size and total uncompressed size are each limited to 64 MiB. Both uncompressed and Deflate entries are accepted. The server verifies fingerprints before calculation. The package contains the network and controls needed to run without access to the original catalog. Check network redistribution rights before sharing.
 
-Un rejeu utilise le moteur du serveur destinataire, recalcule les pas et crée des identifiants locaux distincts. Il conserve l’origine UTC du dossier. Pour une requête relative, cette origine conventionnelle est fixée à la publication. Elle n’indique pas la date d’une mesure. Le calendrier de sortie est imposé, les pas internes sont recalculés. Comparer les résultats et les identités de moteur avant de conclure à la reproductibilité.
+Replay uses the receiving server's engine, recomputes steps and creates distinct local IDs. It retains the UTC origin from the package. For a relative request, this conventional origin is set at publication and does not indicate a measurement date. The output schedule is prescribed and internal steps are recomputed. Compare results and engine identities before drawing conclusions about reproducibility.
 
-Le réseau original d’un rejeu reste accessible par son identifiant `replay-network-…` après redémarrage avec la même base. Le serveur lit le dossier associé à cet identifiant et vérifie l’empreinte du réseau contre celle du résultat. Cette lecture n’ajoute pas le réseau aux entrées du catalogue. Une modification explicite crée une révision en mémoire pour la session. Le dossier d’origine demeure inchangé. Pour des utilisateurs isolés, appliquer la même politique d’accès aux résultats, aux dossiers et à leurs réseaux sur le déploiement.
+The original replay network remains accessible by its `replay-network-…` ID after restarting with the same database. The server reads the package associated with this ID and checks the network fingerprint against the result. Reading leaves the network out of the catalog. An explicit edit creates an in-memory revision for the session. The original package remains unchanged. For deployments that isolate users, apply the same access policy to results, packages and their networks.
 
-Le profil, les fonctionnalités du serveur et les empreintes des dépendances et de l’exécutable documentent la compilation. La variable `GAZFLOW_BUILD_REVISION` reçoit le SHA Git complet à la compilation sur une révision propre. La CI le transmet automatiquement. En son absence, `revision` vaut `null`. La lecture JSON conserve les nombres flottants à l’aller-retour. Cette correction peut changer les empreintes des scénarios lus par les versions antérieures.
+The profile, server features and dependency and executable fingerprints document the build. When building from a clean revision, set `GAZFLOW_BUILD_REVISION` to the full Git SHA at build time. CI supplies it automatically. If absent, `revision` is `null`. JSON parsing preserves floating-point values on round trips. This fix may change the fingerprints of scenarios read by earlier versions.

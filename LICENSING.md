@@ -1,77 +1,77 @@
-# Licences GazFlow
+# GazFlow licensing
 
-GazFlow est un logiciel **source disponible** (code public sur le dépôt), avec un modèle simple :
+GazFlow is **source-available**. The code is public in this repository.
 
-- **Gratuit** pour les particuliers et la recherche académique
-- **Licence commerciale obligatoire** pour toute entreprise ou organisation
+- **Free** for individuals and academic research
+- **Commercial licence required** for any company or organisation
 
-Ce n'est **pas** une licence open source au sens OSI (pas d'AGPL, pas de MIT pour l'usage entreprise).
+The licence does **not** meet the OSI definition of open source. Neither the AGPL nor the MIT licence applies to enterprise use.
 
-## 1. Licence publique (gratuite)
+## 1. Public licence (free)
 
-Texte complet : [LICENSE](LICENSE) (GazFlow Public License v1.0)
+Read the full [GazFlow Public License v1.0](LICENSE).
 
-### Usage gratuit autorisé
+### Permitted free use
 
-| Profil | Exemples |
+| User | Examples |
 |--------|----------|
-| **Particulier** | Projet perso, formation, veille technique, contribution hobby |
-| **Enseignement / recherche** | Université, labo public, cours, thèse (usage non commercial) |
-| **Étudiant / chercheur** | Usage dans le cadre académique, y compris sur le poste de l'établissement |
+| **Individual** | Personal project, training, technology watch, hobby contributions |
+| **Teaching or research** | University, public laboratory, course, thesis (non-commercial use) |
+| **Student or researcher** | Academic use, including on an institution's workstation |
 
-Vous pouvez installer, modifier, exécuter et partager le logiciel (avec les mêmes conditions de licence).
+You may install, modify, run and share the software under the same licence terms.
 
-### Usage interdit sans licence commerciale
+### Uses requiring a commercial licence
 
-| Profil | Exemples |
+| User | Examples |
 |--------|----------|
-| **Entreprise** | SAS, SARL, SA, EURL, etc. |
-| **Organisme public / collectivité** | GRDF, transporteur de gaz, régie, métropole, DREAL… |
-| **Association avec activité pro** | Usage dans le cadre d'une prestation ou d'une activité économique |
-| **Prestataire / ESN** | Déploiement chez un client, intégration produit |
-| **Salarié ou prestataire** | Toute utilisation **pour le compte** d'une organisation ci-dessus |
+| **Company** | SAS, SARL, SA, EURL, etc. |
+| **Public body or local authority** | GRDF, gas transmission operator, municipal utility, metropolitan authority, DREAL, etc. |
+| **Association engaged in professional activities** | Use to provide services or conduct economic activities |
+| **Service provider or IT services company** | Deployment at a customer's site, product integration |
+| **Employee or contractor** | Any use **on behalf of** one of the organisations above |
 
-**Règle simple** : si ce n'est pas un usage perso ou académique non commercial, c'est une **Entreprise** au sens de la licence → contrat obligatoire.
+**Rule of thumb**. Any use outside personal or non-commercial academic use falls under the licence's definition of **Enterprise** and requires a contract.
 
-### Période d'évaluation
+### Evaluation period
 
-Une entreprise peut **tester** GazFlow en interne pendant **30 jours** sans licence. Au-delà : arrêt ou souscription d'une licence commerciale.
+A company may **evaluate** GazFlow internally for **30 days** without a licence. After that, it must stop using the software or obtain a commercial licence.
 
-## 2. Licence commerciale (entreprises)
+## 2. Commercial licence (enterprises)
 
-Obligatoire pour tout usage entreprise au-delà de l'évaluation.
+All enterprise use beyond the evaluation period requires a commercial licence.
 
-Accorde notamment :
+The rights and services include the following.
 
-- déploiement production (interne, SaaS, appliance) ;
-- modification sans obligation de publication ;
-- intégration dans des prestations ou produits (selon contrat) ;
-- support et mises à jour (selon offre).
+- Production deployment (internal, SaaS, appliance)
+- Modification without a publication requirement
+- Integration into services or products, subject to the contract
+- Support and updates, depending on the offer
 
-Projet de contrat : [COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md)
+See the [draft commercial agreement](COMMERCIAL-LICENSE.md).
 
-**Contact** : `licensing@improba.fr`
+**Contact** `licensing@improba.fr`
 
-## 3. Tableau récapitulatif
+## 3. Summary
 
-| Situation | Licence | Coût |
+| Situation | Licence | Cost |
 |-----------|---------|------|
-| Ingénieur chez lui le soir, étude perso GasLib | Publique | Gratuit |
-| Master / thèse à l'université | Publique | Gratuit |
-| Startup qui simule son réseau en prod | **Commerciale** | Payant |
-| GRDF, transporteur de gaz, bureau d'études, ESN | **Commerciale** | Payant |
-| Collectivité / opérateur public | **Commerciale** | Payant |
-| PoC interne 3 semaines chez un client | Évaluation (30 j) | Gratuit |
-| PoC interne 2 mois chez un client | **Commerciale** | Payant |
+| Engineer conducting a personal GasLib study at home in the evening | Public | Free |
+| Master's degree or doctoral thesis at a university | Public | Free |
+| Startup simulating its network in production | **Commercial** | Paid |
+| GRDF, gas transmission operator, engineering consultancy, IT services company | **Commercial** | Paid |
+| Local authority or public operator | **Commercial** | Paid |
+| Internal 3-week proof of concept at a customer's site | Evaluation (30 days) | Free |
+| Internal 2-month proof of concept at a customer's site | **Commercial** | Paid |
 
-> En cas de doute, écrire à `licensing@improba.fr` **avant** un déploiement.
+> If in doubt, email `licensing@improba.fr` **before** deployment.
 
-## 4. Dépendances tierces
+## 4. Third-party dependencies
 
-Cesium, Quasar, Axum, etc. restent sous leurs licences propres (Apache-2.0, MIT…). Voir `Cargo.lock` et `package-lock.json`.
+Cesium, Quasar, Axum and other dependencies retain their own licences (Apache-2.0, MIT, etc.). See `Cargo.lock` and `package-lock.json`.
 
-L'application de bureau redistribue IPOPT (EPL), MUMPS (CeCILL-C) et leurs bibliothèques. Leurs textes et l'adresse de leur code source sont installés avec elle. Voir [IPOPT et licences](deployment/README.md#ipopt-et-licences).
+The desktop application redistributes IPOPT (EPL), MUMPS (CeCILL-C) and their libraries. Their licence texts and source code locations are installed with the application. See [IPOPT and licences](deployment/README.md#ipopt-and-licensing).
 
-## 5. Historique
+## 5. History
 
-- v1.0 (10 juillet 2026) : remplace MIT et le projet AGPL. Improba est l'unique ayant droit.
+- v1.0 (10 July 2026) replaces MIT and the proposed AGPL licence. Improba is the sole rights holder.

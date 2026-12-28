@@ -1,33 +1,28 @@
-# E02 · Suivi cinématique d’un racleur
+# E02 · Kinematic tracking of a pig
 
-[Étude Rust](../../../back/crates/gazflow-study/src/pig_tracking.rs) · [Recette R17 et données publiques](../../testing/pig-tracking-e02.md)
+[Rust Study](../../../back/crates/gazflow-study/src/pig_tracking.rs) · [Acceptance Test R17 and public data](../../testing/pig-tracking-e02.md)
 
-Ce calcul hors ligne décrit un point matériel sur les conduites physiques d’un `Network` validé. La vitesse du racleur est fournie en entrée. La géométrie, l’identité et les extrémités des ouvrages sont lues dans le réseau. L’étude ne modifie aucun état hydraulique. Elle ne calcule ni poussée, ni glissement, ni pertes de pression, ni arrêt mécanique. Une vitesse nulle traduit une pause prescrite. Une inversion du débit de gaz, à elle seule, ne détermine pas une inversion du racleur.
+This offline calculation describes a material point on the physical pipes of a validated `Network`. The pig speed is provided as input. The geometry, identity, and endpoints of components are read from the network. The study modifies no hydraulic state. It does not compute thrust, slip, pressure drop, or mechanical stop. A zero velocity represents a prescribed pause. A reversal of gas flow alone does not imply a reversal of the pig.
 
-## Grandeurs et équations
+## Quantities and equations
 
-L’origine des temps est le lancement. Chaque palier donne une échéance `until_s` en secondes et une vitesse signée `speed_m_s` en m/s, constante depuis l’échéance précédente. Les dates croissent strictement. Le premier mouvement va du nœud de lancement vers l’intérieur de la conduite choisie. Une vitesse positive poursuit le trajet dans son sens initial. Un changement de signe entre deux vitesses non nulles inverse le sens physique sur la conduite courante, même après une pause.
+Time origin is launch. Each step provides a deadline `until_s` in seconds and a signed velocity `speed_m_s` in m/s, constant from the previous deadline. Dates strictly increase. The first movement goes from the launch node toward the interior of the selected pipe. A positive velocity continues along its initial direction. A sign change between two non-zero velocities reverses the physical direction on the current pipe, even after a pause.
 
-Pour une conduite de longueur $L$ en mètres, $x$ est l’abscisse depuis l’extrémité `from`. Soit $d=+1$ vers `to` et $d=-1$ vers `from`. Pour une vitesse prescrite non nulle $v$, le temps jusqu’au prochain nœud est
+For a pipe of length $L$ in meters, $x$ is the abscissa from end `from`. Let $d=+1$ go toward `to` and $d=-1$ go toward `from`. For a prescribed non-zero velocity $v$, the time until the next node is
 
-$$
-\tau = \begin{cases}
-(L-x)/|v| & d=+1,\\
-x/|v| & d=-1.
-\end{cases}
-$$
+$$ \tau = \begin{cases} (L-x)/|v| & d=+1,\\ x/|v| & d=-1. \end{cases} $$
 
-Le calcul avance de $h=\min(\tau,t_{\mathrm{fin}}-t)$, avec $x'=x+d|v|h$ et $D'=D+|v|h$. La distance cumulée $D$ inclut les retours. Au passage d’un nœud, le calcul fixe l’abscisse à 0 ou $L$ et cumule la distance restante. Le temps inutilisé du palier est reporté sur la conduite suivante. Les paliers nuls conservent $x$ et $D$. Une progression non représentable en double précision est refusée.
+The calculation advances by $h=\min(\tau,t_{\mathrm{fin}}-t)$, with $x'=x+d|v|h$ and $D'=D+|v|h$. The accumulated distance $D$ includes returns. At node passage, the calculation sets the abscissa to 0 or $L$ and accumulates the remaining distance. Unused time from the step is carried over to the next pipe. Null steps preserve $x$ and $D$. A progression not representable in double precision is rejected.
 
-La trace conserve le départ, les passages de nœuds, les fins de palier et le dernier point connu. À un nœud, la position porte l’identifiant de la conduite d’arrivée. La conduite suivante reçoit son abscisse selon son orientation déclarée, indépendamment de celle de l’ouvrage précédent. Une arrivée à la réception demandée termine le calcul, même au milieu d’un palier.
+The trace preserves the start, node passages, step ends, and the last known point. At a node, the position carries the identifier of the incoming pipe. The next pipe receives its abscissa according to its declared orientation, independently of the previous component's orientation. Arrival at the requested reception terminates the calculation, even mid-step.
 
-## Décisions et observabilité
+## Decisions and observability
 
-- Le nœud et la conduite de lancement sont fournis. Le nœud de réception doit être distinct. Son nom ne sélectionne aucun chemin.
-- Le passage à l’ouvrage suivant est examiné uniquement si le mouvement se poursuit au-delà du nœud. Un arrêt exactement au nœud puis une inversion permettent de repartir dans la conduite d’arrivée.
-- S’il ne reste qu’un ouvrage après exclusion de la conduite d’arrivée, le calcul le suit uniquement s’il s’agit d’une conduite physique. Tout autre ouvrage, y compris un raccord court ou une vanne, termine le suivi avec `unsupported`. Une extrémité sans suite donne `dead_end`.
-- Si plusieurs ouvrages sont possibles, le suivi exige une observation indiquant le nœud, la conduite d’arrivée et la conduite de départ à l’instant exact du départ. Les deux conduites doivent être distinctes et incidentes au nœud. Sans cette information, `ambiguous` restitue les candidats dans l’ordre des identifiants, y compris les équipements dont le franchissement serait hors domaine.
-- L’horodatage est comparé à la valeur de calcul en secondes, sans interpolation, ni tolérance instrumentale, ni décalage d’horloge. Les observations sont strictement ordonnées et comprises dans l’horizon. Une observation décalée, future ou correspondant à un autre sens ne lève pas l’ambiguïté. Un retour à la même bifurcation exige un nouveau témoin. `used_observations` recense les indices de routage utilisés, à partir de zéro. Les autres observations ne valident pas la trajectoire.
-- Le suivi s’arrête avec `cycle` avant un nouveau parcours de la même conduite dans le même sens en l’absence d’inversion. Le calcul ne suppose aucun nombre de tours. `horizon` signifie que la vitesse n’est plus renseignée. Seul `received` identifie une arrivée cinématique à la réception.
+- The launch node and launch pipe are provided. The reception node must be distinct. Its name selects no path.
+- Transition to the next component is examined only if movement continues beyond the node. An exact stop at a node followed by a reversal allows restarting in the incoming pipe.
+- If only one component remains after excluding the incoming pipe, the calculation follows it only if it is a physical pipe. All other components, including a short connection or a valve, terminate the tracking with `unsupported`. An end without successor gives `dead_end`.
+- If multiple devices are possible, tracking requires an observation specifying the node, the inlet pipe, and the outlet pipe at the exact moment of departure. The two pipes must be distinct and incident to the node. Without this information, `ambiguous` returns the candidates in order of identifier, including equipment whose crossing would be out of domain.
+- Timestamps are compared to calculated values in seconds, without interpolation, instrumental tolerance, or clock offset. Observations are strictly ordered and fall within the time horizon. A delayed, future, or reversed observation does not resolve ambiguity. A return to the same junction requires a new reference case. `used_observations` records the routing indices, starting from zero. Other observations do not validate the trajectory.
+- Tracking stops with `cycle` before a new traversal of the same pipe in the same direction without inversion. The calculation assumes no number of loops. `horizon` means that velocity is no longer provided. Only `received` identifies a kinematic arrival at reception.
 
-La liste des ouvrages adjacents ne tient compte ni des positions de vannes, ni des contraintes de diamètre, ni des rayons de courbure. L’unicité d’un chemin dans le graphe ne certifie pas sa franchissabilité. Pour comparer à une opération observée, il faudrait au minimum une abscisse curviligne étalonnée, des capteurs de passage synchronisés, une vitesse indépendante et la preuve du parcours. Les mesures réelles bruitées ou retardées nécessitent un modèle d’incertitude distinct.
+The list of adjacent devices does not consider valve positions, diameter constraints, or curvature radii. Uniqueness of a path in the graph does not guarantee traversability. To compare with an observed operation, at least a calibrated arc length, synchronized passage sensors, independent velocity, and proof of route are required. Real-world measurements that are noisy or delayed require a separate uncertainty model.

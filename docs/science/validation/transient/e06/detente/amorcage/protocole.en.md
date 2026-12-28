@@ -1,0 +1,21 @@
+> English translation. [Original evidence file](protocole.md) preserved verbatim.
+
+# R21 · Sonic expansion initialization test in nitrogen
+
+The protocol is fixed prior to comparison. The ~42 kPa defect of the HEOS reference case and the correctness of its balances are already known.
+
+## Cases and conditions
+
+- Pipe R21 of 61.654 m length and internal diameter 40.8 mm, gas at rest at 283.15 K and 5.13 MPa absolute, instantaneous opening, sonic outlet above a backpressure of 0.1 MPa, closed bottom, adiabatic wall. The 171 ms horizon precedes the exact head-bottom contact.
+- Main case HEOS N₂ without friction on 512, 1 024 and 2 048 pipes. Compare the historical scheme with immediate uniform start (`widths=0`) and the same scheme after an initial guess based on conservative averages of the centered wave during 32 traversal times of the first cell (`widths=32`, rounded to the next full time step). The duration of the initial guess decreases as Δx; it varies with the mesh. Keep the table 64 × 128, maximum CFL 0.45, minmod reconstruction, Rusanov fluxes, and the two Heun stages. Also compare PR without friction on 1 024 pipes with and without initial guess, and HEOS with Darcy 0.010 on 1 024 pipes with uniform start. For this last check, verify the rejection of the initial guess by the frictionless solution and compliance with the archived reference result.
+- Independently construct a numerical reference of the exact frictionless solution by pressure quadrature of the CoolProp direct law, setting zero at the opening time. Double the resolution of this quadrature to assess its sensitivity. Use exact conservative averages to compare the calculated pressure in a cell, obtained by evaluating p on these averages. Directly compare to p* at the face initiating expansion, where the exact solution is constant for t > 0 before the return of a reflection.
+
+## Published quantities
+
+- Pressure from the two Heun stages at the sonic face and at the accepted state at the end. Publish the global minimum, the minimum from the numerical stages starting from the relay, and the minimum of the same stages after 10 ms for both variants. For the uniform initial condition, also publish the minimum after the corresponding relay time of the candidate. Indicate the time, stage, and normalised time by Δx₁/c₀ at which the minimum occurs. The prescribed values during initialisation remain identifiable in the documents.
+- At the scheduled times of 10, 50, 100 and 171 ms, take the first accepted state at or after that time. Compare cell pressure to the exact value at the actually sampled time. Report the weighted average absolute error by cell width, the maximum cell-wise error, and the signed error at the downstream face. Report the absolute passage time errors at the downstream sensors, only on thresholds 2, 5, 10, 15 and 20 bar, only when the passage occurs after the relay and within the window for both variants and the exact solution. Preserve censoring changes. Passages of PT201 may depend on the initial guess, hence their exclusion from the passage time diagnostics in this comparison.
+- Verify mass, momentum, and energy balances over the entire duration, including contributions from both boundaries and the wall. Report for each component the absolute residual and the difference from the exact integral at the frictionless boundaries. Require that the discrete closure remains below 10⁻¹⁰ for each net boundary contribution and that historical checks pass. For the uniform initial condition, verify the reproduction of minima and archived balances of restarted cases.
+
+## Reading
+
+The correction of the initial guess defect must strictly reduce the undershoot of the minimum at each of the three resolutions, among the actually computed stages, and allow this minimum to approach the reference or be compatible with quadrature uncertainty when the mesh is refined. Errors after 10 ms, profile norms, common delays, and balances are non-degradation checks. Report any increase in absolute value, particularly if it persists with refinement, without altering the relay time or case selection after reviewing the results. Application to the friction regime, response to a true valve opening, and qualification E06 remain to be verified separately.

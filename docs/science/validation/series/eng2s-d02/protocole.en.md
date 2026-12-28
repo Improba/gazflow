@@ -1,0 +1,19 @@
+> English translation. [Original evidence file](protocole.md) preserved verbatim.
+
+# Prolonged loss of a branch flow rate on the industrial EnG2S corpus
+
+The calculation involves the signed flow rates of compressed air published by Yuan et al. Column G2 represents the first network extraction after inlet G1, following the order and topology of the accompanying code. All values retain the unit of the spreadsheet, which is not explicitly documented. Both spreadsheets have the same row index, without integrated timestamps. The main model uses only columns from the flow spreadsheet. The physical independence of the measurement chains remains to be established. [Corpus v2](https://zenodo.org/records/13927178) · [Topology code](https://github.com/Lirdon/EnG2S/blob/45c7d2f2fa760bd528c1f74dc6a0d2d7e01b0e80/script/get_data.py)
+
+## Grid division and authorized data
+
+The first data row has rank 1. Adjustment to ranks 1 to 2,599, calibration to ranks 2,600 to 3,465, loss and evaluation to ranks 3,466 to 4,332. The G2 measurement at the end of the calibration period initializes the persistence reference case, which remains constant throughout the outage. Only the G5, G6, and G7 series at the same rank and the previous rank are accepted during the outage. G1 is excluded from the predictors, as a total flow derived from the withdrawals would transmit the target. Pressures, particularly P2, are excluded because individual origins and synchronization between spreadsheets have not been established. G3 and G4, located at the two internal junctions of the published code, are excluded.
+
+The static variant adjusts G2 to a constant and the three observed flows. The main model adds the three variations at each rank. Standardization by population mean and standard deviation on the adjustment alone. Quadratic regression with fixed penalty equivalent to 0.001 times the number of points on the standardized coefficients, free intercept. For both models, rank 1 does not participate in the adjustment to ensure comparison of the same corpus. Symmetric intervals have half-width equal to the absolute residual at rank `ceil(0,90 × (n + 1))` during calibration. This quantile is descriptive in the presence of autocorrelation. The reference case remains without interval.
+
+## Verdict
+
+For each variant, total and peak absolute mean error, maximum error, 95th percentile of absolute errors, signed bias, width, total and peak coverage, and the proportion of predictions for which at least one output exceeds the min/max adjustment envelope. A peak is defined as an absolute sample value greater than or equal to the 90th empirical percentile of the development. The threshold is derived solely from the development and selects peak lines after target opening. Descriptive criteria fixed prior to the test. Mean error below the maintenance level, minimum coverage of 90%, and peak mean error at most equal to the maintenance level. Without observed peaks, the last criterion is indeterminate. A favorable result does not qualify synchronization or natural gas transfer.
+
+This experiment separately publishes a balance audit of `G1 + G2 + G3 + G4 + G5 + G6 + G7` on the entire flow sheet after sealing. For each segment, provide the median of absolute deviations, the 95th percentile, the maximum, and the proportion of absolute deviations ≤ 0.01 in the file unit. This quantity indicates whether G1 reconstructs the masked flow almost perfectly. It alone does not allow determining whether the relationship comes from the editor's calculation or from instrumented behavior. The main verdict does not use any result from this audit.
+
+Inputs, protocol, and programs are sealed prior to adjustment. The estimation process reads only a projected dataset without test targets. Each prediction is sealed before separate extraction of truth and any opening by the evaluator. Scripts are sequential and do not use any execution-threaded numerical library.

@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 495" width="960" height="495" role="img" aria-labelledby="title desc">
-<title id="title">GasLib-135 · Sept jours sans réinitialisation</title>
-<desc id="desc">Même demande et 29 stations en dérivation. Pas adaptatif plafonné à 1 800 s.</desc>
+<title id="title">GasLib-135 · Seven days without a reset</title>
+<desc id="desc">Identical demand and 29 bypassed stations. Adaptive step capped at 1 800 s.</desc>
 <rect width="100%" height="100%" rx="14" fill="#101e2d"/>
 <g font-family="DejaVu Sans, sans-serif">
-<text x="32" y="45" text-anchor="start" font-size="26" font-weight="700" fill="#f4f8fc">GasLib-135 · Sept jours sans réinitialisation</text>
-<text x="32" y="79" text-anchor="start" font-size="18" font-weight="400" fill="#bdcfe2">Même demande et 29 stations en dérivation. Pas adaptatif plafonné à 1 800 s.</text>
-<text x="32" y="121" text-anchor="start" font-size="20" font-weight="700" fill="#f4f8fc">Déficit cumulé de stock (t)</text>
-<text x="492" y="121" text-anchor="start" font-size="20" font-weight="700" fill="#f4f8fc">Marge minimale de pression (bar)</text>
+<text x="32" y="45" text-anchor="start" font-size="26" font-weight="700" fill="#f4f8fc">GasLib-135 · Seven days without a reset</text>
+<text x="32" y="79" text-anchor="start" font-size="18" font-weight="400" fill="#bdcfe2">Identical demand and 29 bypassed stations. Adaptive step capped at 1 800 s.</text>
+<text x="32" y="121" text-anchor="start" font-size="20" font-weight="700" fill="#f4f8fc">Cumulative linepack deficit (t)</text>
+<text x="492" y="121" text-anchor="start" font-size="20" font-weight="700" fill="#f4f8fc">Minimum pressure margin (bar)</text>
 <text x="86" y="159" text-anchor="end" font-size="15" font-weight="400" fill="#bdcfe2">1800</text>
 <path d="M96 154h342" stroke="#435870"/>
 <text x="86" y="211" text-anchor="end" font-size="15" font-weight="400" fill="#bdcfe2">1350</text>
@@ -17,13 +17,13 @@
 <path d="M96 310h342" stroke="#435870"/>
 <text x="86" y="367" text-anchor="end" font-size="15" font-weight="400" fill="#bdcfe2">0</text>
 <path d="M96 362h342" stroke="#435870"/>
-<text x="96" y="387" text-anchor="middle" font-size="15" font-weight="400" fill="#bdcfe2">J1</text>
-<text x="153" y="387" text-anchor="middle" font-size="15" font-weight="400" fill="#bdcfe2">J2</text>
-<text x="210" y="387" text-anchor="middle" font-size="15" font-weight="400" fill="#bdcfe2">J3</text>
-<text x="267" y="387" text-anchor="middle" font-size="15" font-weight="400" fill="#bdcfe2">J4</text>
-<text x="324" y="387" text-anchor="middle" font-size="15" font-weight="400" fill="#bdcfe2">J5</text>
-<text x="381" y="387" text-anchor="middle" font-size="15" font-weight="400" fill="#bdcfe2">J6</text>
-<text x="438" y="387" text-anchor="middle" font-size="15" font-weight="400" fill="#bdcfe2">J7</text>
+<text x="96" y="387" text-anchor="middle" font-size="15" font-weight="400" fill="#bdcfe2">D1</text>
+<text x="153" y="387" text-anchor="middle" font-size="15" font-weight="400" fill="#bdcfe2">D2</text>
+<text x="210" y="387" text-anchor="middle" font-size="15" font-weight="400" fill="#bdcfe2">D3</text>
+<text x="267" y="387" text-anchor="middle" font-size="15" font-weight="400" fill="#bdcfe2">D4</text>
+<text x="324" y="387" text-anchor="middle" font-size="15" font-weight="400" fill="#bdcfe2">D5</text>
+<text x="381" y="387" text-anchor="middle" font-size="15" font-weight="400" fill="#bdcfe2">D6</text>
+<text x="438" y="387" text-anchor="middle" font-size="15" font-weight="400" fill="#bdcfe2">D7</text>
 <circle cx="96" cy="362.00" r="4" fill="#ffca76"/>
 <circle cx="153" cy="322.07" r="4" fill="#ffca76"/>
 <circle cx="210" cy="278.61" r="4" fill="#ffca76"/>
@@ -40,23 +40,23 @@
 <circle cx="381" cy="361.97" r="4" fill="#57e0c3"/>
 <circle cx="438" cy="361.96" r="4" fill="#57e0c3"/>
 <polyline points="96,362.00 153,362.00 210,362.00 267,361.99 324,361.98 381,361.97 438,361.96" fill="none" stroke="#57e0c3" stroke-width="3"/>
-<text x="551" y="159" text-anchor="end" font-size="15" font-weight="400" fill="#bdcfe2">0,4</text>
+<text x="551" y="159" text-anchor="end" font-size="15" font-weight="400" fill="#bdcfe2">0.4</text>
 <path d="M561 154h342" stroke="#435870"/>
-<text x="551" y="211" text-anchor="end" font-size="15" font-weight="400" fill="#bdcfe2">0,3</text>
+<text x="551" y="211" text-anchor="end" font-size="15" font-weight="400" fill="#bdcfe2">0.3</text>
 <path d="M561 206h342" stroke="#435870"/>
-<text x="551" y="263" text-anchor="end" font-size="15" font-weight="400" fill="#bdcfe2">0,2</text>
+<text x="551" y="263" text-anchor="end" font-size="15" font-weight="400" fill="#bdcfe2">0.2</text>
 <path d="M561 258h342" stroke="#435870"/>
-<text x="551" y="315" text-anchor="end" font-size="15" font-weight="400" fill="#bdcfe2">0,1</text>
+<text x="551" y="315" text-anchor="end" font-size="15" font-weight="400" fill="#bdcfe2">0.1</text>
 <path d="M561 310h342" stroke="#435870"/>
-<text x="551" y="367" text-anchor="end" font-size="15" font-weight="400" fill="#bdcfe2">0,0</text>
+<text x="551" y="367" text-anchor="end" font-size="15" font-weight="400" fill="#bdcfe2">0.0</text>
 <path d="M561 362h342" stroke="#435870"/>
-<text x="561" y="387" text-anchor="middle" font-size="15" font-weight="400" fill="#bdcfe2">J1</text>
-<text x="618" y="387" text-anchor="middle" font-size="15" font-weight="400" fill="#bdcfe2">J2</text>
-<text x="675" y="387" text-anchor="middle" font-size="15" font-weight="400" fill="#bdcfe2">J3</text>
-<text x="732" y="387" text-anchor="middle" font-size="15" font-weight="400" fill="#bdcfe2">J4</text>
-<text x="789" y="387" text-anchor="middle" font-size="15" font-weight="400" fill="#bdcfe2">J5</text>
-<text x="846" y="387" text-anchor="middle" font-size="15" font-weight="400" fill="#bdcfe2">J6</text>
-<text x="903" y="387" text-anchor="middle" font-size="15" font-weight="400" fill="#bdcfe2">J7</text>
+<text x="561" y="387" text-anchor="middle" font-size="15" font-weight="400" fill="#bdcfe2">D1</text>
+<text x="618" y="387" text-anchor="middle" font-size="15" font-weight="400" fill="#bdcfe2">D2</text>
+<text x="675" y="387" text-anchor="middle" font-size="15" font-weight="400" fill="#bdcfe2">D3</text>
+<text x="732" y="387" text-anchor="middle" font-size="15" font-weight="400" fill="#bdcfe2">D4</text>
+<text x="789" y="387" text-anchor="middle" font-size="15" font-weight="400" fill="#bdcfe2">D5</text>
+<text x="846" y="387" text-anchor="middle" font-size="15" font-weight="400" fill="#bdcfe2">D6</text>
+<text x="903" y="387" text-anchor="middle" font-size="15" font-weight="400" fill="#bdcfe2">D7</text>
 <circle cx="561" cy="232.81" r="4" fill="#ffca76"/>
 <circle cx="618" cy="257.52" r="4" fill="#ffca76"/>
 <circle cx="675" cy="251.49" r="4" fill="#ffca76"/>
@@ -73,8 +73,8 @@
 <circle cx="846" cy="324.02" r="4" fill="#57e0c3"/>
 <circle cx="903" cy="326.93" r="4" fill="#57e0c3"/>
 <polyline points="561,232.81 618,264.39 675,290.71 732,308.83 789,318.67 846,324.02 903,326.93" fill="none" stroke="#57e0c3" stroke-width="3"/>
-<text x="32" y="430" text-anchor="start" font-size="18" font-weight="700" fill="#ffca76">Même injection chaque jour</text>
-<text x="370" y="430" text-anchor="start" font-size="18" font-weight="700" fill="#57e0c3">Injections ajustées chaque jour</text>
-<text x="32" y="468" text-anchor="start" font-size="17" font-weight="400" fill="#f4f8fc">Le déficit ajusté reste sous 0,35 tonne. La marge tombe à 0,067 bar le septième jour.</text>
+<text x="32" y="430" text-anchor="start" font-size="18" font-weight="700" fill="#ffca76">Same injection each day</text>
+<text x="370" y="430" text-anchor="start" font-size="18" font-weight="700" fill="#57e0c3">Daily injection adjustments</text>
+<text x="32" y="468" text-anchor="start" font-size="17" font-weight="400" fill="#f4f8fc">The adjusted deficit stays below 0.35 t. The margin drops to 0.067 bar on day seven.</text>
 </g>
 </svg>

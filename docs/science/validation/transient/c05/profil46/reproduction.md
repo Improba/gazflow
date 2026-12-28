@@ -1,13 +1,6 @@
-# Mesure d’une journée complète
+# Measurement of a full day
 
-Utiliser la [préparation stationnaire](../echelle40/README.md#reproduction)
-jusqu’à la création du fichier `amorce-intermediaire.json`. Conserver
-`$OUT` et le corpus local. Préparer une copie temporaire de la révision
-`ac75ff5` depuis la racine du dépôt. Le [correctif](mesurer.patch) ne
-sert qu’à ce profilage. Il consomme les compteurs `d14-timings` de
-chaque tentative, y compris les refus. L’empreinte des valeurs de
-l’amorce intermédiaire, imprimée par `amorce.py`, vaut
-`f48c60dfdfed34512949fe86bdf11c1e5ed9322cf9c8d0c199568df87adbf957`.
+Use the [steady-state preparation](../echelle40/README.md#reproduction) until the creation of file `amorce-intermediaire.json`. Keep `$OUT` and the local corpus. Prepare a temporary copy of revision `ac75ff5` from the repository root. The [patch](mesurer.patch) is used only for this profiling. It consumes the `d14-timings` counters from each attempt, including rejections. The fingerprint of the intermediate initialization values, printed by `amorce.py`, equals `f48c60dfdfed34512949fe86bdf11c1e5ed9322cf9c8d0c199568df87adbf957`.
 
 ```sh
 set -eu
@@ -19,11 +12,7 @@ cp -R "$d" "$tmp/$d"
 mkdir -p "$tmp/back/dat" "$tmp/back/target"
 ```
 
-Dans le conteneur backend limité à deux CPU partagés et 6 Gio de mémoire,
-monter `$tmp` en lecture seule sous `/app`, le corpus en lecture seule
-sous `/app/back/dat`, un volume inscriptible sous `/app/back/target`,
-les caches Cargo préparés et `$OUT` sous `/preuve`. Le profil utilise
-Python 3.11 ou plus récent. Exécuter depuis `/app/back`.
+In the backend container limited to two shared CPU cores and 6 GiB of memory, mount `$tmp` read-only under `/app`, the corpus read-only under `/app/back/dat`, an writable volume under `/app/back/target`, pre-prepared Cargo caches and `$OUT` under `/preuve`. The profile uses Python 3.11 or a more recent version. Execute from `/app/back`.
 
 ```sh
 set -eu
@@ -40,20 +29,6 @@ python3 -B "$p/bilan.py" --stock-compense dat /preuve/run.json "$p/commandes.jso
 python3 -B "$c/profil46/profil.py" /preuve/run.log /preuve/run.json > /preuve/rapport.json
 ```
 
-Le [lecteur](profil.py) vérifie l’empreinte publique après neutralisation
-des durées et de la mémoire, puis contrôle la chronologie des tentatives,
-les motifs, les étages et les fins de pas. Le journal donne des couples
-(nombre d’appels, nanosecondes) sur le fil appelant. Le rapport les
-convertit en secondes. Le temps de chaque tentative couvre `study.trial`,
-hors écriture de sa ligne de journal et observation des résultats.
-L’intégration inclut également ces coûts et les contrôles entre tentatives.
+The [reader](profil.py) checks the public fingerprint after neutralizing duration and memory overhead, then verifies the sequence of attempts, reasons, stages, and step ends. The log provides call couples (number of calls, nanoseconds) on the calling thread. The report converts them into seconds. The duration of each attempt covers `study.trial`, excluding journal line writing and result observation. Integration also includes these costs and inter-attempt controls.
 
-Les durées sont inclusives. Les opérations `newton_*` sont comprises
-dans `newton_total`. Le transport comprend les avances à débits fixes
-(`advance`), qui comprennent les intervalles jusqu’au prochain front ou
-à l’échéance (`front`) et les inventaires. Chaque intervalle effectue
-un mélange, des échanges et des déplacements. Un mélange supplémentaire
-termine chaque avance. Ainsi `mix_total` recoupe `front`. Il comprend la
-résolution (`mix_fields`) et la restitution des compositions avec contrôle
-du bilan (`mix_check`). Les opérations linéaires préfixées `transport_`
-sont incluses dans `mix_fields` sur ce cas isotherme sans suivi d’origine.
+Durations are inclusive. Operations `newton_*` are included in `newton_total`. Transport includes fixed-flow advances (`advance`), which encompass intervals until the next front or due date (`front`) and inventories. Each interval performs a mixing, exchanges, and movements. An additional mixing concludes each advance. Thus, `mix_total` overlaps with `front`. It includes resolution (`mix_fields`) and composition restitution with balance control (`mix_check`). The prefixed linear operations `transport_` are included in `mix_fields` for this isothermal case without origin tracking.

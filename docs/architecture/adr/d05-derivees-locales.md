@@ -1,13 +1,13 @@
-# D5. Différencier les lois des éléments
+# D5. Differentiate element laws
 
-## Contexte
+## Context
 
-Une jacobienne écrite séparément de la loi peut omettre la dérivée d’un terme actif.
+A Jacobian written separately from the law can omit the derivative of an active term.
 
-## Décision
+## Decision
 
-Chaque élément fonctionne sur un scalaire générique. Les duaux de premier et second ordre propagent les dérivées locales.
+Each element operates on a generic scalar. First- and second-order dual numbers propagate local derivatives.
 
-## Conséquences
+## Consequences
 
-L1 vérifie des gradients et hessiens analytiques, puis L4 et L5 ajoutent les tests de leurs lois.
+L1 checks analytical gradients and Hessians. L4 and L5 then add tests for their laws.

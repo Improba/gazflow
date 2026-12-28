@@ -1,82 +1,33 @@
-# R08 · Autonomie du secteur du 110 par déstockage
+# R08 · 110 kV sector autonomy by linepack discharge
 
-Même avec un stock initial favorable, **2 843 nominations sur 2 859**
-échouent à au moins un des deux contrôles locaux sur 24 h. Les 16 autres,
-toutes de la famille `cold`, restent indécises. Elles sont déjà exclues
-pour un départ stationnaire ou un cycle qui reconstitue le stock local
-par le [contrôle des nominations](nominations.md).
+Even with a favorable initial inventory, **2,843 out of 2,859** nominations fail at least one of the two local controls over 24 hours. The remaining 16, all belonging to the `cold` family, remain undecided. They are already excluded for a steady-state start or a cycle that reconstructs the local inventory via the [nominations control](nominations.md).
 
-Ce calcul accorde un état initial indépendant, sous pression admissible.
-Il reprend la [lecture stricte des dérivations](structural.md) et les
-fermetures imposées pendant toute la journée. Il mesure ce que le
-déstockage seul pourrait au mieux fournir aux quatre sorties du 110.
+This calculation assigns an independent initial state under allowable pressure. It strictly enforces the [derivation readings](structural.md) and imposed closures throughout the day. It measures what inventory depletion alone could best provide to the four 110-kV outputs.
 
-| Témoin à 24 h | Nominations |
+| 24-hour reference case | Nominations |
 |---|---:|
-| Sortie 178 isolée, sans stock, et stock du 110 insuffisant | 1 040 |
-| Sortie 178 isolée, sans stock, seule preuve | 1 795 |
-| Stock du 110 insuffisant, demande nulle à la sortie 178 | 8 |
-| Aucun des deux témoins | 16 |
+| Output 178 isolated, no inventory, and insufficient 110 inventory | 1 040 |
+| Output 178 isolated, no inventory, only evidence | 1 795 |
+| Insufficient 110 inventory, zero demand at output 178 | 8 |
+| Neither of the two reference cases | 16 |
 
-Le 28 isole un seul nœud sans conduite. Tout soutirage y est impossible
-dès le premier instant. Le 110 isole 26 conduites. Le stock extractible
-y est majoré par **538 995 m³ normaux** sous les hypothèses ci-dessous.
-Pour les 1 048 nominations dépassant cette borne, le plus petit besoin
-sur 24 h atteint 859 803,99 m³ normaux (`mild_1472`). À débit constant,
-l'autonomie de ces cas reste inférieure à 15,046 h. La plus forte
-demande des autres cas atteint seulement 104 382,14 m³ normaux sur 24 h
-(arrondie par excès). Le cas `hot_2476` demande 24 213,5352 m³ normaux
-dans le secteur du 110. Le 28 suffit à exclure sa livraison intégrale.
+The 28 isolates a single node with no pipe. Any withdrawal is impossible from the first instant. The 110 isolates 26 pipes. The extractable inventory is increased by **538,995 m³ normal** under the following assumptions. For the 1,048 nominations exceeding this threshold, the smallest 24-hour demand reaches 859,803.99 m³ normal (`mild_1472`). At constant flow, the autonomy of these cases remains below 15.046 hours. The highest demand among the other cases reaches only 104,382.14 m³ normal over 24 hours (rounded up). Case `hot_2476` requires 24,213.5352 m³ normal in the 110 sector. The 28 is sufficient to exclude its full delivery.
 
-## Hypothèses et calcul
+## Assumptions and calculation
 
-* Gaz homogène de composition constante, mélange molaire quelconque des
-  onze gaz de source, isotherme à 281,15 K. Aucun appoint local, aucune
-  référence de pression fournissant du gaz. Ce cas ne reproduit pas le
-  transport de mélanges variables du banc C05.
-* Le [modèle global](../../back/crates/gazflow-core/src/quality/global.rs)
-  donne par moyenne molaire la pression et la température pseudo-critiques
-  et le volume molaire normal V. Pour chaque gaz source, V est la masse
-  molaire divisée par la masse volumique normale publiée.
-* Avec p en bar absolus, T en K et R en J/(mol K), le
-  [modèle de Papay](../../back/crates/gazflow-core/src/gas/eos/reduced.rs)
-  donne le rapport des masses volumiques en conduite et normale
-  `10⁵ p V / (R T Z)`. On écrit `Z = 1 - a p + b p²`,
-  `a = 3,52 × 10^(-0,9813 T/Tc) / Pc` et
-  `b = 0,274 × 10^(-0,8157 T/Tc) / Pc²`.
-  La borne haute utilise les maxima de V et a et le minimum de b.
-  La borne basse inverse ces choix. Les extrema sont pris indépendamment
-  sur les intervalles des sources, ce qui élargit la plage accessible.
-  Le lecteur vérifie `max(a)² < 4 min(b)` pour garantir Z positif et
-  `max(b) p² < 1` jusqu'à 200 bar pour garantir la croissance de p/Z.
-* Les 6 125,2133 m³ géométriques sont répartis sur 27 cellules de
-  longueur maximale 2 km, avec le [stock du moteur](../../back/crates/gazflow-core/src/transient/pipe.rs)
-  calculé sur la moyenne des densités aux deux faces. Un nœud est limité
-  par ses bornes et le plus petit plafond des conduites incidentes.
-  Chaque face intérieure respecte le plafond de sa conduite. Pour la
-  borne basse, on autorise zéro comme limite intérieure. Les maxima et
-  minima ne sont pas nécessairement réalisables simultanément.
-* On retranche au plafond initial de 544 433,588 m³ normaux le plancher
-  final de 5 439,545 m³ normaux (valeurs affichées au millième). On
-  arrondit la différence non tronquée à l'entier supérieur. Le temps
-  maximal à débit constant vaut cette borne divisée par la somme des
-  débits nominés en m³ normaux/h. Pour le [profil C05](../../back/crates/gazflow-io/tests/support/day_profile.rs),
-  la modulation linéaire entre les points horaires s'annule en moyenne
-  sur 24 h. Le test du volume journalier reste donc identique. Les temps
-  à débit constant ne donnent pas l'heure de rupture du profil modulé.
+* Homogeneous gas mixture with constant composition, arbitrary molar blend of the eleven source gases, isothermal at 281.15 K. No local injection, no pressure reference supplying gas. This case does not reproduce the transport of variable mixtures from the C05 benchmark.
+* The [global model](../../back/crates/gazflow-core/src/quality/global.rs) computes pseudo-critical pressure and temperature and molar volume V by average molar composition. For each source gas, V is the molar mass divided by the published normal volumetric density.
+* With p in bar absolute, T in K and R in J/(mol·K), the [Papay model](../../back/crates/gazflow-core/src/gas/eos/reduced.rs) gives the ratio of volumetric masses in pipe and normal conditions `10⁵ p V / (R T Z)`. We write `Z = 1 - a p + b p²`, `a = 3,52 × 10^(-0,9813 T/Tc) / Pc` and `b = 0,274 × 10^(-0,8157 T/Tc) / Pc²`. The upper bound uses the maxima of V and a and the minimum of b. The lower bound inverts these choices. The extrema are taken independently over the source intervals, which broadens the accessible range. The reader verifies `max(a)² < 4 min(b)` to ensure Z is positive and `max(b) p² < 1` up to 200 bar to ensure the growth of p/Z.
+* The 6,125.2133 m³ geometric volume is distributed over 27 cells of maximum length 2 km, with the [motor inventory](../../back/crates/gazflow-core/src/transient/pipe.rs) calculated using the average densities at the two faces. A node is limited by its bounds and the smallest ceiling of the incident pipes. Each internal face respects the ceiling of its pipe. For the lower bound, zero is allowed as an interior limit. The maxima and minima are not necessarily achievable simultaneously.
+* We subtract the initial ceiling of 544,433.588 m³ normal from the final floor of 5,439.545 m³ normal (values displayed to the millimeter). We round the untruncated difference to the next integer. The maximum time at constant flow equals this bound divided by the sum of the nominal flows in m³ normal/h. For the [C05 profile](../../back/crates/gazflow-io/tests/support/day_profile.rs), the linear modulation between hourly points averages zero over 24 hours. The daily volume test remains therefore unchanged. Times at constant flow do not provide the time of rupture of the modulated profile.
 
 ## Reproduction
 
-Avec le [corpus complet et son manifeste](nominations.md#reproduction),
-exécuter depuis la racine du dépôt les commandes suivantes.
+With the [complete corpus and its manifest](nominations.md#reproduction), execute from the root of the repository the following commands.
 
 ```sh
 python3 -B scripts/r08-4197/test_inventory.py "$DAT"
 python3 -B scripts/r08-4197/inventory.py "$DAT" > "$OUT/inventory.json"
 ```
 
-Le [lecteur](inventory.py) publie les 16 identifiants indécis et les cas
-encadrant le seuil. Les [tests](test_inventory.py) contrôlent notamment
-les onze gaz purs, la monotonie et l'effet d'un plafond abaissé.
-Aucune intégration temporelle ni vérification globale de pression.
-Attribution et licence GasLib dans la [fiche A/B](README.md).
+The [reader](inventory.py) publishes the 16 undecided identifiers and the cases bracketing the threshold. The [tests](test_inventory.py) particularly check the eleven pure gases, monotonicity, and the effect of a lowered ceiling. No temporal integration nor global pressure verification is performed. Attribution and license GasLib in the [A/B sheet](README.md).

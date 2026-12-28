@@ -1,50 +1,21 @@
-# S4 · Essai numérique fixé avant calcul
+# S4 · Numerical test fixed prior to computation
 
-L'objectif est de mesurer l'erreur de la conduction seule après une marche
-de température. Aucune mesure, aucun ajustement sur un essai. Les seuils
-de ce témoin construit concernent uniquement cette brique et cet échelon.
+The objective is to measure the error due to conduction alone after a temperature ramp. No measurement, no adjustment on this test. The thresholds of this reference case apply only to this brick and this stage.
 
-## Conditions par mètre
+## Conditions per meter
 
-Solides et gaz à 285 K, champ lointain maintenu à 285 K sur un cylindre
-de rayon 1,5 m. Le gaz passe à 305 K à 0⁺ puis reste imposé. Rayon interne
-0,300 m, coefficient de film 8 W/(m² K). La géométrie et les propriétés
-de base s'inspirent du [cas C03](../c03/README.md). Le revêtement, les
-contacts et le rayon lointain sont propres à ce témoin.
+Solids and gas at 285 K; the distant field is maintained at 285 K over a cylinder of radius 1.5 m. The gas is raised to 305 K at 0⁺ and remains imposed thereafter. Internal radius 0.300 m, film coefficient 8 W/(m² K). The geometry and base properties are inspired by [case C03](../c03/README.md). The coating, contacts, and distant radius are specific to this reference case.
 
-| Couche | Rayon extérieur en m | Conductivité en W/(m K) | Capacité en J/(m³ K) | Contact sur la face externe en m² K/W |
+| Layer | External radius in meters | Conductivity in W/(m K) | Capacity in J/(m³ K) | External face contact in m² K/W |
 | --- | ---: | ---: | ---: | ---: |
-| Acier | 0,312 | 45 | 3 600 000 | 0,001 |
-| Revêtement | 0,316 | 0,4 | 1 500 000 | 0,003 |
-| Sol | 1,500 | 1,6 | 2 100 000 | 0 |
+| Steel | 0.312 | 45 | 3 600 000 | 0.001 |
+| Coating | 0.316 | 0.4 | 1 500 000 | 0.003 |
+| Soil | 1.500 | 1.6 | 2 100 000 | 0 |
 
-## Référence et contrôles
+## Reference and controls
 
-- Calcul indépendant en transformée de Laplace, intégration radiale RK4
-  puis quadrature du contour. Comparer à 1 h, 1 j, 7 j et 30 j les flux
-  instantanés et les énergies cumulées côté gaz et côté champ lointain.
-  Contrôler séparément radial et contour. Demander des écarts inférieurs
-  à 0,0001 W/m et à 0,000001 de l'énergie entrée à la même date. Contrôler
-  aussi l'inversion d'une marche et d'une rampe connues.
-- Conduction par volumes finis. Base de pas 30, 300, 1 800 et 3 600 s
-  respectivement sur les intervalles s'achevant aux quatre dates. Au
-  quart de ces pas, tester 1/1/1 (témoin grossier), 1/1/16 (réduit),
-  2/2/32, 4/4/64, 8/8/128 couronnes (paroi/revêtement/sol).
-  Sur la grille 8/8/128, tester aussi les pas de base et leurs moitiés.
-  Publier les écarts même en cas d'échec. Ne pas exiger une décroissance
-  stricte si les erreurs d'espace et de temps se compensent.
-- Pour chaque date, rapporter les deux écarts absolus de flux au flux
-  de gaz de référence, et les deux écarts absolus d'énergie à l'énergie
-  d'entrée de référence. Ces dénominateurs restent positifs, y compris
-  lorsque le champ lointain n'a encore presque rien reçu. Cibles sur le
-  pire des seize écarts normalisés à pas fin, 3 % en réduit et 0,5 %
-  en 8/8/128. Contrôler aussi les bilans de chaque matériau à chaque pas
-  et la somme contre les températures stockées aux quatre dates.
-- Contrôler séparément le repos uniforme, le signe et la symétrie du
-  transfert, la résistance stationnaire exacte, la reprise après
-  sérialisation, le refus d'une histoire incompatible et des données
-  invalides ou hors budget. Conserver le contre-exemple grossier.
-- En sensibilité, déplacer séparément de ±20 % le film, la conductivité
-  du sol, puis les deux résistances de contact ensemble. Garder la grille
-  8/8/128 et le quart du pas. Les bornes sont illustratives, sans densité
-  de probabilité ni prétention de représentativité d'un site.
+- Independent Laplace transform calculation, radial integration using RK4 followed by contour quadrature. Compare with 1 h, 1 d, 7 d, and 30 d the instantaneous flows and accumulated energies on the gas side and the far field side. Check separately the radial and contour components. Require discrepancies below 0.0001 W/m and 0.000001 in energy entry at the same date. Also verify the inversion of a known step and a known ramp.
+- Finite volume conduction. Use base steps of 30, 300, 1 800 and 3 600 s respectively over the intervals ending at the four times. At one quarter of those step sizes, test 1/1/1 (coarse reference), 1/1/16 (reduced), 2/2/32, 4/4/64 and 8/8/128 annular layers (wall/coating/soil). On the 8/8/128 grid, also test the base steps and half steps. Report discrepancies even in case of failure. Do not require strict decrease when spatial and temporal errors offset each other.
+- For each date, report the two absolute flow deviations from the gas reference flow and the two absolute energy deviations from the reference energy input. These denominators remain positive, even when the far field has received almost nothing. Targets on the worst of the sixteen normalized deviations at fine steps: 3% for reduced and 0.5% for 8/8/128. Also verify the material balances at each step and the sum against stored temperatures at the four dates.
+- Check separately uniform rest, sign and symmetry of transfer, exact steady-state resistance, restart after serialization, rejection of an incompatible history and invalid or out-of-budget data. Preserve the coarse counterexample.
+- In sensitivity, separately shift the film by ±20%, soil conductivity, then both contact resistances together. Keep the 8/8/128 mesh and one-quarter time step. The bounds are illustrative, without probability density or claim of representativeness of a site.

@@ -1,0 +1,10 @@
+> English translation. [Original evidence file](protocole.md) preserved verbatim.
+
+# Transfer the steel wall to the reflection window
+
+The exploratory plan was fixed prior to computing these variants. The test, its initial runs, and comparison with ideal expansion are already known. Keep the [sealed measurements](../mesures/mesures.json), their [protocol](../mesures/protocole.en.md), and the assumptions of [thermique40](../../detente/thermique40/README.md), without adjustment.
+
+1. Simulate only half the domain corresponding to the test, using the existing Euler solver with mirror boundary conditions. Extend the duration to 310.598 ms (exact value of the [ideal reference](../README.md)). Preserve sonic regime controls, table validity checks, and time step controls. Compare three HEOS variants. The first is adiabatic with no friction; the second adds the Haaland law with an equivalent roughness of 0.25 µm; the third includes radial convection and conduction in a 3.75 mm steel pipe. All variants start from the same initial state.
+2. Compute each on 512, 1 024, 2 048 axial cells, at 32 layers for steel. At 2 048 cells, also compare 8, 16 and 32 layers. Report the mean and maximum pressure differences between grids at the same sensor pairs and dates. Enforce CFL ≤ 0.45, mass, impulse, and gas energy residuals below in absolute value to 10⁻¹⁰ of the corresponding net flows, and require the gas plus steel energy residual to be below 10⁻⁹ of the heat transferred when metal is present.
+3. Interpolate pressures at the 16 sensors and at 51 dates ranging from rank 70 to 120 inclusive. Compare pressure drops in bar relative to each local reference, for the 816 sensor-date pairs and their subset after the theoretical ideal return. Use the same date ranking in all cases, regardless of the gas law or friction model.
+4. Report the mean absolute error, bias, and signed maximum deviation, sensor-wise comparisons, and sensitivity to ±1 ms shifts in observations. Also compare absolute errors between sensor pairs across the finest variants. No exclusion based on results and no statistical inference on correlated points.

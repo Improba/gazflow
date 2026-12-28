@@ -1,81 +1,30 @@
-# GasLib-40, contrôle local de la station 4 sur les journées B14
+# GasLib-40, local control of station 4 on B14 days
 
-**Décision.** Les trois plages de pression d’aspiration publiées sont
-compatibles avec le groupe 4 en compression à 7 000 tr/min. Aux six
-extrema synchrones, les écarts absolus entre la prédiction locale et le
-banc restent sous 2,535 × 10⁻⁶ Pa au refoulement et 1,21 × 10⁻¹³ kg/s
-pour chacun des deux débits. On applique les tolérances B14 de 1 Pa
-et 10⁻⁶ kg/s. Aucun ajustement n’utilise le refoulement ni le combustible
-du calcul Rust.
+**Decision.** The three published suction pressure ranges are compatible with group 4 at 7,000 rpm. At the six synchronous extrema, the absolute differences between local prediction and benchmark remain below 2.535 × 10⁻⁶ Pa at discharge and 1.21 × 10⁻¹³ kg/s for each of the two flow rates. The B14 tolerances of 1 Pa and 10⁻⁶ kg/s are applied. No adjustment uses discharge or the Rust calculation fuel.
 
-| Variante | Instants des extrema d’aspiration (s) | Réserve d’arbre (kW) ≥ | Pompage (kJ/kg) ≥ | Étouffement (kJ/kg) ≥ | Refoulement (bar abs) ≤ |
+| Variant | Suction extrema times (s) | Tree reserve (kW) ≥ | Pumping (kJ/kg) ≥ | Choking (kJ/kg) ≥ | Discharge (bar abs) ≤ |
 |---|---|---:|---:|---:|---:|
-| Nominal | 34 500 et 78 900 | 1 492,04 | 32,81 | 9,25 | 60,05 |
-| Pointe | 34 800 et 81 300 | 1 491,63 | 32,82 | 9,21 | 60,04 |
-| Indisponibilité | 38 700 et 84 300 | 1 529,38 | 36,83 | 7,75 | 56,62 |
+| Nominal | 34,500 and 78,900 | 1 492.04 | 32.81 | 9.25 | 60.05 |
+| Peak | 34,800 and 81,300 | 1 491.63 | 32.82 | 9.21 | 60.04 |
+| Unavailability | 38,700 and 84,300 | 1 529.38 | 36.83 | 7.75 | 56.62 |
 
-Les bornes conservatrices portent sur toute la plage comprise entre les
-pressions observées de chaque variante, pour le modèle local déclaré.
-Les sorties prédites sont confrontées au journal aux **six instants**
-où les extrema coïncident. Le débit livré et le combustible sont liés
-par conservation de la masse, donc ne constituent pas deux validations
-indépendantes.
+The conservative bounds cover the entire range between the observed pressures of each variant, for the declared local model. Predicted outputs are compared against the journal at the **six instants** when extrema coincide. The delivered flow and fuel are linked by mass conservation, and thus do not constitute two independent validations.
 
-## Méthode et limites
+## Method and limits
 
-Le script lit directement les trois XML publics GasLib-40 après contrôle
-d’empreinte. La seule branche de `source_3` va vers `innode_4`, le
-combustible est prélevé à la source, les pertes aux ports sont nulles.
-Le groupe comporte une seule machine. Les hypothèses propres à B14 sont
-40 % de la nomination, 0,785 kg/m³ normaux, gaz idéal à 288,15 K,
-κ = 1,3, air à 15 °C et PCI de 50 MJ/kg. Les empreintes du réseau et des
-trois horaires sont imposées. Les journaux seuls ne prouvent pas la
-température de fermeture, à vérifier dans le générateur du banc.
+The script directly reads the three public GasLib-40 XML files after integrity fingerprint checking. The only branch from `source_3` goes to `innode_4`, fuel is drawn from the source, and port losses are zero. The group contains a single machine. The assumptions specific to B14 are 40% of the nominal value, 0.785 kg/m³ at normal conditions, ideal gas at 288.15 K, κ = 1.3, air at 15 °C, and a PCI of 50 MJ/kg. The network and three time horizons fingerprints are imposed. Logs alone do not confirm the closure temperature; this must be verified in the benchmark generator.
 
-Pour la pression d’aspiration p fournie par le journal et l’injection
-fixe M = 63,236111… kg/s, le débit volumique de compression vaut
-Q = (M − f) RT/p, avec f en kg/s de combustible. Les polynômes du
-fichier .cs donnent la hauteur H en kJ/kg, le rendement η et la puissance
-chimique b en kW. La dichotomie résout f = b((M − f) H/η)/50 000 dans
-[0, b(Pmax)/50 000]. La pression prévue vaut
-p·(1 + 1 000 H·(3/13)/(RT))^(13/3). Le code n’appelle aucun solveur réseau.
+For suction pressure p from the log and fixed injection M = 63.236111… kg/s, the compressor volumetric flow is Q = (M − f) RT/p, with fuel flow f in kg/s. The polynomials in the .cs file give the specific head H in kJ/kg, the efficiency η and the chemical power b in kW. Bisection solves f = b((M − f) H/η)/50 000 in [0, b(Pmax)/50 000]. The predicted pressure is p·(1 + 1 000 H·(3/13)/(RT))^(13/3). The code makes no network solver calls.
 
-Pour toutes les pressions de chaque plage, les valeurs extrêmes de Q
-se déduisent directement du rectangle en p et f. Sur cet intervalle,
-les quadratiques sont bornées aux extrémités et au sommet s’il est
-intérieur. Cela borne la hauteur, le rendement, les deux marges et
-la puissance par M·max(H)/min(η). Cette puissance reste sous la limite
-de turbine. La loi de consommation croissante envoie donc le segment
-de combustible dans lui-même. La dérivée absolue de l’application est
-majorée par 0,00254 sur les trois plages, ce qui donne l’unicité du
-point fixe. Calcul en double précision, sans arithmétique certifiée.
+For all pressures within each range, the extreme values of Q are directly derived from the rectangle in p and f. Over this interval, the quadratics are bounded at the endpoints and at the peak if it lies within the interval. This bounds the height, efficiency, both margins, and power by M·max(H)/min(η). This power remains below the turbine limit. The increasing consumption law thus feeds the fuel segment into itself. The absolute derivative of the application is bounded by 0.00254 over the three ranges, ensuring the uniqueness of the fixed point. Computation is performed in double precision, without certified arithmetic.
 
-**Portée.** C’est un contrôle indépendant de l’implémentation locale,
-conditionné par une pression issue de GazFlow et par les mêmes cartes
-publiques. Il ne valide pas cette pression, les 288 pas individuellement,
-le stock ou la dynamique du réseau. Les références TRR154 de B05
-remplacent les six stations par des jonctions équipressions, fixent
-trois pressions et utilisent une autre sollicitation. La comparaison
-stationnaire GasModels emploie aussi des dérivations. Aucun de ces cas
-ne fournit une référence externe de la journée active. Pour vérifier
-chaque pas localement, publier sur le même horodatage aspiration,
-refoulement, vitesse réelle, combustible, débit livré et mode. Une
-validation externe exige des mesures ou une seconde trajectoire
-indépendante avec les mêmes commandes et le groupe actif.
+**Scope.** This is an independent local implementation control, conditioned by a pressure output from GazFlow and by the same public maps. It does not validate this pressure, the 288 individual steps, the linepack, or the network dynamics. The TRR154 references from B05 replace six stations with equipressure junctions, fix three pressures, and use another loading scenario. The steady-state GasModels comparison also employs derivatives. None of these cases provides an external reference for the active day. To verify each step locally, publish on the same timestamp the aspiration, discharge, real velocity, fuel, delivered flow rate, and operating mode. An external validation requires measurements or an independent second trajectory with the same control signals and active group.
 
-Les conventions suivent les fiches du dépôt `docs/science/model/04-stations.md`,
-`turbo-gaslib.md` et `04a-drives.md`. Données locales du corpus
-[GasLib](https://gaslib.zib.de/data.html), Pfetsch et al. (2012),
-*Validation of Nominations in Gas Network Optimization*, ZIB Report 12-41.
-Les fichiers source ne sont pas redistribués.
+The conventions follow the documentation in repositories `docs/science/model/04-stations.md`, `turbo-gaslib.md`, and `04a-drives.md`. Local data come from the corpus [GasLib](https://gaslib.zib.de/data.html), Pfetsch et al. (2012), *Validation of Nominations in Gas Network Optimization*, ZIB Report 12-41. The source files are not redistributed.
 
 ## Reproduction
 
-Conserver les deux journaux du [protocole des journées actives](journee.md)
-après correction du [diagnostic de départ](equilibre-initial.md). Depuis la
-racine, avec le [budget CPU commun](../../../../plans/plan-implementation-simone.md#calcul-multicœur-et-vectorisation),
-les variables `PREMIER_PASSAGE` et `REJEU` désignent ces journaux de la
-campagne originale. Choisir un répertoire temporaire privé vide pour les résultats.
+Preserve the two logs from the [active day protocol](journee.md) after correction of the [initial diagnosis](equilibre-initial.md). Starting from the root, with the common [CPU budget](../../../../plans/plan-implementation-simone.md#multi-core-computing-and-vectorization), the variables `PREMIER_PASSAGE` and `REJEU` designate these original campaign logs. Choose a private temporary directory for the results.
 
 ```sh
 D=docs/science/validation/transient/b14
@@ -85,53 +34,22 @@ python3 -B "$D/reference40.py" "$REJEU" back/dat > "$RESULTATS/controle-2.json"
 cmp "$RESULTATS/controle-1.json" "$RESULTATS/controle-2.json"
 ```
 
-Le 17 décembre 2026, six tests ont réussi. Les deux sorties sont identiques.
-Leur SHA-256 est `fa1547c04b78a3f2e44e6bbbccb274bc4577b6b88e63a93a04082451a6dd98fd`.
-Cette empreinte concerne le format et l’ordre des données de ces deux passages.
-Le verdict physique repose sur les écarts et les bornes précédents.
+On December 17, 2026, six tests passed. The two outputs are identical. Their SHA-256 is `fa1547c04b78a3f2e44e6bbbccb274bc4577b6b88e63a93a04082451a6dd98fd`. This fingerprint relates to the format and order of the data in these two runs. The physical verdict is based on previous differences and bounds.
 
-## Vérifier aussi les pas publiés
+## Also verify the published steps.
 
-En conservant les ZIP et les exports du [parcours navigateur F1](../../../../testing/temps-etude-f1.md),
-le [lecteur des pas](f1_station40.py) peut contrôler les valeurs de la
-station à chacun des 288 instants publiés sur chaque journée. Cette vérification
-porte sur les trois profils GasLib-40 d’origine. La même vérification est
-possible sur la deuxième campagne si les consignes restent identiques.
+By preserving the ZIP files and exports from the [F1 navigator route](../../../../testing/temps-etude-f1.md), the [step reader](f1_station40.py) can check the station values at each of the 288 published instants per day. This verification covers the original three GasLib-40 profiles. The same verification is possible on the second campaign if the setpoints remain identical.
 
 ```sh
 python3 -B "$D/f1_station40.py" rapport-f1.json "$NAVIGATEUR" "$GAZFLOW_B14_ARCHIVES" back/dat
 ```
 
-Le contrôle exige le rapport des neuf parcours et les six pièces de résultat
-et d’entrée associées aux trois calculs sur le réseau à 40 nœuds. Les empreintes
-du journal, des exports et des commandes interdisent les substitutions entre
-variantes. L’empreinte interne des frontières publiée par le moteur est
-contrôlée pour son format et son unicité. Le lecteur ne la recalcule pas.
-Il vérifie le mode, la consigne de vitesse, le combustible, les pressions et
-les débits de la station aux instants acceptés, puis conserve les pires écarts
-et le premier échec. La vitesse utilise le seuil relatif de 10⁻⁸ sur l’échelle
-de 11 600 tr/min. Les seuils de pression et de débit restent ceux de B14.
+The control requires the report of the nine pathways and the six result and input pieces associated with the three calculations on the 40-node network. The fingerprints of the log, exports, and commands prohibit substitutions between variants. The internal boundary fingerprint published by the engine is checked for format and uniqueness. The reader does not recalculate it. It verifies the mode, speed setpoint, fuel, pressures, and flow rates at the station at accepted time instances, then retains the worst deviations and the first failure. Speed uses a relative threshold of 10⁻⁸ on a scale of 11 600 rpm. Pressure and flow thresholds remain those of B14.
 
-Le code de sortie 2 désigne une preuve incomplète ou incohérente, 1 un écart
-physique et 0 l’accord local de la station 4 et des débits aux sorties aux 864 instants. Cette dernière
-conclusion reste conditionnée par l’aspiration publiée. Le verdict global de
-la recette F1 et celui sur les autres réseaux restent distincts.
+The output code 2 indicates an incomplete or inconsistent proof, 1 a physical discrepancy, and 0 a local agreement at station 4 and at the outlet flows at 864 time instants. This last conclusion remains conditional on the published suction pressure. The overall acceptance verdict F1 and the verdicts for the other networks remain distinct.
 
-### Vérifier les soutirages
+### Check the withdrawals
 
-Le [contrôle de service](service40.py) reconstitue à chaque pas le débit de
-chacune des 29 sorties. Il additionne les flux aux extrémités débouchant
-sur le nœud, retranche ceux des ouvrages qui en partent et tient compte
-des prélèvements de combustible externes. Le débit amont et le débit aval
-d’une conduite peuvent différer. Une valeur manquante rend la preuve
-incomplète. Le calendrier du ZIP, les pas de l’export et les instants de
-consigne en interpolation linéaire doivent correspondre. L’écart absolu à
-la consigne doit rester inférieur ou égal à 10⁻⁶ kg/s.
+The [service control](service40.py) reconstructs at each time step the flow rate of each of the 29 outlets. It sums the flows at the ends discharging into the node, subtracts those from facilities departing from it, and accounts for external fuel withdrawals. The upstream and downstream flow rates of a pipe may differ. A missing value renders the proof incomplete. The ZIP schedule, export time steps, and interpolated setpoint times must correspond. The absolute deviation from the setpoint must remain less than or equal to 10⁻⁶ kg/s.
 
-Lors du [premier passage F1](../../../../testing/temps-etude-f1.md), le lecteur
-retrouve les débits prescrits aux 25 056 couples de sortie et d’instant.
-Le plus grand écart absolu vaut 3,91 × 10⁻¹⁴ kg/s, sur `sink_25` à 300 s
-en indisponibilité. Les 864 pas de la station 4 respectent les critères.
-L’écart maximal au refoulement atteint 2,59 × 10⁻⁶ Pa après arrondi par excès.
-Ces contrôles portent sur les instants publiés. Ils ne mesurent ni le
-cumul effectivement livré entre les pas ni le service fourni sur le terrain.
+During the [first pass F1](../../../../testing/temps-etude-f1.md), the reader retrieves the prescribed flows at the 25,056 outlet–time pairs. The largest absolute deviation is 3.91 × 10⁻¹⁴ kg/s, on `sink_25` at 300 s during unavailability. The 864 steps of station 4 satisfy the criteria. The maximum deviation at the refoulement reaches 2.59 × 10⁻⁶ Pa after ceiling. These checks pertain to published time instances. They neither measure the actual cumulative delivery between steps nor the service delivered on the ground.

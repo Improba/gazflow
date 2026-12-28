@@ -1,32 +1,32 @@
-# D03-26, contrôle de l’arrondi du lecteur
+# D03-26, reader rounding check
 
-Le lecteur initial a interrompu la vérification avec le code 2 au champ `scale_mwh` de la série `distribution-idf`, scénario `main`, le 3 mai 2026 à 16 h UTC, soit 18 h à Paris. C’est une erreur de contrôle. Le refus statistique éventuel porte le code 1 et suppose une vérification complète.
+The initial reader interrupted the check with code 2 at field `scale_mwh` of series `distribution-idf`, scenario `main`, on 3 May 2026 at 16 h UTC, corresponding to 18 h in Paris. This is a control error. A possible statistical rejection carries code 1 and assumes a complete verification.
 
-## Diagnostic sur la première divergence
+## Diagnosis of the first divergence
 
-En relisant uniquement les points et cibles déjà reçues de cette série dans les prédictions enregistrées, on retrouve ces trois quartiles. Le diagnostic local utilise les entrées de la prévision écrites par le calcul. Il sert à isoler l’opération divergente. La relecture indépendante de toutes les heures repart des fichiers sources.
+By re-reading only the points and targets already received from this series in the recorded forecasts, we recover these three quartiles. The local diagnosis uses the forecast entries written by the calculation. It is used to isolate the divergent operation. Independent re-reading of all hours starts from the source files.
 
-| Fenêtre | Nombre de résidus | Troisième quartile en MWh |
+| Window | Number of residuals | Third quartile in MWh |
 | --- | ---: | ---: |
-| 60 jours | 1 416 | 986,8073502500001 |
-| 7 jours | 167 | 1 558,357636 |
-| Bloc local de 18 h à minuit | 354 | 867,6823692500011 |
+| 60 days | 1 416 | 986.8073502500001 |
+| 7 days | 167 | 1 558.357636 |
+| Local block from 18 h to midnight | 354 | 867.6823692500011 |
 
-Pour les valeurs binaires de ces trois quartiles, la combinaison exacte aux poids 1/4, 1/2, 1/4 donne la fraction `10931795384424685 / 8796093022208`. Elle tombe exactement à mi-chemin entre deux flottants voisins.
+For the binary values of these three quartiles, the exact combination at weights 1/4, 1/2, 1/4 yields fraction `10931795384424685 / 8796093022208`. It falls exactly midway between two adjacent floating-point numbers.
 
-| Opération | Valeur en MWh | Écriture hexadécimale |
+| Operation | Value in MWh | Hexadecimal representation |
 | --- | ---: | --- |
-| Deux additions successives du lecteur initial, puis division par 4 | 1 242,8012478750004 | `0x1.36b347a52ac77p+10` |
-| Fraction exacte convertie une fois en flottant | 1 242,8012478750002 | `0x1.36b347a52ac76p+10` |
-| Fichier scellé, somme pondérée de Python 3.12.3 et somme indépendante par `math.fsum` | 1 242,8012478750002 | `0x1.36b347a52ac76p+10` |
+| Two successive additions performed by the initial reader, followed by division by 4 | 1 242.8012478750004 | `0x1.36b347a52ac77p+10` |
+| The exact fraction converted once to floating-point | 1 242.8012478750002 | `0x1.36b347a52ac76p+10` |
+| Sealed file, weighted sum of Python 3.12.3 and independent sum by `math.fsum` | 1 242.8012478750002 | `0x1.36b347a52ac76p+10` |
 
-L’arrondi au plus proche privilégie le dernier bit pair en cas d’égalité. L’addition intermédiaire du lecteur a déplacé l’arrondi final d’une unité du dernier rang. La multiplication par 2 et la division par 4 sont exactes à cette échelle. Le [correctif du lecteur](arrondi26.patch) additionne les trois termes par `math.fsum` avant la division. Le modèle, les fenêtres, les poids, les seuils, les comparaisons et les résultats enregistrés restent inchangés. Chaque champ numérique horaire reste comparé à l’identique. Aucune tolérance nouvelle n’est introduite.
+Rounding to the nearest value prefers the even digit in case of equality. The intermediate addition by the reader has shifted the final rounding by one unit in the last digit. Multiplication by 2 and division by 4 are exact at this scale. The [reader correction](arrondi26.patch) adds the three terms by `math.fsum` before division. The model, windows, weights, thresholds, comparisons, and recorded results remain unchanged. Each hourly numerical field is compared identically. No new tolerance is introduced.
 
-## Relecture séparée
+## Separate re-reading
 
-Conserver le lecteur scellé ainsi que le premier échec. La correction a été préparée après ouverture des résultats. Elle s’applique exclusivement à une copie extérieure au gel. Le [test synthétique](../../../scripts/forecast-d03/arrondi/test_arrondi26.py) reconstruit 72 quartiles pondérés par calcul rationnel sur douze jours simulés. Le lecteur initial échoue dès le 10 janvier 2025 à 19 h UTC du cas synthétique. Le lecteur corrigé vérifie ces 72 heures et refuse une valeur déplacée d’un seul flottant vers le haut ou vers le bas.
+Keep the initial reader sealed and the first failure. The correction was prepared after opening the results. It applies exclusively to an external copy outside the freeze. The [synthetic test](../../../scripts/forecast-d03/arrondi/test_arrondi26.py) reconstructs 72 weighted quartiles based on rational calculations over twelve simulated days. The initial reader fails at 10 January 2025 to 19 h UTC in the synthetic case. The corrected reader verifies these 72 hours and rejects a single floating-point value shifted either up or down.
 
-Depuis la racine du dossier gelé, définir `HIST`, `NEW` et `PROOF` comme dans le [protocole initial](protocole26.md). Fournir dans `AJOUT` le chemin absolu de la copie contenant ce complément. Le répertoire `PROOF` contient déjà les prédictions, les scores et le manifeste initial. Utiliser Python 3.12.3 comme pour la première lecture.
+From the root of the frozen directory, define `HIST`, `NEW` and `PROOF` as in the [initial protocol](protocole26.en.md). Provide in `AJOUT` the absolute path of the copy containing this supplement. The directory `PROOF` already contains the predictions, scores, and the initial manifest. Use Python 3.12.3 as in the first reading.
 
 ```bash
 set -eu
@@ -47,4 +47,4 @@ test "$code" = 0 || test "$code" = 1
 test -s "$copie/rapport26-arrondi.md"
 ```
 
-Le contrôle local d’arrondi ne suffit pas à valider les 72 960 prévisions. Seule la relecture complète permet d’interpréter le verdict statistique. Conserver son code, le rapport, les empreintes des deux lecteurs et celles des fichiers lus avec les preuves de la première tentative.
+Local rounding control is insufficient to validate the 72,960 forecasts. Only a complete re-reading allows interpreting the statistical verdict. Keep its code, the report, the fingerprints of both readers, and those of the files read, along with evidence from the first attempt.

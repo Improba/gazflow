@@ -1,262 +1,256 @@
-# Persona : ingénieure d'études réseau (transport de gaz)
+# Gas transmission network study engineer persona
 
-**Nom** : Camille Reynaud
-**Rôle** : Ingénieure d'études réseau, gestionnaire de réseau de transport de gaz
-**Date** : décembre 2026 pour le parcours d’étude et les deux démonstrations, juillet 2026 pour le test Camille (§9).
-**Usage** : ancrer les décisions UX/UI de GazFlow sur un cas d'usage métier réel (validation de nominations — NoVa).
+**Name** Camille Reynaud
+**Role** Network study engineer at a gas transmission system operator
+**Date** December 2026 for the study workflow and both demonstrations, July 2026 for the Camille test (§9).
+**Purpose** Ground GazFlow UX/UI decisions in a real professional use case, nomination validation (NoVa).
 
 ---
 
-## 1. Identité
+## 1. Background
 
-- **Âge** : 38 ans, 12 ans d'ancienneté dont 8 en étude réseau.
-- **Formation** : ingénieure génie énergétique / fluides, spécialisation gaz.
-- **Employeur** : un gestionnaire de réseau de transport (GRT) à l'échelle d'un pays. En charge d'une région réseau.
-- **Localisation** : siège d'études, bureau individuel, double écran, pas sur le terrain.
+- **Age** 38, with 12 years at the company, including 8 in network studies.
+- **Education** Energy and fluid engineering, specializing in gas.
+- **Employer** A national transmission system operator (TSO). She covers one network region.
+- **Location** Engineering headquarters, private office with two monitors, away from the field.
 
-## 2. Mission quotidienne
+## 2. Daily responsibilities
 
-Camille **valide les nominations** des expéditeurs (shippers) contre la capacité du réseau de transport :
+Camille **checks shippers’ nominations** against the capacity of the transmission network.
 
-- Réceptionner les nominations day-ahead (quantités entry/exit par point frontière : PIR entrée, PRA/PRE sortie).
-- Vérifier la **faisabilité physique** : pressions aux points de livraison ≥ bornes contractuelles, capacités des canalisations respectées.
-- **Certifier ou refuser** une nomination, avec justification.
-- Préparer l'**analyse N-1** : la nomination reste-t-elle faisable si un ouvrage critique tombe (compresseur, canalisation) ?
-- Produire un **rapport de certification** joint à sa décision.
+- Receive day-ahead nominations (entry/exit quantities by boundary point, with PIR entries and PRA/PRE exits).
+- Check **physical feasibility** by verifying that delivery pressures ≥ contractual lower bounds and pipeline capacities are respected.
+- **Certify or reject** a nomination and document the reasons.
+- Prepare the **N-1 analysis** to determine whether the nomination remains feasible if a critical asset fails (compressor, pipeline).
+- Produce a **certification report** to accompany her decision.
 
-## 3. Objectifs et priorités
+## 3. Goals and priorities
 
-1. **Verdict rapide** : « cette nomination tient-elle ? » → réponse binaire en quelques secondes.
-2. **Cause actionnable** : si non, quels points de livraison sont en déficit, de combien, et pourquoi (compresseur saturé, chemin sans source de pression, vanne fermée).
-3. **Levier de négociation** : débit max faisable par sink, pour renegotier une nomination réduite avec l'expéditeur.
-4. **Traçabilité** : un export prêt à joindre au dossier de certification.
-5. **Débit** : beaucoup de nominations par jour → l'outil doit lui faire gagner du temps, pas lui en faire perdre.
+1. **Fast verdict.** She wants a yes or no answer within seconds to the question “Is this nomination feasible?”
+2. **Actionable explanation.** If the answer is no, she needs to know which delivery points fall short, by how much and why (compressor at its limit, path with no pressure source, closed valve).
+3. **Negotiating position.** She needs the maximum feasible flow per sink to negotiate a reduced nomination with the shipper.
+4. **Traceability.** She needs an export ready to attach to the certification file.
+5. **Throughput.** She handles many nominations a day and needs the tool to save time.
 
-## 4. Ce qu'elle manipule (vocabulaire métier)
+## 4. Concepts she works with
 
-- **Nomination** : ensemble entry/exit (quantités en Nm³/h ou Nm³/s) par point frontière.
-- **Bornes pression contractuelles** : pression minimale à tenir aux PRA/PRE (points de livraison), pression maximale admissible.
-- **PIR / PRA / PRE** : points d'interconnexion, de raccordement, de livraison.
-- **Contingence N-1** : perte d'un ouvrage critique (compresseur, canalisation, source).
-- **Capacité** : débit max qu'un tronçon ou un point peut transporter sous contraintes pression.
-- **Linepack** : stockage gaz dans les canalisations (pour le transitoire).
-- **Calage SCADA** : ajustement du modèle sur les mesures terrain.
-
-## 5. Ce qui ne l'intéresse pas (vocabulaire solveur à éviter)
+- **Nomination** covers entry/exit quantities in Nm³/h or Nm³/s at each boundary point.
+- **Contractual pressure bounds** include minimum pressure at PRA/PRE delivery points and maximum allowable pressure.
+- **PIR / PRA / PRE** refer to interconnection, connection and delivery points.
+- **N-1 contingency** means losing a critical asset (compressor, pipeline, source).
+- **Capacity** is the maximum flow a section or point can carry under pressure constraints.
+- **Linepack** is gas stored in the pipelines (for transient studies).
+- **SCADA calibration** adjusts the model to field measurements.
 
-- Résidu Newton, itérations, Jacobien, paliers de continuation.
-- Modes « libre / vérifier / optimiser » dans le jargon solveur.
-- La liste des 582 pressions nodales en sortie.
-- Les organes listés comme « equipment_states » sans lien avec son diagnostic.
-
-## 6. Compétences techniques
-
-- À l'aise avec : outils SIG réseau, tableurs, PIPESIM/Synergi/Myriam (selon l'opérateur), lecture de schémas P&ID, fichiers `.scn` / GasLib.
-- Pas développeuse : ne lit pas le JSON de bench, n'ouvre pas un terminal.
-- Lit l'anglais technique ; préfère le français pour l'UI métier.
+## 5. Details she does not need (solver terminology to avoid)
 
-## 7. Contexte d'usage
+- Newton residuals, iterations, Jacobians, continuation stages.
+- “Free / verify / optimize” modes in solver terminology.
+- A list of all 582 nodal pressures in the output.
+- Components listed as “equipment_states” without a link to her diagnosis.
 
-- **Environnement** : bureau, double écran, navigateur Chrome/Edge récent.
-- **Fréquence** : quotidienne, plusieurs sessions par jour, 15-40 min par session.
-- **Interruptions** : fréquentes (appels expéditeurs, opérateurs terrain) → doit pouvoir reprendre une session à l'identique.
-- **Données** : réseaux de taille moyenne à grande (jusqu'à ~600 nœuds type GasLib-582).
+## 6. Technical skills
 
-## 8. Parcours d’étude v2
+- Comfortable with network GIS tools, spreadsheets, PIPESIM/Synergi/Myriam (depending on the operator), P&ID diagrams and `.scn` / GasLib files.
+- Has no development role and does not read benchmark JSON or open a terminal.
+- Reads technical English and prefers French for her work interface.
 
-### Contrôler une demande de transport
+## 7. Working environment
 
-Une nomination commerciale française définit une quantité en kWh à 25 °C par point et par sens, sur la journée gazière de 6 h à 6 h le lendemain. Dans GazFlow, Camille examine un **état hydraulique**. Avant de passer d’une quantité journalière à un débit, elle vérifie le profil temporel, le pouvoir calorifique, les conditions de référence et le sens des échanges. L’application ne programme pas les quantités commerciales.
+- **Setup** Office, two monitors, recent Chrome/Edge browser.
+- **Frequency** Daily, several sessions per day, 15-40 min per session.
+- **Interruptions** Frequent calls from shippers and field operators. She must be able to resume a session exactly where she left off.
+- **Data** Medium to large networks (up to ~600 nodes, such as GasLib-582).
 
-Quand un collègue transmet les [tables de GasLib-39](../architecture/import-tables.md#transmettre-les-minima-de-pression-revus),
-Camille charge les CSV avec leur annexe JSON. Elle relit les six minima,
-leur unité et la pression atmosphérique de référence dans le reçu puis dans
-les révisions. Pour justifier une hypothèse, elle demande la décision initiale
-et la topologie dont l’empreinte est affichée. Les nominations sont transmises
-séparément.
+## 8. Study workflow in v2
 
-Camille compare les débits demandés et calculés point par point. En pointe sur GasLib-11, elle relève **0,27679 bar** de marge sur la nomination à `exit01`. Elle distingue cette exigence des limites du réseau et vérifie les points sans borne. Elle exporte le tableau CSV, avec la révision du réseau et l’identifiant du calcul. Sur un grand réseau, elle peut rechercher un point par son nom.
+### Checking a transport request
 
-Pour une étude à commandes fixées, elle passe dans **Stationnaire**, choisit la pression, ajoute les débits et choisit les commandes de station. Sur le catalogue local, elle transmet les paramètres grâce à [Calcul en ligne de commande](../quickstart.md#calculer-en-ligne-de-commande). Une étude protégée reste dans le circuit d’archivage et de validation du serveur.
+A French commercial nomination specifies a quantity in kWh at 25 °C per point and direction for the gas day, from 6 am to 6 am the following day. In GazFlow, Camille examines a **hydraulic state**. Before converting a daily quantity into a flow rate, she checks the time profile, calorific value, reference conditions and direction of exchange. The application does not schedule commercial quantities.
 
-Si elle reprend les [options explicites](../quickstart.md#calculer-un-régime-stationnaire)
-d’une journée, Camille vérifie le stockage et le couplage de composition dans
-l’estampille du transitoire. Deux états stationnaires identiques peuvent
-précéder des évolutions différentes.
+When a colleague sends the [GasLib-39 tables](../architecture/import-tables.md#transferring-reviewed-minimum-pressures), Camille loads the CSV
+files and their JSON attachment. She checks the six minima, their unit
+and the reference atmospheric pressure in the receipt and then in the
+revisions. To justify an assumption, she requests the original decision
+and the topology corresponding to the displayed fingerprint. Nominations
+are sent separately.
 
-Avant de retenir une variante, Camille compare le nombre de nœuds bornés au nombre de nœuds du réseau, puis vérifie la couverture de l’horizon. Dans **Étude transitoire**, elle exécute [le fichier de calcul](../testing/calcul-transient.json) avec [le moteur local](../quickstart.md#calculer-en-ligne-de-commande) puis ouvre le résultat avec **Lire les résultats**. Elle relève le premier dépassement, la pire marge et l’heure du stock minimal. Si le détail manque, elle conserve le fichier initial et relance avec davantage de sorties autour du creux. Une dernière pression dans les limites ne suffit pas pour conclure sur la journée.
+Camille compares requested and calculated flows point by point. At peak demand on GasLib-11, she records a nomination margin of **0.27679 bar** at `exit01`. She distinguishes this requirement from network limits and checks points with no bounds. She exports the CSV table with the network revision and run identifier. On a large network, she can search for a point by name.
 
-Pour explorer plusieurs variantes à température et composition fixes, Camille peut activer **Table GERG isotherme**. Elle contrôle la provenance du résultat et compare les marges qui conditionnent son choix à une exécution directe. Elle conserve les deux configurations avec la même révision du réseau.
+For a fixed-control study, she switches to **Stationnaire**, selects the pressure, adds the flows and chooses the station controls. With the local catalog, she shares the parameters via [Calcul en ligne de commande](../quickstart.md#run-calculations-from-the-command-line). A protected study stays within the server’s archiving and validation workflow.
 
-Si la recherche reste indéterminée, Camille relève les commandes testées et les causes de rejet avant de modifier une hypothèse. Si le bilan est impossible, elle vérifie le déficit et les points concernés. Elle peut retrouver le diagnostic original dans les détails de l’étude. Les archives conservent la distinction entre les deux verdicts.
+If she reuses the [explicit options](../quickstart.md#calculate-a-steady-state) from a day, Camille checks the
+storage law and composition coupling in the transient result stamp.
+Two identical steady states can lead to different trajectories.
 
-### Préparer le lendemain
+Before choosing a variant, Camille compares the number of bounded nodes with the total number of network nodes, then checks coverage of the time horizon. In **Étude transitoire**, she runs the [calculation file](../testing/calcul-transient.json) with the [local engine](../quickstart.md#run-calculations-from-the-command-line) and opens the result with **Lire les résultats**. She records the first violation, the worst margin and the time of minimum linepack. If details are missing, she keeps the original file and reruns the study with more outputs around the dip. A final pressure within limits is insufficient to draw a conclusion about the day.
 
-Conserver les états horaires, ouvrir le résultat et comparer les tranches
-de 24 h dans **Quel stock reste-t-il le lendemain ?**. Une perte de stock
-sur le deuxième jour peut apparaître malgré le retour à la masse initiale
-le premier soir. Repérer le nœud où la pression a le plus varié, vérifier
-sa borne, les débits et les commandes de station. Rejouer sans réinitialiser
-le réseau. Pour une journée gazière décalée, utiliser les dates de l’étude
-et vérifier les heures de changement de consigne.
-Pour une relève sur plusieurs jours, saisir la tolérance de stock de
-l’étude en kg. Noter le premier écart et le premier retour observés aux
-échéances de 24 h. Feuilleter les semaines pour identifier les jours sans
-mesure. Un retour dans la bande n’efface aucune journée déficitaire.
+To explore several variants at fixed temperature and composition, Camille can enable **Table GERG isotherme**. She checks the provenance of the result and compares the margins that determine her choice with those from a direct run. She keeps both configurations with the same network revision.
 
-[Cas pratique](../quickstart.md#vérifier-le-stock-du-lendemain)
+If the search remains inconclusive, Camille records the controls tested and the reasons for rejection before changing an assumption. If the balance is impossible, she checks the deficit and the points involved. She can retrieve the original diagnostic in the study details. The archives preserve the distinction between the two verdicts.
 
-### Préparer une consigne de formation
+### Planning the next day
 
-Camille choisit le réseau du formulaire, puis le sens de parcours. Un
-[exercice de rupture](../quickstart.md#préparer-un-exercice-de-rupture)
-peut traverser plusieurs conduites contiguës. Elle vérifie le repère du
-tronçon et l’unité du diamètre du trou avec le formateur. La fiche locale
-ne crée aucun ordre réseau. Les courbes de décharge de cuve et les alertes
-de comptage ne prédisent pas les conséquences de cet exercice.
+Retain hourly states, open the result and compare 24 h periods under
+**Quel stock reste-t-il le lendemain ?**. Linepack can fall on the
+second day even if it returns to its initial mass on the first evening.
+Find the node with the largest pressure change and check its bound,
+flows and station controls. Replay without resetting the network.
+For a gas day with an offset, use the study dates and check the times
+of setpoint changes.
+For a review spanning several days, enter the study’s linepack tolerance
+in kg. Record the first deviation and first return observed at the 24 h
+checkpoints. Page through the weeks to identify days without readings.
+A return to the band does not erase any day with a deficit.
 
-### Distinguer le passage d’un front et une mesure de pression
+[Worked example](../quickstart.md#check-the-next-days-linepack)
 
-Dans le [banc d’azote](../quickstart.md#suivre-une-onde-de-détente-en-tube-isolé),
-Camille vérifie le côté de la coupure et les distances aux capteurs.
-Elle compare la baisse mesurée et la baisse calculée à une date commune.
-Dans le [rapport autonome](../science/validation/transient/e06/tube49/mesures/README.md#ouvrir-le-rapport-hors-ligne),
-elle passe de PT215 à PT206 pour vérifier si l’apport du modèle avec
-acier se retrouve à tous les capteurs. Elle relève le nombre de points
-après réflexion avant d’interpréter un écart moyen.
-Elle identifie les capteurs que l’onde ne peut pas atteindre dans la fenêtre.
-Elle sépare ce calcul sur un tube idéal de la fiche du réseau et exclut
-toute déduction d’un temps d’intervention sur site.
+### Preparing a training instruction
 
-### Distinguer une cuve d’une conduite
+Camille chooses the network in the form, then the direction along the route.
+A [rupture drill](../quickstart.md#prepare-a-rupture-drill) can span several adjacent pipes. She checks the section
+identifier and the unit of the hole diameter with the instructor. The local
+sheet issues no network commands. Vessel blowdown curves and metering alerts
+do not predict the consequences of this exercise.
 
-Camille ouvre [Décharge de cuve](../quickstart.md#comparer-deux-décharges-de-cuve).
-Elle confirme les pressions absolues et la section effective, compare les temps
-de passage, puis transmet le JSON d’entrée et le rapport. Si elle connaît
-la conductance totale de la paroi, elle la saisit en W/K et vérifie que
-la température de paroi peut être supposée constante et égale à celle du
-gaz au départ. Sinon elle traite la troisième courbe comme un test de
-sensibilité et consigne la valeur choisie. Sur l’exemple à 20 W/K, le
-passage à la cible est plus tardif que dans les deux cas de référence.
-Si l’étude dépend de
-la propagation d’une onde dans plusieurs branches ou d’une rupture de conduite,
-elle écarte ce résultat.
+### Distinguishing front passage from a pressure reading
 
-### Étudier une fermeture et partager les résultats
+On the [nitrogen test rig](../quickstart.md#track-an-expansion-wave-in-an-isolated-tube), Camille checks which side of the break
+is under study and the distances to the sensors. She compares measured
+and calculated drops at a common time.
+In the [standalone report](../science/validation/transient/e06/tube49/mesures/README.md#open-the-offline-report), she switches from PT215 to PT206 to check
+whether the benefit of modeling the steel wall extends to all sensors.
+She records the number of points after reflection before interpreting
+a mean discrepancy. She identifies sensors the wave cannot reach within
+the time window. She keeps this ideal-tube calculation separate from
+the network sheet and rules out any inference about on-site response time.
 
-Camille vérifie d’abord une fermeture sur une conduite isolée horizontale.
-Elle charge l’exemple de fermeture et repère sur la courbe le premier
-relevé sous la limite. Elle le compare à l’instant de fermeture de la vanne. Elle exporte l’étude, abaisse le seuil
-et vérifie si le délai, la pression minimale et le stock changent.
-Elle utilise ensuite le calcul de réseau pour étudier une installation
-avec plusieurs ouvrages. Les résultats des deux méthodes restent séparés.
+### Distinguishing a vessel from a pipeline
 
-Lorsque Camille réduit la fenêtre, la page conserve toute la largeur disponible. Le bouton en haut à gauche rouvre la navigation et celui de droite donne accès aux dossiers.
+Camille opens [Décharge de cuve](../quickstart.md#compare-two-vessel-blowdowns). She confirms absolute pressures and
+effective area, compares crossing times and sends the input JSON and report.
+If she knows the wall’s total thermal conductance, she enters it in W/K
+and checks whether she can assume a constant wall temperature equal to
+the initial gas temperature. Otherwise, she treats the third curve as a
+sensitivity test and records the chosen value. In the 20 W/K example,
+the gas reaches the target later than in both reference cases. She
+discards this result if the study depends on wave propagation through
+multiple branches or a pipeline rupture.
 
-Camille joint au dossier le rapport comparatif du nœud qui motive sa décision. Elle vérifie la date de l’écart maximal et le nombre d’instants réellement comparables.
+### Studying a closure and sharing results
 
-Sur le serveur protégé, Camille ouvre sa session avec son jeton d’édition. Après le calcul, elle choisit **Ouvrir dans les archives** et communique l’adresse de l’étude ou son **Identifiant complet**. Sa collègue, habilitée à valider, consulte le rapport et les limites dans **Archives**, relève l’empreinte et approuve cette version. Camille peut ensuite retrouver la décision, son auteur et le numéro du journal. Un fichier importé isolément ne peut recevoir cette approbation.
+Camille first checks a closure on an isolated horizontal pipe.
+She loads the closure example and finds the first reading below the
+limit on the curve. She compares it with the valve closure time. She
+exports the study, lowers the threshold and checks for changes in the
+delay, minimum pressure and linepack. She then uses the network solver
+to study a facility with several assets. The two methods’ results stay separate.
 
-Camille ouvre **Faisabilité → Étude de réseau** sur GasLib-11, sélectionne **G20, méthane pur** avec un coefficient de 1, choisit la nomination du jour ou de pointe et lance la recherche. Le résultat distingue un point vérifié, une preuve structurelle d’infaisabilité et une recherche sans point vérifié. Les démonstrations couvrent une nomination du jour avec les stations en by-pass et une pointe qui demande de la compression. Camille peut lire les décisions et les diagnostics dans **Configurations examinées**. Dans **Carte et révisions**, le réseau sans coordonnées s’ouvre sur **Schéma**. Camille sélectionne un nœud pour lire la pression du rejeu vérifié et consulte les modes des ouvrages dans **Résultats**.
+When Camille narrows the window, the page still uses the full available width. The upper-left button reopens navigation and the button on the right opens the study files.
 
-Les résultats portent un identifiant et une estampille de modèle. Camille peut envoyer ce lien à un collègue ou télécharger le JSON ou ZIP. Camille relève la marge minimale de pression, la sortie concernée et le nombre de sorties contrôlées. Elle distingue les bornes du réseau des minima de la nomination. Elle ouvre ensuite **Capacité par sortie** ou **Indisponibilités N-1** sur le même réseau et vérifie les paramètres de l’étude complémentaire. Dans **Archives d’étude**, elle recherche le résultat par réseau ou par identifiant avant de transmettre le dossier. Dans **Étude transitoire**, Camille peut garder tous les pas acceptés ou saisir **24** dans **Résultats à conserver** pour examiner une journée heure par heure. En cas d’arrêt, le dernier pas accepté peut être postérieur au dernier résultat affiché.
+Camille attaches the comparison report for the node that drives her decision. She checks the time of the maximum difference and how many time points are actually comparable.
 
-Pour estimer la tenue d’un stock isolé, Camille ouvre **Autonomie d’un réservoir**. Elle prépare les phases de demande et les limites de stock du modèle idéal, puis relève le premier contact et le déficit de soutirage. Elle transmet le dossier local à sa collègue, qui rouvre les paramètres et relance le calcul. L’étude reste autonome.
+On the protected server, Camille signs in with her editing token. After the run, she selects **Ouvrir dans les archives** and shares the study URL or its **Identifiant complet**. Her colleague, who has validation rights, reviews the report and limitations in **Archives**, records the fingerprint and approves that version. Camille can then retrieve the decision, its author and the log number. A file imported on its own cannot receive this approval.
 
-En reprenant la nomination depuis les archives, Camille choisit **Simuler une journée**. Elle contrôle la révision du réseau et renseigne les consignes puis le calendrier de la journée.
+Camille opens **Faisabilité → Étude de réseau** on GasLib-11, selects **G20, méthane pur** with a factor of 1, chooses the daytime or peak nomination and starts the search. The result distinguishes a verified operating point, structural proof of infeasibility and a search with no verified point. The demonstrations cover a daytime nomination with stations in bypass and a peak that requires compression. Camille can read the decisions and diagnostics under **Configurations examinées**. In **Carte et révisions**, a network without coordinates opens in **Schéma**. Camille selects a node to read the pressure from the verified replay and checks the asset modes under **Résultats**.
 
-Sur la conduite de recette, Camille ouvre **Paramètres physiques et numériques** pour renseigner le gaz, la température, les mailles et les bornes du pas. Elle applique les réglages, puis relit le nombre de pas et les paramètres du calcul publié avant de comparer deux résolutions. Les options spécialisées restent accessibles dans le JSON du modèle. [Exemple de saisie](../testing/transient-timeline-b09.md#paramétrer-le-modèle-sans-json)
+Results carry an identifier and model stamp. Camille can send the link to a colleague or download the JSON or ZIP. She records the minimum pressure margin, the exit concerned and the number of exits checked. She distinguishes network bounds from nomination minima. She then opens **Capacité par sortie** or **Indisponibilités N-1** on the same network and checks the parameters for the additional study. In **Archives d’étude**, she finds the result by network or identifier before sending the package. In **Étude transitoire**, Camille can retain all accepted steps or enter **24** in **Résultats à conserver** to examine a day hour by hour. If the run stops, the last accepted step may be later than the last displayed result.
 
-Avant d’accepter une hausse de 10 %, Camille ouvre **Capacité par sortie** sur ce réseau, vérifie la nomination, choisit la sortie et indique 1,10. Elle relève la plus grande fraction vérifiée et les essais restés indéterminés. Pour évaluer la perte d’une station, elle choisit **Indisponibilités N-1** et précise si les commandes peuvent être réajustées.
+To estimate how long a standalone inventory will last, Camille opens **Autonomie d’un réservoir**. She prepares the demand phases and inventory limits for the ideal model, then records when a limit is first reached and the withdrawal shortfall. She sends the local package to her colleague, who reopens the parameters and runs the calculation again. The study remains standalone.
 
-Dans **Plan de transport J/J+1**, Camille vérifie l’heure d’origine de son état et charge les nominations. Elle importe une prévision D03 émise avant J pour les soutirages laissés sans nomination, puis gèle les consignes antérieures à la coupure. Pour une renomination ou une indisponibilité, elle vérifie la concordance de tous les pas jusqu’à la coupure, le stock final et les limites rencontrées. Avec une reconstruction stationnaire en qualité, elle renseigne les prix, les retraits suivis et les charges de chaque variante. Elle lit le motif d’un écart C09 indisponible, par exemple un report de livraison à un client ou un stock final appauvri en énergie PCS. Elle rejoue le plan après une modification avant de comparer les nouveaux résultats. Elle peut transmettre les références de calcul et retrouver les résultats de la file depuis le dossier exporté. [Recette du plan J/J+1](../testing/transport-plan-c10.md)
+When reopening the nomination from the archives, Camille selects **Simuler une journée**. She checks the network revision and enters the setpoints and then the day’s schedule.
 
-Camille examine les sorties directement dans le plan et exporte le dossier avant de changer d’écran. Sa collègue retrouve l’étude dans les archives par le nom du réseau. La carte lui indique la dernière sortie effectivement publiée.
+On the acceptance test pipe, Camille opens **Paramètres physiques et numériques** to specify the gas, temperature, mesh cells and time step bounds. She applies the settings, then checks the step count and published run parameters before comparing two resolutions. Specialized options remain accessible in the model JSON. [Input example](../testing/transient-timeline-b09.md#configure-the-model-without-json)
 
-Sur GasLib-40, Camille reçoit le rapport de reprise de 49 h et son empreinte par un canal séparé. Dans **Comparer deux plans sur 49 h**, elle retrouve l’heure répétée, la coupure commune et les contrôles du service pour chaque conduite. Elle compare le stock de clôture et les estimations de combustible. Le motif d’absence du coût accompagne le résultat qu’elle transmet. [Reprise du rapport GasLib-40](../science/validation/planning/plan49.md#relire-le-rapport-dans-gazflow)
+Before accepting a 10% increase, Camille opens **Capacité par sortie** on this network, checks the nomination, selects the exit and enters 1.10. She records the largest verified fraction and any trials that remained inconclusive. To assess the loss of a station, she selects **Indisponibilités N-1** and specifies whether controls may be readjusted.
 
-Pour la comparaison des deux commandes de la station sur GasLib-40, Camille ouvre le fichier de relecture dans **Archives d’étude**. Elle contrôle la couverture des masses horaires et des débits de fin de pas, puis lit ensemble les plages de combustible et le stock final des deux conduites. Pour vérifier l’origine des valeurs, elle rapproche les empreintes des consignes et des deux journaux avec le lecteur indépendant.
+In **Plan de transport J/J+1**, Camille checks the timestamp of her initial state and loads the nominations. She imports a D03 forecast issued before day J for withdrawals without nominations, then freezes the setpoints before the cutoff. For a renomination or outage, she checks agreement at every step up to the cutoff, final linepack and any limits encountered. With a steady-state reconstruction of gas quality, she enters prices, monitored withdrawals and charges for each variant. When a C09 difference is unavailable, she reads the reason, such as deferred delivery to a customer or reduced energy in the final linepack on a gross calorific value (PCS) basis. After a change, she replays the plan before comparing the new results. She can share run references and retrieve queue results from the exported package. [D/D+1 plan acceptance test](../testing/transport-plan-c10.md)
 
-Pour le diagnostic R23, Camille ouvre le profil JSON dans **Archives d’étude**. Elle filtre les tronçons où les hydrates sont possibles, puis ceux qui restent indéterminés. Pour chacun, elle relève le nom de la conduite, les distances, les mesures disponibles et le motif éventuel. Elle conserve le fichier original pour documenter l’étude hors ligne. [Lecture d’un profil R23](../testing/hydrates-e08-profile.md)
+Camille examines outputs directly in the plan and exports the package before switching screens. Her colleague finds the study in the archives by network name. The map shows her the last output actually published.
 
-Sur la conduite de recette D08, Camille utilise l’état estimé au début de J depuis les observations normalisées D07. Elle vérifie la fraîcheur à la décision et la version des nominations, puis archive sa sélection pour que le validateur ouvre le résultat correspondant. [Recette sur état estimé](../testing/transport-plan-d08.md)
+On GasLib-40, Camille receives the 49 h restart report and its fingerprint via a separate channel. In **Comparer deux plans sur 49 h**, she finds the repeated hour, the common cutoff and the service checks for each pipe. She compares closing linepack and fuel estimates. The reason for the missing cost accompanies the result she sends. [Review the GasLib-40 report](../science/validation/planning/plan49.md#re-read-the-report-in-gazflow)
 
-Dans **Carte et révisions → Éditer**, Camille place une dérivation et vérifie les composantes isolées avant de raccorder le nouvel ouvrage. Elle annule une séparation de conduite, vérifie les écarts et enregistre la révision. Elle peut rouvrir le réseau initial depuis un autre navigateur relié au même serveur. Elle vérifie séparément les conditions aux limites de sa simulation.
+To compare the two station controls on GasLib-40, Camille opens the review file in **Archives d’étude**. She checks coverage of hourly masses and end-of-step flows, then examines the fuel ranges alongside the final linepack of both pipes. To verify the origin of the values, she cross-checks the fingerprints of the setpoints and both logs using the independent reader.
 
-Camille peut récupérer les tables CSV d’un réseau importé. Elle contrôle les hypothèses du reçu et distingue le débit réel à l’aspiration d’une machine du débit aux conditions normales aux frontières.
+For the R23 diagnostic, Camille opens the JSON profile in **Archives d’étude**. She filters sections where hydrates are possible and then those that remain indeterminate. For each, she records the pipe name, distances, available measurements and any reason given. She keeps the original file to document the offline study. [Reading an R23 profile](../testing/hydrates-e08-profile.md)
 
-Pour une topologie GasLib qui déclare un minimum d’entrée à 0 bar, Camille identifie l’ouvrage et ses nœuds. Elle renseigne une décision d’après la source convenue et conserve la revue avec la topologie. Elle peut reprendre cette revue pour les autres nominations du même réseau.
+On the D08 acceptance test pipe, Camille uses the estimated state at the start of day J derived from normalized D07 observations. She checks data freshness at decision time and the nomination version, then archives her selection so the reviewer can open the corresponding result. [Acceptance test with an estimated state](../testing/transport-plan-d08.md)
 
-Sur un serveur protégé, Camille peut préparer un brouillon et examiner ses diagnostics avec le rôle Lecture. Elle retrouve les révisions dans la carte et les archives de résultats dans les dossiers. Les commandes de validation de nomination et d’approbation correspondent au rôle Validation.
+In **Carte et révisions → Éditer**, Camille places a branch and checks for isolated components before connecting the new asset. She undoes a pipe split, checks the differences and saves the revision. She can reopen the initial network from another browser connected to the same server. She checks the simulation boundary conditions separately.
 
-Camille utilise l’enveloppe générique pour une préétude. Elle réserve la décision sur les machines et leur combustible aux configurations détaillées documentées.
+Camille can retrieve CSV tables for an imported network. She checks the assumptions in the receipt and distinguishes actual flow at a machine’s suction inlet from flow under normal conditions at the network boundaries.
 
-Sur un réseau avec compression, Camille contrôle dans **Stations sur les pas acceptés** le débit livré et le débit de combustible. Pour une contrainte active entre deux sorties, elle note la configuration, le sujet, l’instant et le nombre de pas en dépassement. Elle vérifie la couverture avant de conclure.
+For a GasLib topology with a declared minimum inlet pressure of 0 bar, Camille identifies the asset and its nodes. She records a decision based on the agreed source and keeps the review with the topology. She can reuse the review for other nominations on the same network.
 
-Pour reprendre une journée B14 ou B14-BIS, Camille vérifie le réseau, charge le fichier du banc dans **Journées avec compression** et relève la campagne et son empreinte. Pour un cas B14-BIS, elle vérifie le réglage, les consignes horaires de pression au réseau et la grandeur pilotée à chaque station en service. Elle compare ces commandes aux modes effectivement observés. Elle distingue l’équilibre de départ calculé par le moteur de la convergence à l’échéance et contrôle le dernier stock connu. Si un scénario est refusé, elle relève le motif et conserve son identifiant avec les autres résultats. Sa collègue reçoit le ZIP, le fichier de consignes d’origine et le rapport du banc. Elle rejoue le calcul, fait vérifier la correspondance des entrées dans GazFlow et retrouve le libellé et le motif même sans état publié. Elle peut rouvrir le résultat à son adresse sur le même serveur et joindre de nouveau le fichier de consignes pour retrouver le libellé de la variante. [Guide de reprise B14](../testing/etude-b14.md)
+On a protected server, Camille can prepare a draft and examine its diagnostics with the Lecture role. She finds revisions on the map and result archives in the study files. The Validation role includes nomination validation and approval controls.
 
-Sur GasLib-11 avec le fichier B14 v1 vérifié, Camille peut activer **Précision renforcée** avant de calculer la variante. Elle note la tolérance relative de 1e-10 avec le libellé et le verdict. Sa collègue retrouve ce réglage en joignant le fichier d’origine après rejeu du ZIP.
+Camille uses the generic envelope for a preliminary study. She bases decisions about machines and fuel on documented detailed configurations.
 
-Pour la pointe **B14-SERVICE**, Camille relève la vitesse programmée de CS02 dans **Consignes horaires et provenance**. Elle contrôle dans le résultat si le bilan de station atteste le suivi de la consigne sur tous les pas acceptés. Sa collègue retrouve cette consigne après rejeu avec le ZIP et le fichier de campagne correspondant.
+On a network with compression, Camille checks delivered flow and fuel flow under **Stations sur les pas acceptés**. For a constraint that becomes active between outputs, she records the configuration, subject, time and number of steps in violation. She checks coverage before drawing conclusions.
 
-Camille sélectionne une marge négative, retrouve le nœud à cet instant sur la carte temporelle puis contrôle la valeur dans la table exportée. Pour une station, elle distingue la trajectoire des points publiés et les butées des autres pas acceptés. Elle remet les deux bilans dans le rapport comparatif.
+To resume a B14 or B14-BIS day, Camille checks the network, loads the benchmark file in **Journées avec compression** and records the campaign and its fingerprint. For a B14-BIS case, she checks the settings, hourly network pressure setpoints and controlled variable at each active station. She compares these controls with the modes actually observed. She distinguishes the initial equilibrium calculated by the engine from convergence at the horizon and checks the last known linepack. If a scenario is rejected, she records the reason and keeps its identifier with the other results. Her colleague receives the ZIP, the original setpoint file and the benchmark report. She replays the run, has GazFlow check that the inputs match and recovers the label and reason even without a published state. She can reopen the result at its URL on the same server and attach the setpoint file again to recover the variant label. [B14 restart guide](../testing/etude-b14.md)
 
-Dans une journée à changement d’heure, Camille contrôle le fuseau, choisit les deux décalages si une heure est répétée et relit les instants physiques des manœuvres. Elle compare la masse prescrite à la durée réelle du jour et conserve l’origine UTC dans le dossier.
+On GasLib-11 with the verified B14 v1 file, Camille can enable **Précision renforcée** before running the variant. She records the relative tolerance of 1e-10 with the label and verdict. Her colleague recovers the setting by attaching the original file after ZIP replay.
 
-Pour isoler l’effet du profil de soutirage, Camille retient la journée comme référence, la duplique et lisse les transitions. Elle examine les différences de saisie, place le curseur à une heure commune, puis relève le nœud et l’instant du maximum avant réduction. Elle conserve la grille de sortie, vérifie que les deux révisions sont identiques et distingue les marges aux bornes du réseau sur les sorties publiées des marges de la nomination GasLib-11, conservées dans le rapport de recette. Pour faire reproduire ce calcul, elle utilise le dossier d’étude ZIP et conserve le résultat JSON d’origine comme témoin.
+For the **B14-SERVICE** peak, Camille records the scheduled speed of CS02 in **Consignes horaires et provenance**. She checks whether the station summary in the result confirms tracking of the setpoint at all accepted steps. Her colleague recovers this setpoint after replay with the ZIP and corresponding campaign file.
 
-Le résultat fournit des éléments pour l’étude comparative. La qualification des conditions contractuelles et des données d’exploitation reste du ressort du gestionnaire. [Règles de qualification des verdicts](../science/model/08-nova.md) · [Démarrage](../quickstart.md)
+Camille selects a negative margin, finds the node at that time on the time map and checks the value in the exported table. For a station, she distinguishes the trajectory of published points from limits reached at other accepted steps. She includes both summaries in the comparison report.
 
-### Reprendre une surveillance interrompue
+On a day with a clock change, Camille checks the time zone, selects both offsets if an hour repeats and reviews the physical times of the maneuvers. She compares the prescribed mass with the actual length of the day and keeps the UTC origin in the package.
 
-Si le support est perdu, Camille demande au responsable de la relève
-de [restaurer la copie vérifiée](../testing/reprise49/README.md). Elle
-identifie le dernier reçu restauré et les acquittements en attente avant
-d’examiner les entrées encore disponibles pour le rejeu.
+To isolate the effect of the withdrawal profile, Camille marks the day as the reference, duplicates it and smooths the transitions. She examines input differences, places the cursor at a common time and records the node and time of the maximum before reduction. She retains the output grid, checks that the two revisions are identical and distinguishes margins against network bounds at published outputs from GasLib-11 nomination margins retained in the acceptance report. To enable reproduction, she uses the study ZIP package and keeps the original JSON result as a reference.
 
-Camille ouvre les [relevés partiel et final](../testing/surveillance42/README.md)
-dans **Transitoire**. Avant de conclure à une nouvelle perte, elle rapproche
-les minutes consécutives, le tronçon désigné et les indications de dérive.
-Elle contrôle si la proposition était encore valable quand son collègue
-l’a reçue. Le nombre d’acquittements en attente renseigne sur la transmission.
-Une minute indéterminée ne renseigne pas sur l’absence de perte.
+The result provides evidence for the comparative study. The operator remains responsible for assessing contractual conditions and operational data. [Rules for interpreting verdicts](../science/model/08-nova.md) · [Getting started](../quickstart.md)
 
-Sur une [relève avec index](../testing/surveillance45/README.md), Camille
-vérifie quel point contredit les débits et quelles minutes n’ont pas pu
-être contrôlées. Elle distingue une erreur d’index de la perte de données
-sur le tronçon. Elle recherche l’origine des mesures avant d’interpréter
-deux signaux concordants comme des confirmations indépendantes.
+### Resuming interrupted monitoring
 
-Camille déplie **Voir les interruptions par tronçon**. Elle repère la plus
-longue période sans bilan, puis compare ses clôtures UTC à celles de la relève.
-Elle distingue un bilan inexploitable, un reçu tardif et un cycle encore sans
-reçu. Pour la remise de poste, elle peut joindre le [diagnostic des deux
-tronçons](../testing/surveillance46/README.md) au fichier d’origine.
+If storage is lost, Camille asks the shift lead to [restore the verified copy](../testing/reprise49/README.md).
+She identifies the last restored receipt and pending acknowledgments before
+reviewing the inputs still available for replay.
 
-En cas d’[écart persistant des débits](../testing/surveillance47/README.md),
-elle rapproche les deux minutes de mesure et les stocks aux trois clôtures.
-Elle vérifie si les compteurs partagent une source avant d’ouvrir une enquête.
-La mention du tronçon oriente la vérification des instruments.
+Camille opens the [partial and final reports](../testing/surveillance42/README.md) in **Transitoire**.
+Before concluding that a new loss has occurred, she cross-checks consecutive
+minutes, the indicated section and signs of drift. She checks whether the
+proposal was still valid when her colleague received it. The number of
+pending acknowledgments indicates transmission status. An indeterminate
+minute provides no evidence that there was no loss.
 
-## 9. Critère de succès (le test Camille)
+For a [shift with cumulative meter readings](../testing/surveillance45/README.md), Camille checks which point
+contradicts the flow rates and which minutes could not be checked. She
+distinguishes a meter reading error from data loss on the section. She
+traces the source of the measurements before treating two matching signals
+as independent confirmation.
 
-> « Je charge une nomination transport et je lis le verdict. Si le calcul est non résolu, je le vois sur la carte et dans le panneau. Quand le calcul à pleine charge converge et indique un déficit, je peux consulter la marge du point de livraison, lancer l'étude de capacité, revalider une nomination réduite, puis lancer N-1 et exporter le dossier d'étude. »
+Camille expands **Voir les interruptions par tronçon**. She finds the longest
+period without a balance, then compares its UTC closing times with those of
+the shift. She distinguishes an unusable balance, a late receipt and a cycle
+still awaiting a receipt. For handover, she can attach the [diagnostic for
+both sections](../testing/surveillance46/README.md) to the original file.
+
+If [flow discrepancies persist](../testing/surveillance47/README.md), she cross-checks the two minutes of
+measurements and inventories at the three closing times. She checks whether
+the meters share a source before opening an investigation. The section
+identifier guides the instrument check.
+
+## 9. Success criterion (the Camille test)
+
+> “I load a transport nomination and read the verdict. If the calculation is unresolved, I can see that on the map and in the panel. When the full-load calculation converges and shows a shortfall, I can check the delivery point margin, run the capacity study, revalidate a reduced nomination, then run N-1 and export the study package.”
 >
-> **Sans jamais ouvrir un JSON, ni scroller une liste de 582 pressions, ni lire le mot "résidu".**
+> **“All without ever opening a JSON file, scrolling through a list of 582 pressures or reading the word ‘residual’.”**
 >
-> La **démo réunion** (GasLib-11, jour / pointe) est le parcours court pour une salle. Le parcours ci-dessus décrit l'étude transport, dont le résultat dépend du calcul et du scénario.
+> The **meeting demo** (GasLib-11, daytime / peak) is the short workflow for a group presentation. The workflow above describes the transport study, whose outcome depends on the calculation and scenario.
 
-## 10. Citation représentative
+## 10. Representative quotation
 
-> « L'outil expose le moteur de calcul, pas mon métier. Je sens un front collé sur un solveur, pas un outil d'ingénieur réseau. Je veux qu'il me dise ce que je dois décider, pas ce que le solveur a calculé. »
+> “The tool puts the calculation engine on display and leaves my job out of the picture. It feels like a front end bolted onto a solver. Where’s the tool for a network engineer? I want it to tell me what I need to decide, beyond what the solver calculated.”
 
 ---
 
-## Référence
+## Reference
 
-- Audit UX et dialogue persona/designer : transcription de session (juillet 2026)
-- Diagnostic NoVa 582 consolidé : [diagnostic historique (Phase VII-bis)](../archive/v1/diagnostics/gaslib-582-compressor-diagnosis.md)
+- UX audit and persona/designer dialogue, session transcript (July 2026)
+- Consolidated NoVa 582 diagnosis, [historical diagnosis (Phase VII-bis)](../archive/v1/diagnostics/gaslib-582-compressor-diagnosis.en.md)
 
-### Lecture d’une étude de nomination v2
+### Reading a v2 nomination study
 
-Pour une nomination faisable, comparer les colonnes de débit demandé et de débit honoré à chaque frontière, y compris celle à pression imposée. Les soutirages ont un signe négatif en kg/s. Pour une capacité, relever la meilleure fraction vérifiée et la première fraction prouvée impossible. Un résultat de recherche locale sans témoin laisse une incertitude entre les essais. Sur une étude N-1, le mode indique si l’exploitation conserve ses réglages ou peut en chercher de nouveaux. [Définitions et tolérances](../science/model/08-nova.md)
+For a feasible nomination, compare the requested and delivered flow columns at each boundary, including the fixed-pressure boundary. Withdrawals have a negative sign in kg/s. For a capacity study, record the best verified fraction and the first fraction proven infeasible. A local search without a feasible witness leaves uncertainty between trials. In an N-1 study, the mode indicates whether operations must keep the current settings or may search for new ones. [Definitions and tolerances](../science/model/08-nova.md)

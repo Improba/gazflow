@@ -1,43 +1,18 @@
-# Parcours ordonné des colonnes de transport
+# Ordered traversal of transport columns
 
-Le [banc de mélange](../lu42/README.md) fournit le cas, les deux distributions
-de parcelles, le chronomètre et la comparaison des sorties. Les deux versions
-utilisent déjà la réutilisation de la LU. Seul le fichier
-[`transport.rs`](../../../../../../back/crates/gazflow-core/src/quality/transport.rs)
-change entre les mesures.
+The [mixing benchmark](../lu42/README.md) provides the case, the two parcel distributions, the timer, and the output comparison. Both versions already use LU reutilization. Only the file [`transport.rs`](../../../../../../back/crates/gazflow-core/src/quality/transport.rs) differs between measurements.
 
-## Vérification de l’ordre
+## Verification of order
 
-Les quatre entrées de transport appellent `advance_with_sources`.
-Avant chaque avance, `validate_storage` vérifie que les clés des colonnes
-correspondent exactement aux conduites de stockage de la topologie.
-`FluxPlan::new` parcourt la même table ordonnée et conserve toutes les
-conduites, même à débit nul. Les transferts directs restent séparés.
-Pendant les déplacements des fronts et la relaxation thermique, seules
-les valeurs des colonnes changent.
+The four transport inputs call `advance_with_sources`. Before each advance, `validate_storage` checks that the column keys exactly match the storage pipe keys in the topology. `FluxPlan::new` traverses the same ordered table and retains all pipes, even those with zero flow. Direct transfers remain separate. During front movements and thermal relaxation, only the column values change.
 
-Le calcul du prochain front, le mélange aux nœuds et le déplacement des
-parcelles parcourent donc les colonnes et les flux dans le même ordre.
-Pour chacune de ces trois opérations, l’accès aux colonnes passe de
-O(P log P) à O(P) par front sur P conduites. Cette estimation exclut la
-résolution du mélange, les opérations sur les parcelles et les traitements
-facultatifs de thermique et de provenance. L’ordre des additions, les
-contrôles et les seuils restent identiques.
+The calculation of the next front, node mixing, and parcel displacement therefore traverse the columns and flows in the same order. For each of these three operations, access to the columns reduces from O(P log P) to O(P) per front across P pipes. This estimate excludes the mixing resolution, parcel operations, and optional thermal and source treatments. The order of additions, checks, and thresholds remains unchanged.
 
-Le [test de transport](../../../../../../back/crates/gazflow-core/tests/transient_transport.rs)
-`ordered_columns_keep_idle_pipes_and_skip_direct_links_across_fronts` vérifie
-le passage de l’hydrogène dans deux conduites dont la seconde est orientée
-à contre-courant. Il intercale une conduite inactive et une liaison directe,
-puis vérifie le refus d’une reprise qui conserve le nombre de colonnes
-mais remplace un identifiant.
+The [transport test](../../../../../../back/crates/gazflow-core/tests/transient_transport.rs) `ordered_columns_keep_idle_pipes_and_skip_direct_links_across_fronts` checks hydrogen flow through two pipes, the second of which is oriented against the flow. It inserts an inactive pipe and a direct link, then verifies the rejection of a restart that preserves the number of columns but replaces an identifier.
 
-## Mesure
+## Measurement
 
-Reprendre les [montages et le script de mesure](../lu42/reproduction.md)
-dans un conteneur limité à deux CPU. Monter sous `/ref` la version précédant
-le parcours ordonné, sous `/app` la version avec ce parcours et sous `/work`
-un répertoire de résultats neuf. Remplacer la vérification des sources de
-l’ancien banc par les commandes suivantes, sans changer le reste du protocole.
+Re-run the [setup and measurement script](../lu42/reproduction.md) within a container limited to two CPU cores. Launch under `/ref` the previous version without ordered traversal, under `/app` the version with ordered traversal, and under `/work` a new results directory. Replace the verification of the old benchmark's sources with the following commands, without altering the rest of the protocol.
 
 ```sh
 q=back/crates/gazflow-core/src/quality
@@ -49,17 +24,10 @@ END
 cmp "/app/$q/mixing.rs" "/ref/$q/mixing.rs"
 ```
 
-Le script du banc écrit `/work/rapport.json`. Le [lecteur](comparer.py)
-contrôle les empreintes des données et des résultats des deux cas par
-rapport à l’archive. Il vérifie les médianes et distingue les paires
-selon l’ordre des deux passages.
+The benchmark script writes `/work/rapport.json`. The [reader](comparer.py) checks the fingerprints of the data and results from both cases against the archive. It verifies medians and distinguishes pairs according to the order of the two passes.
 
 ```sh
 python3 -B /app/docs/science/validation/transient/c05/colonnes45/comparer.py /work/rapport.json
 ```
 
-La réduction de durée compare les deux médianes. La réduction appariée
-est la médiane des dix valeurs `100 × (1 − candidat / référence)`. Une
-valeur négative indique un ralentissement. Le banc couvre 150 s à débits
-fixes. La [journée pilotée](../pilotage42/README.md#stock-publié) fournit
-un contrôle séparé des sorties complètes avec sommation compensée.
+Duration reduction compares the two medians. The paired reduction is the median of ten values `100 × (1 − candidat / référence)`. A negative value indicates a slowdown. The benchmark covers 150 s at fixed flows. The [driven day](../pilotage42/README.md#inventory-published) provides a separate check of complete outputs with compensated summation.

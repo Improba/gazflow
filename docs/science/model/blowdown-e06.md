@@ -1,33 +1,14 @@
-# R21 · Décharge d’une cuve de gaz parfait, bilan de masse et échanges thermiques
+# R21 · Discharge of a perfect gas tank, mass balance, and thermal exchanges
 
-Pour une rupture avec propagation et réflexion, consulter le [modèle
-deux lèvres et tés](../validation/transient/e06/ramifie54/methode.md).
-Le débit à la lèvre provient alors de l’état local de la conduite.
-La cuve homogène ci-dessous ne reproduit pas ces ondes.
+For a rupture with propagation and reflection, consult the [two-lip and tee model](../validation/transient/e06/ramifie54/methode.md). The flow rate at the lip is then derived from the local state of the pipe. The homogeneous tank below does not reproduce these waves.
 
-[Comparaison à 96 observations sur deux cuves](../validation/transient/e06/cuve/README.md) · [Programme de calcul](../../../back/crates/gazflow-core/examples/vessel_discharge.rs)
+[Comparison to 96 observations on two tanks](../validation/transient/e06/cuve/README.md) · [Calculation program](../../../back/crates/gazflow-core/examples/vessel_discharge.rs)
 
-Le [module Rust autonome](../../../back/crates/gazflow-core/src/blowdown.rs)
-calcule la masse, la température et la pression d’une cuve rigide qui se
-vide par une tuyère convergente. Il date la fin du régime sonique et le
-premier équilibre de pression quand il survient à temps fini. On peut
-isoler la cuve, maintenir le gaz à température constante ou fixer la
-conductance vers une paroi maintenue à la température initiale du gaz. **Ce banc n’est pas qualifié pour les
-accidents.** L’[étude de cuve](../validation/transient/e06/cuve/etude/README.md)
-expose les trois hypothèses à section constante dans l’interface, la CLI et
-l’API. Le module reste indépendant du solveur de réseau. Le [refus E06](../validation/transient/e06/README.md) reste
-en vigueur.
+The [autonomous Rust module](../../../back/crates/gazflow-core/src/blowdown.rs) computes the mass, temperature, and pressure of a rigid tank discharging through a convergent nozzle. It timestamps the end of sonic flow and the first pressure equilibrium when it occurs in finite time. The tank can be isolated, the gas maintained at constant temperature, or the conductance fixed to a wall initially at the gas's initial temperature. **This benchmark is not qualified for accident scenarios.** The [tank study](../validation/transient/e06/cuve/etude/README.md) presents the three constant-cross-section assumptions in the interface, CLI, and API. The module remains independent of the network solver. The [rejection E06](../validation/transient/e06/README.md) remains in force.
 
-## Cuve adiabatique et loi commune de tuyère
+## Adiabatic tank and common nozzle law
 
-La cuve de volume V est isolée thermiquement. Elle contient un gaz parfait
-uniforme, au repos à l’échelle de la cuve, de constante spécifique R et de
-rapport γ = cp/cv constants. Le modèle suppose que le mélange et l’équilibre
-acoustique interne sont rapides devant la décharge. À la différence du
-[stockage isotherme](11-reservoir.md), la température est une inconnue.
-Avec q positif vers la sortie, l’enthalpie totale emportée par unité de
-masse vaut cp T. Elle inclut déjà l’énergie cinétique du jet à la section
-de sortie et le travail de pression.
+The tank of volume V is thermally isolated. It contains a perfect gas with uniform properties at rest on the tank scale, with specific heat constant R and ratio γ = cp/cv constant. The model assumes that mixing and internal acoustic equilibrium occur rapidly compared to discharge. Unlike the [isothermal storage](11-reservoir.md), temperature is an unknown. With q positive toward the outlet, the total enthalpy carried per unit mass equals cp T. It already includes the kinetic energy of the jet at the outlet section and the pressure work.
 
 ```text
 p V = m R T             U = m cv T = p V/(γ−1)
@@ -35,18 +16,9 @@ dm/dt = −q              dU/dt = −q cp T
 T/T₀ = (m/m₀)^(γ−1)     p/p₀ = (m/m₀)^γ
 ```
 
-Le dernier couple de relations s’obtient en insérant U dans dU = cp T dm.
-L’indice 0 désigne le début du tronçon. Les transferts du rapport sont les
-différences d’inventaires entre les extrémités. Une quadrature distincte
-des débits vérifie les bilans.
+Substituting U into dU = cp T dm gives the last pair of relations. Subscript 0 denotes the start of the segment. The transfers in the report are differences in inventory between the endpoints. A separate quadrature of the flow rates checks the balances.
 
-La section effective A, en m², varie linéairement entre deux valeurs
-positives ou nulles. La contre-pression absolue b est constante sur le
-tronçon. La tuyère est isentropique et quasi stationnaire. Avec
-d = (γ−1)/2 et M le nombre de Mach à la sortie, les
-[relations isentropiques](https://www.grc.nasa.gov/www/k-12/airplane/isentrop.html)
-et la [loi de débit de la NASA](https://www.grc.nasa.gov/www/k-12/airplane/mflchk.html)
-donnent, pour A > 0 et b ≤ p,
+The effective cross-sectional area A, in m², varies linearly between two non-negative values. The back pressure b is constant over the segment. The nozzle is isentropic and quasi-steady state. With d = (γ−1)/2 and M the Mach number at the exit, the [isentropic relations](https://www.grc.nasa.gov/www/k-12/airplane/isentrop.html) and the [NASA flow rate law](https://www.grc.nasa.gov/www/k-12/airplane/mflchk.html) yield, for A > 0 and b ≤ p,
 
 ```text
 r* = (1+d)^(−γ/(γ−1))
@@ -55,51 +27,21 @@ M = sqrt(((p/b)^((γ−1)/γ)−1)/d)           sinon
 q = A p sqrt(γ/(RT)) M (1+d M²)^(−(1+d)/(2d))
 ```
 
-Ce rapport critique relie la pression au col à la pression totale dans
-la cuve. Pour γ = 1,4, il vaut environ 0,528. Le
-[témoin de détente dans un tube](../validation/transient/e06/detente/README.md)
-relie la pression sonique au débouché à celle du tube initialement au repos
-par un invariant d’onde. Les deux géométries conduisent à des lois distinctes.
+This report critically links the throat pressure to the total pressure in the tank. For γ = 1.4, it amounts to approximately 0.528. The [pressure regulator in a tube](../validation/transient/e06/detente/README.md) relates the sonic pressure at the exit to the initial tube pressure at rest via a wave invariant. The two geometries yield distinct laws.
 
-### Pourquoi le tube et la cuve donnent-ils deux pressions critiques ?
+### Why do the tube and the tank give two critical pressures?
 
-Dans la cuve, la pression est supposée uniforme en amont de la tuyère.
-Dans le [banc de tube isolé](../validation/transient/e06/tube49/README.md),
-la propagation de l’onde détermine l’état au débouché. L’azote est
-assimilé à un gaz parfait de rapport des capacités thermiques γ = 7/5.
-À chaque ouverture, la condition sonique et l’invariant de l’éventail
-donnent une célérité égale aux 5/6 de la célérité initiale a₀.
-La pression à la lèvre vaut donc (5/6)⁷ de la pression initiale,
-soit environ 0,279. Le débit par sortie est constant dans cette fenêtre.
+In the tank, pressure is assumed uniform upstream of the nozzle. In the [isolated tube benchmark](../validation/transient/e06/tube49/README.md), the propagation of the wave determines the state at the exit. Nitrogen is modeled as a perfect gas with specific heat ratio γ = 7/5. At each opening, the sonic condition and the fan invariant yield a speed equal to 5/6 of the initial speed a₀. Thus, the pressure at the lip is therefore (5/6)⁷ of the initial pressure, amounting to approximately 0.279. The flow rate at the outlet remains constant within this window.
 
-Pour une coupure à la distance b du fond gauche dans un tube de
-longueur L, la [commande tube](../../../back/crates/gazflow-study/src/tube.rs)
-s’arrête à (216/125) min(b, L − b) / a₀. C’est le premier retour
-d’une réflexion à la coupure. Le rapport donne les pressions absolues
-en Pa et la masse totale rejetée par les deux sorties en kg.
-La [comparaison aux mesures](../validation/transient/e06/tube49/mesures/README.md)
-porte sur la seule moitié correspondant au montage expérimental.
-Le [calcul avec acier](../validation/transient/e06/tube49/paroi/README.md)
-utilise une équation d’état réelle et un bilan thermique distinct.
+For a cut at distance b from the left end in a tube of length L, the [tube control](../../../back/crates/gazflow-study/src/tube.rs) stops at (216/125) min(b, L − b) / a₀. This is the first reflection return at the cut. The ratio provides absolute pressures in Pa and the total mass ejected through both outlets in kg. The [comparison with measurements](../validation/transient/e06/tube49/mesures/README.md) focuses only on the half corresponding to the experimental setup. The [steel calculation](../validation/transient/e06/tube49/paroi/README.md) uses a real equation of state and a distinct thermal balance.
 
-## Calcul d’un tronçon adiabatique
+## Calculation of an adiabatic segment
 
-`Blowdown::new(V, R, γ, p, T)` utilise les unités SI, des pressions absolues
-et des températures en K. Les paramètres sont strictement positifs et finis.
-La plage retenue, 1,1 ≤ γ ≤ 5/3, reprend celle du témoin en gaz parfait.
-`outlet(A, b)` évalue le régime, M, q et la puissance exportée en W.
-À section nulle, la tuyère est fermée, même si b > p. Une ouverture
-avec b > p est refusée car aucune alimentation par l’aval n’est modélisée.
+`Blowdown::new(V, R, γ, p, T)` uses SI units, absolute pressures, and temperatures in K. Parameters are strictly positive and finite. The retained range, 1.1 ≤ γ ≤ 5/3, matches that of the perfect gas benchmark. `outlet(A, b)` evaluates the operating mode, M, q, and the exported power in W. At zero cross-section, the nozzle is closed, even if b > p. An opening with b > p is rejected because no downstream supply is modeled.
 
-`advance(segment, max_step_s)` applique un tronçon de durée strictement
-positive. Les appels successifs autorisent des sauts de section et des
-paliers de contre-pression. Les dates, en secondes depuis le début de
-chaque tronçon, sont absentes si le seuil n’est pas rencontré. Une égalité
-initiale des pressions vaut 0 s. Une fermeture n’est pas une sortie de
-régime par franchissement de pression. En cas d’erreur la cuve conserve
-son état antérieur.
+`advance(segment, max_step_s)` applies a pipe segment of strictly positive duration. Successive calls allow cross-sectional jumps and pressure backstops. The timestamps, in seconds since the beginning of each pipe segment, are omitted if the threshold is not met. An initial equality of pressures holds at 0 s. A closure is not a regime exit due to pressure crossing. In case of error, the tank retains its previous state.
 
-On pose Θ(t) = ∫₀ᵗ A(s) ds et n = γ/d. Tant que M = 1, la solution exacte est
+We define Θ(t) = ∫₀ᵗ A(s) ds and n = γ/d. As long as M = 1, the exact solution is
 
 ```text
 B = d sqrt(γ R T₀) (1+d)^(−(1+d)/(2d)) / V
@@ -107,10 +49,7 @@ p = p₀ (1+B Θ)^(−n)
 Θ* = ((p₀ r*/b)^(1/n) − 1) / B
 ```
 
-Si le seuil est atteint, on inverse le polynôme du second degré Θ(t)
-pour dater la transition. Ensuite ou dès le début en régime subsonique,
-on pose Tᵦ = T₀ (b/p₀)^(2/n), température à l’équilibre. L’inconnue
-y = √d M élimine la racine du différentiel de pression près de l’arrêt.
+If the threshold is reached, the second-degree polynomial Θ(t) is inverted to date the transition. Then, at the beginning of the subsonic regime, we set Tᵦ = T₀ (b/p₀)^(2/n), the equilibrium temperature. The unknown y = √d M eliminates the root of the pressure differential near stall.
 
 ```text
 χ = Θ sqrt(d γ R Tᵦ) / V
@@ -118,40 +57,22 @@ p = b (1+y²)^(n/2)
 dy/dχ = −(1+y²)^(1−1/(2d))
 ```
 
-L’intégrateur de Runge-Kutta classique d’ordre quatre avance sur des
-intervalles temporels de durée au plus `max_step_s`, subdivisés pour
-limiter Δχ à 0,05. Le calcul refuse plus d’un million d’intervalles
-temporels subsoniques par tronçon. Au franchissement de y = 0, une
-dichotomie de 55 itérations sur le dernier incrément puis l’inversion
-de Θ donnent la date d’égalisation. Le débit reste nul jusqu’à la fin du
-tronçon. La dichotomie localise le zéro du pas numérique. Sa résolution
-ne borne pas l’erreur d’intégration.
+The classical fourth-order Runge-Kutta integrator advances over time steps of duration at most `max_step_s`, subdivided to limit Δχ to 0.05. The calculation rejects more than one million subsonic time steps per pipe segment. Upon crossing y = 0, a dichotomy of 55 iterations on the last increment followed by inversion of Θ yields the equality date. The flow rate remains zero until the end of the segment. The dichotomy localizes the zero of the numerical step. Its resolution does not bound the integration error.
 
-## Cuve isotherme avec apport de chaleur
+## Isothermal tank with heat input
 
-`IsothermalBlowdown::new(V, R, γ, p, T)` définit une autre expérience
-idéale. La paroi fournit instantanément toute la chaleur nécessaire au
-maintien de T à sa valeur initiale. La tuyère reste isentropique.
-`outlet(A, b)` conserve la même loi. Les unités, le domaine de γ, les
-refus et le découpage en tronçons sont identiques. `advance(segment)`
-résout la loi intégrée sans pas temporel.
+`IsothermalBlowdown::new(V, R, γ, p, T)` defines another ideal experiment. The wall provides heat instantaneously to maintain T at its initial value. The nozzle remains isentropic. `outlet(A, b)` conserves the same law. The units, the domain of γ, the rejections, and the segmentation into segments are identical. `advance(segment)` solves the integrated law without time steps.
 
-On note Δm = m₀ − m la masse évacuée, Q la chaleur reçue par le gaz
-et E la somme des enthalpies totales exportées. Comme T reste constante,
-la première loi dans la cuve donne
+We denote Δm = m₀ − m as the evacuated mass, Q as the heat received by the gas, and E as the sum of the total enthalpies exported. Since T remains constant, the first law in the tank gives
 
 ```text
 Δm = V (p₀ − p)/(R T)         E = cp T Δm
 U − U₀ = −cv T Δm = Q − E    Q = R T Δm = V (p₀ − p)
 ```
 
-Le champ `wall_heat_j` donne Q en joules, positif vers la cuve.
-`discharged_energy_j` donne E. À stock décroissant, E excède la
-perte d’énergie interne du montant fourni par la paroi. La puissance
-thermique nécessaire vaut q R T. Ni la température de la paroi ni sa
-capacité à fournir cette puissance ne sont déterminées par ce modèle.
+The field `wall_heat_j` provides Q in joules, positive toward the tank. `discharged_energy_j` provides E. As the inventory decreases, E exceeds the internal energy loss by the amount supplied by the wall. The required thermal power equals q R T. Neither the wall temperature nor its capacity to provide this power is determined by this model.
 
-En posant S = √(γ R T)/V, le régime sonique obéit à dp/dΘ = −K p.
+By setting S = √(γ R T)/V, the sonic regime obeys dp/dΘ = −K p.
 
 ```text
 K = S (1+d)^(−(1+d)/(2d))
@@ -159,9 +80,7 @@ p = p₀ exp(−K Θ)
 Θ* = ln(p₀ r*/b) / K
 ```
 
-En régime subsonique, avec y = √d M et p = b (1+y²)^(n/2), on
-substitue le débit dans dp/dΘ = −R T q/(V A). Pour Θᵢ et yᵢ à
-l’entrée de ce régime, on obtient
+In subsonic regime, with y = √d M and p = b (1+y²)^(n/2), the flow rate is substituted into dp/dΘ = −R T q/(V A). For Θᵢ and yᵢ at the inlet of this regime, we obtain
 
 ```text
 α = 1/(γ−1) − 1/2           C = S √d / γ
@@ -169,128 +88,65 @@ F(y) = ∫₀ʸ (1+x²)^α dx
 F(y) = F(yᵢ) − C (Θ − Θᵢ)
 ```
 
-L’égalisation survient à Θ = Θᵢ + F(yᵢ)/C. Avant ce seuil, F croît
-strictement et l’inversion sur [0, yᵢ] se fait par 55 dichotomies. La
-relation intégrale est exacte. L’évaluation en double précision emploie
-la série binomiale intégrée, de terme `binom(α,k) y^(2k+1)/(2k+1)`.
-Pour les γ admis, 1 ≤ α ≤ 9,5 et y² ≤ 1/3. À partir de k = 10, le
-rapport absolu de deux termes successifs vaut au plus 1/3. Le calcul
-retient au plus k = 48 et s’arrête plus tôt si le numérateur du terme
-est inférieur en valeur absolue à l’epsilon machine fois la somme.
+Equilibrium occurs at Θ = Θᵢ + F(yᵢ)/C. Before this threshold, F increases strictly and the inversion over [0, yᵢ] is achieved through 55 dichotomies. The integral relation is exact. The evaluation in double precision uses the built-in binomial series, term `binom(α,k) y^(2k+1)/(2k+1)`. For the admitted γ, 1 ≤ α ≤ 9.5 and y² ≤ 1/3. Starting from k = 10, the absolute ratio of two successive terms is at most 1/3. The calculation retains at most k = 48 and terminates earlier if the numerator of a term is below the machine epsilon times the sum.
 
-## Conductance finie et paroi à température imposée
+## Finite conductance and wall at imposed temperature
 
-Le [calcul de paroi](../../../back/crates/gazflow-core/src/blowdown/finite.rs) retient une section effective A et une contre-pression pᵦ constantes.
-On note H = UA la conductance globale en W/K, indépendante de la section
-de sortie. La paroi garde la température T₀ du gaz au départ. Le gaz
-parfait homogène perd le débit positif ṁ donné par la tuyère commune.
-L’énergie interne U vaut m cᵥ T = pV/(γ−1). Le flux sortant transporte
-l’enthalpie totale de stagnation, d’où les bilans en unités SI.
+The [wall calculation](../../../back/crates/gazflow-core/src/blowdown/finite.rs) retains an effective cross-section A and a constant back-pressure pᵦ. We denote H = UA as the global conductance in W/K, independent of the outlet cross-section. The wall maintains the initial gas temperature T₀. The homogeneous ideal gas loses the positive mass flow rate ṁ given by the common nozzle. Internal energy U equals m cᵥ T = pV/(γ−1). The outgoing flow carries the total stagnation enthalpy, from which the SI unit balances are derived.
 
 ```text
 dm/dt = −ṁ                  dQ/dt = H (T₀ − T)
 dU/dt = dQ/dt − ṁ cₚ T      m cᵥ dT/dt = dQ/dt − ṁ R T
 ```
 
-La température remonte dès que la puissance de paroi dépasse ṁ R T.
-La paroi peut alors retarder le passage d’un seuil au-delà du temps
-isotherme, comme sur [l’exemple à 20 W/K](../validation/transient/e06/cuve/etude/README.md).
-Les deux limites ne constituent donc pas un encadrement général.
+Temperature rises as soon as the wall power exceeds ṁ R T. The wall can then delay the passage of a threshold beyond the isothermal time, as shown on [the 20 W/K example](../validation/transient/e06/cuve/etude/README.md). Thus, the two limits do not constitute a general bounding interval.
 
-Avec t★ = V/(A a₀), x = m/m₀, y = U/U₀ = p/p₀, D = x − y,
-q = ṁ t★/m₀ et λ = H T₀ t★/U₀, la dérivée par rapport à t/t★ donne
+With t★ = V/(A a₀), x = m/m₀, y = U/U₀ = p/p₀, D = x − y, q = ṁ t★/m₀ and λ = H T₀ t★/U₀, the derivative with respect to t/t★ yields
 
 ```text
 x′ = −q                 y′ = (λ D − γ y q)/x
 D′ = (γ−1)q − (γq + λ) D/x            T/T₀ = y/x
 ```
 
-Le calcul conserve D pour résoudre les faibles écarts de température.
-Pour une étape implicite d’Euler de durée réduite h, L est la perte de
-masse réduite, X et D₀ désignent les valeurs au début de cette étape.
+The calculation conserves D to resolve small temperature differences. For an implicit Euler step of reduced duration h, L is the reduced mass loss, and X and D₀ denote the values at the beginning of this step.
 
 ```text
 x = X − L              D/x = [D₀ + (γ−1)L] / [x + γ L + h λ]
 y = x − D              L = h q(x,y)
 ```
 
-Le membre de droite de la dernière équation décroît avec L. L’intervalle
-de recherche va de zéro à min(X − pᵦ/p₀, h X). Les itérations de point
-fixe sont bornées et relayées par dichotomie. La chaleur et l’enthalpie
-sortante sont intégrées séparément aux mêmes états que la masse.
+The right-hand side of the last equation decreases with L. The search interval ranges from zero to min(X − pᵦ/p₀, h X). Fixed-point iterations are bounded and relayed by dichotomy. The outgoing heat and enthalpy are separately integrated to the same states as mass.
 
-Le pas est limité à t★/256. Pour hλ < X, la réflexion du demi-pas
-implicite réalise la méthode du point milieu. Pour hλ ≥ X, le calcul
-extrapole deux demi-pas d’Euler implicite et un pas entier afin
-d’amortir la relaxation rapide. Si les contrôles de signe, de pression
-décroissante ou de contre-pression échouent, le pas entier d’Euler
-implicite sert de repli. L’ordre deux observé avant ce repli ne
-s’étend pas automatiquement aux abords de l’équilibre.
+The step is limited to t★/256. For hλ < X, the reflection of the half-step implicit realization achieves the midpoint method. For hλ ≥ X, the calculation extrapolates two half-implicit Euler steps and one full step to dampen rapid relaxation. If sign checks, decreasing pressure, or back-pressure controls fail, the full implicit Euler step serves as a fallback. The observed second-order behavior before this fallback does not automatically extend near equilibrium.
 
-À pression égale à pᵦ, le débit est nul. Tant que le gaz est plus froid
-que la paroi, la chaleur reçue ferait alors remonter la pression. Avec H
-strictement positif, le modèle approche donc asymptotiquement l’état
-p = pᵦ et T = T₀. Il ne date pas cet équilibre. Le passage sonique et la
-cible sont recherchés séparément par dichotomie.
+At pressure equal to pᵦ, the flow rate is zero. As long as the gas is colder than the wall, the heat it receives would raise the pressure. With H strictly positive, the model thus asymptotically approaches the state p = pᵦ and T = T₀. It does not explicitly reach this equilibrium. The sonic passage and the target are separately searched for using dichotomy.
 
-Les [tests en unités SI](../../../back/crates/gazflow-core/tests/vessel_exchange.rs)
-intègrent m, U et Q par Runge-Kutta d’ordre quatre avec une expression
-du débit en rapport de pression. À 22 s, après la transition sonique,
-les écarts de pression au calcul de 40 000 pas valent 0,09457, 0,02364
-et 0,00591 Pa pour des pas maximaux t★/256, t★/512 et t★/1 024.
-Le premier écart de chaleur vaut 0,00597 J. Le balayage de 105 cas
-contrôle les signes et les bilans. La [comparaison avec les lectures
-de Dutton et Coverdill](../validation/transient/e06/cuve/echange53/README.md)
-reste exploratoire. La surface d’échange et la conductance réelles ne
-sont pas identifiées.
+The [SI unit tests](../../../back/crates/gazflow-core/tests/vessel_exchange.rs) integrate m, U and Q using fourth-order Runge-Kutta with an expression of flow rate in terms of pressure ratio. At 22 s, after the sonic transition, the pressure differences computed at 40 000 time steps amount to 0.09457, 0.02364 and 0.00591 Pa for maximum time steps t★/256, t★/512 and t★/1 024. The first heat difference equals 0.00597 J. The scanning of 105 cases checks signs and balances. The [comparison with Dutton and Coverdill readings](../validation/transient/e06/cuve/echange53/README.md) remains exploratory. The actual heat transfer surface and real conductance are not identified.
 
-## Vérification interne
+## Internal verification
 
 ```sh
 docker compose run --rm --no-deps back cargo test -p gazflow-core --test blowdown -- --nocapture
 ```
 
-En adiabatique, les [tests](../../../back/crates/gazflow-core/tests/blowdown.rs) confrontent
-la décharge sonique pour γ = 7/5 aux puissances entières −5, −2 et −7 de
-1+B Θ pour m, T et p. En régime subsonique pour γ = 3/2, la primitive de
-−dχ/dy vaut y + y³/3. Le calcul impose un passage de y = 0,4 à 0,2 en une
-seconde, avec b = 100 kPa, V = 1 m³, R = 300 J/(kg·K) et Tᵦ = 288 K.
-La pression finale exacte vaut 112 486,4 Pa. Le rapport d’erreurs entre
-deux résolutions successives doit rester entre 13 et 19.
+Under adiabatic conditions, the [tests](../../../back/crates/gazflow-core/tests/blowdown.rs) compare sonic blowdown for γ = 7/5 against the integer powers −5, −2 and −7 of 1+B Θ for m, T and p. In the subsonic regime for γ = 3/2, the antiderivative of −dχ/dy is y + y³/3. The calculation imposes a transition from y = 0.4 to 0.2 in one second with b = 100 kPa, V = 1 m³, R = 300 J/(kg·K) and Tᵦ = 288 K. The exact final pressure is 112 486.4 Pa. The ratio of errors between two successive resolutions must remain between 13 and 19.
 
-| Pas sur une seconde | Erreur absolue sur p (Pa) |
+| Time step of one second | Absolute error on pressure (Pa) |
 | ---: | ---: |
-| 8 | 1,011 × 10⁻⁴ |
-| 16 | 6,248 × 10⁻⁶ |
-| 32 | 3,884 × 10⁻⁷ |
-| 64 | 2,424 × 10⁻⁸ |
+| 8 | 1.011 × 10⁻⁴ |
+| 16 | 6.248 × 10⁻⁶ |
+| 32 | 3.884 × 10⁻⁷ |
+| 64 | 2.424 × 10⁻⁸ |
 
-Deux rampes opposées contrôlent les dates des deux transitions par la même
-primitive. Une quadrature composite de Simpson des débits de masse et
-d’énergie sur 1 024 intervalles vérifie les transferts à 10⁻⁸ en relatif
-pour γ = 1,1, 1,35 et 5/3. Les autres contrôles couvrent la continuité au
-seuil critique, la fermeture, la reprise après baisse de b et les refus.
+Two opposing ramps control the dates of the two transitions through the same primitive. A composite Simpson's quadrature of mass and energy flows over 1,024 intervals verifies the transfers at 10⁻⁸ relative accuracy for γ = 1.1, 1.35, and 5/3. Other controls cover continuity at the critical threshold, closure, restart after a drop in b, and rejections.
 
-En isotherme, les tests vérifient l’exponentielle sonique, les deux dates
-de transition à γ = 7/5 et le premier principe à 10⁻¹⁴ en relatif. Deux
-primitives indépendantes contrôlent le cas polynomial et un cas à exposant
-non entier.
+In isothermal conditions, the tests verify the sonic exponential, the two transition dates for γ = 7/5, and the first law at 10⁻¹⁴ relative accuracy. Two independent primitives control the polynomial case and a case with non-integer exponent.
 
 ```text
 γ = 7/5   F(y) = y + 2y³/3 + y⁵/5
 γ = 3/2   F(y) = [y √(1+y²) (5+2y²) + 3 asinh(y)] / 8
 ```
 
-Pour γ valant 1,1, 1,24, 1,35, 1,4 et 5/3, la pression finale et la chaleur calculées
-par un tronçon et celles de vingt sous-tronçons de la même rampe
-concordent à 10⁻¹³ en relatif. La reprise avec une autre contre-pression,
-l’arrêt du flux à l’équilibre, la fermeture et le refus du reflux sont
-aussi testés en isotherme.
+For γ values of 1.1, 1.24, 1.35, 1.4, and 5/3, the final pressure and heat calculated by a single segment and by twenty sub-segments of the same ramp agree to 10⁻¹³ relative. Restart with an alternative back-pressure, flow cessation at equilibrium, valve closure, and reflux rejection are also tested under isothermal conditions.
 
-Ces seuils vérifient les équations choisies. Ils n’ont aucune portée
-expérimentale. Les trois modèles ignorent la dynamique thermique de la
-paroi, les ondes internes, l’ouverture
-réelle d’un disque, les pertes de charge, les chocs, le jet extérieur, les
-gaz réels et les changements de phase. Ils ne vérifient pas que les conditions
-de mélange et de quasi-stationnarité sont remplies. Une confrontation
-expérimentale indépendante et une revue d’expert restent nécessaires.
+These thresholds satisfy the selected equations. They have no experimental validity. The three models neglect wall thermal dynamics, internal waves, actual disk opening, pressure losses, shocks, external jets, real gases, and phase changes. They do not verify that mixing and quasi-steady conditions are satisfied. Independent experimental validation and expert review remain necessary.

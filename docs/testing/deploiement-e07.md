@@ -1,35 +1,35 @@
-# E07 · Installation, migration et retour arrière sur Linux
+# E07 · Installation, migration, and rollback on Linux
 
-La recette cible uniquement le backend en conteneur Linux. Elle utilise le réseau public GasLib-11 et les commandes figées des démonstrations jour et pointe. Les fichiers d’origine sont lus depuis un montage en lecture seule. Les répertoires de travail, les identités, les copies SQLite, les archives et les journaux des serveurs sont jetables. Le rapport contient les contrôles et les empreintes, sans jeton ni topologie.
+The acceptance test targets only the Linux container backend. It uses the public GasLib-11 network and fixed demonstration commands. Original files are read from a read-only mount. Working directories, identities, SQLite copies, archives, and server logs are ephemeral. The report contains only checks and fingerprints, without tokens or topology.
 
-## Critères
+## Criteria
 
-| Étape | Contrôle obligatoire |
+| Step | Mandatory check |
 | --- | --- |
-| Binaire précédent | Créer une base SQLite 3 avec une étude jour de 1 800 s et une modification réseau. Capturer un ZIP et deux révisions, état initial compris. |
-| Binaire D06 en local | Démarrer sans registre sur une base vierge, vérifier le mode local et produire l’étude pointe de 1 800 s en schéma 4. |
-| Installation protégée vierge | Démarrer sans réseau installé ni résultat préexistant. Lire un export synthétique v1 et les exports v2. Rejouer les deux ZIP. Exiger les mêmes valeurs, pas, bilans et calendriers, hors identifiant local. Vérifier les empreintes des exécutables source et destinataire. |
-| Refus | Refuser le rejeu par un lecteur avec HTTP 403. Refuser avec HTTP 400 une pièce altérée et un manifeste de version fictive inconnue. Vérifier le champ du refus et l’absence de publication. |
-| Preuve 3 vers 4 | Restaurer la sauvegarde 3 vers une copie neuve. Vérifier le passage à 4 à l’ouverture protégée. Comparer les octets du ZIP, les valeurs de l’export et la révision réseau avec la source. |
-| Deux éditeurs | Déclencher deux requêtes simultanées depuis la même empreinte, sur deux connexions et avec deux identités. Exiger un succès 200 et un conflit 409, une seule nouvelle révision, le bon parent et deux entrées d’audit concordantes. Vérifier la révision retenue après redémarrage. |
-| Retour arrière 4 vers 3 | Vérifier le refus explicite d’une copie 4 par le binaire 3. Restaurer la capture antérieure vers une autre cible et la rouvrir avec le binaire 3. Vérifier l’archive, l’export, la révision et le nombre d’écritures exclues. |
-| Migration 3 vers 5 | Repartir de la sauvegarde 3, l’ouvrir directement avec le binaire 5 en mode protégé et contrôler les ZIP, les résultats, la révision et les lignes des tables d’origine. |
-| Migration 4 vers 5 | Préparer une copie 4 protégée avec une approbation D06. Capturer son audit, puis contrôler l’approbation et les lignes historiques après migration vers 5 et après restauration. |
-| Refus et restauration pour 5 | Faire refuser une copie 5 par chacun des binaires 3 et 4 avec diagnostic de schéma. Contrôler l’empreinte de la copie après refus. Restaurer la capture 5 et faire vérifier son attestation. Restaurer séparément les captures 3 et 4 et les relire avec leurs propres binaires. |
+| Previous binary | Create a SQLite 3 database with a daily study 1 800s and a network modification. Capture a ZIP and two revisions, including the initial state. |
+| Local D06 binary | Start without a registry on an empty database, verify the local mode, and generate the 1 800s point study in schema 4. |
+| Protected clean installation | Start without installed network or prior results. Read a synthetic export v1 and exports v2. Replay the two ZIP files. Require identical values, steps, balances, and calendars, excluding local identity. Verify the fingerprints of source and destination executables. |
+| Rejection | Reject replay by a reader with HTTP 403. Reject with HTTP 400 a corrupted piece and a fictitious version manifest unknown to the system. Verify the rejection field and the absence of publication. |
+| Proof 3 to 4 | Restore backup 3 to a new copy. Verify transition to 4 upon protected opening. Compare ZIP bytes, export values, and network revision with the source. |
+| Two editors | Trigger two simultaneous requests from the same fingerprint, over two connections and with two identities. Require a success 200 and a conflict 409, one new revision, the correct parent, and two consistent audit entries. Verify the retained revision after restart. |
+| Rollback 4 to 3 | Verify explicit rejection of a copy 4 by binary 3. Restore the prior capture to another target and reopen with binary 3. Verify the archive, export, revision, and number of excluded writes. |
+| Migration 3 to 5 | Start from backup 3, open directly with binary 5 in protected mode, and verify the ZIPs, results, revision, and original table rows. |
+| Migration from 4 to 5 | Prepare a protected copy 4 with D06 approval. Capture its audit, then verify the approval and historical records after migration to 5 and after restoration. |
+| Reject and restore for 5 | Reject a copy 5 by each binary 3 and 4 with schema diagnosis. Verify the fingerprint of the rejected copy. Restore the capture 5 and verify its attestation. Restore separately the captures 3 and 4 and re-read them with their own binaries. |
 
-Le contrat des deux ZIP est `gazflow-study/v1`. Les exécutables sont identifiés par leurs SHA-256. L’export historique v1 reste étiqueté non comparable. Les branches vers 5 réutilisent les archives existantes. Elles exercent l’écriture d’une attestation et sa relecture après restauration sur le même banc, avec un manifeste de test dérivé du ZIP E07. La [procédure de maintenance](../architecture/deploiement-e07.md) précise les droits et la réversibilité.
+The contract of the two ZIP files is `gazflow-study/v1`. The executables are identified by their SHA-256. The historical export v1 remains labeled non-comparable. Branches to 5 reuse existing archives. They perform writing and re-reading of an attestation on the same benchmark, using a test manifest derived from ZIP E07. The [maintenance procedure](../architecture/deploiement-e07.md) specifies rights and reversibility.
 
-La preuve historique 3 vers 4 a atteint `passed=true` et `stage=complete`. Sa capture de retour 3 exclut une archive supplémentaire, une révision et cinq événements d’audit, tout en conservant le ZIP et le résultat de départ. Le rapport `gazflow-deployment/v1` conservé pour cette campagne porte le SHA-256 `a91b7411fc6dbc7fb3b9a7541984d1f6a62d1e948447ac13ed0f3106803dd4d7`. Les deux nouvelles migrations nécessitent leurs propres mesures.
+The historical proof from 3 to 4 has reached `passed=true` and `stage=complete`. Its return capture 3 excludes an additional archive, a revision, and five audit events, while preserving the ZIP and the initial result. The preserved report `gazflow-deployment/v1` for this campaign carries the SHA-256 `a91b7411fc6dbc7fb3b9a7541984d1f6a62d1e948447ac13ed0f3106803dd4d7`. Both new migrations require their own measures.
 
-## Reproduction hors ligne
+## Offline reproduction
 
-Préparer trois exécutables dans des cibles de compilation distinctes. Le schéma 3 vient de Git `4d975b4`. Le schéma 4 vient de l’intégration D06, `work/integration` pour cette campagne. Le schéma 5 vient du lot d’attestation D07, `work/attestation` pour cette campagne. Compiler chaque copie dans le conteneur de développement du projet avec son propre `Cargo.lock`, le fichier `LICENSE`, les fixtures du front et les caches Cargo. Depuis le répertoire `back` de chaque copie, définir `GAZFLOW_BUILD_REVISION` au SHA complet de la copie propre, ou laisser cette variable absente si la révision n’est pas identifiable.
+Prepare three executables in distinct compilation targets. Schema 3 comes from Git `4d975b4`. Schema 4 comes from integration D06, `work/integration` for this campaign. Schema 5 comes from attestation lot D07, `work/attestation` for this campaign. Compile each copy in the project's development container with its own `Cargo.lock`, the file `LICENSE`, the frontend fixtures, and Cargo caches. From the directory `back` of each copy, set `GAZFLOW_BUILD_REVISION` to the full SHA of the copy itself, or leave this variable absent if the revision is not identifiable.
 
 ```bash
 cargo build --offline --locked -p gazflow-server --features nlp-ipopt --bin gazflow-back
 ```
 
-La commande utilise trois chemins absolus ou volumes Docker, `CIBLE_SQLITE3`, `CIBLE_SQLITE4` et `CIBLE_SQLITE5`. L’image locale doit contenir Python 3.11 ou ultérieur et les dépendances des trois exécutables. Depuis la racine de la copie E07, vérifier que le [budget partagé](cpu-budget.md) permet un quota de deux CPU pour cette commande, sans réserver de cœur. Adapter ensemble le quota et les travailleurs à la capacité allouée. Le rapport doit être neuf. Pour reproduire seulement le rapport historique `gazflow-deployment/v1`, omettre l’option `--sqlite-five` et le montage correspondant. La recette complète utilise le format `gazflow-deployment/v2` et conserve les champs de la preuve 3 vers 4.
+The control uses three absolute or volume Docker paths: `CIBLE_SQLITE3`, `CIBLE_SQLITE4`, and `CIBLE_SQLITE5`. The local image must contain Python 3.11 or later and the dependencies of the three executables. From the root of copy E07, verify that the [shared budget](cpu-budget.md) allows a CPU quota of two cores for this control, without reserving any cores. Adjust the quota and workers to match the allocated capacity. The report must be nine. To reproduce only the historical report `gazflow-deployment/v1`, omit option `--sqlite-five` and the corresponding mount. The full recipe uses format `gazflow-deployment/v2` and preserves the fields from proof 3 to 4.
 
 ```bash
 : "${CIBLE_SQLITE3:?}" "${CIBLE_SQLITE4:?}" "${CIBLE_SQLITE5:?}"
@@ -47,26 +47,21 @@ docker run --rm --network none --pull never --cpus=2 \
 cat "$RAPPORT_E07/e07.json"
 ```
 
-L’ordre des exécutables est significatif. Le catalogue `back/dat` doit contenir les fichiers GasLib-11 nécessaires. Les premières instances utilisent ce catalogue par un lien dans leur répertoire privé. Les instances de rejeu et de migration démarrent sans catalogue installé. Le pilote choisit des ports éphémères, utilise uniquement la boucle locale et arrête ses propres processus enfants.
+The order of the executables is significant. Catalogue `back/dat` must contain the necessary GasLib-11 files. The first instances use this catalogue via a private directory symlink. Replay and migration instances start without an installed catalogue. The pilot selects ephemeral ports, uses only the local loop, and terminates its own child processes.
 
-Le rapport indique `passed` et `stage`. Un échec contrôlé ajoute `failure`. Pour la preuve 3 vers 4, comparer `before_upgrade` et `after_upgrade`, puis lire `rollback.excluded_since_snapshot`. Pour chaque chemin vers 5, lire `sqlite5_migrations`, les diagnostics `downgrade_refusals`, la vérification d’attestation et le schéma de retour. Les délais `rollback_s` couvrent chacun la restauration et une lecture vérifiée, hors compilation et sauvegarde. Le banc couvre ces exécutables Linux et leurs copies de données jetables.
+The report indicates `passed` and `stage`. A controlled failure adds `failure`. For proof 3 to 4, compare `before_upgrade` and `after_upgrade`, then read `rollback.excluded_since_snapshot`. For each path to 5, read `sqlite5_migrations`, the diagnostics `downgrade_refusals`, the attestation verification, and the return schema. The delays `rollback_s` cover each restoration and a verified read, excluding compilation and backup. The benchmark covers these Linux executables and their disposable data copies.
 
-## R22 sur une installation protégée vierge en schéma 5
+## R22 on a protected clean installation in schema 5
 
-Cette extension exige les trois exécutables de développement Linux
-`nlp-ipopt` ci-dessous. La version 5 de cette recette est celle de
-`ce23221`. Avant tout démarrage, le pilote vérifie les empreintes des
-exécutables dans l’ordre indiqué.
+This extension requires the three Linux development executables `nlp-ipopt` below. Version 5 of this recipe is that of `ce23221`. Before any startup, the pilot verifies the fingerprints of the executables in the specified order.
 
-| Rôle et schéma de base | SHA-256 du binaire debug |
+| Role and base schema | SHA-256 of the debug binary |
 | --- | --- |
-| Jour, source 3 | `b20f565bdcfd566d7e26d3c43cab75a743a9da5914128cf1bcdb489f9866d4ee` |
-| Pointe, source 4 | `0367c5ece9d414bf5dd3c9d8ac9bc632a7c6f3c661518997c2dbb96d8d6e8e0c` |
-| Cible 5 vierge | `ade24ee646a670364a441ad7dae13268cb02445c528bc9536777f9b33d4d03bb` |
+| Day, source 3 | `b20f565bdcfd566d7e26d3c43cab75a743a9da5914128cf1bcdb489f9866d4ee` |
+| Pointer, source 4 | `0367c5ece9d414bf5dd3c9d8ac9bc632a7c6f3c661518997c2dbb96d8d6e8e0c` |
+| Clean target 5 | `ade24ee646a670364a441ad7dae13268cb02445c528bc9536777f9b33d4d03bb` |
 
-Dans le même conteneur isolé, remplacer la commande du pilote par la
-suivante, avec un rapport neuf et les trois exécutables montés en lecture
-seule. Aucune reprise d’un ancien rapport ne remplace la production des ZIP.
+Within the same isolated container, replace the pilot command with the following, using a new report and mounting the three executables in read-only mode. No replay of a previous report replaces the ZIP production.
 
 ```bash
 python3 -B /app/scripts/e07/deploiement.py \
@@ -74,56 +69,14 @@ python3 -B /app/scripts/e07/deploiement.py \
   --sqlite-five /v5/debug/gazflow-back --r22
 ```
 
-Le rapport `gazflow-deployment/v3` conserve le parcours historique v2
-et ajoute `sqlite5_fresh` après les migrations et les retours arrière.
-La cible démarre une fois, avec registre dédié, sans restauration ni
-catalogue. Les deux ZIP exacts du contrôle `clean` y sont présentés.
-Pour chacun, le lecteur doit être refusé avec 403. Avec le rôle éditeur,
-une modification de `scenario.json` sans mise à jour du manifeste et
-une version de format inconnue doivent chacune provoquer 400 pour le
-bon motif. La base et le catalogue doivent rester vides de résultats et
-de réseaux. Seuls les deux rejeux intacts, soumis par l’éditeur, doivent
-réussir. Le journal administrateur doit confirmer les huit tentatives.
-Après arrêt, la vérification SQLite exige le schéma 5, l’intégrité des
-tables et des clés étrangères, deux résultats et deux ZIP, aucune approbation.
+The `gazflow-deployment/v3` report preserves the historical path v2 and adds `sqlite5_fresh` after migrations and rollbacks. The target starts once, with a dedicated registry, no restoration or catalog. The two exact ZIPs of control `clean` are presented. For each, the reader must be rejected with 403. With editor role, a modification of `scenario.json` without updating the manifest and a version of unknown format must each trigger 400 for the correct reason. The database and catalog must remain empty of results and networks. Only the two intact rejections submitted by the editor must succeed. The administrator log must confirm the eight attempts. After shutdown, the SQLite verification requires schema 5, integrity of tables and foreign keys, two results and two ZIPs, no approvals.
 
-Les deux sources partagent le format **gazflow-study/v1**. Le schéma
-SQLite et la version du binaire changent. La recette ne démontre aucune
-conversion entre formats ZIP. Les quatre pièces réseau, scénario,
-calendrier et publication doivent garder les mêmes octets. L’identité du
-moteur doit correspondre au nouveau binaire. Les empreintes des composants
-sont vérifiées sur les ZIP entrants et sortants.
+Both sources share the format **gazflow-study/v1**. The SQLite schema and binary version change. The acceptance test demonstrates no conversion between ZIP formats. The four network, scenario, calendar, and publication pieces must retain the same bytes. The engine identity must match the new binary. Component fingerprints are verified on incoming and outgoing ZIPs.
 
-Les valeurs d’origine sont comparées champ par champ en JSON canonique
-sans tolérance supplémentaire, hors identifiant local. L’empreinte
-`result_sha256_without_id` porte sur ce périmètre commun. L’empreinte
-`destination_result_sha256_without_id` inclut les deux champs supplémentaires
-attendus de la cible. L’origine UTC et sa source doivent reproduire le
-scénario selon [A10](../../scripts/validate-demo-studies.py). Le diagnostic
-`initial_equilibrium` doit être positif. Les écarts relatifs de pression,
-de masse volumique et le résidu mis à l’échelle doivent rester entre zéro
-et la tolérance relative du modèle d’origine. Le déséquilibre massique
-relatif doit respecter la tolérance de continuité. Tout autre champ
-supplémentaire, absent ou modifié entraîne un refus.
+Original values are compared field by field in canonical JSON without additional tolerance, excluding the local identifier. The `result_sha256_without_id` fingerprint covers this common scope. The `destination_result_sha256_without_id` fingerprint includes the two expected additional fields from the target. The origin UTC and its source must reproduce the scenario according to [A10](../../scripts/validate-demo-studies.py). The `initial_equilibrium` diagnosis must be positive. Relative pressure, volumetric density, and scaled residuals must remain between zero and the original model's relative tolerance. The relative mass imbalance must respect the continuity tolerance. Any other additional, missing, or modified field triggers a rejection.
 
-Exiger `passed=true`, `stage=complete` et deux dossiers vérifiés et publiés
-(`verified`, `published`). En cas d’écart, conserver le motif `failure`.
-Le délai mural `elapsed_s` couvre la création de la branche vierge, le
-démarrage, les contrôles, l’arrêt et la relecture SQLite. Chaque `post_s`
-mesure le rejeu HTTP avec la lecture de sa réponse. Ces temps excluent
-la compilation et les migrations précédentes. Ils sont propres au banc.
+Require `passed=true`, `stage=complete`, and two verified and published folders (`verified`, `published`). In case of discrepancy, retain the reason `failure`. The wall-clock duration `elapsed_s` covers the creation of the empty branch, startup, controls, shutdown, and SQLite re-read. Each `post_s` measures the HTTP replay with the response reading. These times exclude compilation and prior migrations. They are specific to the benchmark.
 
-La branche vierge reste jetable. Les sources et captures restent distinctes.
-Leurs restaurations vérifiées dans les branches de migration restent les
-seules preuves de retour arrière. Elles n’incluent ni les études ni les
-écritures d’audit de la nouvelle cible. Les rapports v1 et v2 demeurent
-reproductibles sans l’option `--r22`.
+The empty branch remains executable. Sources and captures remain distinct. Their verified restorations within migration branches remain the only evidence of rollback. They include neither the studies nor the audit logs of the new target. Reports v1 and v2 remain reproducible without the `--r22` option.
 
-Lors de l’essai sur Linux du 18 décembre 2026 avec le binaire de ce23221,
-l’installation vierge a vérifié puis publié les deux dossiers. Leurs
-origines emploient SQLite 3 et 4. Le format des deux archives reste
-`gazflow-study/v1`. Chaque origine donne un refus 403 pour le lecteur,
-un refus 400 pour l’empreinte erronée et un refus 400 pour la version
-inconnue. Les deux rejeux autorisés renvoient 200. La durée du volet
-vierge est de 7,39 s. Les deux requêtes autorisées durent 0,076 et
-0,367 s. Ces durées sont des observations de laboratoire.
+During the Linux test on December 18, 2026, using the ce23221 binary, the clean installation verified and published both folders. Their origins use SQLite 3 and 4. The format of both archives remains `gazflow-study/v1`. Each origin returns a 403 error to the reader, a 400 error for the incorrect fingerprint, and a 400 error for the unknown version. The two authorized rejections return 200. The duration of the empty segment is 7.39 s. The two authorized requests take 0.076 s and 0.367 s respectively. These durations are laboratory observations.

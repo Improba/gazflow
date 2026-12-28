@@ -1,12 +1,8 @@
-# Encadrement avec réflexions et vanne à course finie
+# Enclosure with reflections and a valve with finite travel
 
-## Équations et causalité
+## Equations and causality
 
-On reprend le [changement de variables de la campagne 46](../regulation46/preuve.md).
-Les coordonnées sont u = t − s et v = t + s, où s mesure le temps
-de trajet depuis la cuve. On note y la perte de masse de la cuve
-depuis le départ, d l'excès de demande par rapport à 3 kg/s, K = 200 λ √π
-et C = K/2. Le profil de départ est soustrait aux deux invariants.
+We restart the [variable change from campaign 46](../regulation46/preuve.md). The coordinates are u = t − s and v = t + s, where s measures the travel time from the tank. We denote y as the mass loss of the tank since the start, d as the excess demand over 3 kg/s, K = 200 λ √π, and C = K/2. The initial profile is subtracted from both invariants.
 
 ~~~
 P₀² = 2 812,5² + 9 K (v−u)
@@ -18,79 +14,29 @@ cuve    u = v = t                l = r + y/2
 vanne   v = u + 8 = t + 4        r = V − l
 ~~~
 
-V vaut deux fois l'excès de débit sur les 3 kg/s initiaux. Pour une
-course de durée T, chaque ordre à la date a ajoute à V la rampe
-±(4/T) min(T, max(0,t−a)), avec alternance des signes à partir de +.
-Le [calcul](service.py) contrôle la fin de chaque course avant l'ordre
-suivant. Il vérifie P < 3 000 à la vanne, soit p < 4,8 MPa. La loi de
-débit critique du [protocole](../regulation42/criteres.md) reste donc
-applicable. La grandeur V est continue, même au début d'une course.
+V equals twice the excess flow over the initial 3 kg/s. For a course of duration T, each order at time a adds to V the ramp ±(4/T) min(T, max(0, t−a)), with alternating signs starting from +. The [calculation](service.py) checks the end of each course before the next order. It verifies P < 3 000 at the valve, i.e., p < 4.8 MPa. The critical flow law from the [protocol](../regulation42/criteres.en.md) remains therefore applicable. The quantity V is continuous, even at the start of a course.
 
-Pour u ≤ 0 et v ≤ 4 le régime est inchangé. Le calcul part de ces
-valeurs nulles de r et l, puis parcourt v croissant, et pour chaque v,
-u croissant. Il s'arrête à t = 16, soit u+v = 32. La dernière valeur de
-v est 20 à la vanne. Les carrés de côté h = 1/n sont coupés en triangles
-aux deux bords. À v donné, la vanne ne lit que les commandes jusqu'à
-v − 4, déjà calculées sur la diagonale de cuve. Le programme échoue si
-un ordre reste incertain assez longtemps pour invalider ce décalage.
-Plus précisément, après la colonne j, si le crochet en attente commence
-au nœud i, il faut j−i < 4n. La prochaine heure de vanne
-(j+1)/n − 4 ne dépasse donc pas i/n. Même en cas d'égalité, la
-nouvelle rampe y contribue encore pour zéro.
-Cette progression inclut les réflexions de la perturbation initiale et
-du repli. Elle n'impose aucune date historique à la vanne.
+For u ≤ 0 and v ≤ 4 the operating mode remains unchanged. The calculation starts from these initial zero values of r and l, then proceeds with v increasing, and for each v, u increasing. It stops at t = 16, i.e., u+v = 32. The last value of v is 20 at the valve. Squares of side h = 1/n are divided into triangles at both edges. For a given v, the valve reads only the controls up to v − 4, already computed along the tank diagonal. The program fails if an order remains uncertain for a sufficiently long time to invalidate this shift. More precisely, after column j, if the pending hook starts at node i, then j−i < 4n must hold. The next valve time (j+1)/n − 4 thus does not exceed i/n. Even in case of equality, the next ramp still contributes for zero. This progression includes the reflections of the initial disturbance and the rebound. It imposes no historical date on the valve.
 
-Sur chaque intervalle de commande, l'intégration des deux invariants
-sur leurs caractéristiques et celle de y donnent localement une solution
-unique. En effet, au voisinage d'un bord on substitue la valeur incidente
-dans la donnée sortante. Il n'y a pas deux réflexions sur une bande
-de durée inférieure à quatre secondes. Les différences des intégrales
-sont donc majorées par une constante de Lipschitz multipliée par la
-durée de la bande et par la différence maximale des fonctions. Prendre
-la bande assez courte donne une contraction. On poursuit tant que les
-valeurs restent dans un domaine borné avec P strictement positif.
-Les changements de pente de V et le saut de d donnent des fonctions
-continues, lipschitziennes par morceaux, dont les dérivées utilisées
-ci-dessous existent presque partout. Les seuils de l'hystérésis sont
-traités dans leur ordre d'apparition.
+On each control interval, the integration of the two invariants along their characteristics and that of y yields locally a unique solution. Indeed, near a boundary, the incident value is substituted into the outgoing data. There are no reflections on a time band shorter than four seconds. The differences of the integrals are thus bounded by a Lipschitz constant multiplied by the duration of the band and by the maximum difference of the functions. Taking a sufficiently short band ensures contraction. The process continues as long as the values remain within a bounded domain with P strictly positive. The changes in slope of V and the jump in d yield continuous, piecewise Lipschitz functions, whose derivatives used below exist almost everywhere. The hysteresis thresholds are treated in the order of their appearance.
 
-## Pentes sur une cellule entière
+## Slopes over an entire cell
 
-Pour calculer une quadrature à erreur contrôlée malgré les ruptures de
-pente, on transporte aussi les dérivées transverses R = r_v et L = l_u.
-On a R_u = g_v, L_v = g_u. Sur les diagonales, la dérivation le long
-du bord donne
+To compute a quadrature with controlled error despite slope discontinuities, the transverse derivatives R = r_v and L = l_u are also transported. We have R_u = g_v, L_v = g_u. On the diagonals, derivation along the boundary gives
 
 ~~~
 cuve     L = R + y'/2
 vanne    R = V' − L − 2g
 ~~~
 
-R entre par le côté u constant, L par le côté v constant. Une entrée
-manquante sur un triangle est fournie par la diagonale. Les dérivées
-entrantes sont des intervalles sur tout le côté. Les pentes de V sont
-élargies à l'enveloppe des deux pentes possibles pour tout pas pouvant
-contenir une extrémité de rampe.
+R enters through the side with u constant, L through the side with v constant. A missing input on a triangle is provided by the diagonal. The incoming derivatives are intervals over the entire side. The slopes of V are expanded to the envelope of the two possible slopes for any step that could contain an edge of a ramp.
 
-Les majorations sont vérifiées cellule par cellule. Voici le détail
-du raisonnement de continuation. Partir des hypothèses strictes
-|g|, |g_u|, |g_v| < 1 et |R|, |L|, |y'| < 15.
+The bounds are verified cell by cell. Here is the detail of the continuation reasoning. Start from strict assumptions
+|g|, |g_u|, |g_v| < 1 and |R|, |L|, |y'| < 15.
 
-1. Élargir les pentes transverses entrantes de h. À la cuve, évaluer
-   y' avec r élargi de 16h depuis le coin inférieur et y élargi de
-   15h. Vérifier |y'| < 15 et borner L depuis la diagonale, avec
-   un élargissement de h. À la vanne, borner R depuis V' − L avec
-   un élargissement de 2+h. Vérifier |R| et |L| < 15.
-2. Depuis le coin inférieur, ajouter à r l'intervalle [0,h]R puis
-   [−h,h], et à l l'intervalle [0,h]L puis [−h,h]. Le chemin par deux
-   segments reste dans la cellule en prenant le bon ordre, y compris
-   sur les triangles. Les deux valeurs extrêmes de v−u encadrent P₀.
-   Évaluer q, P et g sur ces intervalles. Vérifier P > 2 700 et |g| < 1.
-   Resserrer les pentes de bord avec cet intervalle de g. À la cuve
-   utiliser [0,h]g pour la contribution de r_u et [0,h]y' pour y.
-3. Calculer g_u et g_v puis vérifier que leurs modules restent
-   strictement inférieurs à 1. Avec a = C |q|/P et b = a q/P, les
-   formules sont valides même à q = 0, puisque (q|q|)' = 2|q|.
+1. Expand the incoming transverse slopes by h. At the tank, evaluate y' with r expanded by 16h from the lower corner and y expanded by 15h. Verify |y'| < 15 and bound L from the diagonal, with an expansion of h. At the valve, bound R from V' − L with an expansion of 2+h. Verify |R| and |L| < 15.
+2. Starting from the lower corner, add to r the intervals [0,h]R then [−h,h], and to l the intervals [0,h]L then [−h,h]. The two-segment path remains within the cell by taking the correct order, including on triangles. The two extreme values of v−u bracket P₀. Evaluate q, P and g on these intervals. Check that P > 2 700 and |g| < 1. Tighten the boundary slopes using this interval of g. At the tank, use [0,h]g for the contribution of r_u and [0,h]y' for y.
+3. Compute g_u and g_v and verify that their modules remain strictly less than 1. With a = C |q|/P and b = a q/P, the formulas are valid even at q = 0, since (q|q|)' = 2|q|.
 
 ~~~
 g_r = b/2 − a               g_l = −a − b/2
@@ -99,72 +45,30 @@ g_u = g_r g + g_l L − g_P₀ H
 g_v = g_r R + g_l g + g_P₀ H
 ~~~
 
-Ces inégalités strictes excluent une première sortie des bornes
-supposées en progressant par temps croissant dans la cellule.
-Aux discontinuités de pente, le même argument s'applique de chaque
-côté, les traces entrantes et toutes les pentes de bord possibles étant
-incluses. Il porte sur les dérivées le long des trajectoires où elles
-sont transportées, R à v fixé et L à u fixé. Pour les côtés sortants,
-ajouter h g_v à R et h g_u à L. Depuis la diagonale, utiliser [0,h]
-au lieu de h car les longueurs de trajet varient. Seuls les côtés
-intérieurs au domaine servent à la suite.
+These strict inequalities exclude a first exit from the assumed bounds as we progress in time within the cell. At discontinuities of slope, the same argument applies on both sides, including all incoming traces and possible boundary slopes. It applies to derivatives along trajectories where they are transported, R at fixed v and L at fixed u. For outgoing sides, add h g_v to R and h g_u to L. From the diagonal, use [0,h] instead of h because path lengths vary. Only internal sides within the domain are used thereafter.
 
-## Intégration et passage entre nœuds
+## Integration and node transition
 
-Si f est absolument continue avec f' dans [a,b] presque partout,
-l'erreur du trapèze est l'intégrale de (h/2−x)f'(x) sur [0,h].
-Sa valeur absolue est au plus (b−a) h²/8. Cette borne s'applique
-à g dans chaque direction, puis à y' sur la diagonale avec
-y'' = −g − R − y'/4. Le repli tombe sur un nœud. On prend le d du
-segment considéré, sans intégrer à travers son saut.
+If f is absolutely continuous with f' in [a,b] almost everywhere, the trapezoidal error is the integral of (h/2−x)f'(x) over [0,h]. Its absolute value is at most (b−a) h²/8. This bound applies to g in each direction, then to y' on the diagonal with y'' = −g − R − y'/4. The fold lands on a node. We take the d of the considered segment, without integrating across its jump.
 
-Un premier encadrement de chaque incrément d'invariant est
-h g(départ) + h² [a,b]/2 par intégration du reste. Il sert à évaluer
-g en fin de pas, avec la condition de bord si nécessaire. Pour y,
-à la prédiction comme à la correction, on résout
+A first enclosure of each invariant increment is h g(departure) + h² [a,b]/2 by integration of the remainder. It is used to evaluate g at the end of the step, with the boundary condition if necessary. For y, at both prediction and correction, we solve
 
 ~~~
 (1+h/8)y₁ = (1−h/8)y₀ + hd − h(r₀+r₁)/2 + erreur du trapèze.
 ~~~
 
-Les valeurs corrigées servent à réévaluer la source pour la suite.
-Les opérations s'effectuent sur les extrémités entières en unités
-de 10⁻¹². Les quotients arrondissent vers l'extérieur. Le profil et
-l'encadrement de √π sont ceux de la [campagne 46](../regulation46/contact.py).
+The corrected values are used to reevaluate the source for the next step. The operations are performed on the full endpoints in units of 10⁻¹². Quotients round outward. The profile and enclosure of √π are those from the [campaign 46](../regulation46/contact.py).
 
-Sur chaque segment, y₀ + [0,h]y' encadre toutes les pertes et
-3 + d − y' tous les débits de raccordement. Le contrôle de stock exige
-−750 < y < 12. Il faut q < 10 à l'injection et
-3 + d + max(0,−q) < 10 au soutirage. Avec ces inégalités strictes, le
-bilan de cuve sert toute la demande. Le débit q = 3 + r + y/4 à la
-cuve est continu, même au repli. Les bornes de débit obtenues presque
-partout sur chaque segment valent donc aussi à ses deux extrémités,
-avec les deux valeurs unilatérales de demande contrôlées au repli. Pour un minimum, les bornes basses
-sur les segments donnent une borne inférieure et les bornes hautes aux
-nœuds donnent une borne supérieure.
+On each segment, y₀ + [0,h]y' bounds all pressure drops and 3 + d − y' bounds all inflow rates. The inventory control requires −750 < y < 12. It is necessary that q < 10 at injection and 3 + d + max(0,−q) < 10 at withdrawal. With these strict inequalities, the tank balance satisfies the entire demand. The inflow rate q = 3 + r + y/4 to the tank is continuous, even at the reversal. Thus, the flow bounds obtained almost everywhere on each segment also hold at both ends of the segment, with the unilateral demand values controlled at the reversal. For a minimum, the lower bounds on segments provide a lower bound and the upper bounds at nodes provide an upper bound.
 
-Dès qu'un segment peut contenir le seuil actif, le signe de y' doit
-prouver la traversée monotone jusqu'au premier nœud certainement de
-l'autre côté. Aucun retour n'est alors possible sur ce groupe de
-segments. Un groupe traversant le repli est refusé. Sur sa durée Δ,
-on élargit les cordes entre extrémités basses et entre extrémités hautes
-de Δ² sup|y''|/8. Leurs intersections avec le seuil encadrent l'ordre.
-On change le signe de y et du seuil pour traiter une descente.
+As soon as a segment can contain the active threshold, the sign of y' must prove monotonic traversal until the first node on the other side is certainly reached. No return is then possible on this group of segments. A group crossing the reversal is rejected. Over its duration Δ, we extend the chords between lower endpoints and between upper endpoints by Δ² sup|y''|/8. Their intersections with the threshold bound the order. We reverse the sign of y and the threshold to handle a descent.
 
-## Témoin analytique sans frottement
+## Analytical reference case without friction
 
-À K nul, le trajet aller-retour donne exactement
-r(t,t) = V(t−4) − r(t−8,t−8) − y(t−8)/2, avec signaux nuls pour t < 0.
-Notons G la convolution causale avec exp(−t/4). Jusqu'à 16 s inclus,
+At K zero, the round-trip path yields exactly r(t,t) = V(t−4) − r(t−8,t−8) − y(t−8)/2, with zero signals for t < 0. Let G denote the causal convolution with exp(−t/4). Until 16 s inclusive,
 
 ~~~
 y = G[d − V(t−4) + V(t−12)] + G²[d(t−8) − V(t−12)]/2.
 ~~~
 
-Sur l'échelon unité et la rampe t positive, G donne respectivement
-B = 4(1−exp(−t/4)) et J = 4(t−B). G² donne C₂ = 4(B−t exp(−t/4))
-et J₂ = 4(J−C₂). Toutes ces fonctions valent zéro aux temps négatifs.
-Le [test](test_service.py) de B résout les trois seuils par dichotomie
-décimale puis compare les 320 pertes aux nœuds de la grille à 20.
-Ce témoin numérique indépendant vérifie les signes et les réflexions.
-La preuve avec frottement repose sur les intervalles ci-dessus.
+For the unit step and the positive ramp t, G gives B = 4(1−exp(−t/4)) and J = 4(t−B), respectively. G² gives C₂ = 4(B−t exp(−t/4)) and J₂ = 4(J−C₂). All these functions are zero at negative times. The [test](test_service.py) for B solves for the three thresholds by decimal bisection and then compares the 320 mass losses at the nodes of the grid with resolution parameter 20. This independent numerical reference checks the signs and reflections. The proof with friction relies on the intervals above.

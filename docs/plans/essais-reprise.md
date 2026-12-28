@@ -1,198 +1,192 @@
-# Quelles décisions tiennent après une panne ou un changement de consigne ?
+# Which decisions still hold after a failure or a setpoint change?
 
-Au 22 décembre 2026, GazFlow compte **22 parcours reproductibles sur 23 usages**.
-On peut refaire ces essais sur leurs témoins, y compris les refus. Certains
-restent limités à un banc. R21, la rupture d’une conduite sur un réseau,
-reste ouvert. Sur les 54 lots ayant une première implémentation, **B13, B14,
-C10, C12, D02 et E08** restent partiels. Aucune des quatre familles
-n’a passé sa recette de remplacement de SIMONE.
+As of 22 December 2026, GazFlow has **22 reproducible workflows across 23 use cases**.
+These tests can be repeated on their reference cases, including rejections.
+Some remain limited to a benchmark. R21, a pipe rupture in a network, remains
+open. Of the 54 work packages with an initial implementation, **B13, B14,
+C10, C12, D02 and E08** remain incomplete. None of the four families has
+passed its acceptance test for replacing SIMONE.
 
-[Registre des 23 usages](parite-donnees-publiques.md) · [Première campagne](six-chantiers.md) · [Modèle scientifique](../science/README.md) · [Limites](../science/limitations.md)
+[Register of 23 use cases](parite-donnees-publiques.md) · [First campaign](six-chantiers.md) · [Scientific model](../science/README.md) · [Limitations](../science/limitations.md)
 
-[Derniers contrôles de fiabilité](#mesures-pour-la-prochaine-décision) · [Essais précédents](#mesures-complémentaires)
+[Latest reliability checks](#measurements-for-the-next-decision) · [Earlier tests](#additional-measurements)
 
-## Preuves encore attendues
+## Evidence still needed
 
-| Usage | Essai complémentaire du 22 décembre | Ce qui reste à établir |
+| Use case | Additional test on 22 December | What remains to be established |
 |---|---|---|
-| R05 | [Deux retards, 24 s](../science/validation/transient/regulation49/README.md). Avec le seul repli retardé de 400 ms, le cas A satisfait la demande à 16 s puis atteint son minimum avant 16,174 s. | Délais réels de mesure et d’action, courbe de la vanne et débit sur le réseau. |
-| B14 | [Deux précisions sur le 11](../science/validation/transient/b14/precision50/README.md). Le soutien de pression seul en pointe laisse un déficit de 26 544 Pa aux deux précisions. | Autres conditions initiales et disponibilité du soutien de vitesse. |
-| R08 | [Autres nominations du 4197](../science/validation/transient/c05/nomination50/README.md). Les débits sont atteints par continuation, avec 6, 2 et 19 limites encore dépassées au départ. Sur 1590, le réglage de la source 11 et la précision renforcée permettent de satisfaire les critères de pression et de bilan du banc. La dernière consigne restitue le stock. Avec les [bornes publiées](../science/validation/transient/c05/isolement55/README.md), 1590 et 2476 passent sur 24 h aux fins de pas. | Décisions et limites d’origine. Séparer tout réglage consécutif aux résultats du test de transfert. |
-| R11 et R13 | [Rejeu du lendemain](../science/validation/planning/replan50/README.md). Les deux reprises sur le moteur intégré reproduisent les choix historiques. La confrontation à 150 s confirme les choix sur le profil initial aux trois tarifs déclarés. La pointe décalée modifie les modes et les horloges malgré le [bilan corrigé](../science/validation/planning/bilan52/README.md). Le classement est refusé. Avec des [dates communes](../science/validation/planning/regimes54/README.md), il le restait pour un défaut de masse de 103,74 µg. Le [report de ce défaut](../science/validation/planning/report55/README.md) le ramène à 0,85 µg et le classement passe sur deux grilles. Une [décision à 6 h](../science/validation/planning/matin55/README.md) après un report de pointe est confirmée par la réalisation simulée en stockage isotherme, y compris [depuis un état estimé](../science/validation/planning/estime56/README.md) ; recalculée en relaxation thermique le 25 décembre 2026, elle l'est encore, l'écart de stock entre suites à minuit pesant au plus un dixième de la marge de décision. | Demande indépendante, paramètres du gaz, décision en cours de journée avec un état estimé. |
-| C12 | Le [raffinement du moteur](../science/validation/planning/newton50/README.md) préserve les modes et les empreintes des 24 pas synthétiques par défaut. | Transfert à d’autres stations et mesures du surcoût à charge identique. |
-| R15 | [Perte du support après transfert](../testing/reprise50/README.md). Les 62 actions sont restaurées, dont 38 exportées séparément. [Trois arrêts avant la marque](../testing/reprise50/interruption.md) imposent un nouvel export. | Perte définitive du primaire en cours de transfert, collecte en continu et basculement entre sites. |
-| R21 | [Décharge d’air](../science/validation/transient/e06/branches50/README.md). Les neuf dates du petit orifice arrivent trop tôt à 0,80 et [trop tard à 0,62](../science/validation/transient/e06/branches51/README.md). Avec la [loi dépendant du débit](../science/validation/transient/e06/branches53/README.md), les 24 dates arrivent trop tard. | Décharge à deux lèvres, ouverture enregistrée et mesures simultanées aux tés. |
-| R23 | [Mélanges de méthane et de CO₂](../science/validation/hydrates-e08/melanges50/README.md). Le modèle simplifié surestime la pression sur 29 des 29 mélanges d’une même isotherme avec les pressions pures mesurées. | Validation sur d’autres compositions et avec rosée réelle. |
+| R05 | [Two delays over 24 s](../science/validation/transient/regulation49/README.md). With only fallback delayed by 400 ms, case A meets demand at 16 s and then reaches its minimum before 16.174 s. | Actual measurement and actuation delays, valve characteristic and network flow. |
+| B14 | [Two precision settings on the 11-node network](../science/validation/transient/b14/precision50/README.md). At peak demand, pressure support alone leaves a shortfall of 26,544 Pa at both settings. | Other initial conditions and availability of speed support. |
+| R08 | [Other nominations on the 4197 network](../science/validation/transient/c05/nomination50/README.md). Continuation reaches the target flows with 6, 2 and 19 limits still exceeded at startup. For 1590, adjusting source 11 and increasing precision meets the benchmark pressure and balance criteria. The last setpoint restores linepack. With [published bounds](../science/validation/transient/c05/isolement55/README.md), 1590 and 2476 pass at step ends over 24 h. | Original decisions and limits. Separate any tuning based on the results from the transfer test. |
+| R11 and R13 | [Next-day replay](../science/validation/planning/replan50/README.md). Both restarts on the integrated engine reproduce the historical choices. Comparison at 150 s confirms the choices for the initial profile at all three declared tariffs. Shifting the peak changes modes and timing despite the [corrected balance](../science/validation/planning/bilan52/README.md). The ranking is rejected. Even with [common times](../science/validation/planning/regimes54/README.md), a mass defect of 103.74 µg still prevented ranking. [Carrying the defect forward](../science/validation/planning/report55/README.md) reduces it to 0.85 µg and the ranking passes on two grids. The simulated outcome with isothermal storage confirms a [decision at 6 h](../science/validation/planning/matin55/README.md) after postponing a peak, including [from an estimated state](../science/validation/planning/estime56/README.md). Recalculation with thermal relaxation on 25 December 2026 confirms it again. The midnight inventory difference between sequences accounts for at most a tenth of the decision margin. | Independent demand, gas parameters, intraday decision from an estimated state. |
+| C12 | [Engine refinement](../science/validation/planning/newton50/README.md) preserves modes and fingerprints of the 24 default synthetic steps. | Transfer to other stations and measurement of overhead at identical load. |
+| R15 | [Storage media loss after transfer](../testing/reprise50/README.md). All 62 actions are restored, including 38 exported separately. [Three interruptions before the marker](../testing/reprise50/interruption.md) require a new export. | Permanent loss of the primary during transfer, continuous collection and cross-site failover. |
+| R21 | [Air blowdown](../science/validation/transient/e06/branches50/README.md). All nine small-orifice crossings occur too early at 0.80 and [too late at 0.62](../science/validation/transient/e06/branches51/README.md). With the [flow-dependent law](../science/validation/transient/e06/branches53/README.md), all 24 occur too late. | Discharge from both sides of the break, recorded opening and simultaneous measurements at tees. |
+| R23 | [Methane and CO₂ mixtures](../science/validation/hydrates-e08/melanges50/README.md). Using measured pure-gas pressures, the simplified model overestimates pressure for 29 of 29 mixtures on a single isotherm. | Validation with other compositions and an actual dew point. |
 
-## Décisions du 22 décembre
+## Decisions on 22 December
 
-| Question | Ce que l’on peut conclure |
+| Question | Conclusion |
 |---|---|
-| Le stockage suffit-il après repli ? | [Deux cas synthétiques de 16 s](../science/validation/transient/regulation47/README.md) permettent le service après réduction. L’instant de la seconde ouverture reste trop tardif sur la grille. |
-| Peut-on exploiter les débits sans index ? | Sur [35 scénarios](../testing/surveillance47/README.md), les 12 pertes sans alarme produisent un écart à examiner. Un défaut partagé des instruments donne deux faux écarts. |
-| Faut-il corriger les prévisions ? | Distinguer les [interruptions simulées](../testing/prevoir47.md) du [retard connu à l’émission](../testing/prevoir47b.md). Le recalage de janvier à mars 2023 satisfait les critères dans 11 cas sur 28. Le déclenchement sur retard d’octobre à décembre 2023 en satisfait 4 sur 28. Aucun remplacement retenu. |
-| Quand une cuve atteint-elle la cible ? | Dans l’[exemple de 50 L](../science/validation/transient/e06/cuve/etude/README.md), le cas à 20 W/K atteint la cible en 24,37 s, après les deux références à 19,83 et 24,17 s. |
-| Peut-on déjà simuler une rupture ? | On peut [préparer le tracé et l’orifice](../science/validation/transient/e06/README.md#préparer-le-tracé-dun-exercice). Les [réflexions](../science/validation/transient/e06/retours47/README.md) restent imparfaitement reproduites même en air à petite amplitude. |
+| Is storage sufficient after fallback? | [Two synthetic 16 s cases](../science/validation/transient/regulation47/README.md) maintain service after demand reduction. The second opening still occurs too late on the grid. |
+| Can flows be used without meter registers? | Across [35 scenarios](../testing/surveillance47/README.md), all 12 losses without alarms produce discrepancies worth investigating. A shared instrument fault produces two false discrepancies. |
+| Should forecasts be corrected? | Distinguish [simulated interruptions](../testing/prevoir47.md) from a [delay known at issue time](../testing/prevoir47b.md). Recalibration from January through March 2023 meets the criteria in 11 of 28 cases. Delay-triggered correction from October through December 2023 meets them in 4 of 28. No replacement selected. |
+| When does a vessel reach the target? | In the [50 L example](../science/validation/transient/e06/cuve/etude/README.md), the 20 W/K case reaches the target in 24.37 s, after both references at 19.83 and 24.17 s. |
+| Can we simulate a rupture yet? | We can [prepare the layout and orifice](../science/validation/transient/e06/README.md#scientific-scope). [Reflections](../science/validation/transient/e06/retours47/README.md) remain imperfectly reproduced even at small amplitudes in air. |
 
-## 1. Que vaut le plan du lendemain quand la nuit a changé ?
+## 1. How reliable is the next day's plan if overnight conditions change?
 
-Sur [GasLib-582](../science/validation/planning/replan42/README.md),
-conserver l’état de 21 h surestime le stock de minuit de 770 kg. Le rejeu
-retrouve les 72 pas en 13,55 s à partir d’une sauvegarde exacte et de trois
-pressions simulées. La dernière mesure arrondie aurait suffi ici. Le début
-de rampe, la forme de la commande et la grille de consigne sont connus.
+On [GasLib-582](../science/validation/planning/replan42/README.md), carrying forward the 21 h state overestimates midnight
+inventory by 770 kg. Replay recovers all 72 steps in 13.55 s from an exact
+backup and three simulated pressures. The last rounded measurement alone
+would have sufficed here. The ramp start, control profile and setpoint grid
+are known.
 
-Les deux simulations initiales du lendemain prennent 129 et 159 s et livrent la même
-masse aux 129 sorties, dont 24 actives. Relever la consigne économise 37,74 €
-au tarif fixe. Avec une majoration de 0,02 €/kg de 3 à 9 h, la maintenir
-économise 2,81 €. Ces prix fictifs départagent deux programmes. Ils
-n’établissent pas un optimum. L’estimation et les deux scénarios en série
-prennent 301,85 s, hors initialisation. Une décision soumise à la règle de
-fraîcheur de 60 s de D08 exigerait un état actualisé avec ces durées initiales.
+The first two next-day simulations take 129 and 159 s and deliver the same
+mass at all 129 outlets, including 24 active outlets. Raising the setpoint
+saves €37.74 at the flat rate. With a surcharge of €0.02/kg from 3 to 9 h,
+holding it saves €2.81. These fictitious prices distinguish two schedules
+without establishing an optimum. Estimation and both scenarios run
+sequentially in 301.85 s, excluding initialization. With these initial
+timings, a decision subject to the 60 s freshness rule in D08 would require
+an updated state.
 
-**Après optimisation.** Sur le [banc de reprise](../science/validation/planning/cache42/README.md),
-les deux intégrations de J2 prennent 6,66 et 6,20 s en médiane avec
-les mêmes lignes de résultats. Le temps médian des trois intégrations en série vaut 15,73 s. L’accélération repose sur la répétition
-exacte des pressions. Le temps de bout en bout, acquisition et contrôle
-inclus, reste à mesurer avant de statuer sur la fraîcheur de la décision.
+**After optimization.** On the [restart benchmark](../science/validation/planning/cache42/README.md), median times for
+both day 2 integrations are 6.66 and 6.20 s with identical result rows.
+The median time for the three sequential integrations is 15.73 s. The speedup
+depends on exact repetition of pressures. Assessing decision freshness
+still requires end-to-end timing including acquisition and checks.
 
-## 2. Peut-on reprendre la surveillance et faire confiance à la prévision ?
+## 2. Can monitoring resume, and can we trust the forecast?
 
-- **Transmission.** Après redémarrage, le [journal local](../testing/surveillance42/README.md)
-  conserve 30 messages sur 30. Trois pertes sur quatre sont localisées avec
-  les stocks redondants. La quatrième reste masquée par la panne de calcul.
-  Sur un scénario distinct un biais partagé provoque encore deux fausses alertes
-  consécutives. [Ouvrir les résultats](../quickstart.md#vérifier-une-relève-après-interruption).
-- **Prévision.** Les [deux campagnes ODRÉ](../testing/prevoir42.md) totalisent
-  40 992 émissions. Le premier modèle ne franchit pas les critères des 28 cas,
-  avec deux séries presque dépourvues de cibles. Le choix en ligne entre
-  persistance, veille et semaine améliore l’erreur moyenne dans 21 des 28 cas
-  d’une période distincte. Seuls trois passent tous les contrôles. Les
-  quatorze cas avec perte de mesures échouent. Conserver les références simples
-  dans les comparaisons.
+- **Transmission.** After restart, the [local journal](../testing/surveillance42/README.md) retains 30 of 30
+  messages. Redundant inventories locate three of four losses. The
+  computation failure still masks the fourth. In a separate scenario, a
+  shared bias still triggers two consecutive false alarms. [Open results](../quickstart.md#check-a-shift-after-an-interruption).
+- **Forecasting.** The [two ODRÉ campaigns](../testing/prevoir42.md) comprise 40,992 issued forecasts.
+  The first model fails the criteria for the 28 cases, with two series
+  almost devoid of targets. Online selection among persistence, the previous
+  day and the previous week improves mean error in 21 of 28 cases in a
+  separate period. Only three pass all checks. All fourteen cases with
+  missing measurements fail. Retain the simple baselines in comparisons.
 
-## 3. Combien de temps peut-on maintenir la pointe ?
+## 3. How long can peak demand be sustained?
 
-Avec une [vanne à course finie](../science/validation/transient/regulation42/README.md),
-chaque grille refuse les deux pointes maintenues. Réduire la
-demande permet de livrer respectivement 68 et 66 kg en seize secondes. Dans
-l’essai réservé, le minimum est atteint vers 4,31 s si la pointe persiste.
-Le dernier pas accepté peut dépasser l’instant de contact de référence.
-Il ne constitue pas une garantie d’autonomie.
+With a [finite-travel valve](../science/validation/transient/regulation42/README.md), every grid rejects both sustained peaks.
+Reducing demand allows delivery of 68 and 66 kg respectively in sixteen
+seconds. In the held-out test, the minimum is reached around 4.31 s if
+the peak persists. The last accepted step can extend beyond the reference
+time of first contact. It cannot guarantee how long service will last.
 
-## 4. Peut-on tenir les pressions sur 4 197 nœuds ?
+## 4. Can pressure limits be met on 4,197 nodes?
 
-La [première répartition des apports](../science/validation/transient/c05/pilotage42/README.md)
-réduit le déficit maximal de stock de 556 à 267 tonnes. Elle termine avec
-179 tonnes de plus qu’au départ. Le calcul demande 620 s et laisse 178 fins
-de pas sur 386 hors pression, même avec les limites modifiées. Les 38 plafonds
-nodaux et la borne de débit d’origine restent incompatibles avec ce pilotage.
+The [first allocation of supply](../science/validation/transient/c05/pilotage42/README.md) reduces the maximum linepack deficit
+from 556 to 267 tonnes. It ends with 179 tonnes more than at the start.
+The run takes 620 s and leaves pressures out of bounds at 178 of 386 step
+ends, even with modified limits. The original 38 nodal caps and flow bound
+remain incompatible with these controls.
 
-Le meilleur essai active la source 10 et règle la pression de la source 11.
-La journée complète dure **409,59 s**. Le calcul passe de 212 fins de pas
-hors pression sur 302 dans la référence à **zéro sur 325** dans les limites
-de l’étude. Le déficit de stock atteint 170 tonnes en cours de journée.
-L’écart final passe de +316 224 kg à **+2,10 kg** sur un stock de départ
-de 34 323 546 kg. La reprise isolée depuis 23 h annonçait moins d’un gramme.
-Elle commence par un pas de 300 s, contre 229,78 s dans le calcul continu.
-Retenir le rejeu continu pour la décision.
+The best trial activates source 10 and adjusts pressure at source 11.
+The full day takes **409.59 s**. Pressure violations fall from 212 of
+302 step ends in the reference to **zero of 325** under the study limits.
+The linepack deficit reaches 170 tonnes during the day. The final difference
+falls from +316,224 kg to **+2.10 kg** on an opening inventory of 34,323,546 kg.
+The separate restart from 23 h predicted less than one gram. It starts with
+a 300 s step versus 229.78 s in the continuous calculation. Use continuous
+replay for the decision.
 
-Ce stock supplémentaire correspond à la différence entre les entrées et les
-sorties. Le défaut de conservation interne vaut 8,12 × 10⁻⁸ kg. La distinction
-est importante pour juger de la recharge. La première vérification par les totaux
-publiés dépasse 10⁻⁷ kg à 77 fins de pas, dont la dernière. Après
-[correction de la somme des stocks](../science/validation/transient/c05/pilotage42/README.md#stock-publié),
-il n’y a plus de dépassement sur les 325 fins de pas. Le défaut final
-recomposé vaut +8,01 × 10⁻⁸ kg. La variation de stock reste de +2,10 kg.
-Les pressions, débits et bilans internes enregistrés restent identiques.
-Le rejeu corrigé a pris 252,94 s lors d’une mesure isolée. Aucun résultat n’établit que les
-deux sources sont disponibles sur site, que les limites d’origine sont
-satisfaites ou que la pression reste admissible entre les instants observés.
+This additional inventory corresponds to the difference between inflows
+and outflows. The internal conservation defect is 8.12 × 10⁻⁸ kg. This
+distinction matters when assessing replenishment. The first check using
+published totals exceeds 10⁻⁷ kg at 77 step ends, including the last.
+After [correcting inventory summation](../science/validation/transient/c05/pilotage42/README.md#inventory-published), there are no violations at any
+of the 325 step ends. The reconstructed final defect is +8.01 × 10⁻⁸ kg.
+Inventory change remains +2.10 kg. Recorded pressures, flows and internal
+balances remain identical. Corrected replay took 252.94 s in a single
+measurement. No result establishes that both sources are available on site,
+that the original limits are met or that pressure remains admissible between
+observations.
 
-**Transport des mélanges.** Sur [deux instantanés de 150 s](../science/validation/transient/c05/lu42/README.md),
-les durées médianes de transport diminuent de 16,5 % et 22,8 % sur dix
-paires. Le solveur conserve la factorisation du mélange tant que les débits
-et les nœuds alimentés restent inchangés. Cette optimisation a été évaluée
-séparément après la journée de 409,59 s. Le [rejeu complet](../science/validation/transient/c05/pilotage42/README.md#seconde-mesure-de-la-journée)
-prend 356,91 s à résultats identiques sur les sorties enregistrées.
-Deux passages sur une machine partagée ne permettent pas d’isoler l’effet
-de cette modification sur l’ensemble de la journée.
+**Mixture transport.** For [two 150 s snapshots](../science/validation/transient/c05/lu42/README.md), median transport times
+fall by 16.5% and 22.8% over ten pairs. The solver retains the mixing
+factorization as long as flows and supplied nodes remain unchanged. This
+optimization was evaluated separately after the 409.59 s daily run. The
+[full replay](../science/validation/transient/c05/pilotage42/README.md#second-measurement-of-the-day) takes 356.91 s with identical recorded outputs. Two runs on a
+shared machine cannot isolate the effect of this change over the whole day.
 
-## 5. Peut-on déduire la rosée et étendre le diagnostic d’hydrates ?
+## 5. Can we infer dew point and extend the hydrate diagnosis?
 
-Deux [essais complémentaires](../science/validation/hydrates-e08/rosee42/README.md)
-sur le méthane donnent des températures de rosée calculées trop basses de
-3,08 et 4,03 K. Dans le premier cas la substitution inverse le diagnostic
-de condensation sur une plage simulée de 2,74 K. Les essais de mélanges
-montrent également pourquoi la limite du méthane pur ne se transpose pas.
-Conserver la rosée fournie et les exclusions du produit.
+Two [additional tests](../science/validation/hydrates-e08/rosee42/README.md) on methane give calculated dew point temperatures
+that are too low by 3.08 and 4.03 K. In the first case, substitution
+reverses the condensation diagnosis over a simulated range of 2.74 K.
+Mixture tests also show why the pure methane boundary cannot be transferred.
+Retain the supplied dew point and product exclusions.
 
-## 6. Le modèle de détente reproduit-il aussi les températures ?
+## 6. Does the expansion model also reproduce temperatures?
 
-Avec l’azote à 2 048 cellules, l’[écart moyen absolu de température](../science/validation/transient/e06/detente/experience42/README.md)
-après arrivée passe de 27,90 K sans échange à 14,01 K avec une paroi d’acier
-de capacité finie. La paroi à température imposée donne 12,31 K. Ces valeurs
-supposent une réponse instantanée des capteurs. Le meilleur accord en pression
-ne garantit donc pas le meilleur accord thermique. Sur une expérience distincte
-en air pulsé, l’échange de chaleur calculé est trop faible sous les hypothèses
-de lecture. Cette confrontation ne valide pas les réflexions d’onde dans un
-réseau ramifié. Le moteur continue à refuser la rupture.
+For nitrogen with 2,048 cells, the [mean absolute temperature discrepancy](../science/validation/transient/e06/detente/experience42/README.md)
+after arrival falls from 27.90 K without heat transfer to 14.01 K with a
+steel wall of finite heat capacity. A wall at prescribed temperature gives
+12.31 K. These values assume instantaneous sensor response. The best
+agreement in pressure therefore does not guarantee the best thermal
+agreement. In a separate pulsating air experiment, computed heat transfer
+is too low under the assumptions used to read the data. This comparison
+does not validate wave reflections in a branched network. The engine
+continues to reject rupture scenarios.
 
-## Mesures complémentaires
+## Additional measurements
 
-- **Prévoir pendant une panne.** Sur [39 648 prévisions ODRÉ](../testing/prevoir45.md)
-  en janvier et février 2022, la méthode de secours passe 12 cas sur 28,
-  contre 7 pour le repli précédent. Elle améliore l’erreur absolue moyenne
-  pendant les interruptions dans dix comparaisons sur quatorze, mais
-  seulement deux des quatorze cas avec interruptions passent tous les
-  critères. Conserver cette variante en expérimentation.
-- **Comprendre une alerte.** Quand ils sont réellement indépendants,
-  les [index de masse](../testing/surveillance45/README.md) écartent
-  seize minutes de fausse alerte dans huit scénarios. Ils laissent
-  davantage de minutes indéterminées. Sur les six pannes ciblant les
-  index, les douze pertes échappent au contrôle.
-- **Interpréter une onde réfléchie.** Deux [bancs pneumatiques](../science/validation/transient/e06/ondes45/README.md)
-  et un [essai du moteur](../science/validation/transient/e06/ondes45/moteur/README.md)
-  permettent de confronter la réponse après plusieurs réflexions.
-  Après deux périodes, les excursions mesurées gardent 51 à 56 % de leur
-  amplitude initiale. La grille la plus fine avec frottement quasi
-  stationnaire en conserve environ 69 à 101 %. Les capteurs, le régime
-  et la géométrie diffèrent du réseau de rupture.
-- **Accélérer la journée de 4 197 nœuds.** Le [parcours ordonné des colonnes](../science/validation/transient/c05/colonnes45/README.md#journée-pilotée)
-  ramène les durées de 252,09 à 186,34 s et de 267,78 à 153,08 s sur deux paires.
-  Les 325 fins de pas sont identiques. Les 39 limites d’origine restent
-  enfreintes. Ces durées historiques ne couvrent que l’intégration.
+- **Forecasting during an outage.** Across [39,648 ODRÉ forecasts](../testing/prevoir45.md) in
+  January and February 2022, the backup method passes 12 of 28 cases
+  versus 7 for the previous fallback. It improves mean absolute error
+  during interruptions in ten of fourteen comparisons, but only two of
+  the fourteen cases with interruptions meet all criteria. Keep this
+  variant experimental.
+- **Understanding an alert.** When genuinely independent, [mass registers](../testing/surveillance45/README.md)
+  eliminate sixteen minutes of false alarms in eight scenarios. They
+  leave more minutes indeterminate. In the six failures targeting the
+  registers, all twelve losses go undetected.
+- **Interpreting a reflected wave.** Two [pneumatic benchmarks](../science/validation/transient/e06/ondes45/README.md) and an
+  [engine test](../science/validation/transient/e06/ondes45/moteur/README.md) allow comparison of the response after several reflections.
+  After two periods, measured excursions retain 51 to 56% of their initial
+  amplitude. The finest grid with quasi-steady friction retains about 69 to
+  101%. Sensors, operating regime and geometry differ from those of the
+  rupture network.
+- **Speeding up the daily run on 4,197 nodes.** [Ordered column traversal](../science/validation/transient/c05/colonnes45/README.md#pilot-day)
+  reduces times from 252.09 to 186.34 s and from 267.78 to 153.08 s in
+  two pairs. All 325 step ends are identical. The 39 original limits
+  remain violated. These historical timings cover integration only.
 
-## Mesures pour la prochaine décision
+## Measurements for the next decision
 
-- **Relire une décision de pression.** L’[annexe Tables](../architecture/import-tables.md#transmettre-les-minima-de-pression-revus)
-  conserve les six interprétations de GasLib-39 après échange du dossier.
-  La vérification ne confirme ni l’auteur ni le sens voulu par le fournisseur.
-- **Avant quel instant réduire le débit de la cuve ?** Sur le [cas B à 7,5 kg/s](../science/validation/transient/regulation46/README.md),
-  le dernier instant servi excède le contact continu d’au moins 3,269 ms.
-  Le repli à 4 s précède ce contact d’au moins 308,989 ms. Ce résultat suppose
-  un repli instantané et s’arrête avant l’influence de la vanne sur la cuve.
-- **Identifier une période sans bilan.** Sur [35 scénarios](../testing/surveillance46/README.md),
-  les 700 messages arrivent, dont 70 après 60 s. Les douze pertes manquées sur
-  panne ciblée coïncident avec un bilan indisponible. Le premier signal de cette
-  indisponibilité arrive 67 ou 127 s après le début physique de la perte.
-  La nouvelle vue sépare ces lacunes de la détection des pertes.
-- **Anticiper une coupure de mesures.** Sur [mars et avril 2022](../testing/prevoir46.md),
-  le secours entraîné sur des retards simulés ne satisfait les critères que
-  pour un cas sur 28. Pendant les pertes de données, la couverture progresse
-  au prix d’intervalles souvent plus larges.
-- **Expliquer l’amortissement.** La [diffusion visqueuse et thermique](../science/validation/transient/e06/ondes46/README.md)
-  donne des rapports compatibles avec les quatre plages de lecture des
-  oscillogrammes. Le choix du cycle et les conditions d’entrée restent incertains.
-  Les calculs portent sur deux réseaux d’air et de faibles perturbations.
-- **Tester le raccord.** Les [onze fenêtres de pression](../science/validation/transient/e06/te46/README.md)
-  ne permettent pas de choisir entre les deux lois de premier saut.
-  Au retour sur le bras court, le signe distingue les terminaisons ouverte et fermée.
-- **Vérifier le calcul parallèle.** Sur [quatre commandes](../science/validation/transient/c05/stabilite46/README.md),
-  les 325 observations concordent hors durées et mémoire. La commande avec
-  amorce préparée prend en médiane 144,51 s à deux threads et 140,95 s à quatre.
-  Le maximum vaut 144,97 s. Les deux paires de comparaison du transport complet
-  ralentissent de 8,35 % et 1,06 % pendant l’intégration.
-- **Trouver le coût dominant.** Sur le [4 197 instrumenté](../science/validation/transient/c05/profil46/README.md),
-  le transport consomme 138,18 s sur 183,30 s. Les 20 rejets coûtent 8,62 s,
-  transport compris. Les économies possibles sur les rejets seuls sont limitées.
+- **Review a pressure decision.** The [Tables appendix](../architecture/import-tables.md#transferring-reviewed-minimum-pressures) preserves all six
+  GasLib-39 interpretations after exchanging the study file. The check confirms
+  neither authorship nor the supplier's intended meaning.
+- **When must vessel flow be reduced?** For [case B at 7.5 kg/s](../science/validation/transient/regulation46/README.md), the last
+  time served is at least 3.269 ms after continuous contact. Fallback at
+  4 s precedes this contact by at least 308.989 ms. This result assumes
+  instantaneous fallback and ends before the valve affects the vessel.
+- **Identify a period without a balance.** Across [35 scenarios](../testing/surveillance46/README.md), all
+  700 messages arrive, including 70 after 60 s. The twelve losses missed
+  during targeted failure coincide with an unavailable balance. The first
+  indication of unavailability arrives 67 or 127 s after the physical start
+  of the loss. The new view distinguishes these gaps from loss detection.
+- **Anticipate a measurement outage.** In [March and April 2022](../testing/prevoir46.md), the
+  backup method trained on simulated delays meets the criteria in only
+  one of 28 cases. During data loss, coverage improves at the cost of
+  often wider intervals.
+- **Explain damping.** [Viscous and thermal diffusion](../science/validation/transient/e06/ondes46/README.md) gives ratios
+  compatible with all four reading ranges from the oscillograms. The
+  choice of cycle and inlet conditions remain uncertain. Calculations
+  cover two air networks and small disturbances.
+- **Test the junction.** The [eleven pressure windows](../science/validation/transient/e06/te46/README.md) cannot distinguish
+  the two laws for the first jump. On return along the short arm, the
+  sign distinguishes open and closed terminations.
+- **Verify parallel computation.** Across [four commands](../science/validation/transient/c05/stabilite46/README.md), all 325
+  observations agree apart from timing and memory. The command with a
+  prepared initial state takes a median of 144.51 s with two threads and
+  140.95 s with four. The maximum is 144.97 s. The two pairs comparing
+  full transport show slowdowns of 8.35% and 1.06% during integration.
+- **Find the dominant cost.** On the [instrumented 4,197-node run](../science/validation/transient/c05/profil46/README.md),
+  transport consumes 138.18 s of 183.30 s. The 20 rejections cost 8.62 s
+  including transport. Potential savings from rejections alone are limited.

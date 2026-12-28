@@ -1,130 +1,50 @@
-# Lecture des oscillogrammes et modèle acoustique
+# Reading of oscillograms and acoustic model
 
-## Deux fonds fermés
+## Two closed reservoirs
 
-Le [schéma expérimental, fig. 2, et les figures 8 et 9](https://www.jstage.jst.go.jp/article/sicetr1965/12/2/12_2_215/_pdf/-char/en#page=5)
-de M. Yoshioka et Y. Morikawa donnent le montage, les longueurs et les
-tracés. Les § 3 et 4.5 indiquent la rupture d’une membrane en caoutchouc,
-l’échelon négatif et les rapports de volumes terminaux nuls pour ces deux
-essais. Les sondes aux extrémités sont assimilées à des fonds rigides.
-La figure 9 montre P2 en haut et P3 en bas. Le temps par division est
-5 ms. Chaque voie a sa propre barre de 100 mm de colonne d’eau.
+The [experimental setup, Fig. 2, and Figs. 8 and 9](https://www.jstage.jst.go.jp/article/sicetr1965/12/2/12_2_215/_pdf/-char/en#page=5) by M. Yoshioka and Y. Morikawa provide the configuration, lengths, and traces. Sections 3 and 4.5 indicate membrane rupture in rubber, a negative step, and null terminal volume ratios for both tests. The probes at the ends are assumed to represent rigid boundaries. Figure 9 shows P2 at the top and P3 at the bottom. The time per division is 5 ms. Each channel has its own 100 mm water column bar.
 
-Les [relevés manuels](fonds.py) sont des coordonnées en pixels du cadrage
-ci-dessous, origine en haut à gauche. On vise le centre du trait épais.
-Pour chaque voie on relève deux lignes verticales distantes de trois
-divisions, les deux extrémités de la barre verticale, puis pour chaque
-couple crête-creux les coordonnées du creux et l’ordonnée de la crête
-précédente. La période moyenne vaut 15 ms multiplié par l’écart horizontal
-du premier au dernier creux retenu, divisé par deux fois la largeur des
-trois divisions. Chaque excursion vaut la hauteur crête-creux rapportée
-à la barre de 100 mmCE. Un déplacement de ±5 pixels sur chaque extremum
-et ±2 sur chaque repère donne les bornes par combinaison des extrêmes.
-L’échelle verticale s’annule dans le rapport des excursions d’une même voie.
-Ce test de lecture ne couvre ni les déformations du cliché, ni l’étalonnage,
-ni les détails du capteur. Aucun signe de pression absolue ni temps de
-départ ne sont déduits de ces courbes.
+The [manual readings](fonds.py) are pixel coordinates of the grid below, origin at top-left. The center of the thick line is targeted. For each channel, two vertical lines spaced by three divisions are recorded, marking the two ends of the vertical bar, followed by the trough and the ordinate of the previous peak for each peak-trough pair. The average period equals 15 ms multiplied by the horizontal distance between the first and last troughs retained, divided by twice the width of three divisions. Each excursion is the peak-to-trough height normalized to the 100 mm water column bar. A displacement of ±5 pixels at each extremum and ±2 pixels at each reference gives the bounds through combination of extremes. The vertical scale vanishes in the ratio of excursions within the same channel. This reading test does not cover film deformation, calibration, or sensor details. No absolute pressure signs or start times are derived from these curves.
 
-### Calcul du premier mode
+### Calculation of the first mode
 
-Le modèle est dérivé ici de l’équation d’onde linéaire sans écoulement
-moyen. Les trois tubes ont le même diamètre. On impose la pression après
-ouverture à l’entrée, une vitesse nulle aux fonds, la continuité de la
-pression et la conservation du débit au nœud. On néglige son volume.
-Avec L = 0,15 m et θ = ωL/c, les longueurs en unités de L valent
-1, m, 1 avec m = 1 puis 2. On normalise la pression propre à 1 au nœud.
-Pour les abscisses x en unités de L, les formes sont
+The model is derived here from the linear wave equation without mean flow. The three pipes have the same diameter. A pressure is imposed at the inlet after opening, a zero velocity is set at the ends, pressure continuity and flow rate conservation are enforced at the node. The volume is neglected. With L = 0.15 m and θ = ωL/c, the lengths in units of L amount to 1, m, 1 with m = 1 then 2. The pressure at node is normalized to 1. For the abscissas x in units of L, the forms are
 
 ```text
 tronc de l’entrée au nœud     φ(x) = sin(θx) / sin θ
 bras du nœud au fond          φ(x) = cos(θ(d − x)) / cos(θd), d = m ou 1
 ```
 
-La somme des dérivées sortantes au nœud est nulle. Il vient
-cot θ = tan(mθ) + tan θ. La première racine a pour tangente 1/√2 sur I,
-√(2 − √3) sur II. La période est 2πL/(cθ). On suppose c = 343 m/s.
-Entre 330 et 355 m/s, elle va de 4,64 à 4,31 ms sur I, de 5,98 à
-5,56 ms sur II. Ces célérités d’air sont des hypothèses de sensibilité.
+The sum of the outgoing derivatives at the node is zero. It follows that cot θ = tan(mθ) + tan θ. The first root has a tangent of 1/√2 on interval I, √(2 − √3) on interval II. The period is 2πL/(cθ). It is assumed that c = 343 m/s. Between 330 and 355 m/s, it ranges from 4.64 to 4.31 ms on interval I, from 5.98 to 5.56 ms on interval II. These air speeds are sensitivity assumptions.
 
-Après un échelon de −P, l’écart initial à la nouvelle pression d’équilibre
-vaut P dans les tubes, avec vitesse initiale nulle. Sa projection sur le
-premier mode donne au fond une excursion de 2P φ(fond) ∫φ dx / ∫φ² dx.
-Les intégrales portent sur les trois tubes. Les sections égales se simplifient.
-Ce calcul omet les autres modes qui modifient les extrema, surtout au début.
-Il ne reconstitue pas les fronts de la détente ni la loi d’ouverture.
+After a step change of −P, the initial deviation from the new equilibrium pressure is P in the pipes, with zero initial velocity. Its projection onto the first mode gives at the bottom an excursion of 2P φ(bottom) ∫φ dx / ∫φ² dx. The integrals are taken over the three pipes. Equal cross-sections cancel out. This calculation omits other modes that modify extrema, especially at the beginning. It does not reconstruct the expansion fronts nor the valve opening law.
 
-### Variante thermovisqueuse exploratoire
+### Exploratory thermoviscous variant
 
-Pour un tube circulaire de diamètre D avec couche limite mince, on reprend
-le développement de [l’équation 2-58, p. 348](https://doc.comsol.com/6.3/doc/com.comsol.help.aco/AcousticsModuleUsersGuide.pdf#page=348).
-En convention exp(iωt), le nombre d’onde vaut au premier ordre
+For a circular tube of diameter D with a thin boundary layer, we rederive [equation 2-58, p. 348](https://doc.comsol.com/6.3/doc/com.comsol.help.aco/AcousticsModuleUsersGuide.pdf#page=348). In the convention exp(iωt), the wavenumber is, to first order,
 
 ```text
 k ≈ (ω/c) [1 + (1 − i) ε]
 ε = √(2ν/ω) [1 + (γ − 1)/√Pr] / D
 ```
 
-L’impédance caractéristique étant identique sur les trois branches, la
-condition de mode reste kL = θ. À l’ordre un, la pulsation complexe devient
-ω₀ [1 − ε + iε] où ω₀ est la pulsation sans pertes et ε est évalué en ω₀.
-La période corrigée vaut donc T₀(1 + ε). Le rapport des enveloppes à
-deux périodes est estimé par exp(−4πε), en négligeant les termes du
-second ordre dans l’exposant. L’épaisseur visqueuse √(2ν/ω₀) vaut environ
-0,15 à 0,17 mm pour un rayon de 2,5 mm. Les hypothèses de paroi et de
-propriétés de l’air ne sont pas des mesures de l’essai. Poser γ = 1 dans
-cette seule correction retire la contribution thermique à célérité fixe.
+Since the characteristic impedance is identical on the three branches, the mode condition remains kL = θ. To first order, the complex frequency becomes ω₀ [1 − ε + iε], where ω₀ is the lossless frequency and ε is evaluated at ω₀. The corrected period is thus T₀(1 + ε). The ratio of the envelopes at two periods is estimated by exp(−4πε), neglecting second-order terms in the exponent. The viscous layer thickness √(2ν/ω₀) is approximately 0.15 to 0.17 mm for a radius of 2.5 mm. The wall assumptions and air properties are not experimental measurements. Setting γ = 1 in this single correction removes the thermal contribution to fixed speed.
 
-## Jonctions à impulsion positive
+## Junctions with positive impulse
 
-Les [figures 3 et 4, p. 5](https://mdpi-res.com/d_attachment/applsci/applsci-07-00480/article_deploy/applsci-07-00480.pdf#page=5)
-d’A. J. Torregrosa, A. Broatch, L. M. García-Cuevas et M. Hernández
-(2017, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/))
-sont la source des [coordonnées extraites et transformées](lectures.csv).
-L’[annexe A, p. 19](https://mdpi-res.com/d_attachment/applsci/applsci-07-00480/article_deploy/applsci-07-00480.pdf#page=19)
-précise que l’incidente est estimée par un essai séparé sans jonction.
-Sa soustraction de la somme mesurée en amont peut produire un résidu au
-front. Les capteurs aval sont à 0,15 m du raccord, puis à 15 m des bouts
-ouverts. Le seul aller-retour sur ces 15 m prend environ 87 ms, bien
-au-delà de la fenêtre de 10 ms retenue autour de l’arrivée.
+The [figures 3 and 4, p. 5](https://mdpi-res.com/d_attachment/applsci/applsci-07-00480/article_deploy/applsci-07-00480.pdf#page=5) by A. J. Torregrosa, A. Broatch, L. M. García-Cuevas and M. Hernández (2017, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) are the source of the [extracted and transformed coordinates](lectures.csv). The [appendix A, p. 19](https://mdpi-res.com/d_attachment/applsci/applsci-07-00480/article_deploy/applsci-07-00480.pdf#page=19) specifies that the incident wave is estimated by a separate test without junction. Subtracting this from the sum measured upstream can produce a residual at the front. The downstream sensors are located 0.15 m from the junction, then 15 m from the open ends. A single round trip over these 15 m takes approximately 87 ms, well beyond the 10 ms window retained around arrival.
 
-[Le lecteur](extraire.py) utilise les images incorporées, avant toute
-mise à l’échelle. Entre 70 et 110 ms on compte 579 pixels horizontaux.
-Un intervalle vertical de 45 pixels vaut 0,02 bar soit 2 kPa.
-La médiane des ordonnées des pixels colorés d’une colonne sert à lire
-chaque courbe. Bleu, rouge, vert et violet désignent respectivement
-l’incidente, la réfléchie et les deux transmises. Les pixels masqués
-ne sont pas interpolés. La colonne vide est ignorée dans les médianes
-et interrompt une série de franchissements. Une colonne ne correspond
-pas nécessairement à un échantillon de l’instrument.
+[The reader](extraire.py) uses the embedded images before any scaling. Between 70 and 110 ms there are 579 horizontal pixels. A vertical interval of 45 pixels corresponds to 0.02 bar, i.e. 2 kPa. The median of the y-values of the colored pixels in a column is used to read each curve. Blue, red, green, and violet respectively denote the incident, reflected, and the two transmitted waves. Masked pixels are not interpolated. An empty column is ignored in medians and interrupts a sequence of crossings. A column does not necessarily correspond to an instrument sample.
 
-[Le calcul](comparer.py) prend les fronts au premier franchissement tenu
-du [protocole](protocole.md). Sur Y2 et Y3, des franchissements isolés sur
-la réfléchie apparaissent plus de 30 pixels avant ce front. L’algorithme
-conserve le même traitement sur les cinq essais. À chaque seuil, les
-bornes de sensibilité décalent indépendamment les fronts de ±1 colonne
-et les médianes d’amplitude de ±1 pixel en hauteur. Elles ne couvrent pas
-les effets d’une couleur qui en masque une autre.
+[The calculation](comparer.py) takes the fronts at the first crossing held by the [protocol](protocole.md). On Y2 and Y3, isolated crossings on the reflected side appear more than 30 pixels before this front. The algorithm maintains the same treatment across the five trials. At each threshold, the sensitivity bounds independently shift the fronts of ±1 column and the amplitude medians by ±1 pixel in height. They do not account for the effects of one color masking another.
 
-La pression commune p au nœud idéal vérifie p = A + R = B = C.
-Avec des impédances égales, la conservation de débit donne A − R = B + C.
-D’où R/A = −1/3 et B/A = C/A = 2/3. Les médianes locales testent ces
-rapports en supposant une propagation sans déformation. Le rapport des
-médianes ne représente pas une fonction de transfert en fréquence.
+The common pressure p at the ideal node satisfies p = A + R = B = C. With equal impedances, the flow conservation yields A − R = B + C. Thus, R/A = −1/3 and B/A = C/A = 2/ 3. Local medians test these ratios assuming undistorted wave propagation. The ratio of medians does not represent a frequency transfer function.
 
-Si le front atteint le nœud à t*, les temps incident et réfléchi au même
-capteur situé à distance h valent t* − h/c et t* + h/c. Chaque temps
-transmis vaut t* + 0,15/c. Éliminer h donne la prédiction de 0,437 ms
-à 343 m/s, de 0,423 à 0,455 ms pour la sensibilité prévue. L’élimination
-suppose des aller et retour symétriques et une horloge commune entre
-essais. Ni la température du banc ni les décalages de synchronisation
-ne sont déterminés par ce calcul.
+If the front reaches the node at time t*, the incident and reflected times at a sensor located at distance h are t* − h/c and t* + h/c, respectively. Each transmitted time is t* + 0.15/c. Eliminating h yields a prediction of 0.437 ms at 343 m/s, and 0.423 to 0.455 ms for the expected sensitivity. This elimination assumes symmetric round-trip propagation and a common clock between trials. Neither the bench temperature nor the synchronization offsets are determined by this calculation.
 
-## Contrôle sur les publications
+## Check on publications
 
-Depuis le présent répertoire, avec curl, Poppler (lecture effectuée avec
-24.02.0) et Python. Les PDF et le cadrage restent dans un dossier temporaire.
-Les empreintes figent les versions utilisées. Le dernier fichier PNG sert
-à relire manuellement les coordonnées de la figure 9.
+From the current directory, using curl, Poppler (read on 24.02.0) and Python. PDFs and layouts remain in a temporary folder. Fingerprints freeze the versions used. The last PNG file is manually re-read to verify the coordinates of Figure 9.
 
 ```sh
 set -eu

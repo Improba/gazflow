@@ -1,29 +1,16 @@
-# Jusqu’où suit-on la détente dans un tube isolé ?
+# How far does expansion proceed in an isolated tube?
 
-[Comparaison aux 16 capteurs](mesures/README.md) · [Influence du frottement et de la paroi en acier](paroi/README.md)
+[Comparison with 16 sensors](mesures/README.md) · [Influence of friction and steel wall](paroi/README.md)
 
-Sur le [témoin d’azote idéal](azote.json), les deux fronts atteignent les
-fonds fermés à **179,74 ms**. Ils reviennent aux lèvres à **310,60 ms**.
-À cette date, les deux ouvertures ont libéré **5,695 kg** sur les 9,841 kg
-initiaux. Le calcul s’arrête dès le premier retour à une lèvre, y compris
-lorsque l’ouverture décentrée laisse un côté encore partiellement au repos.
+In the [ideal-nitrogen benchmark](azote.json), both fronts reach the closed ends at **179.74 ms**. They return to the opening edges at **310.60 ms**. By then the two openings have discharged **5.695 kg** out of the initial 9.841 kg. The calculation stops at the first return to an opening edge, even if an off-center opening leaves one side still partly at rest.
 
-Le [banc analytique](../../../../../../back/crates/gazflow-study/src/tube.rs)
-suppose un tube droit de section constante, fermé aux deux bouts avant
-une coupure instantanée de pleine section. Les deux lèvres débouchent
-librement et indépendamment à la même contre-pression. Le gaz initialement
-uniforme et au repos se détend sans frottement ni échange de chaleur.
-La paroi est rigide. Le modèle ignore la dynamique d’ouverture, les jets
-extérieurs, les branches, les changements de phase et les effets de gaz réel.
-**Ce témoin mathématique ne qualifie aucune rupture réelle.**
-Le [refus du moteur de réseau](../README.md) reste en vigueur.
+The [analytical benchmark](../../../../../../back/crates/gazflow-study/src/tube.rs) assumes a straight pipe with constant cross-section, closed at both ends prior to an instantaneous full-section cut. Both lips freely and independently discharge into the same back-pressure. The initially uniform and at-rest gas expands without friction or heat exchange. The wall is rigid. The model neglects the opening dynamics, external jets, branches, phase changes, and real-gas effects. **This mathematical benchmark qualifies no real rupture.** The [network driver rejection](../README.md) remains in force.
 
-La [comparaison avec les seize capteurs de l’essai 11](mesures/protocole.md)
-étudie séparément l’effet de la réflexion sur les baisses de pression.
+[Comparison with the sixteen sensors from test 11](mesures/protocole.en.md) separately studies the effect of reflection on pressure drops.
 
-## Rejouer le témoin
+## Replay the benchmark
 
-Depuis la racine du dépôt, sur un poste autorisé au calcul local.
+From the root of the depot, on an authorized local computing node.
 
 ```sh
 docker compose run --rm --no-deps -T back sh -ec '
@@ -32,115 +19,54 @@ docker compose run --rm --no-deps -T back sh -ec '
 '
 ```
 
-La commande `gazflow-back tube fichier.json` et
-[`POST /api/v2/studies/tube`](../../../../../contracts/openapi-v2.yaml)
-acceptent les sept champs suivants, sans champ supplémentaire. Le corps
-JSON est limité à 16 Kio. En mode protégé, utiliser le service authentifié.
-Toutes les pressions sont absolues.
+The commands `gazflow-back tube fichier.json` and [`POST /api/v2/studies/tube`](../../../../../contracts/openapi-v2.yaml) accept the following seven fields only, without any additional field. The JSON body is limited to 16 Kio. In protected mode, use the authenticated service. All pressures are absolute.
 
-| Champ | Unité | Domaine |
+| Field | Unit | Domain |
 |---|---|---|
-| `length_m` | m | Longueur L > 0 |
-| `opening_m` | m | Abscisse b depuis le fond gauche, 0 < b < L |
-| `diameter_m` | m | Diamètre intérieur D > 0 |
-| `pressure_pa_abs` | Pa | Pression initiale p₀ > 0 |
-| `temperature_k` | K | Température initiale T₀ > 0 |
-| `back_pressure_pa_abs` | Pa | Contre-pression strictement entre 0 et p₀ (5/6)⁷ |
-| `sensors_m` | m | 1 à 8 abscisses distinctes de 0 à L inclus, sauf b |
+| `length_m` | m | Length L > 0 |
+| `opening_m` | m | Abscissa b from the left end, 0 < b < L |
+| `diameter_m` | m | Internal diameter D > 0 |
+| `pressure_pa_abs` | Pa | Initial pressure p₀ > 0 |
+| `temperature_k` | K | Initial temperature T₀ > 0 |
+| `back_pressure_pa_abs` | Pa | Backpressure strictly between 0 and p₀ (5/6)⁷ |
+| `sensors_m` | m | 1 to 8 distinct abscissas between 0 and L inclusive, except b |
 
-Les données doivent être finies. Les échelles de calcul positives
-(pression, masse, durée, débit, etc.) doivent rester représentables en
-double précision normalisée. Ces contrôles numériques ne vérifient pas
-l’applicabilité de la loi de gaz parfait à l’azote réel.
+Data must be finite. All computational scales (pressure, mass, time, flow rate, etc.) must remain representable in normalized double precision. These numerical checks do not verify the applicability of the ideal gas law to real nitrogen.
 
-Le rapport `isolated_tube_first_return/v1` donne 121 échantillons
-équidistants, bornes incluses. Le premier représente l’état initial.
-Les pressions suivent l’ordre des capteurs. Les instants `arrival_s`
-et `reflection_s` indiquent le passage géométrique du front direct et du
-front réfléchi **au capteur**, indépendamment du pas d’affichage.
-Au fond, ils coïncident. Sur le côté long, ces dates peuvent dépasser
-`horizon_s`. Elles restent des repères géométriques propres à ce côté.
-Aucune pression ni masse cumulée n’est prolongée au-delà de la fenêtre
-commune. Un front continu ne donne pas une date de franchissement
-d’un seuil instrumental.
+The `isolated_tube_first_return/v1` ratio provides 121 equally spaced samples, inclusive endpoints. The first sample represents the initial state. Pressures follow the sensor order. The instants `arrival_s` and `reflection_s` indicate the geometric passage of the direct and reflected fronts **at the sensor**, independently of display step size. Fundamentally, they coincide. On the long side, these timestamps may exceed `horizon_s`. They remain proper geometric markers for that side. No pressure or cumulative mass is extended beyond the common window. A continuous front does not yield a timestamp for crossing an instrumental threshold.
 
-| Abscisse du témoin (m) | Arrivée (ms) | Retour au capteur (ms) | Pression en fin de calcul (bar abs) |
+| Reference case abscissa (m) | Arrival (ms) | Return to sensor (ms) | Pressure at end of calculation (bar abs) |
 |---:|---:|---:|---:|
-| 0 | 179,74 | 179,74 | 15,7912 |
-| 30,827 | 89,87 | 252,75 | 15,4180 |
-| 77,0675 | 44,94 | 282,77 | 14,9559 |
-| 123,308 | 179,74 | 179,74 | 15,7912 |
+| 0 | 179.74 | 179.74 | 15.7912 |
+| 30.827 | 89.87 | 252.75 | 15.4180 |
+| 77.0675 | 44.94 | 282.77 | 14.9559 |
+| 123.308 | 179.74 | 179.74 | 15.7912 |
 
-## De l’ouverture au premier retour
+## From opening to first return
 
-On fixe γ = 7/5 et R = 8,31446261815324 / 0,0280134 J/(kg·K).
-La célérité initiale vaut a₀ = √(γRT₀), la densité ρ₀ = p₀/(RT₀)
-et la section A = πD²/4. Sur chaque côté de longueur ℓ, l’axe local
-part de la lèvre vers le fond. Pour une abscisse globale q, on pose
-X = |q − b|/ℓ et τ = t a₀/ℓ. La célérité réduite c = a/a₀ suffit pour
-calculer p = p₀ c⁷ et ρ = ρ₀ c⁵.
+We set γ = 7/5 and R = 8,31446261815324 / 0,0280134 J/(kg·K). The initial wave speed is a₀ = √(γRT₀), the density ρ₀ = p₀/(RT₀), and the cross-section A = πD²/4. On each side of length ℓ, the local axis runs from the lip to the bottom. For a global abscissa q, we define X = |q − b|/ℓ and τ = t a₀/ℓ. The reduced wave speed c = a/a₀ is sufficient to compute p = p₀ c⁷ and ρ = ρ₀ c⁵.
 
-- Jusqu’à τ = X le gaz est au repos, c = 1.
-- Dans [l’éventail initial](../detente/amorcage/ideal.md), c = (5 + X/τ)/6.
-  La vitesse réduite est v = 5(c − 1). À la lèvre, v = −c et c = 5/6
-  dès l’ouverture. D’où la pression sonique p₀ (5/6)⁷, soit 14,3169 bar
-  absolus sur le témoin.
-- Le premier front réfléchi suit dX/dτ = v − c depuis X = τ = 1.
-  Sa position vaut X = 6τ^(2/3) − 5τ. La fonction y²(6 − 5y) décroît
-  strictement de 1 à 0 pour y = τ^(1/3) entre 1 et 6/5. Son inversion
-  fournit la date du retour au capteur. À X = 0, on obtient τ = 216/125.
+- Until τ = X, the gas is at rest, c = 1.
+- In [the initial range](../detente/amorcage/ideal.md), c = (5 + X/τ)/6. The reduced velocity is v = 5(c − 1). At the lip, v = −c and c = 5/6 as soon as opening occurs. Hence the sonic pressure p₀ (5/6)⁷, amounting to 14.3169 bar absolute on the reference case.
+- The first reflected front follows dX/dτ = v − c starting from X = τ = 1. Its position is X = 6τ^(2/3) − 5τ. The function y²(6 − 5y) strictly decreases from 1 to 0 for y = τ^(1/3) between 1 and 6/5. Its inversion provides the sensor return time. At X = 0, we obtain τ = 216/125.
 
-La fenêtre commune finit donc à t = (216/125) min(b, L − b)/a₀.
-Jusqu’à cette date, le débit sortant de **chaque** lèvre reste égal à
-A ρ₀ a₀ (5/6)⁶, soit 9,16773 kg/s sur le témoin. La masse initiale vaut
-A L ρ₀. Le champ `discharged_mass_kg` cumule deux fois le débit d’une
-lèvre multiplié par le temps écoulé.
+The common window ends at t = (216/125) min(b, L − b)/a₀. Until this time, the outlet flow rate from **each** opening remains equal to A ρ₀ a₀ (5/6)⁶, i.e. 9.16773 kg/s on the reference case. The initial mass is A L ρ₀. The field `discharged_mass_kg` accumulates twice the opening flow rate multiplied by the elapsed time.
 
-## Célérité dans la zone réfléchie
+## Celerity in the reflected zone
 
-On reprend [l’hodographe du tube droit](../rupture40/methode.md) avec
-0 ≤ s ≤ r ≤ 1/6, c = 1 − r − s et z = rs/c. La primitive de position
-s’y simplifie en posant d = r − s.
+We restart [the hodograph of the right pipe](../rupture40/methode.md) with 0 ≤ s ≤ r ≤ 1/6, c = 1 − r − s and z = rs/c. The position primitive simplifies by setting d = r − s.
 
 ```text
 τ = (1 + 6z + 6z²)/c³
 X = 1 − d K                  K = 5τ − (1 + c + 2z)/c²
 ```
 
-À τ fixé, une seule inconnue suffit. En posant u = τ c³, la racine
-positive ou nulle est z = (u − 1)/(3 + √(3 + 6u)). On remplace ensuite
-d² par (1 − c)² − 4cz et on cherche d² K² = (1 − X)² entre la célérité
-au front τ^(−1/3) et 1. K est positif dans le domaine. Le calcul du
-carré permet de garder la borne 1 même si d² devient négatif dès que
-l’on dépasse le fond.
+At fixed τ, a single unknown suffices. By setting u = τ c³, the positive or zero root is z = (u − 1)/(3 + √(3 + 6u)). We then substitute d² with (1 − c)² − 4cz and search for d² K² = (1 − X)² between the celerity at front τ^(−1/3) and 1. K is positive in the domain. The square computation allows maintaining the upper bound of 1 even if d² becomes negative once the bottom is passed.
 
-L’unicité se lit dans les relations caractéristiques de l’hodographe.
-Sur une ligne de temps constant, ds/dr = −τᵣ/τₛ avec τₛ ≥ τᵣ > 0
-pour r ≥ s. Ainsi dc/dr = τᵣ/τₛ − 1 ≤ 0, strictement négatif hors du fond,
-et dX/dr = −2c τᵣ < 0. La célérité croît donc du front vers le fond.
-Les deux inversions utilisent chacune 52 dichotomies sur un intervalle
-de largeur au plus 0,2. La précision effective reste limitée par
-l’arrondi des opérations en double précision.
+Uniqueness is read from the characteristic relations of the hodograph. On a time-constant line, ds/dr = −τᵣ/τₛ with τₛ ≥ τᵣ > 0 for r ≥ s. Thus dc/dr = τᵣ/τₛ − 1 ≤ 0, strictly negative except at the bottom, and dX/dr = −2c τᵣ < 0. Celerity thus increases from the front toward the bottom. Each inversion uses 52 bisections over an interval of width at most 0.2. Effective accuracy remains limited by rounding errors in double-precision operations.
 
-## Contrôles numériques
+## Numerical checks
 
-Les tests Rust confrontent le témoin à la [primitive en r et s](../rupture40/retour.py)
-et vérifient trois points rationnels de cette solution, dont le fond.
-Ils vérifient aussi la continuité avec l’éventail au retour du front,
-la symétrie par inversion du tube, les dates hors fenêtre, les refus et
-la conservation de l’ordre des capteurs. La tolérance relative de
-2 × 10⁻¹³ sur les valeurs de référence laisse une marge pour les
-arrondis des puissances et des inversions.
+The Rust tests compare the reference case against the [primitive in r and s](../rupture40/retour.py) and verify three rational points of this solution, including the bottom. They also verify continuity with the return fan at the front, symmetry under tube inversion, dates outside the window, rejections, and the preservation of sensor ordering. A relative tolerance of 2 × 10⁻¹³ on reference values leaves room for rounding errors in power and inversion operations.
 
-Un autre test reconstruit ρ = ρ₀ (p/p₀)^(5/7) depuis le profil de pression.
-Il intègre Aρ par la règle de Simpson en séparant les zones au front
-direct ou réfléchi, avec 128 panneaux par zone. À trois abscisses de
-coupure et six dates, il compare **de chaque côté** le stock intégré
-augmenté de la moitié du rejet total au stock initial de ce côté.
-Le résidu toléré vaut 10⁻¹⁰ du stock initial local. Cette marge tient
-compte de l’erreur de quadrature. La masse du profil et le débit à la
-lèvre sont calculés séparément. Ces contrôles vérifient les équations
-sous les hypothèses choisies. Pour juger de leur pertinence physique,
-la [comparaison aux mesures](mesures/README.md) porte sur les baisses
-de pression de la moitié droite. Le calcul à deux sorties ne représente
-pas la masse réellement rejetée par le dispositif à une seule sortie.
+Another test reconstructs ρ = ρ₀ (p/p₀)^(5/7) from the pressure profile. It integrates Aρ using Simpson's rule, separating the zones upstream and downstream of the direct or reflected wavefront, with 128 panels per zone. At three cut-off abscissas and six time instances, it compares **on each side** the integrated inventory augmented by half the total rejection against the initial inventory on that side. The tolerated residual is 10⁻¹⁰ of the local initial inventory. This margin accounts for quadrature error. The mass of the profile and the flow rate at the outlet are computed separately. These checks verify the equations under the chosen assumptions. To assess their physical relevance, the [comparison with measurements](mesures/README.md) focuses on the pressure drops in the right half. The two-output calculation does not represent the actual mass rejected by a single-output device.

@@ -1,78 +1,64 @@
-# Conventions du noyau v2
+# Core v2 conventions
 
-Les constructeurs et accesseurs de `gazflow_core::units` nomment l’unité. La pression interne est absolue et strictement positive. La conversion d’une pression relative demande la pression atmosphérique locale. Ainsi, 2,50 barg avec une atmosphère à 0,82 bar donnent 3,32 bar absolus.
+The constructors and accessors of `gazflow_core::units` name the unit. Internal pressure is absolute and strictly positive. Conversion of a relative pressure requires the local atmospheric pressure. Thus, 2.50 barg with an atmosphere of 0.82 bar yields 3.32 bar absolute.
 
-| Grandeur | Représentation interne | Convention |
+| Quantity | Internal representation | Convention |
 |---|---|---|
-| Pression | Pa | 1 bar vaut 100 000 Pa. |
-| Température | K | 0 °C vaut 273,15 K. Le zéro absolu est exclu du domaine gaz. |
-| Débit massique | kg/s | Positif de l’origine vers l’extrémité de l’élément. |
-| Injection nodale | kg/s | Positive à l’entrée dans le réseau. |
-| Distance | m | Valeur finie et positive ou nulle. L’élément impose ses bornes géométriques. |
-| Composition | fraction molaire | Les [21 fractions molaires](01-gas.md) doivent avoir une somme égale à 1 à 10⁻¹² près. |
-| Débit volumique de référence | m³/s | La valeur signée voyage avec la température et la pression de référence. |
+| Pressure | Pa | 1 bar equals 100 000 Pa. |
+| Temperature | K | 0 °C equals 273.15 K. Absolute zero is excluded from the gas domain. |
+| Mass flow rate | kg/s | Positive from origin to element endpoint. |
+| Node injection | kg/s | Positive at network entry. |
+| Distance | m | Finite, positive, or zero value. The element enforces its geometric bounds. |
+| Composition | Molar fraction | The [21 molar fractions](01-gas.md) must sum to 1 within 10⁻¹². |
+| Reference volumetric flow rate | m³/s | The signed value travels with the reference temperature and pressure. |
 
-Les conversions d’unités utilisent la [Brochure sur le SI, BIPM](https://www.bipm.org/en/publications/si-brochure). Le débit normal par défaut se rapporte à 273,15 K et 101 325 Pa (plan §3.2). Un débit à 15 °C porte sa propre référence et se note Sm³/s.
+Unit conversions use the [SI Brochure, BIPM](https://www.bipm.org/en/publications/si-brochure). The default normal flow refers to 273.15 K and 101 325 Pa (Section §3.2). A flow at 15 °C carries its own reference and is denoted Sm³/s.
 
-## Débits normaux et données GasLib
+## Normal flows and GasLib data
 
-La référence de la formulation GasLib publiée pour les nominations est de **273,15 K et 101 325 Pa**, avec `Q₀ = ṁ/ρ₀`. Schmidt et al. précisent que les débits des fichiers `.net` et `.scn` sont des volumes normaux et que la conservation peut s’écrire en volume lorsque la masse volumique normale est uniforme. [Pfetsch et al., §2, p. 4](https://optimization-online.org/wp-content/uploads/2012/11/3694.pdf#page=4) · [Schmidt et al., §2.2.4](https://doi.org/10.3390/data2040040)
+The formulation reference for the published GasLib nomenclature is **273.15 K and 101 325 Pa**, with `Q₀ = ṁ/ρ₀`. Schmidt et al. specify that the flows in files `.net` and `.scn` are normal volumes, and mass conservation can be written in volume when the normal density is uniform. [Pfetsch et al., §2, p. 4](https://optimization-online.org/wp-content/uploads/2012/11/3694.pdf#page=4) · [Schmidt et al., §2.2.4](https://doi.org/10.3390/data2040040)
 
-Les valeurs `normDensity = 0,785 kg/m³` et `molarMass = 18,5674 kg/kmol` de GasLib-11 donnent environ 288 K si on déduit une température au moyen de l’équation du gaz parfait à 101 325 Pa. Cette inférence dépend du choix de l’équation d’état. La conversion du fichier utilise la valeur de `normDensity` effectivement déclarée. Pour un réseau à densités multiples, la conversion des enveloppes volumiques en bornes massiques demande une densité explicite. Une consigne fixe de soutirage peut rester en volume normal et utiliser la densité du mélange calculée par la qualité stationnaire. [Modèle de données](../../architecture/data-model.md#conversion-des-débits-de-référence) · [Calcul de qualité](06-quality-energy.md#pcs-wobbe-et-nominations)
+The values `normDensity = 0,785 kg/m³` and `molarMass = 18,5674 kg/kmol` from GasLib-11 yield approximately 288 K when derived from temperature using the ideal gas law at 101 325 Pa. This inference depends on the choice of equation of state. The conversion in the file uses the actual value declared in `normDensity`. For a network with multiple densities, converting volumetric envelopes into mass bounds requires an explicit density. A fixed withdrawal setpoint may remain in normal volume and use the calculated mixture density from the steady-state quality. [Data model](../../architecture/data-model.md#reference-flow-conversion) · [Quality calculation](06-quality-energy.md#pcs-wobbe-and-nomenclature)
 
-La référence atmosphérique de conversion de `barg` est un paramètre distinct de la référence volumique. Le schéma GasLib indique le choix d’unité par défaut. GazFlow expose la convention de benchmark à 101 325 Pa et permet de fournir une pression atmosphérique locale. [Documentation des schémas GasLib](https://gaslib.zib.de/documentation.html)
+The atmospheric reference for conversion of `barg` is a distinct parameter from the volumetric reference. The GasLib schema indicates the default unit choice. GazFlow exposes the benchmark convention at 101 325 Pa and allows providing a local atmospheric pressure. [GasLib schema documentation](https://gaslib.zib.de/documentation.html)
 
-## Options sérialisées
+## Serialized options
 
-Les valeurs suivantes sont celles du [noyau Rust](../../../back/crates/gazflow-core/src/options.rs).
-Dans une structure d’options, un champ omis prend sa valeur par défaut.
-Les champs inconnus sont refusés. Les [unités et conditions de référence](../../../back/crates/gazflow-core/src/units.rs)
-s’appliquent aussi aux valeurs explicites.
+The following values pertain to the [Rust kernel](../../../back/crates/gazflow-core/src/options.rs). In an options structure, a missing field takes its default value. Unknown fields are rejected. The [units and reference conditions](../../../back/crates/gazflow-core/src/units.rs) also apply to explicit values.
 
-| Champ de `model_options` | Défaut | Sens |
+| Field of `model_options` | Default | Sensitivity |
 |---|---|---|
-| `eos` | `gerg2008` | [Équation d’état](01-gas.md) du gaz. |
-| `friction` | `colebrook_white` | Loi de frottement demandée. |
-| `convective_term` | `false` | Terme convectif de quantité de mouvement. |
-| `thermal` | `false` | Couplage hydraulique et thermique. |
-| `quality` | `false` | Transport de la composition. |
-| `pipe_storage` | `thermal_relaxation` | Loi de stockage des conduites en transitoire : `thermal_relaxation` (écart de température du gaz relaxé vers la paroi avec un temps d'échange calculé : `c_s` pour une variation rapide, `c_T` pour une variation lente), `isothermal` (célérité `c_T`) ou `isentropic` (limite sans échange, origine fixe, refusée avec `thermal`). Avec `thermal`, la relaxation suit l'échange du modèle thermique de l'étude, à partir de la température des lots ([thermique couplée](02-pipe.md#thermique-couplée)). L'estampille nomme toujours la loi, `isothermal` compris ; une estampille sans ce champ, antérieure à la relaxation par défaut, désigne un stockage isotherme. Hors de l'estampille, une entrée sérialisée omet la loi par défaut ; le dossier d'étude la nomme toujours, et une requête archivée sans ce champ est relue comme isotherme. [Stockage à relaxation thermique](02-pipe.md#stockage-à-relaxation-thermique) |
-| `reference_conditions` | 273,15 K, 101 325 Pa | Température et pression absolue pour le volume de référence. |
+| `eos` | `gerg2008` | [Gas equation of state](01-gas.md). |
+| `friction` | `colebrook_white` | Required friction law. |
+| `convective_term` | `false` | Convective momentum term. |
+| `thermal` | `false` | Hydraulic-thermal coupling. |
+| `quality` | `false` | Composition transport. |
+| `pipe_storage` | `thermal_relaxation` | Pipe storage law in transient mode: `thermal_relaxation` (temperature difference between relaxed gas and wall with calculated exchange time: `c_s` for rapid variation, `c_T` for slow variation), `isothermal` (wave speed `c_T`) or `isentropic` (no exchange, fixed origin, rejected with `thermal`). With `thermal`, relaxation follows the thermal model exchange of the study, starting from lot temperatures ([coupled thermal model](02-pipe.md#coupled-thermal-analysis)). The fingerprint always names the law, including `isothermal`; a fingerprint without this field, prior to default relaxation, indicates isothermal storage. Outside the fingerprint, a serialized entry omits the law by default; the study folder always names it, and an archived request without this field is reinterpreted as isothermal. [Thermal relaxation storage](02-pipe.md#thermal-relaxation-storage) |
+| `reference_conditions` | 273.15 K, 101 325 Pa | Absolute temperature and pressure for the reference volume. |
 
-| Champ de `solver_options` | Défaut | Sens |
+| Field of `solver_options` | Default | Sensitivity |
 |---|---|---|
-| `relative_tolerance` | 10⁻⁸ | Seuil sur les équations d’élément et la norme du pas après mise à l’échelle (§5.1). |
-| `continuity_tolerance` | 10⁻¹² | Seuil relatif propre à la continuité (§4.3). |
-| `ncp_switch_residual` | 10⁻⁴ | Seuil de passage de Fischer-Burmeister à la forme par minimum ou projection. |
-| `max_iterations` | 80 | Budget numérique par résolution non linéaire. |
-| `integrator` | `implicit_euler` | Euler implicite. L’option `tr_bdf2` sélectionne deux étages implicites. |
-| `step_control.adaptive` | `true` | Autorise l’adaptation du pas au bilan d’erreur. |
-| `step_control.min_seconds` | 0,1 s | Borne numérique inférieure demandée. Le [plancher inverse de Courant](07-numerics.md#premier-pas-transitoire-euler) dépend du maillage. |
-| `step_control.max_seconds` | 300 s | Borne numérique supérieure demandée. |
-| `step_control.max_step_ratio` | 2 | Limite du rapport de pas au premier essai, sous réserve du plancher physique. Une réduction après rejet peut aller au-delà. |
-| `step_control.relative_tolerance` | 10⁻⁴ | Erreur relative locale autorisée. |
-| `step_control.absolute_density_kg_m3` | 10⁻⁶ kg/m³ | Échelle absolue d’erreur locale sur la densité. |
-| `step_control.absolute_flow_kg_s` | 10⁻⁶ kg/s | Échelle absolue d’erreur locale sur le débit. |
-| `step_control.absolute_temperature_k` | 10⁻³ K | Échelle absolue d’erreur locale sur les températures du gaz, de la paroi et du sol suivies par la thermique. |
-| `step_control.error_estimator` | `step_doubling` | Doublement du pas. L’option `embedded` exige les conditions du [contrôle adaptatif TR-BDF2](07-numerics.md#calendrier-et-contrôle-du-pas) pour être utilisée. |
-| `composition_coupling` | `predicted` | L’hydraulique lit la composition et la température [prédites à la date de chaque étage](06a-transient-quality-coupling.md#prédire-la-composition), puis corrigées avec les débits résolus. L’option `lagged` garde celles du dernier état accepté et sert à rejouer d’anciens calculs. |
+| `relative_tolerance` | 10⁻⁸ | Threshold on element equations and scaled step norm (§5.1). |
+| `continuity_tolerance` | 10⁻¹² | Relative threshold for continuity (§4.3). |
+| `ncp_switch_residual` | 10⁻⁴ | Threshold for switching from Fischer-Burmeister to minimum or projection form. |
+| `max_iterations` | 80 | Numerical budget per nonlinear solution. |
+| `integrator` | `implicit_euler` | Euler implicit. Option `tr_bdf2` selects two implicit stages. |
+| `step_control.adaptive` | `true` | Allows adaptive step size based on error balance. |
+| `step_control.min_seconds` | 0.1 s | Required lower numerical bound. The [Courant inverse floor](07-numerics.md#first-transient-euler-step) depends on the mesh. |
+| `step_control.max_seconds` | 300 s | Required upper numerical bound. |
+| `step_control.max_step_ratio` | 2 | Initial step ratio limit, subject to physical floor. A reduction after rejection may exceed this. |
+| `step_control.relative_tolerance` | 10⁻⁴ | Allowed local relative error. |
+| `step_control.absolute_density_kg_m3` | 10⁻⁶ kg/m³ | Absolute local error scale on density. |
+| `step_control.absolute_flow_kg_s` | 10⁻⁶ kg/s | Absolute local error scale on flow rate. |
+| `step_control.absolute_temperature_k` | 10⁻³ K | Absolute local error scale on gas, wall, and ground temperatures monitored by thermal dynamics. |
+| `step_control.error_estimator` | `step_doubling` | Doubling of time step. The `embedded` option requires the conditions from the [adaptive control TR-BDF2](07-numerics.md#schedule-and-time-step-control) to be used. |
+| `composition_coupling` | `predicted` | The hydraulics reads the composition and temperature [predicted at each stage's date](06a-transient-quality-coupling.md#predict-composition), then corrects them with the resolved flows. The `lagged` option retains those from the last accepted state and is used to replay previous calculations. |
 
-Les tolérances et les durées sont finies et strictement positives.
-Le maximum de durée doit atteindre au moins le minimum. Le rapport maximal
-est fini et supérieur ou égal à 1. Le nombre maximal d’itérations est non nul.
+Tolerances and durations are finite and strictly positive. The maximum duration must reach at least the minimum. The maximum ratio is finite and greater than or equal to 1. The maximum number of iterations is non-zero.
 
-L’[estampille `ModelStamp`](../../../back/crates/gazflow-core/src/result.rs)
-conserve les options du modèle et du solveur, la version de `gazflow-core`,
-le mode d’évaluation de l’EOS et deux empreintes SHA-256 distinctes du réseau
-et des conditions aux limites. À la sérialisation, l’absence du champ
-`step_control.error_estimator` signifie `step_doubling`. Le champ
-`composition_coupling` est toujours écrit. Son absence désigne un calcul
-antérieur à la prédiction, donc `lagged`. La lecture d’une estampille et le
-[rejeu d’un dossier historique](../../contracts/study-v1/README.md#lecture-des-versions-antérieures)
-appliquent cette convention. Une nouvelle requête qui omet ce champ utilise
-`predicted`.
+The [fingerprint `ModelStamp`](../../../back/crates/gazflow-core/src/result.rs) preserves the model and solver options, the version of `gazflow-core`, the evaluation mode of the EOS, and two distinct SHA-256 fingerprints of the network and boundary conditions. At serialization, the absence of the field `step_control.error_estimator` means `step_doubling`. The field `composition_coupling` is always written. Its absence indicates a calculation prior to prediction, thus `lagged`. Reading a fingerprint and the [replay of a historical folder](../../contracts/study-v1/README.md#reading-earlier-versions) apply this convention. A new request omitting this field uses `predicted`.
 
-Voici la représentation JSON de `SolverOptions::default()`.
+Here is the JSON representation of `SolverOptions::default()`.
 
 <!-- solver-defaults -->
 ```json
@@ -96,8 +82,8 @@ Voici la représentation JSON de `SolverOptions::default()`.
 }
 ```
 
-Un résultat `Solution` porte les trois normes de convergence, le nombre d’itérations et l’équation la plus éloignée de sa cible. Une norme non finie, négative ou supérieure à son seuil produit `NotConverged`. Une topologie ou une condition aux limites mal posée produit `IllPosed` avec les objets concernés. Les tests de ces contrats se trouvent dans [les essais de fondation](../../../back/crates/gazflow-core/tests/foundations.rs).
+A `Solution` result contains three convergence norms, the number of iterations, and the equation most distant from its target. A norm that is infinite, negative, or above its threshold produces `NotConverged`. A poorly posed topology or boundary condition produces `IllPosed` with the affected objects. These contract tests are located in [the foundation tests](../../../back/crates/gazflow-core/tests/foundations.rs).
 
-### Consigne locale de régulateur GasLib
+### Local setpoint of GasLib regulator
 
-Dans `Gas.xsd`, le type `controlValveType` permet un régulateur local avec `pressureSet` ou un régulateur commandé dans un intervalle de différentiels. L’import conserve la consigne locale dans `pressure_set_pa_abs`. Une valeur en barg emploie la référence atmosphérique de l’import. La présence simultanée d’une consigne locale et de bornes différentielles déclenche une erreur qui nomme le régulateur. [Schémas GasLib](https://gaslib.zib.de/format.html)
+In `Gas.xsd`, the type `controlValveType` allows for a local regulator with `pressureSet` or a regulator controlled within a differential interval. The import preserves the local setpoint in `pressure_set_pa_abs`. A value in barg uses the import's atmospheric reference. The simultaneous presence of a local setpoint and differential bounds triggers an error naming the regulator. [GasLib Schemes](https://gaslib.zib.de/format.html)

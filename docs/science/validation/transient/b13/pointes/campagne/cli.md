@@ -1,105 +1,51 @@
-# GasLib-135, combien de temps prend le moteur local ?
+# GasLib-135: how long does the local engine take?
 
-Les empreintes historiques de cette campagne précèdent la correction du stock.
-Utiliser la révision `0f47d54` pour retrouver les sorties du moteur à l’identique.
+The historical fingerprints of this campaign precede inventory correction. Use revision `0f47d54` to reproduce the engine outputs identically.
 
-La comparaison initiale ci-dessous décrit le premier binaire. Le moteur réutilise
-désormais les [états directs identiques](../../../../../model/01-gas.md#réutiliser-une-évaluation-directe).
+The initial comparison below describes the first binary. The engine now reuses the [direct states identical](../../../../../model/01-gas.md#reuse-a-direct-evaluation).
 
-Les enveloppes `gaslib135-r001-1800-15.json`,
-`gaslib135-r1-1800-15.json`, `gaslib135-r5-1800-15.json` et
-`gaslib135-r10-1800-15.json` correspondent aux pointes de 0,01 %, 1 %,
-5 % et 10 %. Elles utilisent la révision GasLib-135 du catalogue local
-`8ad00a5844050f5a129b01439edeba835d613c2f136888bf4afab5a3fa87d4b5`.
+The envelopes `gaslib135-r001-1800-15.json`, `gaslib135-r1-1800-15.json`, `gaslib135-r5-1800-15.json`, and `gaslib135-r10-1800-15.json` correspond to the peaks of 0.01 %, 1 %, 5 %, and 10 %. They use the GasLib-135 revision from the local catalog `8ad00a5844050f5a129b01439edeba835d613c2f136888bf4afab5a3fa87d4b5`.
 
-Le générateur convertit les débits de `nomination_1` avec la masse
-volumique de référence D14, soit 0,7174442220849301 kg/m³. Les 104 débits
-massiques, la pression absolue de 6 MPa à `source_1` et les 29 stations
-en dérivation forcée reproduisent le SHA-256 des conditions initiales D14
-`b3dcfda7d31c61c6d772ab049a0ac9cc1fc9a006c674fa91c0c21e0c26f0da76`.
-Chaque profil explicite 0 h, 12 h et 24 h. Les dates horaires ajoutent les
-arrêts de 1 h à 24 h par la même interpolation linéaire. Les autres paramètres
-reprennent TR-BDF2 avec doublement adaptatif, un plafond de 1 800 s,
-un minimum demandé de 15 s, une maille maximale de 2 km, le méthane à
-288,15 K et le frottement de Colebrook-White.
+The generator converts `nomination_1` flow rates using the reference density D14, i.e., 0,7174442220849301 kg/m³. The 104 mass flow rates, absolute pressure of 6 MPa at `source_1`, and 29 forced branch stations reproduce the SHA-256 of the initial conditions D14 `b3dcfda7d31c61c6d772ab049a0ac9cc1fc9a006c674fa91c0c21e0c26f0da76`. Each profile explicitly defines 0 h, 12 h, and 24 h. Hourly dates add 1 to 24 hour shutdowns via the same linear interpolation. Other parameters adopt TR-BDF2 with double adaptive adjustment, a ceiling of 1,800 s, a minimum required duration of 15 s, a maximum mesh size of 2 km, methane at 288.15 K, and Colebrook-White friction.
 
-## Écarts avec le banc D14
+## Deviations from benchmark D14
 
-- La CLI utilise GERG direct par défaut. La variante demande la même table
-  de pression que D14. Les deux gardent l’assemblage séquentiel du service. D14 utilise une table GERG isotherme
-  de 121 points et demande l’assemblage parallèle.
-- Le catalogue CLI transforme les bornes de débit déclarées sur le réseau
-  avec ses densités par défaut. D14 les convertit avec les densités du
-  banc. Les injections et soutirages imposés dans les enveloppes conservent
-  les valeurs massiques de D14.
-- `output_mode: requested` demande les résultats complets uniquement aux
-  dates horaires. D14 calcule et conserve les sorties détaillées à chaque
-  pas accepté. Le mode CLI peut être changé en `all_steps` en conservant
-  les mêmes dates d’arrêt.
-- La commande inclut le chargement du catalogue, l’initialisation
-  stationnaire, la synthèse de limites de pression et l’écriture du résultat
-  JSON. Le chronomètre part avant le lancement du binaire et s’arrête à sa sortie.
-  La construction de l’image, la compilation et le démarrage du conteneur sont exclus.
+- The CLI uses GERG directly by default. The variant requires the same pressure table as D14. Both maintain the sequential assembly of the service. D14 uses an isothermal GERG table with 121 points and requires parallel assembly.
+- The CLI catalog transforms declared flow bounds on the network using its default densities. D14 converts them using the benchmark densities. Injected and withdrawn values specified within envelopes retain the mass values from D14.
+- `output_mode: requested` requests complete results only at hourly dates. D14 computes and stores detailed outputs at every accepted step. The CLI mode can be changed to `all_steps` while preserving the same termination dates.
+- The command includes loading the catalog, steady-state initialization, pressure limit synthesis, and writing the result in JSON format. The timer starts before launching the binary and stops at its output. Image construction, compilation, and container startup are excluded.
 
-## Comparaison de la table et du calcul direct
+## Comparison of the table and direct calculation
 
-Les premières commandes en mode direct, avant l’ajout de l’option, ont
-pris 30,23 s sur la rampe calme et dépassé 90 s à 1, 5 et 10 %. Les trois
-délais dépassés correspondent à une interruption externe. Ces tentatives
-ne renseignent ni sur la convergence finale ni sur l’écart numérique.
+The first direct commands, prior to the addition of the option, took 30.23 s on the calm ramp and exceeded 90 s at 1, 5 and 10 %. The three exceeded delays correspond to an external interruption. These attempts provide neither information on final convergence nor on the numerical difference.
 
-La comparaison suivante utilise un seul exécutable optimisé avec IPOPT.
-Chaque processus dispose de deux CPU partagés sans affinité réservée.
-Deux séries peuvent tourner simultanément dans le plafond de quatre CPU.
-Une exécution directe par cas sert de référence numérique. Le temps est
-une observation isolée. Avec la table, une chauffe précède trois mesures,
-dont on publie la médiane. Le programme contrôle l’identité des réponses
-hors identifiant d’exécution pour ces quatre passages. Les résultats
-temporels sur un poste partagé ne démontrent pas un gain constant.
+The following comparison uses a single optimized executable with IPOPT. Each process has access to two shared CPUs without reserved affinity. Two series can run simultaneously within a four-CPU ceiling. A direct execution per case serves as a numerical reference. The time is a single observation. With the table, a warm-up precedes three measurements, from which the median is published. The program checks response identity excluding the execution identifier for these four runs. Temporal results on a shared machine do not demonstrate a constant gain.
 
-[Relevé et empreintes des fichiers](cli.json)
+[File listings and fingerprints](cli.json)
 
-| Hausse | Pas acceptés dans chaque mode | Direct, un passage (s) | Table, médiane (s) | Table, étendue après chauffe (s) |
+| Rise | Steps rejected in each mode | Direct, one pass (s) | Table, median (s) | Table, extended after heating (s) |
 |---|---:|---:|---:|---:|
-| 0,01 % | 48 | 37,104 | 4,875 | 3,172 à 5,476 |
-| 1 % | 61 | 122,451 | 8,184 | 7,683 à 8,432 |
-| 5 % | 79 | 168,667 | 10,339 | 8,782 à 12,745 |
-| 10 % | 90 | 128,797 | 13,600 | 12,542 à 16,249 |
+| 0.01 % | 48 | 37.104 | 4.875 | 3.172 to 5.476 |
+| 1 % | 61 | 122.451 | 8.184 | 7.683 to 8.432 |
+| 5 % | 79 | 168.667 | 10.339 | 8.782 to 12.745 |
+| 10 % | 90 | 128.797 | 13.600 | 12.542 to 16.249 |
 
-| Hausse | Écart maximal de pression (Pa) | Débit amont (kg/s) | Débit aval (kg/s) | Stock (kg) |
+| Rise | Maximum pressure deviation (Pa) | Upstream flow rate (kg/s) | Downstream flow rate (kg/s) | Inventory (kg) |
 |---|---:|---:|---:|---:|
-| 0,01 % | 0,002106 | 0,0000000002 | 0,0000000002 | 0,155582 |
-| 1 % | 0,002226 | 0,0000000214 | 0,0000000214 | 0,156559 |
-| 5 % | 0,003067 | 0,0000000675 | 0,0000000679 | 0,158755 |
-| 10 % | 0,003966 | 0,0000001018 | 0,0000001107 | 0,158212 |
+| 0.01 % | 0.002106 | 0.0000000002 | 0.0000000002 | 0.155582 |
+| 1 % | 0.002226 | 0.0000000214 | 0.0000000214 | 0.156559 |
+| 5 % | 0.003067 | 0.0000000675 | 0.0000000679 | 0.158755 |
+| 10 % | 0.003966 | 0.0000001018 | 0.0000001107 | 0.158212 |
 
-**Décision sur ce témoin.** La table ramène le processus complet sous 10 s
-en médiane sur les deux premières rampes. Les deux autres demandent plus de
-10 s. Le calcul à 60 bar abs sur `source_1` dépasse la borne de pression de
-`source_3` dès la première fin de pas et chaque pas présente un dépassement,
-dans les deux modes. La pire marge est proche de −4,29 bar. La convergence
-ne valide donc pas la journée. [Essai avec une autre consigne](consigne.md)
+**Decision on this reference case.** The table shows the full process completed within 10 s on average over the first two ramps. The other two cases take more than 10 s. The calculation at 60 bar abs on `source_1` exceeds the pressure limit of `source_3` at the end of the first time step, and each subsequent step shows an overstep in both modes. The worst margin is close to −4.29 bar. Convergence therefore does not validate the day. [Test with another setpoint](consigne.md)
 
-Les écarts sont calculés séparément sur les 24 sorties horaires. Ils ne
-mesurent ni une erreur physique sur le terrain ni l’écart maximal entre
-ces dates. La comparaison directe et la table partagent le modèle GERG,
-le maillage et l’intégrateur. Les deux séries utilisent la même machine
-Intel Core Ultra 7 155H que le banc. L’empreinte du binaire est consignée
-pour vérifier que les deux bras emploient bien le même exécutable.
+The differences are computed separately for the 24 hourly outputs. They neither measure a physical error on the field nor the maximum deviation between these dates. Direct comparison and the table share the same GERG model, mesh, and integrator. Both series use the same Intel Core Ultra 7 155H machine as the benchmark. The binary fingerprint is recorded to ensure both branches use the same executable.
 
-## Reproduire sur une installation locale
+## Reproduce on a local installation
 
-Reprendre les [étapes du banc D14](reproduction.md) pour les fichiers
-GasLib et le relevé `record.json` d’une simulation de la campagne initiale.
-Le document `net135.json` est la réponse de `GET /api/v2/networks/GasLib-135`
-sur le catalogue qui servira au lancement. Le [générateur](preparer_d14.py)
-vérifie l’empreinte des conditions massiques et celle du fichier de nomination.
+Follow the [steps of benchmark D14](reproduction.md) for the GasLib files and the `record.json` record of an initial campaign simulation. Document `net135.json` is the response of `GET /api/v2/networks/GasLib-135` to the catalog used for launch. The [generator](preparer_d14.py) checks the fingerprint of mass conditions and the nomination file.
 
-Exécuter depuis `back/` dans le conteneur avec le [binaire optimisé](../../../../../../quickstart.md#calculer-en-ligne-de-commande).
-Le dossier `out` doit être neuf et accessible en écriture. Les fichiers d’entrée
-sont explicites. Le [comparateur](mesurer_cli.py) ajoute uniquement
-`request.gerg_isothermal_table = true` dans le second bras. Chaque appel
-est limité à 360 s pour cette expérience.
+Execute from `back/` within the container using the [optimized binary](../../../../../../quickstart.md#run-calculations-from-the-command-line). The directory `out` must be new and writable. Input files are explicit. The [comparator](mesurer_cli.py) includes only `request.gerg_isothermal_table = true` in the second branch. Each call is limited to 360 s for this experiment.
 
 ```sh
 support=../docs/science/validation/transient/b13/pointes/campagne
@@ -110,66 +56,32 @@ python3 -B "$support/mesurer_cli.py" target/release/gazflow-back "$out" pressure
 python3 -B "$support/mesurer_cli.py" "$out" > "$out/comparaison.json"
 ```
 
-Le contrôle porte sur les pressions aux 135 nœuds, les débits aux deux
-extrémités des ouvrages et le stock aux 24 dates communes. Ne pas confondre
-les écarts entre deux évaluations de GERG, les [écarts de pas de temps](README.md)
-et les [écarts de minima](../minima.md). Une marge de pression négative
-reste un dépassement même lorsque les deux calculs convergent.
+The check covers pressures at the 135 nodes, flows at both ends of the pipes, and linepacks at the 24 common dates. Do not confuse differences between two GERG evaluations, [time-step differences](README.md), and [minimum differences](../minima.md). A negative pressure margin remains an overstep even when both calculations converge.
 
-## Le banc et le moteur local résolvent-ils bien la même journée ?
+## Do the benchmark and the local solver properly resolve the same day?
 
-Pour les quatre rampes, comparer le premier passage chronométré de la CLI
-avec table au premier passage chronométré du banc à 1 800/15 s. Aux 24
-dates communes, les 135 pressions nodales, les 170 débits amont signés
-et le stock sont identiques après lecture JSON. Les nombres de pas
-acceptés coïncident aussi. Cette égalité ne compare ni les valeurs entre
-ces dates, ni tous les champs internes, ni le coût des deux chemins.
+For the four ramps, compare the first measured passage of the CLI with the table against the first measured passage of the benchmark at 1 800/15 s. At the common 24 dates, the 135 nodal pressures, the 170 upstream signed flow rates and the linepack are identical after JSON reading. The accepted time steps also coincide. This equality neither compares values at these dates, nor all internal fields, nor the cost of the two paths.
 
-Depuis ce dossier, le répertoire `runs` contient les [exports du banc](reproduction.md).
-On peut vérifier la correspondance avec
-`python3 -B comparer_banc.py "$out" "$runs"`.
+From this directory, the `runs` folder contains the [benchmark exports](reproduction.md). The correspondence can be verified with `python3 -B comparer_banc.py "$out" "$runs"`.
 
-## Vérifier le mode direct avec cache exact
+## Check the direct mode with exact cache.
 
-Le [second chronomètre](cache_cli.py) reprend les quatre requêtes directes
-du premier banc et la journée calme avec table. Il compare la totalité de
-chaque sortie JSON avec la sortie initiale du même mode, après lecture et
-sérialisation à clés triées. Seul l’identifiant d’exécution est retiré.
-Aucun arrondi ni seuil de comparaison ne s’applique. Le
-[relevé](cache-cli.json) donne les empreintes des requêtes, du moteur et
-des sorties ainsi normalisées.
+The [second timer](cache_cli.py) reuses the four direct queries from the first benchmark and the calm day with table. It compares the entire JSON output of each query with the initial output of the same mode, after reading and serializing with sorted keys. Only the execution identifier is removed. No rounding or comparison threshold is applied. The [log](cache-cli.json) provides the fingerprints of the queries, the engine, and the normalized outputs.
 
-Le premier cas direct est exécuté trois fois, sans écarter le premier
-passage. Les autres cas font chacun l’objet d’une mesure isolée. Les
-chronomètres incluent le chargement, l’équilibre, la simulation et
-l’écriture. Les deux binaires sont mesurés à des moments distincts sur
-une machine partagée. Les variations de durée ne s’attribuent pas
-intégralement au cache. Pour reproduire la comparaison, conserver dans
-`$out` les dossiers de la première campagne et exécuter avec le nouvel
-exécutable depuis `back` dans le conteneur.
+The first direct case is executed three times, without excluding the first run. The other cases each undergo a separate measurement. The timers include loading, equilibrium, simulation, and writing. The two binaries are measured at distinct times on a shared machine. Duration variations are not entirely attributable to the cache. To reproduce the comparison, preserve in `$out` the folders from the first campaign and execute with the new executable from `back` within the container.
 
 ```sh
 python3 -B "$support/cache_cli.py" target/release/gazflow-back "$out" /results/second > /results/cache-cli.json
 ```
 
-| Hausse | Mode | Premier binaire (s) | Avec le nouveau binaire (s) |
+| Rise | Mode | First binary (s) | With the new binary (s) |
 |---|---|---:|---:|
-| 0,01 % | Direct | 37,104 | 30,679 |
-| 1 % | Direct | 122,451 | 63,408 |
-| 5 % | Direct | 168,667 | 99,693 |
-| 10 % | Direct | 128,797 | 147,113 |
-| 0,01 % | Table | 4,875 | 3,402 |
+| 0.01 % | Direct | 37.104 | 30.679 |
+| 1 % | Direct | 122.451 | 63.408 |
+| 5 % | Direct | 168.667 | 99.693 |
+| 10 % | Direct | 128.797 | 147.113 |
+| 0.01 % | Table | 4.875 | 3.402 |
 
-Les sept sorties du nouveau binaire correspondent à leur référence. En
-direct à 0,01 %, les durées vont de 28,991 à 33,563 s. Avec une hausse de
-10 %, le passage direct dure 14,2 % de plus. Sur le contrôle avec table,
-la durée reste dans la plage initiale. La table suit un chemin distinct du
-cache. Les médianes concernent la journée avec table du premier binaire
-et la journée calme en direct du nouveau binaire. Les autres nombres
-correspondent à un seul passage chacun.
+The seven outputs of the new binary match their reference. In direct mode, at 0.01%, durations range from 28.991 to 33.563 s. With a 10% increase, the direct passage lasts 14.2% longer. On the table control, duration remains within the initial range. The table follows a distinct path from the cache. The medians refer to the calm day with table from the first binary and the calm day in direct mode from the new binary. The other values correspond to a single passage each.
 
-Sur ce réseau la température est fixe, mais la pression varie sur de
-nombreuses cellules pendant le calcul. Un état très proche d’un état
-précédent demande toujours une inversion si les pressions diffèrent.
-La vitesse du [banc avec compression](../../../../planning/cache42/README.md)
-ne se transpose donc pas à chaque scénario.
+On this network, temperature is constant, but pressure varies across many cells during computation. A state very close to a previous state still requires inversion if pressures differ. The speed of the [benchmark with compression](../../../../planning/cache42/README.md) therefore does not transfer to each scenario.

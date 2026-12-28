@@ -1,44 +1,40 @@
-# B13 · Résidus de conduite pendant les essais de Newton
+# B13 · Pipe residuals in Newton trial steps
 
-Sur le [témoin GasLib-135](reemploi.md), 6 673 assemblages de 3 533 cellules
-représentent 23 575 709 évaluations locales sur 24 h. Une recherche de pas
-évalue le résidu de chaque cellule pour décider si elle accepte le nouvel état.
-Elle n’utilise alors ni le gradient local ni ses positions dans la matrice creuse.
+For the [GasLib-135 reference case](reemploi.md), 6 673 assemblies of 3 533 cells
+represent 23 575 709 local evaluations over 24 h. A line search evaluates
+each cell residual to decide whether to accept the new state. It uses
+neither the local gradient nor its positions in the sparse matrix.
 
-## Données écrites et contrôles conservés
+## Data written and checks retained
 
-Le [calcul de cellule](../../../../../back/crates/gazflow-core/src/assembly/system/transient.rs)
-écrit dans un tableau contigu quatre nombres par cellule valide, soit 32 octets de
-valeurs avant le codage des erreurs. Ce sont les résidus de quantité de mouvement
-et de continuité et les deux échelles du bilan de masse. Les contributions des
-deux extrémités au bilan nodal sont relues directement dans le vecteur d’état
-de l’essai, dans le même ordre de cellules et avec la même orientation.
+The [cell calculation](../../../../../back/crates/gazflow-core/src/assembly/system/transient.rs) writes four numbers per valid cell to a contiguous
+array, or 32 bytes of values before error encoding. These are the momentum
+and continuity residuals and the two mass balance scales. Both endpoint
+contributions to the nodal balance are read directly from the trial state
+vector in the same cell order and orientation.
 
-Les huit dérivées et les [termes spatiaux](reemploi.md) restent dans un tableau
-distinct. Un essai scalaire évite de les réécrire. L’[assemblage du réseau](../../../../../back/crates/gazflow-core/src/assembly/system.rs)
-invalide leur usage pour le contrôle de rang et l’étage suivant avant de commencer
-ses calculs. Seul un assemblage différentié réussi sur toutes les cellules peut les
-rendre à nouveau disponibles. L’essai courant peut toujours utiliser les termes
-spatiaux précédents aux conditions d’identité du maillage, du gaz et des quatre
-valeurs SI aux ports. La matrice globale est remise à zéro à chaque assemblage.
+The eight derivatives and [spatial terms](reemploi.md) remain in a separate array.
+A scalar trial avoids rewriting them. Before starting its calculations,
+[network assembly](../../../../../back/crates/gazflow-core/src/assembly/system.rs) invalidates them for rank checking and the next
+stage. Only a successful differentiated assembly across all cells can make
+them available again. The current trial may still use the previous spatial
+terms if the mesh, gas and four SI port values are identical. Each assembly
+resets the global matrix to zero.
 
-## Vérification
+## Verification
 
-Les [tests de réemploi](../../../../../back/crates/gazflow-core/src/assembly/system/reuse_tests.rs)
-comparent bit à bit un calcul parallèle sur tableaux réutilisés et un calcul
-séquentiel sur tableaux neufs. Ils font varier la densité historique puis chaque
-inconnue d’un pas de représentation. Sur ces états, les deux modes d’évaluation,
-avec et sans dérivées, doivent donner les mêmes résidus et les mêmes échelles de
-bilan. Un essai où deux cellules échouent vérifie l’ordre des erreurs et le
-retrait des données devenues invalides.
+The [reuse tests](../../../../../back/crates/gazflow-core/src/assembly/system/reuse_tests.rs) compare a parallel run using reused arrays with a
+sequential run using fresh arrays, bit for bit. They vary the historical
+density and then each unknown by one representable increment. For these
+states, both evaluation modes, with and without derivatives, must yield the
+same residuals and balance scales. A trial with two failing cells checks
+error order and removal of invalid data.
 
-Le contrôle Docker à deux CPU a exécuté 125 tests avec succès dans la
-bibliothèque et les suites `transient_box`, `transient_network`,
-`transient_restart` et `transient_station`. Trois essais désactivés par défaut
-restent hors décompte, deux comparaisons d’estimateurs et un diagnostic de
-convergence des stations.
+The two-CPU Docker check passed 125 tests across the library and the
+`transient_box`, `transient_network`, `transient_restart` and
+`transient_station` suites. Three tests disabled by default are excluded,
+two estimator comparisons and a station convergence diagnostic.
 
-La diminution des écritures locales ne donne pas directement le gain en temps
-de simulation. Le [protocole D14](README.md) mesure la journée complète à nombre
-de pas, contrôles et restitutions inchangés. La cible de 2 s porte sur cette
-intégration complète.
+Fewer local writes do not directly quantify simulation time savings.
+The [D14 protocol](README.md) measures the full day with the same number of
+steps, checks and outputs. The 2 s target applies to the complete integration.

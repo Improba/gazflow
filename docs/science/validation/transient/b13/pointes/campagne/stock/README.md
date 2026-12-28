@@ -1,138 +1,59 @@
-# Restauration du stock à 24 h, GasLib-135
+# Restoring linepack to 24 h, GasLib-135
 
-[Rejouer les grilles fixes en CLI](grilles.md) · [Ajuster les injections sur sept jours](pilotage/README.md) · [Prolonger à quatorze jours](quinzaine.md)
+[Replay fixed grids in CLI](grilles.md) · [Adjust injections over seven days](pilotage/README.md) · [Extend to fourteen days](quinzaine.md)
 
-La modulation triangulaire porte sur `source_2`, `source_4`, `source_5` et
-`source_6`. Elle part de zéro, atteint **+23,188916463 kg/s par source à 18 h**
-et revient à zéro à 24 h. Le débit maximal imposé est de 154,720357 kg/s à
-chacune de ces sources. `source_3` reste à 131,531441 kg/s et la source libre
-`source_1` conserve la consigne de 53 bar absolus. Le témoin à +10 % perd
-2 619,046 t sur la journée. Cette modulation ramène l'écart de stock à
-**−10,366 kg à 75 s fixes**, confirmé avec **−7,576 kg en adaptatif à 900 s**.
-Avec les mêmes profils, le rejeu continu perd **345,528 t le deuxième jour**
-et **1 719,014 t au total après sept jours**.
+The triangular modulation applies to `source_2`, `source_4`, `source_5`, and `source_6`. It starts at zero, reaches **+23,188916463 kg/s per source at 18 h**, and returns to zero at 24 h. The imposed maximum flow rate is 154.720357 kg/s at each of these sources. `source_3` remains at 131.531441 kg/s, and the free source `source_1` maintains a setpoint of 53 bar absolute. The reference case at +10% loses 2 619.046 t during the day. This modulation brings the inventory deviation down to **−10.366 kg at fixed 75 s**, confirmed with **−7.576 kg in adaptive mode at 900 s**. With the same profiles, continuous replay loses **345.528 t on day two** and **1 719.014 t in total after seven days**.
 
-[Consigne à 53 bar](../consigne.md) · [Protocole fixé avant les calculs](protocole.md) · [Programme de recherche et de rejeu](stock.py)
+[Setpoint at 53 bar](../consigne.md) · [Protocol fixed before calculations](protocole.md) · [Search and replay program](stock.py)
 
-## Première journée
+## First day
 
-| Calcul | Pas acceptés | Stock final moins initial (kg) | Variation au minimum observé (t) | Bilan signé (kg) | Temps CLI (s) |
+| Computation | Accepted steps | Final inventory minus initial inventory (kg) | Deviation at minimum observed (t) | Signed balance (kg) | CLI time (s) |
 |---|---:|---:|---:|---:|---:|
-| Adaptatif 1 800/15 s | 94 | +0,002 | −519,788 | −7,31 × 10⁻⁸ | 15,846 |
-| Adaptatif 900/15 s | 123 | −7,576 | −519,787 | −6,35 × 10⁻⁶ | 19,759 |
-| Fixe 150 s | 576 | −10,167 | −519,787 | +9,14 × 10⁻⁶ | 27,372 |
-| Fixe 75 s | 1 152 | −10,366 | −519,787 | +2,69 × 10⁻⁵ | 46,969 |
+| Adaptive 1 800/15 s | 94 | +0.002 | −519.788 | −7.31 × 10⁻⁸ | 15.846 |
+| Adaptive 900/15 s | 123 | −7.576 | −519.787 | −6.35 × 10⁻⁶ | 19.759 |
+| Fixed at 150 s | 576 | −10.167 | −519.787 | +9.14 × 10⁻⁶ | 27.372 |
+| Fixed 75 s | 1 152 | −10.366 | −519.787 | +2.69 × 10⁻⁵ | 46.969 |
 
-Le stock initial est de 157 584,924 t. Le creux observé est à 14 h sur les
-quatre grilles. Les deux pas fixes tiennent les seuils de raffinement B13 aux
-24 dates communes. Face à 75 s, le calcul adaptatif à 1 800 s atteint
-10,369 kg d'écart de stock à 24 h, pour un seuil de 10 kg. Le contrôle
-complémentaire à 900 s garde la même amplitude, les mêmes tolérances et les
-mêmes profils. Les maxima horaires passent à 3,104 kg, 5,184 Pa et
-0,000948 kg/s, en deçà des seuils B13. Son minimum de stock diffère de
-−0,508 kg de celui à 75 s aux dates propres à chaque grille.
+The initial inventory is 157 584.924 t. The minimum is observed at 14 h on all four grids. The two fixed time steps maintain B13 refinement thresholds at the 24 common dates. At 75 s, the adaptive calculation at 1 800 s reaches an inventory deviation of 10.369 kg at 24 h, against a 10 kg threshold. The complementary check at 900 s maintains the same amplitude, tolerances, and profiles. Hourly maxima reach 3.104 kg, 5.184 Pa, and 0.000948 kg/s, below B13 thresholds. The minimum inventory differs by −0.508 kg from that at 75 s at the common dates per grid.
 
-Les 99 demandes représentent 71 595,194 t livrées sur chacune des journées
-calculées. La recomposition nodale retrouve les débits imposés à mieux que
-10⁻¹² kg/s sur les quatre grilles. Le triangle ajoute 4 007,045 t aux
-injections imposées. Par bilan, `source_1` injecte environ 1 387,999 t de
-moins que dans le témoin. Les valeurs d'injection à `source_1` cumulent le
-service et la variation de stock, corrigés du résidu du moteur et déduction
-faite des injections imposées, sans quadrature des débits publiés.
+The 99 demands represent 71,595.194 t delivered on each of the computed days. The nodal recomposition recovers the imposed flows with an error better than 10⁻¹² kg/s across all four grids. The triangle adds 4,007.045 t to the imposed injections. By balance, `source_1` injects approximately 1,387.999 t less than in the reference case. The injection values at `source_1` accumulate the service and inventory variation, corrected for the solver residual and adjusted for imposed injections, without quadrature of published flows.
 
-La marge de pression nodale minimale reste de +0,24844 bar à `source_3`.
-Sur la grille de 75 s, la plus petite marge de débit des 105 nœuds munis
-d'une borne est 2 025,84 kg/s. La source libre injecte entre 114,071 et
-131,600 kg/s, pour une borne supérieure catalogue de 2 180,556 kg/s.
-Les 170 ouvrages respectent leurs bornes de débit à leurs deux extrémités.
-Les extrema internes fournis par le moteur sur les 141 conduites gardent
-au moins 119,235 bar sous le plafond commun de 200 bar et 1 991,217 kg/s
-face aux bornes de débit communes. Les 29 stations restent en dérivation,
-avec combustible nul et zéro franchissement des limites signalées dans
-ce mode. Ces constats portent sur les instants et points publiés. Les
-extrema continus, les machines actives et les coûts F2 restent hors de ce
-cas.
+The minimal nodal pressure margin remains at +0.24844 bar at `source_3`. On the 75 s grid, the smallest flow margin among the 105 nodes with bounds is 2,025.84 kg/s. The free source injects between 114.071 and 131.600 kg/s, with a catalog upper bound of 2,180.556 kg/s. The 170 components satisfy their flow bounds at both ends. The internal extrema provided by the solver across the 141 pipes maintain at least 119.235 bar below the common ceiling of 200 bar and 1,991.217 kg/s against common flow bounds. The 29 stations remain in derivation mode, with zero fuel and no crossing of the limits signaled in this mode. These observations pertain to the published instants and points. Continuous extrema, active machines, and F2 costs remain outside this scenario.
 
-## État terminal et lendemain
+## Terminal state and aftermath
 
-Après une heure à conditions initiales maintenues, les pressions et débits
-publiés sont identiques aux fins de pas et le stock varie de moins de
-3 × 10⁻⁸ kg. Ce témoin fournit une observation de l'équilibre de départ.
-À 24 h sur la grille de 75 s, la pression à `sink_95` a baissé de
-2,509 bar et le débit à l'extrémité aval de `pipe_140` a augmenté de
-11,416 kg/s, les plus grands écarts de leurs champs. Le stock global est
-retrouvé à 10,366 kg près et l'état hydraulique a changé.
+After one hour under maintained initial conditions, the published pressures and flows are identical at each time step, and the inventory varies by less than 3 × 10⁻⁸ kg. This reference case provides an observation of the initial equilibrium. At 24 hours on the 75 s grid, the pressure at `sink_95` has decreased by 2.509 bar, and the flow at the downstream end of `pipe_140` has increased by 11.416 kg/s, representing the largest deviations in their respective fields. The global inventory is recovered to within 10.366 kg, and the hydraulic state has changed.
 
-Le rejeu continu à 1 800/15 s conserve la première journée à l'identique.
-Les demandes et les injections imposées reprennent à la même phase. Le
-deuxième jour, `source_1` injecte 345,528 t de moins que le premier jour et
-le stock baisse d'autant. La plus petite marge reste positive, +0,20093 bar,
-observée à `source_3` à 2 h 30 le deuxième jour. Entre 24 et 48 h,
-`sink_95` perd encore 1,234 bar et les débits aux extrémités varient de
-1,573 kg/s au plus. Les bilans signés restent sous 0,028 g en valeur absolue
-pour chacune des deux journées. Le carnet de résultats donne les
-localisations des écarts. La comparaison d'état porte sur les pressions
-nodales et les débits de bout d'ouvrage. Elle laisse ouverte la distribution
-terminale cellule par cellule.
+The replay continues at 1 800/15 preserves the first day's identical conditions. The imposed demands and injections resume at the same phase. On the second day, `source_1` injects 345.528 t less than on the first day, and the inventory decreases by the same amount. The smallest margin remains positive, +0.20093 bar, observed at `source_3` at 2 h 30 on the second day. Between 24 and 48 h, `sink_95` loses an additional 1.234 bar, and the flow rates at the ends vary by up to 1.573 kg/s. The signed balances remain below 0.028 g in absolute value for each of the two days. The results log provides the locations of the differences. The state comparison focuses on nodal pressures and terminal flow rates. It leaves open the terminal distribution cell by cell.
 
-## Sept jours sans réinitialisation
+## Seven days without reinitialization
 
-| Jour | Variation de stock du jour (t) | Variation cumulée (t) | Marge minimale du jour (bar) | Marge à minuit (bar) | Écart de pression à minuit (bar) | Écart de débit à minuit (kg/s) |
+| Day | Daily inventory variation (t) | Cumulative inventory variation (t) | Daily minimum margin (bar) | Midnight margin (bar) | Midnight pressure deviation (bar) | Midnight flow deviation (kg/s) |
 |---:|---:|---:|---:|---:|---:|---:|
-| 1 | +0,000002 | +0,000002 | 0,24844 | 0,25630 | 2,50889 | 11,41645 |
-| 2 | −345,528 | −345,528 | 0,20093 | 0,26221 | 1,23400 | 1,57332 |
-| 3 | −376,102 | −721,630 | 0,21253 | 0,30063 | 0,84885 | 0,78556 |
-| 4 | −329,695 | −1 051,325 | 0,25144 | 0,34095 | 0,64829 | 0,66386 |
-| 5 | −271,780 | −1 323,106 | 0,29122 | 0,37584 | 0,51792 | 0,65263 |
-| 6 | −219,589 | −1 542,695 | 0,32525 | 0,40439 | 0,42147 | 0,55516 |
-| 7 | −176,320 | −1 719,014 | 0,35299 | 0,42733 | 0,34518 | 0,45192 |
+| 1 | +0.000002 | +0.000002 | 0.24844 | 0.25630 | 2.50889 | 11.41645 |
+| 2 | −345.528 | −345.528 | 0.20093 | 0.26221 | 1.23400 | 1.57332 |
+| 3 | −376.102 | −721.630 | 0.21253 | 0.30063 | 0.84885 | 0.78556 |
+| 4 | −329.695 | −1 051.325 | 0.25144 | 0.34095 | 0.64829 | 0.66386 |
+| 5 | −271.780 | −1 323.106 | 0.29122 | 0.37584 | 0.51792 | 0.65263 |
+| 6 | −219.589 | −1 542.695 | 0.32525 | 0.40439 | 0.42147 | 0.55516 |
+| 7 | −176.320 | −1 719.014 | 0.35299 | 0.42733 | 0.34518 | 0.45192 |
 
-Les écarts à minuit comparent chaque fin de journée à la précédente,
-ou à l'équilibre initial pour le jour 1. Le rejeu à 1 800/15 s retrouve
-exactement les deux premières journées. Les 580 pas respectent la pression
-nodale, les débits aux extrémités, les marges des conduites observées et
-les limites de dérivation signalées. Les 99 demandes sont servies chaque jour.
-Le bilan signé atteint +0,186 g au total. La perte quotidienne s'atténue
-du jour 3 au jour 7. À phase horaire égale, les écarts entre les jours 6
-et 7 restent de 0,41642 bar, 0,55034 kg/s et 217,599 t au plus. À minuit
-le jour 7, `sink_95` a perdu 6,525 bar par rapport à l'état initial et
-l'écart de débit maximal est de 10,197 kg/s à l'aval de `pipe_140`.
-Un cycle journalier à stock constant n'est pas atteint sur ces sept jours.
-Le calcul renseigne sur la dérive observée et laisse ouverte la limite
-à plus long terme. [Relevé des sept journées](cycle7.json)
+The deviations at midnight compare each end-of-day value to the previous day, or to the initial equilibrium for day 1. The replay at 1 800/15 is exactly reproduced in the first two days. The 580 steps do not satisfy the nodal pressure, the flow rates at the ends, the observed pipe margins, and the signaled branch limits. The 99 demands are served every day. The signed balance reaches a total of +0.186 g. The daily loss decreases from day 3 to day 7. At equal hourly phases, the deviations between days 6 and 7 remain at most 0.41642 bar, 0.55034 kg/s, and 217.599 t. At midnight on day 7, `sink_95` has lost 6.525 bar compared to the initial state, and the maximum flow deviation is 10.197 kg/s at the downstream side of `pipe_140`. A daily cycle with constant inventory is not achieved over these seven days. The calculation reports the observed drift and leaves the long-term limit open. [Daily report for seven days](cycle7.json)
 
-Une [variante de pilotage sur sept jours](pilotage/README.md) choisit un
-sommet différent chaque jour et vérifie l'écart de stock à chaque minuit.
+A [control strategy variant over seven days](pilotage/README.md) selects a different peak each day and checks the inventory deviation at midnight.
 
-## Temps de l'étude
+## Study duration
 
-Les 11 appels de recherche prennent 164,506 s, contrôles inclus, au départ
-du témoin déjà calculé. Le calcul à amplitude choisie répète à l'identique
-le dernier essai, hors identifiant de résultat. Cette répétition prend
-15,846 s. L'ensemble initial prend 285,562 s jusqu'à la constitution du
-relevé, avec les deux grilles fixes, le rejeu de 48 h et le témoin
-d'équilibre. La relecture des trajectoires prend ensuite 2,881 s et le
-contrôle à 900 s 20,554 s, vérification comprise. Le rejeu de sept jours
-prend 90,830 s pour la CLI et 91,530 s avec les contrôles. Les temps CLI comprennent
-le chargement du catalogue et l'écriture JSON. Ces mesures isolées sur un
-poste partagé excluent le démarrage du conteneur et la préparation du
-témoin à 53 bar.
+The 11 search calls take 164.506 s, including checks, starting from an already computed reference case. The amplitude-selected calculation repeats identically the last trial, excluding the result identifier. This repetition takes 15.846 s. The initial entire run takes 285.562 s until the report is assembled, including two fixed meshes, a 48-h replay, and the equilibrium reference. Reading trajectories then takes 2.881 s, and the 900 s check takes 20.554 s, including verification. The seven-day replay takes 90.830 s for CLI and 91.530 s with checks. CLI times include catalog loading and JSON writing. These isolated measurements on a shared workstation exclude container startup and reference case preparation at 53 bar.
 
-[Relevé de la recherche et des grilles](resultats.json) · [Contrôle des bilans et des marges](controle.json) · [Contrôle à 900 s](plafond900.json)
+[Search report and meshes](resultats.json) · [Balance and margin checks](controle.json) · [900 s check](plafond900.json)
 
 ## Reproduction
 
-Utiliser la CLI release de la révision `64264ff` et un catalogue local
-GasLib-135 de même empreinte que le témoin. Les fichiers `r10-53.json`,
-`r10-53-out.json` et `net135.json` proviennent de la [campagne à 53 bar](../consigne.md#reproduire-les-variantes).
-Le relevé conserve les empreintes des trois fichiers et de l'exécutable.
-Les entrées et les trajectoires brutes restent hors dépôt.
+Use the CLI release from revision `64264ff` and a local GasLib-135 catalog with the same fingerprint as the reference. Files `r10-53.json`, `r10-53-out.json`, and `net135.json` originate from the [53 bar campaign](../consigne.md#reproduce-the-variants). The report preserves the fingerprints of the three files and the executable. Raw inputs and trajectories remain outside the repository.
 
-Dans le conteneur de [reproduction CLI](../cli.md#reproduire-sur-une-installation-locale),
-monter les preuves du témoin et `fast` en lecture seule sous `/cli`. Monter
-un répertoire vide et accessible en écriture sous `/stock`. Utiliser un
-quota de deux CPU sans affinité. Les programmes s'exécutent depuis
-le même conteneur.
+In the [CLI reproduction container](../cli.md#reproduce-on-a-local-installation), mount the reference case and `fast` as read-only under `/cli`. Mount an empty, writable directory under `/stock`. Use a two-CPU quota without affinity. Programs run from the same container.
 
 ```sh
 support=/app/docs/science/validation/transient/b13/pointes/campagne/stock
@@ -143,11 +64,6 @@ python3 -B "$support/plafond900.py" /cli /stock /cli/fast
 python3 -B "$support/cycle.py" /cli /stock /cli/fast
 ```
 
-Les programmes créent les fichiers en mode exclusif pour protéger les
-relevés d'origine. Le contrôle reconstruit les entrées à partir de
-l'amplitude et vérifie que la modulation et le changement de grille
-agissent sur les seuls paramètres prévus.
+The programs create files in exclusive mode to protect original reports. The check reconstructs inputs from amplitude and verifies that modulation and mesh change affect only the intended parameters.
 
-`python3 -B test_stock.py` vérifie les transformations de profils, les
-raccords, la conservation des tolérances et la recherche avec des données
-synthétiques, depuis ce répertoire sans fichier GasLib ni export brut.
+`python3 -B test_stock.py` verifies profile transformations, connections, tolerance preservation, and searches using synthetic data, from this directory without a GasLib file or raw export.

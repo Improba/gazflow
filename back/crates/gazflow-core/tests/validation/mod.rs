@@ -591,19 +591,53 @@ fn escaped(cell: &str) -> String {
     cell.replace('|', "\\|").replace(['\n', '\r'], " ")
 }
 
+fn markdown_detail(row: &Row) -> String {
+    if row.fields.is_empty() {
+        return match row.cause {
+            Cause::NoSolver if row.level == Some(Level::V1) => {
+                "Missing v2 core hydraulics result (L4)".into()
+            }
+            Cause::NoSolver => "Awaiting GazFlow observation".into(),
+            _ => row.detail.clone(),
+        };
+    }
+    let passed = row.fields.iter().filter(|field| field.passed).count();
+    let threshold = match row.cause {
+        Cause::DifferentEos => "within the 0.1% descriptive threshold",
+        _ => "within tolerance",
+    };
+    let mut detail = format!("{passed}/{} {threshold}", row.fields.len());
+    if let Some(iterations) = row.cold_newton_iterations {
+        detail.push_str(&format!(
+            ", cold-start Newton iterations {iterations}/{MAX_COLD_ITERATIONS}"
+        ));
+    }
+    detail
+}
+
 /// Renders the generated region of the validation matrix.
 pub fn markdown(rows: &[Row]) -> String {
     let mut text = String::from(
-        "| Cas | Niveau | Comparaison | Référence | Tolérances | Écart max / seuil | Statut | Détail |\n|---|---|---|---|---|---|---|---|\n",
+        "| Case | Level | Comparison | Reference | Tolerances | Max error / tolerance | Status | Detail |\n|---|---|---|---|---|---|---|---|\n",
     );
     for row in rows {
         let path = format!("[{}](cases/{}/README.md)", row.case_id, row.case_id);
         let level = row
             .level
-            .map_or_else(|| "n/d".to_owned(), |level| format!("{level:?}"));
-        let tolerance = row.level.map_or("n/d", |level| match level {
-            Level::V1 => "1e−8 relatif, absolu si zéro",
-            Level::V2 | Level::V3 | Level::V4 => "voir le cas",
+            .map_or_else(|| "n/a".to_owned(), |level| format!("{level:?}"));
+        let target = match row.target {
+            "Contrôle de l’oracle" => "Oracle check",
+            target => target,
+        };
+        let oracle = match row.oracle.as_str() {
+            "Intégrale analytique p² avec entrées TRR154 FAU" => {
+                "Analytical p² integral with TRR154 FAU inputs"
+            }
+            oracle => oracle,
+        };
+        let tolerance = row.level.map_or("n/a", |level| match level {
+            Level::V1 => "1e−8 relative, absolute if zero",
+            Level::V2 | Level::V3 | Level::V4 => "see case",
         });
         let delta = row
             .fields
@@ -614,18 +648,17 @@ pub fn markdown(rows: &[Row]) -> String {
                 _ => f64::INFINITY,
             })
             .reduce(f64::max)
-            .map_or_else(|| "n/d".into(), |v| format!("{v:.3e}"));
+            .map_or_else(|| "n/a".into(), |v| format!("{v:.3e}"));
         let status = match row.status {
-            Status::Pass => "Réussi",
-            Status::Fail => "Rouge",
-            Status::Pending => "En attente",
-            Status::CrossModel => "Recoupement entre modèles",
+            Status::Pass => "Passed",
+            Status::Fail => "Failed",
+            Status::Pending => "Pending",
+            Status::CrossModel => "Cross-model comparison",
         };
         text.push_str(&format!(
-            "| {path} | {level} | {} | {} | {tolerance} | {delta} | {status} | {} |\n",
-            row.target,
-            escaped(&row.oracle),
-            escaped(&row.detail)
+            "| {path} | {level} | {target} | {} | {tolerance} | {delta} | {status} | {} |\n",
+            escaped(oracle),
+            escaped(&markdown_detail(row))
         ));
     }
     text

@@ -13,7 +13,7 @@ LIMITS = {P: 100, Q: .01, M: 10}
 
 
 def fmt(x, digits=3):
-    return f"{x:.{digits}f}".replace(".", ",").replace("-", "−")
+    return f"{x:.{digits}f}".replace("-", "−")
 
 
 def triple(record):
@@ -94,11 +94,11 @@ class Grid(unittest.TestCase):
                     self.assertLessEqual(rows[pair]["maxima"][k]["absolute"], limit / 4)
                     self.assertGreaterEqual(DATA["150"][pair]["maxima"][k]["absolute"],
                                             DATA["3600"][pair]["maxima"][k]["absolute"])
-                self.assertIn(f'| {86400 // int(interval)} | {pair.replace(".", ",")} | {triple(rows[pair])} |', REPORT)
+                self.assertIn(f'| {86400 // int(interval)} | {pair} | {triple(rows[pair])} |', REPORT)
             for a, b in (("150/75", "75/37.5"), ("75/37.5", "37.5/18.75")):
                 order = " | ".join(fmt(log2(rows[a]["maxima"][k]["absolute"] /
                                             rows[b]["maxima"][k]["absolute"]), 2) for k in LIMITS)
-                self.assertIn(f'| {86400 // int(interval)} | {a.replace(".", ",")} | {order} |', REPORT)
+                self.assertIn(f'| {86400 // int(interval)} | {a} | {order} |', REPORT)
 
     def test_adaptive_and_spatial(self):
         rows = DATA["3600"]

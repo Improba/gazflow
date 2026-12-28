@@ -1,55 +1,27 @@
-# Valorisation exploratoire des deux journées C12
+# Exploratory valuation of the two days C12
 
-Le [lecteur](audit_cost.py) relit les journaux du maintien et de la
-redistribution après acceptation par [l’audit hydraulique](audit_day.py).
-Il vérifie les empreintes des journaux et de leurs pas, le protocole, le
-départ commun et la référence de maintien inscrite dans le second audit.
-La comparaison exige 288 pas de 300 s, le bilan de masse et la même
-livraison journalière pour chaque client. Une journée hydraulique refusée
-interdit le calcul économique.
+The [reader](audit_cost.py) re-reads the maintenance and redistribution logs after acceptance by the [hydraulic audit](audit_day.py). It verifies the logs' fingerprints and their steps, the protocol, the common start, and the maintenance reference recorded in the second audit. The comparison requires 288 time steps of 300 s, mass balance, and identical daily deliveries for each customer. A rejected hydraulic day prevents economic calculation.
 
-Le lecteur multiplie chaque débit et chaque puissance de fin de pas par
-300 s, suivant la quadrature Euler implicite du protocole. Il obtient la
-masse de combustible prélevée à la station 5, l’énergie mécanique à
-l’arbre et l’énergie d’entrée de l’entraînement sur base PCI. Il contrôle
-que l’écart entre les débits aux ports de la station retrouve le
-combustible. La puissance électrique est nulle sur ce témoin.
+The reader multiplies each flow rate and each power at the end of a step by 300 s, following the Euler implicit quadrature of the protocol. It obtains the fuel mass drawn at station 5, the mechanical energy at the shaft, and the input energy from the drive based on PCI. It checks that the difference between flows at the station ports recovers the fuel. The electrical power is zero on this reference case.
 
-Le [rapport de calcul](cost.json) conserve les deux bilans et leurs écarts.
+The [calculation report](cost.json) preserves both balances and their differences.
 
 <!-- chiffres:energie582 -->
-| Mesure sur 24 h | Maintien | Redistribution |
+| 24 h quantity | Hold | Redistribution |
 |---|---:|---:|
-| Livraison (kg) | 32 953 709,328 | 32 953 709,328 |
-| Combustible (kg) | 36 173,081 | 36 173,081 |
-| Énergie à l’arbre (MWh) | 131,558 | 131,558 |
-| Énergie d’entrée sur PCI (MWh) | 490,889 | 490,889 |
+| Delivery (kg) | 32 953 709.328 | 32 953 709.328 |
+| Fuel (kg) | 36 173.081 | 36 173.081 |
+| Shaft energy (MWh) | 131.558 | 131.558 |
+| Energy input on an LHV basis (MWh) | 490.889 | 490.889 |
 <!-- fin:energie582 -->
 
-Le profil de soutirage change pendant douze heures et le débit à
-`source_28` diffère de 0,249 kg/s au plus aux instants observés.
-L’écart de puissance à l’arbre y reste au plus de 4,93 × 10⁻⁵ W.
-Les quantités de compression sont identiques à la précision affichée.
-Les écarts journaliers bruts sont d’environ 5,1 × 10⁻⁷ kg pour le
-combustible et −7,2 × 10⁻¹¹ MWh pour l’énergie mécanique. Le classement
-économique et l’incertitude en exploitation restent indéterminés.
+The suction profile changes over twelve hours, and the flow at `source_28` differs by at most 0.249 kg/s at the observed instants. The shaft power deviation remains at most 4.93 × 10⁻⁵ W. The compression quantities are identical to the displayed precision. The gross daily differences are approximately 5.1 × 10⁻⁷ kg for fuel and −7.2 × 10⁻¹¹ MWh for mechanical energy. The economic ranking and operational uncertainty remain undetermined.
 
-À prix fictif et constant de 0,50 €/kg pour toutes les injections, la
-dépense d’achat est la masse entrée multipliée par ce prix. Le
-combustible est déjà inclus dans les achats. Sa part, d’environ
-18 086,54 € sur chaque journée, peut être lue séparément. Le scénario
-fixe les frais d’exploitation à 0 €. L’énergie mécanique décrit le
-travail fourni à l’arbre par l’entraînement au gaz.
+At a fictitious and constant price of 0.50 €/kg for all injections, the purchase cost is the incoming mass multiplied by this price. Fuel is already included in purchases. Its share, approximately 18,086.54 € per day, can be read separately. The scenario sets operational expenses to 0 €. Mechanical energy describes the work delivered to the shaft by the gas-driven drive.
 
-La redistribution abaisse les achats simulés d’environ 1,52 × 10⁻⁵ kg
-et termine avec environ 1,57 × 10⁻⁵ kg de stock en moins. La baisse
-apparente de dépense d’achat vaut environ 7,6 × 10⁻⁶ €. Pour un
-rapprochement à stock constant, le compte retranche de la dépense la
-variation du stock, valorisée au même prix fictif. L’écart net est alors
-de +2,5 × 10⁻⁷ €. Ce calcul compare deux rejeux sur état fourni, avec
-le même réglage de compression.
+Redistribution reduces the simulated purchases by approximately 1.52 × 10⁻⁵ kg and ends with approximately 1.57 × 10⁻⁵ kg less inventory. The apparent reduction in purchase cost amounts to approximately 7.6 × 10⁻⁶ €. For an inventory-constant reconciliation, the account subtracts from the cost the inventory variation valued at the same fictitious price. The net difference is then +2.5 × 10⁻⁷ €. This calculation compares two rejections on a given state, with the same compression setting.
 
-## Relecture
+## Re-read.
 
 ```sh
 lot=docs/science/validation/nominations/c12-day582
@@ -60,10 +32,4 @@ python3 -B "$lot/audit_cost.py" --gas-eur-kg 0.50 \
   "$evidence/redistribute.jsonl" "$evidence/redistribute.audit.json"
 ```
 
-Le prix est requis et peut être nul. Le lecteur refuse un prix négatif
-ou non fini. Les écarts du rapport suivent le signe redistribution
-moins maintien. La variation de stock est positive lorsque le stock
-augmente. Le champ `gas_net_of_stock_eur` porte la dépense diminuée de
-la valeur de cette variation. La part `fuel_part_eur` est comprise dans
-ce compte. La précision de 0,001 kg et 0,001 MWh sert à l’affichage.
-Les seuils de recette restent ceux du protocole.
+The price is required and may be zero. The reader rejects negative or infinite prices. The deviation sign in the redistribution follows the "loss minus retention" rule. The inventory variation is positive when the inventory increases. The `gas_net_of_stock_eur` field holds the reduced expense corresponding to this variation. The `fuel_part_eur` portion is included in this account. An accuracy of 0.001 kg and 0.001 MWh is used for display. Acceptance thresholds remain those defined in the protocol.

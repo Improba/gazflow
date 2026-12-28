@@ -1,69 +1,22 @@
-# C08 actif · capacité et renforcement avec combustible
+# C08 active · capacity and fuel reinforcement
 
-L’[exemple Rust](../../../../../../back/crates/gazflow-study/examples/c08_active.rs)
-compare deux diamètres sur le même trajet entrée, station, conduite,
-livraison. La station comporte deux configurations alternatives à
-piston. Le [cas passif](../README.md) des deux conduites en parallèle
-reste le témoin des chemins indépendants de 3 et 5 kg/s. Ici, la
-redondance des machines ne protège ni la conduite commune, ni l’entrée,
-ni l’ensemble de la station.
+The [Rust example](../../../../../../back/crates/gazflow-study/examples/c08_active.rs) compares two diameters on the same entry–station–pipe–delivery path. The station includes two alternative piston configurations. The [passive case](../README.md) of two parallel pipes remains the reference for independent paths of 3 and 5 kg/s. Here, machine redundancy does not protect the common pipe, the inlet, or the entire station.
 
-Les [critères et contre-exemples](criteria.md) et la [référence
-analytique](reference.py) ont été établis avant le premier rejeu. Ils
-fixent les conditions thermodynamiques, les bornes, le domaine des
-commandes, la grille explorée, les coûts et les décisions attendues.
+The [criteria and counterexamples](criteria.en.md) and the [analytical reference](reference.py) were established prior to the first rejection. They define thermodynamic conditions, bounds, control domains, explored grid, costs, and expected decisions.
 
-## Calcul
+## Computation
 
-1. Pour chaque diamètre, établir le catalogue des indisponibilités avec
-   `nova::contingency::catalogue`. Repartir du réseau initial pour chaque
-   appel à `contingency::prepare`. La perte d’un piston élimine
-   physiquement la machine et sa configuration. Le choix de l’autre
-   piston reste permis. Une coupure de station ou de conduite retire la
-   liaison. Une perte d’entrée annule son débit disponible.
-2. Sur une copie de la topologie restante, projeter la station sur une
-   liaison libre et appeler `nova::reinforcement::pipe_capacity`. Seule
-   cette copie ignore la consommation et les pressions. Toute livraison
-   réalisable sur ce trajet unique utilise au moins autant de masse à
-   l’entrée. La source conserve donc son rôle de borne supérieure pour
-   le débit utile. Une coupe nulle ferme le calcul sans créer de point
-   stationnaire fictif. Cette justification est propre à ce témoin.
-3. Sur le réseau actif, appliquer les commandes de [C07](../../c07/README.md)
-   avec `search_fixed_choices`, sans adaptateur de classement et sans
-   IPOPT. Aux neuf débits explorés, parcourir toutes les configurations
-   restantes. Le vérificateur de nomination autorise seulement le
-   dépassement de nomination couvert par le combustible. La borne
-   physique du nœud reste active. L’essai strict à 6 kg/s supprime cette
-   autorisation.
-4. Pour chaque tentative, y compris les refus, relancer le calcul
-   stationnaire puis `verify_with_fuel` avec la même commande. Conserver
-   le mode, la vitesse, le débit brut, le combustible, la livraison et
-   les marges violées. Une erreur de simulation ou un désaccord entre
-   les deux rejeux interrompent l’export. Le [contrôle Python](verify.py)
-   distingue une pression insuffisante, une source saturée et un
-   dépassement de nomination. Une convergence des deux appels au même
-   moteur ne constitue pas un contrôle indépendant de la physique.
-   Celui-ci vient de l’équation de conduite et du bilan analytique.
-5. Pour chaque cas, séparer la plus haute livraison vérifiée sur grille
-   de la coupe. En déduire les deux bornes de service de C08 et la marge
-   à la demande majorée de 10 %. Une absence de rejeu laisse la marge
-   vérifiée absente. La grille contient les deux cibles avec réserve
-   et les deux demandes sans réserve. Le coût concerne uniquement le
-   service nominal sans réserve. Aucun prix de défaillance n’est imputé.
+1. For each diameter, establish the catalogue of unavailability events with `nova::contingency::catalogue`. Start from the initial network for each call to `contingency::prepare`. The loss of a piston physically removes the machine and its configuration. The selection of the other piston remains permissible. A station or pipe failure removes the connection. An input loss nullifies its available flow rate.
+2. On a copy of the remaining topology, project the station onto a free link and call `nova::reinforcement::pipe_capacity`. Only this copy ignores consumption and pressures. Any deliverable flow on this single path requires at least as much mass at the inlet. The source thus retains its role as an upper bound for useful flow. A null cut closes the calculation without creating a fictitious steady-state point. This justification is specific to this reference case.
+3. On the active network, apply the commands from [C07](../../c07/README.md) with `search_fixed_choices`, without classification adapter and without IPOPT. For the nine explored flows, traverse all remaining configurations. The nomination validator allows only the nomination overstepping covered by fuel. The physical node bound remains active. The strict test at 6 kg/s removes this authorization.
+4. For each attempt, including rejections, restart the steady-state calculation followed by `verify_with_fuel` using the same command. Preserve the mode, speed, gross flow rate, fuel, delivery, and violated margins. A simulation error or a discrepancy between the two re-executions interrupts the export. The [Python control](verify.py) distinguishes insufficient pressure, a saturated source, and a nomination exceedance. Convergence of two calls to the same solver does not constitute an independent physical check. This check arises from the pipe equation and the analytical balance.
+5. For each case, separate the highest verified delivery on the grid from the cut. Deduce the two service bounds of C08 and the demand margin increased by 10%. The absence of a re-execution leaves the verified margin absent. The grid contains both targets with reserve and both demands without reserve. The cost applies only to the nominal service without reserve. No failure price is assigned.
 
-Le calcul réemploie le résultat de la géométrie initiale aux horizons
-et dans les variantes où celle-ci reste en service. Les 55 études
-distinctes, dont la contre-épreuve stricte, représentent 74 commandes
-de machine. L’export brut inclut les identifiants de problème C07, les
-décisions, les refus et les prix. Le réducteur vérifie les empreintes des
-critères et de la référence, les 74 commandes, la grille exhaustive du
-témoin, les deux calendriers de service et l’actualisation. Il publie
-l’empreinte de l’export et l’écart maximal de pression de livraison.
+The calculation reuses the initial geometry results at horizons and in variants where the geometry remains in service. The 55 distinct studies, including the strict counter-test, represent 74 machine orders. The raw export includes problem identifiers C07, decisions, rejections, and prices. The reducer checks the fingerprints of the criteria and reference, the 74 orders, the exhaustive mesh of the benchmark, the two service schedules, and the update. It publishes the export fingerprint and the maximum pressure delivery deviation.
 
 ## Reproduction
 
-Depuis la racine du dépôt, exécuter les contrôles légers avant le
-calcul. Python 3.10 ou supérieur, bibliothèque standard uniquement.
+Starting from the deposit root, perform light checks before the calculation. Python 3.10 or higher, standard library only.
 
 ```bash
 D=docs/science/validation/nominations/c08/active
@@ -71,31 +24,19 @@ python3 -B "$D/reference.py"
 python3 -B -m unittest discover -s "$D" -v
 ```
 
-Dans le conteneur backend limité, depuis `/app/back`, avec un dossier
-de sortie vide monté en écriture et sans corpus externe, exécuter
+In the limited backend container, from `/app/back`, with an empty output directory mounted for writing and no external corpus, execute
 
 ```bash
 cargo test --release --locked -p gazflow-study --example c08_active -- --test-threads=1
 cargo run --release --locked -p gazflow-study --example c08_active > /out/c08-active.json
 ```
 
-Depuis la racine du dépôt avec accès au dossier de sortie, contrôler
-les valeurs publiées sans relancer le modèle.
+From the root of the repository with access to the output directory, check published values without relaunching the model.
 
 ```bash
 python3 -B "$D/verify.py" /out/c08-active.json > /out/summary.json
 ```
 
-## Limites
+## Limits
 
-L’exemple est synthétique et stationnaire. Il ne modifie pas le service
-passif et ne constitue pas une généralisation à des stations en réseau
-maillé. Les consignes et les courbes constantes de consommation sont
-imposées. Les pertes de charge suivent le régime rugueux sans pente.
-Une capacité observée sur grille n’est pas un optimum continu. La
-pression théorique limite de 6,5474686243 kg/s s’applique uniquement à
-la première machine sur la conduite initiale. Le pire N-1 inclut toutes
-les coupures communes. Les deux blocs de 100 h ne forment ni un coût
-annuel ni un cycle d’exploitation. Aucune probabilité d’indisponibilité,
-démarche de maintenance, période transitoire, observation de terrain ou
-conclusion sur GasLib n’entre dans cette comparaison.
+The example is synthetic and steady state. It does not modify the passive service and does not generalize to networked stations. Consumption setpoints and constant curves are imposed. Pressure losses follow the rough regime without slope. An observed capacity on a mesh is not a continuous optimum. The theoretical pressure limit of 6,5474686243 kg/s applies only to the first machine on the initial pipe. The worst N-1 includes all common cuts. The two 100-h blocks do not form an annual cost nor an operational cycle. No probability of unavailability, maintenance procedure, transient period, field observation, or GasLib conclusion is included in this comparison.

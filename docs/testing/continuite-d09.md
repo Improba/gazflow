@@ -1,27 +1,27 @@
-# Continuité de service sur banc isolé D09
+# Service continuity on isolated bench D09
 
-## Critères fixés avant essai
+## Criteria set prior to testing
 
-Le [protocole chiffré](../../scripts/d09/criteres.json) concerne le binaire de développement Linux sur une conduite fictive et des arrivées simulées. La recette crée une base protégée et des identités temporaires. Elle ne s’adresse à aucune installation. Les délais mesurés sont des objectifs de laboratoire, hors compilation.
+The [encrypted protocol](../../scripts/d09/criteres.json) relates to the Linux development binary on a fictitious pipe and simulated inflows. The acceptance test creates a protected base and temporary identities. It does not address any installation. The measured durations are laboratory objectives, excluding compilation.
 
-| Mesure | Verdict attendu |
+| Measurement | Expected verdict |
 | --- | --- |
-| Charge du consommateur B11 | Une journée ODRÉ en calcul avec au moins deux blocs durables et huit études simultanément en attente. Chaque soumission est acceptée en cinq secondes au plus. |
-| Reprise après arrêt forcé | Vingt secondes au plus jusqu’à la première consultation protégée sur la copie restaurée. Retour à une journée complète en 180 s au plus, attente du bail de 60 s incluse. Aucune modification du bail. |
-| Couverture | Deux tentatives pour la journée interrompue. Mêmes empreintes de blocs, mêmes pas, mêmes 24 sorties horaires et même bilan que la journée continue. Les huit études en attente restent identifiables. |
-| Perte de données | Aucun job, bloc ou événement d’audit de l’instantané absent ou modifié lors de sa restauration. Une soumission volontaire après la capture doit manquer. Compter séparément ses traces et les blocs produits entre capture et panne. Rendre la période manquante visible avant de la resoumettre. |
-| Accès | Démarrage sans registre refusé sur la copie protégée. Lecture anonyme et écriture par un lecteur refusées, y compris après restauration. |
-| Décision synthétique | Exiger quatre refus sans effet puis une unique approbation autorisée. Retrouver la révision et les cinq événements d’audit dans la capture, la copie hors ligne et le service restauré. |
-| Révisions | Modifier le réseau pendant le calcul, refuser une soumission sur l’ancienne empreinte puis restaurer la topologie. Les demandes figées conservent leurs entrées. Modifier la limite de fraîcheur du point de pression D07, vérifier son effet puis revenir au réglage initial. Refuser un changement d’unité incohérent. |
-| Collecte | Après interruption du processus au paquet 40, reconstruire le rejeu complet sur une copie de la même source en dix secondes au plus. Attendre 105 paquets, 100 identifiants et une archive identique au parcours continu. Refuser une source ou une configuration modifiée pendant l’arrêt. |
+| Consumer load B11 | One ODRÉ day in calculation with at least two durable blocks and eight studies simultaneously pending. Each submission is accepted within five seconds at most. |
+| Restart after forced shutdown | At most twenty seconds until the first protected consultation on the restored copy. Return to a full day within 180 seconds at most, including a 60-second waiting period. No modification of the lease. |
+| Coverage | Two attempts for the interrupted day. Same block fingerprints, same steps, same 24 hourly outputs, and same balance as the continuous day. The eight pending studies remain identifiable. |
+| Data loss | No job, block, or audit event from an absent or modified snapshot during restoration. A voluntary submission after capture must be missing. Count separately the traces and blocks generated between capture and failure. Make the missing period visible before resubmitting. |
+| Access | Starting without a registry is rejected on the protected copy. Anonymous reading and writing by a reader are rejected, including after restoration. |
+| Synthetic decision | Require four rejections without effect followed by a single approval authorized. Recover the revision and the five audit events from the capture, the offline copy, and the restored service. |
+| Revisions | Modify the network during computation, reject a submission on the old fingerprint, then restore the topology. Fixed demands retain their inputs. Modify the freshness limit of pressure point D07, verify its effect, then return to the initial setting. Reject an inconsistent unit change. |
+| Collection | After process interruption at package 40, reconstruct the full replay on a copy of the same source within ten seconds at most. Wait for 105 packages, 100 identifiers, and an archive identical to the continuous run. Reject a source or configuration modified during the stop. |
 
-La charge vise le consommateur unique du serveur. Aucun plafond d’admission ou d’occupation disque de la file n’est déduit. La journée représente du temps simulé. La restauration d’une copie après arrêt du premier processus qualifie le secours à froid sur ce banc. La réplication continue, la bascule automatique, la tenue pendant plusieurs jours réels et la disponibilité industrielle restent ouvertes.
+The load targets the single consumer of the server. No admission or disk occupancy ceiling is derived from the queue. A day represents simulated time. Restoring a copy after the first process stop qualifies cold start on this benchmark. Continuous replication, automatic switchover, multi-day uptime, and industrial availability remain open.
 
-## Rejouer
+## Replay
 
-Le banc utilise [la file durable B11](campaigns-b11.md), [les permissions et sauvegardes D06](access-and-restore-d06.md), [le témoin D07](connecteurs-d07.md) et la conduite du corpus A02. L’horizon incomplet et le créneau absent suivent le principe de visibilité des manques du [banc cyclique D04](anticipation-d04.md). Les créneaux D09 sont des calculs transitoires B11 indépendants. Ils ne sollicitent pas la reconstruction d’état D02 ou les prévisions D04.
+The benchmark uses [the durable queue B11](campaigns-b11.md), [the permissions and backups D06](access-and-restore-d06.md), [the reference case D07](connecteurs-d07.md) and the pipeline from the corpus A02. The incomplete horizon and the missing time slot follow the principle of visibility of missing elements from the [cyclic benchmark D04](anticipation-d04.md). The D09 time slots are independent transient calculations B11. They do not trigger state reconstruction D02 or forecasts D04.
 
-Dans un conteneur backend Linux jetable sans réseau externe, monter les sources, les scripts, les contrats et les fixtures du même état du dépôt. Appliquer le [budget CPU partagé](../plans/plan-implementation-simone.md#calcul-multicœur-et-vectorisation). Utiliser Python 3.11 ou ultérieur et un chemin de rapport neuf. Depuis `/app/back`, lancer les commandes suivantes.
+In a disposable Linux backend container without external network, mount the sources, scripts, contracts, and fixtures from the same repository state. Apply the [shared CPU budget](../plans/plan-implementation-simone.md#multi-core-computing-and-vectorization). Use Python 3.11 or later and a new log path. From `/app/back`, execute the following commands.
 
 ```bash
 python3 -B -m unittest discover -s /app/scripts/d09 -v
@@ -35,98 +35,98 @@ python3 -B /app/scripts/d09/rapprochement.py /tmp/d09.json
 python3 -B /app/scripts/d09/test_rapprochement.py /tmp/d09.json
 ```
 
-Le script lance uniquement ses processus enfants dans un répertoire temporaire, avec des ports attribués par le système et des identités jetables. Une interruption du lecteur est injectée immédiatement après l’écriture du curseur D07. Un second processus contrôle l’empreinte des données, du préfixe et de la correspondance, puis relit la source depuis l’origine. Ce rejeu complet nécessite un historique conservé. Le délai `connector.restart_s` va du contrôle du curseur à la lecture des résultats, une fois le service revenu. La correspondance change entre deux collectes, pendant que le serveur fonctionne. Le rapport D09 v2 vérifie aussi qu’une ingestion attestée avant la sauvegarde peut être publiée vers le collecteur simulé après restauration.
+The script launches only its child processes into a temporary directory, using system-assigned ports and disposable identities. An immediate reader interruption is injected right after writing the D07 cursor. A second process performs data, prefix, and matching fingerprint checks, then re-reads the source from the beginning. This full replay requires preserved historical data. The delay `connector.restart_s` spans from cursor control to result reading, once the service has recovered. The matching changes between two collections while the server is running. Report D09 v2 also verifies that an authenticated ingestion prior to saving can be published to the simulated collector after restoration.
 
-La référence et le calcul interrompu utilisent le profil ODRÉ rampe, un pas maximal de 60 s et des cellules de 1 000 m. Après observation du deuxième bloc ou d’un bloc ultérieur, le banc soumet huit études de cinq minutes, puis augmente d’un mètre l’altitude d’un nœud du réseau synthétique. Il exige HTTP 409 pour l’ancienne empreinte et remet le réseau à sa version initiale avant la sauvegarde. Un neuvième créneau est soumis après celle-ci. Le script arrête brutalement son serveur privé durant le calcul de la journée. Il utilise les commandes de maintenance D06 pour restaurer une base distincte et laisse expirer le bail B11 sans le modifier.
+The reference and interrupted calculation use the ODRÉ ramp profile, with a maximum step of 60 seconds and cells of 1,000 meters. After observing the second block or a subsequent block, the benchmark submits eight five-minute studies, then increases the elevation of a node in the synthetic network by one meter. It requires HTTP 409 for the previous fingerprint and restores the network to its initial version before saving. A ninth time slot is submitted afterward. The script abruptly terminates its private server during daily computation. It uses maintenance commands D06 to restore a distinct database and allows the B11 lease to expire without modification.
 
-## Décision synthétique et audit
+## Synthetic decision and audit
 
-Avant la charge, un éditeur temporaire produit directement une archive de cinq minutes avec les entrées de `slot-0`. Cette exécution distincte ne passe pas par la file B11. Le lecteur et l’éditeur ne peuvent pas approuver (403). Le validateur ne peut ni imposer l’auteur dans la requête (400), ni approuver une autre empreinte (409). Le banc relit la décision encore vide après chaque refus. Il exige ensuite l’accord du validateur sur la bonne révision (200).
+Before load, a temporary editor directly produces a five-minute archive with the inputs of `slot-0`. This separate execution does not go through the queue B11. The reader and editor cannot approve (403). The validator cannot assign the author to the request (400) nor approve another fingerprint (409). The benchmark re-reads the still-empty decision after each rejection. It then requires validator approval of the correct revision (200).
 
-Dans `approved_decision`, les cinq identifiants HTTP sont confrontés au journal lu par l’administrateur. L’auteur, le rôle, la route, le statut, l’heure et la référence de l’approbation doivent correspondre. La route journalisée est un modèle sans identifiant d’étude. Le lien avec l’archive est établi par la ligne d’approbation et son identifiant d’audit unique. Le banc recalcule la révision D06 à partir des empreintes binaires du JSON exact et du ZIP. Il compare aussi l’empreinte de la décision, des événements et du résultat décodé avant sauvegarde, dans les deux copies SQLite puis après redémarrage, sans approuver à nouveau.
+In `approved_decision`, the five HTTP identifiers are compared against the log read by the administrator. The author, role, route, status, timestamp, and approval reference must match. The logged route is a model without a study identifier. The link to the archive is established via the approval line and its unique audit identifier. The benchmark recalculates revision D06 from the binary fingerprints of the exact JSON and ZIP files. It also compares the fingerprints of the decision, events, and decoded result before saving in both SQLite copies, and after restart, without reapproving.
 
-La relecture D10 contrôle toute approbation annoncée. Elle accepte les anciens rapports sans décision. Pour exiger le nouveau témoin, lancer aussi `decision.py`. Le rapport permet de relever des contradictions internes. Sans les fichiers SQLite temporaires, il ne permet pas de refaire l’extraction ni d’authentifier le producteur. Cette décision automatisée sur banc n’engage personne et ne vaut aucune approbation métier des plans D08.
+The re-read D10 checks all announced approvals. It accepts previous reports without decisions. To require the new reference, launch `decision.py` as well. The report enables detection of internal contradictions. Without the temporary SQLite files, it neither allows re-extraction nor authenticates the producer. This automated decision on the benchmark does not bind anyone and is invalid as a business-level approval for plans D08.
 
-## Lire la preuve
+## Read the proof
 
-Le rapport JSON est écrit aussi en cas d’échec contrôlé. Consulter d’abord `passed`, `stage`, `failure` si présent et les objectifs `criteria`. Les empreintes des exécutables et du fichier de critères, ainsi que l’affinité CPU, identifient le banc. Les délais proviennent de l’horloge monotone du pilote. Le temps de file des créneaux repose sur les secondes Unix entières du serveur.
+The JSON report is also written in case of controlled failure. First consult `passed`, `stage`, `failure` if available, and objectives `criteria`. The fingerprints of the executables and the criteria file, along with CPU affinity, identify the benchmark. Delays originate from the pilot's monotonic clock. The slot queue delay is based on Unix seconds from the server.
 
-| Champ | Interprétation |
+| Field | Interpretation |
 | --- | --- |
-| `inventory`, `loss_after_capture` | L’inventaire compare chaque ligne des tables de jobs, de blocs et d’audit dans l’instantané, la source arrêtée et la copie restaurée avant son ouverture au service. Les identifiants absents sont ceux de la source. Une restauration peut réattribuer un identifiant d’audit postérieur à la capture. Conserver l’origine de chaque journal. |
-| `coverage_at_restart` | Le statut `running` peut survivre à l’arrêt jusqu’à la fin du bail. La dernière seconde du dernier bloc durable est la seule couverture observée à la réouverture. Le reliquat n’est pas assimilé à un résultat acquis. |
-| `gap_at_restart`, `slots` | Le créneau accepté après la capture manque à la reprise. Le pilote conserve la demande et son empreinte en dehors de SQLite, signale le trou, puis la resoumet deux fois avec la même clé et exige une seule exécution sur la nouvelle base. Aucun rattrapage autonome n’est déduit. |
-| `reference`, `resumed` | Les empreintes portent sur les blocs complets, y compris les temps et sorties, puis le résultat terminal, hors identifiant de l’exécution. Le contrôle exige les mêmes entrées et les mêmes bilans. |
-| `read_recovery_s`, `day_recovery_s` | Du signal d’arrêt au premier accès autorisé au calcul ou au constat de convergence de la journée. La restauration, les contrôles d’inventaire et le test de démarrage sans registre sont inclus. |
+| `inventory`, `loss_after_capture` | The inventory compares each row of the jobs, blocks, and audit tables in the snapshot, the stopped source, and the restored copy before it is opened to service. Missing identifiers belong to the source. A restoration may reassign an audit identifier later than the capture time. Preserve the origin of each log. |
+| `coverage_at_restart` | The `running` status can survive until the end of the lease period. The last second of the last durable block is the only observed coverage upon re-opening. The residual is not considered a achieved result. |
+| `gap_at_restart`, `slots` | The slot accepted after capture is missing during restart. The pilot retains the request and its fingerprint outside of SQLite, signals the gap, then resubmits it twice with the same key and requires a single execution on the new database. No autonomous recovery is derived. |
+| `reference`, `resumed` | The fingerprints cover the complete blocks, including time and outputs, and the final result, excluding the execution identifier. The check requires the same inputs and the same balances. |
+| `read_recovery_s`, `day_recovery_s` | From the stop signal to the first authorized access to the calculation or the convergence of the day's run. Restoration, inventory checks, and startup tests without logging are included. |
 
-## Admission et reprise, mesure du 17 décembre 2026
+## Admission and restart, measurement date: December 17, 2026
 
-**Une seule exécution instrumentée par version.** Sur cette étude synthétique en profil debug avec `nlp-ipopt`, les 13 admissions de la version corrigée respectent le plafond de cinq secondes. Le travail de calcul de l’empreinte est déplacé au démarrage et reste dans le délai de reprise. Les mesures ne suffisent pas à établir un percentile de latence ou un gain global. Une exécution antérieure sans instrumentation avait relevé un maximum de 6,535 s sans pouvoir l’attribuer à une requête.
+**One instrumented execution per version.** On this synthetic debug profile with `nlp-ipopt`, the 13 admissions of the corrected version respect the five-second ceiling. The imprint computation is moved to startup and remains within the restart time limit. Measurements are insufficient to establish a latency percentile or a global gain. A prior uninstrumented execution had recorded a maximum of 6.535 s, but could not attribute it to a specific request.
 
-| Mesure en secondes | Avant | Après | Plafond |
+| Measurement in seconds | Before | After | Ceiling |
 | --- | ---: | ---: | ---: |
-| Démarrage du premier serveur jusqu’à l’annonce HTTP | 0,021 | 7,330 | 15 pour la sonde |
-| Démarrage du serveur restauré jusqu’à l’annonce HTTP | 0,020 | 6,825 | 15 pour la sonde |
-| Empreinte du binaire, premier processus | 6,262 | 7,306 | |
-| Empreinte du binaire, processus restauré | 6,690 | 6,800 | |
-| Admission la plus lente | 6,301 | 0,01921 | 5 |
-| Panne jusqu’à la lecture autorisée du préfixe | 0,056 | 6,866 | 20 |
-| Panne jusqu’à la journée complète, bail inclus | 64,972 | 64,048 | 180 |
-| Reprise de la collecte D07 | 0,097 | 0,101 | 10 |
+| From the first server startup to the HTTP announcement | 0.021 | 7.330 | 15 ms for the probe |
+| From the restored server startup to the HTTP announcement | 0.020 | 6.825 | 15 ms for the probe |
+| Binary imprint, first process | 6.262 | 7.306 | |
+| Binary imprint, restored process | 6.690 | 6.800 | |
+| Slowest admission | 6.301 | 0.01921 | 5 |
+| Failure until authorized prefix reading | 0.056 | 6.866 | 20 |
+| Failure until full day completion, including the lease | 64.972 | 64.048 | 180 |
+| Restart of D07 collection | 0.097 | 0.101 | 10 |
 
-Les deux versions utilisent le même pilote, les mêmes critères, le même connecteur, une affinité sur les processeurs 0, 1, 3 et 6, un seul consommateur et une compilation terminée avant chaque mesure. La sonde de démarrage chronomètre la création du processus jusqu’à la détection de l’annonce HTTP, avec sondage toutes les 20 ms. Le délai de lecture après panne démarre avant l’arrêt forcé et inclut le démarrage du serveur restauré.
+Both versions use the same driver, the same criteria, the same connector, processor affinity on cores 0, 1, 3, and 6, a single consumer, and a completed compilation prior to each measurement. The startup probe times the process creation to HTTP detection, polling every 20 ms. The post-failure read delay starts before forced shutdown and includes the restored server startup.
 
-### Coût de chaque admission vu par le client
+### Cost per admission as seen by the client
 
-| Processus et demande | Avant, ms | Après, ms |
+| Process and request | Before, ms | After, ms |
 | --- | ---: | ---: |
-| Initial, `reference` | 6 279,525 | 14,697 |
-| Initial, `cold` | 18,791 | 19,207 |
-| Initial, `slot-0` | 12,833 | 14,287 |
-| Initial, `slot-1` | 12,511 | 13,745 |
-| Initial, `slot-2` | 12,016 | 12,909 |
-| Initial, `slot-3` | 11,801 | 14,544 |
-| Initial, `slot-4` | 12,042 | 15,851 |
-| Initial, `slot-5` | 15,215 | 13,270 |
-| Initial, `slot-6` | 12,489 | 13,078 |
-| Initial, `slot-7` | 12,822 | 12,281 |
-| Initial, `slot-after-snapshot` | 12,506 | 13,346 |
-| Restauré, nouvelle soumission de `slot-after-snapshot` | 6 300,669 | 14,548 |
-| Restauré, doublon volontaire de `slot-after-snapshot` | 18,694 | 10,427 |
+| Initial, `reference` | 6 279.525 | 14.697 |
+| Initial, `cold` | 18.791 | 19.207 |
+| Initial, `slot-0` | 12.833 | 14.287 |
+| Initial, `slot-1` | 12.511 | 13.745 |
+| Initial, `slot-2` | 12.016 | 12.909 |
+| Initial, `slot-3` | 11.801 | 14.544 |
+| Initial, `slot-4` | 12.042 | 15.851 |
+| Initial, `slot-5` | 15.215 | 13.270 |
+| Initial, `slot-6` | 12.489 | 13.078 |
+| Initial, `slot-7` | 12.822 | 12.281 |
+| Initial, `slot-after-snapshot` | 12.506 | 13.346 |
+| Restored, new submission of `slot-after-snapshot` | 6 300.669 | 14.548 |
+| Restored, voluntary duplicate of `slot-after-snapshot` | 18.694 | 10.427 |
 
-Avec `RUST_LOG=info,gazflow_admission=debug`, le serveur journalise les durées cumulées sans identifiant de tâche ni contenu soumis. Le [pilote](../../scripts/d09/continuite.py) corrèle les marqueurs en ordre d’arrivée sur ce banc à client unique synchrone. Les deux sections de `admission_observations` donnent le démarrage, le temps de calcul de l’empreinte et la chronologie de chaque soumission acceptée. Les champs de `server_us` détaillent le passage au traitement bloquant, l’accès au réseau et à sa révision, l’obtention de l’identité binaire, la sérialisation et l’empreinte des entrées, la validation de l’étude, l’écriture durable puis la relecture du ticket. Les durées SQLite englobent l’attente du verrou. Le reste du temps client, `outside_handler_s`, inclut entre autres le protocole HTTP et les contrôles d’accès.
+With `RUST_LOG=info,gazflow_admission=debug`, the server logs accumulated durations without task identifier or submitted content. The [pilot](../../scripts/d09/continuite.py) correlates markers in arrival order on this single synchronous client-server benchmark. The two sections of `admission_observations` provide startup time, computation time for the fingerprint, and the chronology of each accepted submission. The fields of `server_us` detail the transition to blocking processing, access to the network and its revision, acquisition of the binary identity, serialization, and fingerprinting of inputs, study validation, durable writing, and then re-reading of the ticket. SQLite durations encompass waiting for the lock. The remainder of client time, `outside_handler_s`, includes among others the HTTP protocol and access controls.
 
-Avant correction, les premières admissions ont attendu respectivement 6 263 570 et 6 283 346 µs dans l’obtention de l’identité binaire. Les validations ont pris 1 053 et 1 105 µs, les écritures 4 373 et 4 658 µs. L’identité est commune au consommateur et au traitement HTTP. Un appel peut attendre la fin d’un calcul commencé par un autre fil. La durée d’attente et celle du calcul partagé peuvent donc se chevaucher et ne se somment pas.
+Before correction, the first admissions waited respectively 6,263,570 and 6,283,346 µs for binary identity acquisition. Validation took 1,053 and 1,105 µs, while writing took 4,373 and 4,658 µs. The identity is shared between consumer and HTTP processing. A call may wait for the completion of a calculation started by another thread. Thus, the waiting duration and shared computation duration may overlap and should not be summed.
 
-Le binaire serveur initialise désormais l’identité une seule fois avant d’ouvrir l’écoute HTTP. Il réutilise le même SHA-256 de l’image en cours d’exécution, lu sous Linux via `/proc/self/exe`. Les commandes de sauvegarde et de restauration ne le calculent pas. Une empreinte indisponible continue d’empêcher l’admission durable. Sur les 13 admissions après correction, la lecture de cette identité a pris au plus 3 µs. Le [contrôle de non-régression](../../scripts/d09/admission.py) refuse l’initialisation tardive pour chacun des deux processus, vérifie l’empreinte observée par rapport au binaire fourni au banc et conserve le verdict D09. Il échoue sur le témoin avant et réussit après.
+The server binary now initializes the identity only once before opening HTTP listening. It reuses the same SHA-256 from the currently running image, read under Linux via `/proc/self/exe`. Backup and restore commands do not perform this calculation. An unavailable fingerprint continues to block durable admission. Among the 13 admissions after correction, reading this identity took at most 3 µs. The [regression check](../../scripts/d09/admission.py) rejects late initialization for each of the two processes, verifies the observed fingerprint against the provided binary at the benchmark, and retains verdict D09. It fails on the pre-corrected reference case and succeeds after correction.
 
-### Identité des résultats et limites
+### Result identity and limits
 
-Dans les deux essais, quatre blocs étaient durables lors de la panne, couvrant 3 780 s. La copie a restitué exactement ses dix tâches, 96 blocs et 18 entrées d’audit. Le même créneau manque dans les deux essais. Le lien avec une écriture du journal n’est pas établi par ces anciens rapports. Les deux tentatives de la journée ont abouti à 92 blocs, 1 463 pas et 24 sorties sur 86 400 s. Les empreintes des blocs et du résultat final sont identiques entre référence et reprise et entre les deux versions. Le rejeu D07 produit la même empreinte sur 105 paquets et 100 événements uniques. Les entrées figées incluent l’identité du serveur et diffèrent donc entre les deux binaires. Les empreintes des inventaires doivent coïncider entre capture et restauration à l’intérieur de chaque essai.
+In both tests, four blocks were durable during the failure, covering 3 780 s. The copy restored exactly its ten tasks, 96 blocks, and 18 audit entries. The same time window is missing in both tests. A link with a journal entry is not established by these previous reports. Both daily attempts resulted in 92 blocks, 1 463 steps, and 24 outputs over 86 400 s. The fingerprints of the blocks and the final result are identical between reference and replay and between the two versions. The D07 replay produces the same fingerprint for 105 packages and 100 unique events. Fixed inputs include the server identity and thus differ between the two binaries. The inventory fingerprints must match between capture and restoration within each test.
 
-| Objet | SHA-256 |
+| Object | SHA-256 |
 | --- | --- |
-| Critères inchangés | `a352dd76056d6dc167071e14443e66981ce4786320422a13d19b9fcbe77ef1c3` |
-| Serveur instrumenté avant | `ec4d98ed1647b9a910d056d9df7027ff8322507d2524530a1330b98db1f51137` |
-| Serveur instrumenté après | `4ce825989d0cdd1f7b820911dcfa2ef0581e584a1873775640a803c9bf6ec8c6` |
-| Blocs de la journée | `9e75bef0916e00912952f380cbdd5047d0b78e0e956719feb53bd9b91963c5fe` |
-| Résultat hydraulique | `eaec882150de1839c492dd6babd85c037a6d3aef7dbf6f979bc42745f5d5ab62` |
-| Rejeu D07 | `e2fd69fc7c1c02732c15f5d2864f33fc005540c6ab9294424d0bb4fa1b451827` |
+| Unchanged criteria | `a352dd76056d6dc167071e14443e66981ce4786320422a13d19b9fcbe77ef1c3` |
+| Instrumented server before | `ec4d98ed1647b9a910d056d9df7027ff8322507d2524530a1330b98db1f51137` |
+| Instrumented server after | `4ce825989d0cdd1f7b820911dcfa2ef0581e584a1873775640a803c9bf6ec8c6` |
+| Daily blocks | `9e75bef0916e00912952f380cbdd5047d0b78e0e956719feb53bd9b91963c5fe` |
+| Hydraulic result | `eaec882150de1839c492dd6babd85c037a6d3aef7dbf6f979bc42745f5d5ab62` |
+| D07 replay | `e2fd69fc7c1c02732c15f5d2864f33fc005540c6ab9294424d0bb4fa1b451827` |
 
-## Rapprocher les écritures postérieures à la capture
+## Align journal entries after capture
 
-La perte simultanée d’une tâche et d’un audit ne suffit pas pour les associer. Dans le rapport D09 du 17 décembre 2026 de SHA-256 `635fe80fd092e743e5bb7e7ea7355a9284e6b290897b9eb18bdd2249c94b7023`, la capture contient 10 tâches et 25 audits. La source arrêtée en contient 11 et 26. La tâche `slot-after-snapshot` est absente à la reprise puis soumise deux fois. L’écriture 26 manque aussi. Ce rapport ne garde pas l’identifiant HTTP de la soumission. Son association avec l’écriture 26 reste donc indémontrée.
+The simultaneous loss of a task and an audit is insufficient to associate them. In the D09 report of 17 December 2026, SHA-256 `635fe80fd092e743e5bb7e7ea7355a9284e6b290897b9eb18bdd2249c94b7023`, the capture contains 10 tasks and 25 audits. The stopped source contains 11 and 26. Task `slot-after-snapshot` is missing at replay and then submitted twice. Entry 26 is also missing. This report does not retain the HTTP submission identifier. Its association with entry 26 remains undemonstrable.
 
-Le [lecteur complémentaire](../../scripts/d09/rapprochement.py) rend le code 1 pour cette preuve historique, le code 2 en cas de contradiction et le code 0 pour un rapprochement complet. Le [contre-test](../../scripts/d09/test_rapprochement.py) modifie uniquement des copies en mémoire. Le contrôle complémentaire s’ajoute à la recette D09 et à D10.
+The [complementary reader](../../scripts/d09/rapprochement.py) returns code 1 for this historical proof, code 2 in case of contradiction, and code 0 for a complete match. The [counter-test](../../scripts/d09/test_rapprochement.py) modifies only in-memory copies. The complementary check is added to the D09 and D10 acceptance tests.
 
-* Le banc dispose du pilote resté en mémoire et des deux bases privées arrêtées. Il garde l’identifiant de la tâche, l’empreinte de la demande, le SHA-256 des entrées figées par le serveur et le reçu `X-Gazflow-Audit-Id`. La route auditée ne contient pas la clé de tâche. Le reçu permet de confronter la réponse à la ligne du bon journal. Un même numéro peut être réutilisé après restauration, par exemple pour le premier accès anonyme refusé. `job_reconciliation` distingue les deux origines.
-* Avant la réémission, le banc exige une absence HTTP 404 sur la copie, une source à zéro tentative en attente, une décision et son journal inchangés, un reçu et une demande concordants. Deux POST identiques doivent ensuite donner deux reçus distincts mais une seule tentative de calcul. Après la mesure des délais, la même clé avec un autre calendrier doit provoquer un conflit HTTP 409 sur le champ `id`. Le résultat doit rester inchangé. Aucune approbation n’est réémise.
-* Un exploitant peut conserver ses propres demandes et reçus hors de la base. Un administrateur peut lire le journal de l’instance active. Si la source est perdue, son contenu postérieur à la capture reste inconnu. Faute de reçu, de source exploitable ou de certitude sur une exécution ou une décision, suspendre toute nouvelle émission et toute publication concernée, puis instruire l’écart. Conserver les deux journaux séparément. Ne jamais recréer une ligne d’audit ni redonner une approbation sur la seule foi d’un numéro.
+* The benchmark retains the pilot still in memory and the two stopped private databases. It keeps the task identifier, the request fingerprint, the SHA-256 of the fixed server inputs, and receipt `X-Gazflow-Audit-Id`. The audited path does not contain the task key. The receipt allows comparing the response to the correct journal line. The same number can be reused after restoration, for example for the first anonymous access refusal. `job_reconciliation` distinguishes the two origins.
+* Before re-emission, the benchmark requires the absence of an HTTP 404 on the copy, a source with zero pending attempts, unchanged decision and its log, a receipt and request that are consistent. Two identical POST requests must then yield two distinct receipts but only one calculation attempt. After measuring the delays, the same key with a different schedule must trigger an HTTP 409 conflict on the field `id`. The result must remain unchanged. No approval is re-emitted.
+* An operator may retain its own requests and receipts outside the database. An administrator may read the log of the active instance. If the source is lost, its content after capture remains unknown. In the absence of a receipt, an exploitable source, or certainty regarding an execution or a decision, suspend all new emissions and related publications, and then instruct the deviation. Keep the two logs separately. Never recreate an audit line or reissue an approval based solely on a number.
 
-Ce témoin concerne une tâche de calcul locale sans effet externe. Les empreintes permettent de détecter des contradictions internes. Elles n’authentifient pas un rapport et ne démontrent aucune garantie de livraison unique à un système tiers.
+This reference case concerns a local computation task with no external effect. Fingerprints enable detection of internal inconsistencies. They do not authenticate a report and provide no guarantee of unique delivery to a third-party system.
 
-## Retour arrière
+## Rollback
 
-Conserver la source arrêtée, la capture et la liste externe des demandes tant que le rapprochement des écritures est incomplet. Bloquer les publications si la protection, un inventaire ou une empreinte diffère. Pour revenir à la topologie précédente, soumettre son contenu en indiquant l’empreinte du réseau courant. Après un conflit, relire la révision active. Pour les correspondances, reprendre le fichier vérifié de la collecte précédente et relancer un rejeu neuf. Si un autre binaire est requis, reprendre sa sauvegarde compatible et requalifier le préfixe. B11 vérifie le binaire avant de reconstruire les calculs interrompus. Ne pas supprimer les baux ou réécrire les tables pour accélérer la reprise.
+Preserve the halted source, the capture, and the external list of requests as long as the write reconciliation is incomplete. Block publications if the protection, an inventory, or a fingerprint differs. To return to the previous topology, submit its content indicating the current network's fingerprint. After a conflict, re-read the active revision. For matches, retrieve the previously verified file from the collection and initiate a new replay. If another binary is required, restore its compatible backup and requalify the prefix. B11 verifies the binary before reconstructing interrupted calculations. Do not delete leases or rewrite tables to accelerate recovery.
 
-Lors de l’essai complémentaire du 18 décembre 2026, le reçu 26 de la source correspond à la tâche postérieure à la capture. Le reçu 26 de l’instance restaurée appartient à un contrôle anonyme. La nouvelle soumission, sa répétition et le conflit sont identifiés par les reçus 37 à 39. Les sept contradictions introduites séparément dans des copies du rapport sont rejetées.
+During the supplementary test on December 18, 2026, receipt 26 from the source corresponds to the task subsequent to capture. Receipt 26 from the restored instance belongs to an anonymous control. The new submission, its repetition, and the conflict are identified by receipts 37 to 39. The seven individual contradictions introduced into separate report copies are rejected.

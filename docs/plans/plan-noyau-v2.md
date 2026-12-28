@@ -1,124 +1,92 @@
-# Plan noyau v2 — ce qu'on construit et pourquoi
+# Core plan v2 - what is being built and why
 
-Ce document fixe **la cible scientifique et architecturale** de GazFlow. Les lots de travail
-détaillés sont dans [`plan-noyau-v2-lots.md`](plan-noyau-v2-lots.md). Les constats qui motivent le
-plan sont dans [`docs/science/audit-2026-12.md`](../science/audit-2026-12.md) (identifiants `A-…`).
+This document sets GazFlow's **scientific and architectural objectives**. The detailed work packages are in [`plan-noyau-v2-lots.md`](plan-noyau-v2-lots.md). The findings behind the plan appear in [`docs/science/audit-2026-12.md`](../science/audit-2026-12.md) (identifiers `A-…`).
 
-Ce plan **remplace** `implementation-plan.md`, `completion-plan.md`, `production-sprint-plan.md`
-et `operational-roadmap.md` pour tout ce qui touche au moteur de calcul. Ces fichiers reçoivent un
-bandeau « remplacé par » au lot L0.
+This plan **replaces** `implementation-plan.md`, `completion-plan.md`, `production-sprint-plan.md` and `operational-roadmap.md` for all aspects related to the computational engine. These files receive a banner "replaced by" at work package L0.
 
-## 1. En une page
+## 1. On one page
 
-**Problème.** GazFlow 0.2.0 a une loi de conduite juste depuis novembre 2026, mais le reste du
-moteur ne tient pas : régulateurs et compresseurs faux, transitoire sans ondes, résultats non
-convergés présentés comme valides, physique pilotée par 87 variables d'environnement, aucune
-validation externe (audit, §1 et §2).
+**Problem.** GazFlow 0.2.0 has a flow law only since November 2026, but the rest of the engine does not hold: false regulators and compressors, transient without waves, non-converged results presented as valid, physics driven by 87 environmental variables, no external validation (audit, §1 and §2).
 
-**Décision.** On écrit un **nouveau noyau de calcul** dans une bibliothèque séparée, et on y
-branche l'API, l'UI, l'import et les parseurs existants. L'ancien solveur reste en place jusqu'à
-parité, puis il est supprimé.
+**Decision.** Build a **new computational core** in a separate library and connect the existing API, UI, import pipeline and parsers to it. Keep the old solver until parity is reached, then remove it.
 
-**Idée directrice.** Un seul système d'équations, écrit une fois :
+**Guiding idea.** A single system of equations, written once:
 
-- les inconnues sont les **pressions aux nœuds** et les **débits massiques dans les éléments** ;
-- chaque élément (conduite, vanne, régulateur, station) fournit **ses équations** et leurs dérivées ;
-- le **stationnaire** est ce système sans les termes en ∂/∂t ; le **transitoire** est le même
-  système avec ces termes. L'état initial d'un transitoire est donc, par construction, un
-  équilibre exact du schéma ;
-- la **simulation** résout ce système à commandes données ; la **validation de nomination**
-  (NoVa) optimise sur ce même système en libérant les commandes.
+- the unknowns are the **pressures at nodes** and the **mass flow rates in elements**;
+- each element (pipe, valve, pressure regulator, station) provides its **equations** and their derivatives;
+- the **steady-state** is this system without the ∂/∂t terms; the **transient** is the same system with these terms. The initial state of a transient is thus, by construction, an exact equilibrium of the scheme;
+- **Simulation** solves this system under given control inputs; **Nomination Validation (NoVa)** optimizes over the same system by releasing the control inputs.
 
-**Ce qui est dans le plan détaillé** (arbitrages du 4 décembre 2026) : transitoire d'Euler
-isotherme, stations de compression complètes, thermique, qualité de gaz et énergie.
-**Validation** : solutions analytiques et outils open source en intégration continue.
-**Compatibilité** : rupture assumée, API et exports v2.
+**What is included in the detailed plan** (arbitrages of 4 December 2026): transient Euler isothermal, complete compression stations, thermal, gas quality, and energy. **Validation**: analytical solutions and open-source tools in continuous integration. **Compatibility**: assumed discontinuity, API and exports v2.
 
-**Ce qui n'est pas dans le plan** : estimation d'état en ligne, détection de fuite, optimisation
-dynamique, preuve d'infaisabilité par solveur global, comparaison directe à SIMONE (aucun cas de
-référence disponible). Voir §9.
+**What is not in the plan**: online state estimation, leak detection, dynamic optimization, global solver infeasibility proof, direct comparison to SIMONE (no reference cases available). See §9.
 
-## 2. Décisions
+## 2. Decisions
 
-| Id | Décision | Raison |
+| Id | Decision | Reason |
 |---|---|---|
-| D1 | Nouveau noyau dans une bibliothèque `gazflow-core` sans dépendance web ni fichier. | Tester la physique seule ; rendre impossible l'accès aux variables d'environnement depuis le calcul. |
-| D2 | Inconnues : pression par nœud, débit massique par élément (formulation nœuds-arcs). En stationnaire une conduite porte **un** débit (la continuité l'impose) ; en transitoire elle porte un débit par point de maillage. | Bilan de masse linéaire ; plus de racine carrée singulière à débit nul (A-C2) ; chaque organe devient une équation locale. |
-| D3 | État interne en SI strict : Pa absolus, kg/s, K, fractions molaires. Débit volumique normal uniquement aux entrées et sorties, avec conditions de référence explicites. | Supprime l'ambiguïté 0 °C / 15 °C (A-M10) et l'erreur d'origine sur le débit normal. |
-| D4 | Stationnaire et transitoire partagent l'assemblage du résidu. | État initial à l'équilibre (A-C6) ; mêmes organes dans les deux régimes (A-M21). |
-| D5 | Dérivées exactes par différentiation automatique sur les équations d'élément : nombres duaux pour la jacobienne, duaux vectoriels d'ordre 2 pour le hessien du NLP (une passe sur le lagrangien de l'élément). Chaque élément n'a que quelques variables locales, le coût est donc faible. | Jacobienne toujours cohérente avec le résidu (A-M13) ; hessien exact pour IPOPT (bien plus robuste qu'une approximation quasi-Newton). |
-| D6 | GERG-2008 comme équation d'état par défaut, sur toute la plage. Une EOS pseudo-critique simple reste disponible pour se comparer aux outils qui l'utilisent. PR-78 et la bande de mélange Papay↔PR-78 sont supprimés. | A-C8, A-M9 ; une seule référence, déjà liée. |
-| D7 | Organes à états (régulateur, station, clapet) écrits comme **conditions de complémentarité** : une seule équation non lisse par organe, qui contient tous ses modes. Résolution par **Newton semi-lisse** (le mode est relu à chaque itération de Newton, pas dans une boucle externe). La même écriture sert au NLP (programme à contraintes de complémentarité). | A-C1, A-M4, A-M13 ; pas d'heuristique de commutation ni d'hystérésis ; convergence locale superlinéaire démontrée pour cette classe de méthodes. |
-| D13 | Les éléments sans perte (`p₁ = p₂`) sont **contractés** avant résolution : leurs nœuds fusionnent. Une analyse structurelle précède tout calcul et nomme les causes d'un problème mal posé. | Une boucle d'éléments sans perte rend le système singulier (circulation indéterminée) ; système plus petit ; diagnostics lisibles. |
-| D14 | La performance est une exigence testée : budget chiffré (§5.3), bancs en intégration continue, régression de plus de 20 % bloquante. | Demande explicite ; évite de découvrir le coût de GERG ou du maillage en fin de chantier. |
-| D8 | Toute option de modèle ou de solveur est un champ d'une structure `ModelOptions` / `SolverOptions`, transmise dans la requête et recopiée dans le résultat. Aucune variable d'environnement dans le calcul. | A-M31 ; reproductibilité. |
-| D9 | Tout résultat porte un `status`. Un état non convergé n'est jamais renvoyé comme résultat exploitable ; aucun consommateur ne peut l'ignorer (type Rust distinct). | A-C3. |
-| D10 | Une simulation exige une condition de pression déclarée. Sans elle : erreur « problème sous-déterminé ». Plus d'ancre automatique. Le niveau de pression n'est libre qu'en mode NoVa. | A-M12. |
-| D11 | Aucune référence produite par GazFlow ne sert d'oracle. Les valeurs de non-régression sont admises seulement après recoupement externe et portent l'empreinte du modèle. | Audit, méthode. |
-| D12 | Rupture de compatibilité : API `/api/v2`, exports `gazflow-export/v2`. Les résultats v1 sont marqués non comparables. | Arbitrage. |
+| D1 | New kernel in library `gazflow-core` with no web or file dependencies. | Test the physics alone; make access to environment variables impossible during computation. |
+| D2 | Unknowns: pressure per node, mass flow rate per element (node-arc formulation). In steady state, a pipe carries **one** flow (mass continuity imposes this); in transient, it carries a flow per mesh point. | Linear mass balance; no square root singularity at zero flow (A-C2); each component becomes a local equation. |
+| D3 | Internal state in strict SI units: absolute Pa, kg/s, K, molar fractions. Volumetric flow rate is only specified at inlets and outlets, with explicit reference conditions. | Removes ambiguity between 0 °C and 15 °C (A-M10) and the original error in normal flow rate. |
+| D4 | Steady state and transient simulations share the residual assembly. | Initial state at equilibrium (A-C6); same components in both regimes (A-M21). |
+| D5 | Exact derivatives via automatic differentiation on element equations: dual numbers for the Jacobian, dual vectors of order 2 for the Hessian of the NLP (one pass on the element's Lagrangian). Each element has only a few local variables, so the cost is therefore low. | The Jacobian is always consistent with the residual (A-M13); exact Hessian for IPOPT (much more robust than a quasi-Newton approximation). |
+| D6 | GERG-2008 as default equation of state over the entire range. A simple pseudo-critical EOS remains available for comparison with tools that use it. PR-78 and the Papay↔PR-78 mixing band are removed. | A-C8, A-M9; a single reference, already linked. |
+| D7 | Components with states (regulator, station, valve) are written as **complementarity conditions**: one smooth non-differentiable equation per component, containing all its modes. Solved by **semi-smooth Newton** (the mode is re-evaluated at each Newton iteration, not in an external loop). The same formulation is used in the NLP (constraint complementarity program). | A-C1, A-M4, A-M13; no switching heuristic or hysteresis; local superlinear convergence has been proven for this class of methods. |
+| D13 | Elements with no loss (`p₁ = p₂`) are **contracted** before solving: their nodes merge. A structural analysis precedes all computations and identifies the causes of an ill-posed problem. | A loop of lossless elements makes the system singular (indeterminate circulation); smaller system; readable diagnostics. |
+| D14 | Performance is a tested requirement: budgeted cost (§5.3), continuous integration benchmarks, regression exceeding 20% blocking. | Explicit request; avoids discovering the cost of GERG or meshing at project end. |
+| D8 | Every model or solver option is a field in a `ModelOptions`/`SolverOptions` structure, passed in the request and copied into the result. No environment variables are used in the computation. | A-M31; reproducibility. |
+| D9 | Every result carries a `status`. A non-converged state is never returned as a usable result; no consumer can ignore it (distinct Rust-type). | A-C3. |
+| D10 | A simulation requires a declared pressure condition. Without it: error "underdetermined problem". No automatic anchoring. Pressure level is free only in NoVa mode. | A-M12. |
+| D11 | No output generated by GazFlow serves as an oracle. Non-regression values are accepted only after external reconciliation and carry the model's fingerprint. | Audit, method. |
+| D12 | Compatibility break: API `/api/v2`, exports `gazflow-export/v2`. Results v1 are marked as non-comparable. | Trade-off. |
 
 ## 3. Conventions
 
-### 3.1 Grandeurs et unités internes
+### 3.1 Internal quantities and units
 
-| Grandeur | Symbole | Unité interne | Remarque |
+| Quantity | Symbol | Internal unit | Remark |
 |---|---|---|---|
-| Pression | p | Pa absolus | bar et barg uniquement aux frontières d'entrée-sortie |
-| Débit massique | ṁ | kg/s | positif de `from` vers `to` de l'élément |
-| Température | T | K | |
-| Composition | x | fractions molaires, Σ = 1 | 21 constituants GERG-2008 |
-| Longueur, diamètre, rugosité, altitude | L, D, k, h | m | |
-| Injection nodale | s | kg/s | positive si le gaz entre dans le réseau |
+| Pressure | p | Absolute Pa | bar and barg only at inlet-outlet boundaries |
+| Mass flow rate | ṁ | kg/s | positive from `from` to `to` within the element |
+| Temperature | T | K | |
+| Composition | x | molar fractions, Σ = 1 | 21 components GERG-2008 |
+| Length, diameter, roughness, altitude | L, D, k, h | m | |
+| Node injection | s | kg/s | positive if gas enters the network |
 
-### 3.2 Débit volumique normal
+### 3.2 Normal volumetric flow rate
 
-Le débit normal n'existe qu'en entrée-sortie : `Q_n = ṁ / ρ_n`, avec `ρ_n` la masse volumique aux
-conditions de référence. Une structure `ReferenceConditions { temperature_k, pressure_pa }`
-accompagne toute valeur en volume normal ou en énergie par volume. Deux cas :
+The normal flow rate exists only at inlet and outlet: `Q_n = ṁ / ρ_n`, with `ρ_n` being the volumetric density under reference conditions. A structure `ReferenceConditions { temperature_k, pressure_pa }` accompanies any value expressed in normal volume or energy per unit volume. Two cases:
 
-- **GasLib** : la conversion utilise `normDensity` du fichier (`ṁ = Q_n · normDensity`). Elle ne
-  dépend donc pas de la température de référence (voir A-H2, à documenter au lot L3).
-- **Autres sources** : `ρ_n` vient de l'EOS aux conditions déclarées par la source ; valeur par
-  défaut 0 °C, 101 325 Pa (« normal »), annoncée dans la réponse.
+- **GasLib**: the conversion uses `normDensity` from the file (`ṁ = Q_n · normDensity`). It thus does not depend on the reference temperature (see A-H2, to be documented in work package L3).
+- **Other sources**: `ρ_n` comes from the EOS under the conditions declared by the source; default value is 0 °C, 101 325 Pa ("normal"), stated in the response.
 
-Le mot « Nm³ » est réservé à 0 °C. À 15 °C on écrit « Sm³ ».
+The term "Nm³" is reserved for 0 °C. At 15 °C, it is written as "Sm³".
 
-### 3.3 Pouvoir calorifique
+### 3.3 Calorific value
 
-PCS et indice de Wobbe selon l'ISO 6976, avec température de combustion et température de
-comptage **déclarées**. La valeur par défaut est fixée au lot L2 d'après les prescriptions du transporteur français, source citée ; elle n'est pas codée de mémoire. L'énergie vaut
-`E = Q_n · PCS` seulement si les deux utilisent la même référence de volume ; le type Rust
-l'impose.
+PCS and Wobbe index according to ISO 6976, with combustion and counting temperatures **declared**. The default value is set in work package L2 based on the transporter's regulations, cited as source; it is not stored in memory. Energy equals `E = Q_n · PCS` only if both use the same volume reference; the Rust type imposes this.
 
-## 4. Modèle physique cible
+## 4. Target physical model
 
-Chaque équation ci-dessous doit se retrouver dans `docs/science/model/` avec la même notation
-(voir §7). Quand une formule de détail dépend d'une source (coefficients de cartes GasLib, norme),
-l'agent la **recopie de la source citée** et note la référence ; il ne la reconstitue pas de
-mémoire.
+Each equation below must be present in `docs/science/model/` with the same notation (see §7). When a detailed formula depends on a source (map coefficients from GasLib, standard), the agent **copies the formula from the cited source** and records the reference; it does not reconstruct it from memory.
 
-### 4.1 Gaz
+### 4.1 Gas
 
-- Masse volumique `ρ = p / (Z·R_s·T)`, `R_s = R/M(x)`.
-- Interface d'EOS : `Z`, `ρ`, `∂ρ/∂p|_T`, `∂ρ/∂T|_p`, `c_p`, `c_v`, `κ`, coefficient de
-  Joule-Thomson `μ_JT`, vitesse du son, enthalpie massique `h(p, T, x)`.
-- Implémentations : `Gerg2008` (défaut) ; `PseudoCritical` (Papay ou forme AGA linéaire
-  `Z = 1 + 0,257·p_r − 0,533·p_r/T_r`, à partir de `p_c`, `T_c`, `M` fournis par le jeu de
-  données), pour reproduire les modèles de la littérature GasLib ; `IdealGas` pour les tests et
-  certains benchmarks.
-- Viscosité dynamique : Lee-Gonzalez-Eakin pour gaz naturel ; méthode valable pour mélanges
-  riches en H₂ au-delà d'un seuil documenté (choix et validation contre CoolProp au lot L2).
-- Pouvoir calorifique : ISO 6976 sur 21 constituants.
+- Volumetric density `ρ = p / (Z·R_s·T)`, `R_s = R/M(x)`.
+- EOS interface: `Z`, `ρ`, `∂ρ/∂p|_T`, `∂ρ/∂T|_p`, `c_p`, `c_v`, `κ`, Joule-Thomson coefficient `μ_JT`, speed of sound, specific enthalpy `h(p, T, x)`.
+- Implementations: `Gerg2008` (default); `PseudoCritical` (Papay or linear AGA form `Z = 1 + 0,257·p_r − 0,533·p_r/T_r`, derived from `p_c`, `T_c`, `M` provided by the data set), to reproduce GasLib literature models; `IdealGas` for testing and some benchmarks.
+- Dynamic viscosity: Lee-Gonzalez-Eakin for natural gas; method valid for hydrogen-rich mixtures above a documented threshold (choice and validation against CoolProp in work package L2).
+- Calorific value: ISO 6976 for 21 components.
 
-### 4.2 Conduite, régime permanent
+### 4.2 Pipe, steady state
 
-Bilan de quantité de mouvement, terme cinétique négligé (option pour l'inclure) :
+Mass balance, kinetic term neglected (option to include):
 
 ```
 dp/dx = − λ·ṁ·|ṁ| / (2·D·A²·ρ) − ρ·g·sin α
 ```
 
-Sur un tronçon à `Z_m`, `T_m` constants, de dénivelée `Δh = h₂ − h₁` :
+On a segment with `Z_m`, `T_m` constant, and elevation difference `Δh = h₂ − h₁`:
 
 ```
 p₁² − e^s · p₂² = λ·L_e·Z_m·R_s·T_m / (D·A²) · ṁ·|ṁ|
@@ -128,41 +96,29 @@ p_m = ⅔·(p₁ + p₂ − p₁·p₂/(p₁ + p₂))        (forme sans 0/0 qua
 Z_m = Z(p_m, T_m, x)
 ```
 
-Cette équation est écrite **par maille** ; une conduite d'une seule maille en est le cas
-particulier. C'est la même équation de maille qui sert en transitoire (§4.3) : il n'y a qu'une
-loi de conduite dans le noyau.
+This equation is written **per cell**; a single-cell pipe is its special case. It is the same cell equation used in transient simulations (§4.3): there is only one flow law in the core.
 
-Coefficient de frottement `λ(Re, k/D)` avec `Re = 4·|ṁ| / (π·D·μ)` **réel** :
+Friction coefficient `λ(Re, k/D)` with `Re = 4·|ṁ| / (π·D·μ)` **real**:
 
-- laminaire `λ = 64/Re` ;
-- turbulent : Colebrook-White ou Hofer (explicite), au choix dans `ModelOptions` ; Nikuradse
-  (pleinement rugueux) disponible pour comparaison. Colebrook-White est résolu à la précision
-  machine par un nombre **fixe** d'itérations (algorithme de Clamond, 2009, ou équivalent), pour
-  rester dérivable automatiquement et sans test d'arrêt ;
-- raccord C¹ entre Re = 2000 et 4000 ;
-- rendement de conduite `η` : `λ_eff = λ/η²`.
+- Laminar `λ = 64/Re`;
+- Turbulent flow. Choose Colebrook-White or Hofer (explicit) in `ModelOptions`. Nikuradse (fully rough) is available for comparison. Solve Colebrook-White to machine precision in a **fixed** number of iterations (Clamond’s algorithm, 2009, or equivalent) to allow automatic differentiation without a stopping test.
+- C¹ continuity between Re = 2000 and 4000;
+- Pipe efficiency `η`: `λ_eff = λ/η²`.
 
-Conséquence utile : en laminaire `λ·ṁ·|ṁ|` est **linéaire en ṁ**. L'équation de conduite est donc
-régulière à débit nul sans terme de régularisation artificiel.
+Useful consequence: in laminar flow, `λ·ṁ·|ṁ|` is **linear in ṁ**. The flow equation is thus regular at zero flow without requiring artificial regularization terms.
 
-Mise en œuvre imposée : la routine de frottement ne renvoie pas `λ` (infini à débit nul) mais
-`g(ṁ) = λ·|ṁ|`, qui vaut `16·π·D·μ` en laminaire ; le raccord laminaire-turbulent se fait sur
-`g`, avec une régularité **C²** (nécessaire au hessien exact du NLP). Le terme de frottement
-s'écrit partout `g(ṁ)·ṁ`.
+Mandatory implementation: the friction routine does not return `λ` (infinite at zero flow) but returns `g(ṁ) = λ·|ṁ|`, which equals `16·π·D·μ` in laminar flow; the laminar-turbulent transition occurs at `g`, with a regularity **C²** (required for the exact Hessian of the NLP). The friction term is written everywhere as `g(ṁ)·ṁ`.
 
-### 4.3 Conduite, régime transitoire (Euler isotherme)
+### 4.3 Pipe, transient regime (isothermal Euler)
 
 ```
 ∂ρ/∂t + (1/A)·∂ṁ/∂x = 0
 (1/A)·∂ṁ/∂t + ∂p/∂x + (1/A²)·∂(ṁ²/ρ)/∂x = − λ·ṁ·|ṁ| / (2·D·A²·ρ) − ρ·g·sin α
 ```
 
-Le terme convectif `∂(ṁ²/ρ)/∂x` est optionnel et désactivé par défaut (négligeable quand la
-vitesse du gaz est très inférieure à celle du son). L'inertie `∂ṁ/∂t` est **toujours** présente :
-c'est elle qui manque aujourd'hui (A-C4).
+The convective term `∂(ṁ²/ρ)/∂x` is optional and disabled by default (negligible when gas velocity is much smaller than sound speed). Inertia `∂ṁ/∂t` is **always** present: this is what is currently missing (A-C4).
 
-**Discrétisation.** Schéma boîte implicite (Kolb, Lang, Bales, 2010) : inconnues `(p_i, ṁ_i)`
-aux points de maillage de chaque conduite, équations écrites au centre de chaque maille.
+**Discretization.** Box-implicit scheme (Kolb, Lang, Bales, 2010): unknowns `(p_i, ṁ_i)` at the mesh points of each pipe, equations written at the center of each cell.
 
 ```
 continuité :  [ρ_i + ρ_{i+1}]^{n+1} − [ρ_i + ρ_{i+1}]^n      ṁ_{i+1}^{n+1} − ṁ_i^{n+1}
@@ -170,10 +126,7 @@ continuité :  [ρ_i + ρ_{i+1}]^{n+1} − [ρ_i + ρ_{i+1}]^n      ṁ_{i+1}^{n
                                2·Δt                                  A·Δx
 ```
 
-La quantité de mouvement est écrite sous **forme p² à ajustement exponentiel** : l'équation est
-multipliée par p, et la gravité est intégrée exactement sur la maille au lieu d'être moyennée.
-La limite stationnaire reproduit alors exactement la formule du §4.2, pente comprise, quel que
-soit `Δx`, et les mailles se composent exactement.
+Momentum is written in **p² form with exponential adjustment**: the equation is multiplied by p, and gravity is integrated exactly over the cell rather than being averaged. The steady-state limit then reproduces exactly the formula of §4.2, including slope, regardless of `Δx`, and cells compose exactly.
 
 ```
 s_c  = 2·g·(h_{i+1} − h_i) / (Z_c·R_s·T_c)          Z_c = Z(p_m de la maille, T_c, x)
@@ -186,116 +139,65 @@ p̄·[ṁ_i + ṁ_{i+1}]^{n+1} − p̄·[ṁ_i + ṁ_{i+1}]^n     e^{s_c}·(p_{i
 Φf = Z_c·R_s·T_c · g(ṁ)·ṁ / (2·D·A²)                 p̄ = ½·(p_i + p_{i+1})^{n+1}
 ```
 
-Vérification : sans terme temporel et à débit uniforme,
-`p_i² − e^{s_c}·p_{i+1}² = Z_c·R_s·T_c·g(ṁ)·ṁ·Δx_e/(D·A²)`, soit l'équation du §4.2.
+Verification: without time term and with uniform flow, `p_i² − e^{s_c}·p_{i+1}² = Z_c·R_s·T_c·g(ṁ)·ṁ·Δx_e/(D·A²)`, i.e., the equation of §4.2.
 
-Une forme où la gravité serait moyennée aux deux bouts de la maille donnerait seulement une
-approximation de Padé de `e^s` (erreur en s³/12) : elle est **exclue**, car elle ferait
-diverger le stationnaire et la limite du transitoire sur les conduites en pente.
+A form in which gravity is averaged at both ends of the cell would yield only a Padé approximation of `e^s` (error of order s³/12): it is **excluded**, as it would cause divergence of the steady state and the transient limit on sloped pipes.
 
-Le terme convectif, quand il est activé, reçoit sa propre discrétisation, spécifiée et testée au
-lot L6 (hors chemin par défaut).
+The convective term, when activated, receives its own discretization, specified and tested in lot L6 (excluded by default).
 
-Ce choix de forme est vérifié par les tests du lot L6 (ordre de convergence, exactitude
-stationnaire avec et sans pente).
+This choice of form is verified by the tests in lot L6 (convergence order, steady-state accuracy with and without slope).
 
-**Propriétés exigées.**
+**Required properties.**
 
-- Conservation de la masse : avec `M = Σ A·Δx·(ρ_i + ρ_{i+1})/2`, le schéma vérifie une identité
-  discrète exacte. Pour Euler implicite : `M^{n+1} − M^n = Δt·(ṁ_entrant − ṁ_sortant)^{n+1}`.
-  Pour un intégrateur d'ordre 2, l'identité est celle du schéma (à écrire dans la doc et à
-  tester telle quelle). Elle tient à la tolérance de l'équation de continuité, qui a **sa propre
-  tolérance**, plus serrée que le reste (1e-12 relatif par défaut). `ρⁿ` est stocké, jamais
-  recalculé avec un autre modèle d'état.
-- Monotonie : le schéma boîte avec Euler implicite oscille maille à maille si le pas est trop
-  **petit** devant `Δx/c` (condition de type CFL inverse, de l'ordre de `Δt ≥ Δx/(2·(c − |v|))` ;
-  borne exacte à recopier de Kolb, Lang, Bales). Le contrôleur de pas respecte ce plancher, le
-  maillage des conduites longues est choisi en conséquence, et les conduites très courtes sont
-  traitées comme une seule maille algébrique.
-- Limite stationnaire : en supprimant les termes en `1/Δt`, on obtient le système stationnaire.
-  Le solveur stationnaire **est** cet assemblage sans terme temporel.
-- Intégration en temps : Euler implicite d'abord ; puis ordre 2 (BDF2 à pas variable ou
-  TR-BDF2) avec **contrôle du pas par estimation de l'erreur locale** sur p et ṁ.
+- Mass conservation: with `M = Σ A·Δx·(ρ_i + ρ_{i+1})/2`, the scheme verifies an exact discrete identity. For implicit Euler: `M^{n+1} − M^n = Δt·(ṁ_entrant − ṁ_sortant)^{n+1}`. For an integrator of order 2, the identity is that of the scheme (to be written in the documentation and tested as is). It stems from the continuity equation tolerance, which has **its own tolerance**, tighter than the rest (1e-12 relative by default). `ρⁿ` is stored, never recomputed with another state model.
+- Monotonicity: the box scheme with implicit Euler oscillates cell by cell if the time step is too **small** compared to `Δx/c` (a CFL-type inverse condition of order `Δt ≥ Δx/(2·(c − |v|))`; exact bound to be copied from Kolb, Lang, Bales). The time-step controller respects this lower bound, the mesh of long pipes is chosen accordingly, and very short pipes are treated as a single algebraic cell.
+- Steady-state limit: by removing terms involving `1/Δt`, the steady-state system is obtained. The steady-state solver **is** this assembly without temporal terms.
+- Time integration: implicit Euler first; then order 2 (BDF2 with variable step or TR-BDF2) with **step control by local error estimation** on p and ṁ.
 
-**Nœuds.** Pression continue entre toutes les extrémités d'éléments reliées au nœud ; bilan
-`Σ ṁ_entrants − Σ ṁ_sortants + s = V_nœud·dρ/dt` (`V_nœud = 0` par défaut).
+**Nodes.** Pressure is continuous across all ends of elements connected to a node; balance `Σ ṁ_entrants − Σ ṁ_sortants + s = V_nœud·dρ/dt` (`V_nœud = 0` by default).
 
-### 4.4 Organes
+### 4.4 Components
 
-Chaque organe relie deux nœuds, porte un débit `ṁ` et fournit une équation par mode.
+Each component connects two nodes, carries a flow rate `ṁ`, and provides one equation per mode.
 
-| Organe | Modes et équations |
+| Component | Modes and equations |
 |---|---|
 | ShortPipe | `p₁ = p₂` |
-| Vanne | ouverte : `p₁ = p₂` ; fermée : `ṁ = 0` |
-| Clapet anti-retour | passant : `p₁ = p₂`, exige `ṁ ≥ 0` ; bloqué : `ṁ = 0`, exige `p₁ ≤ p₂` |
-| Résistance | `p₁ − p₂ = ζ·ṁ·|ṁ| / (2·ρ_amont·A²)` (ou perte fixe pour le type linéaire GasLib) |
-| Régulateur / vanne de régulation GasLib | **En service** (automatique) : régule `p₂ = p_consigne` ; grand ouvert `p₂ = p₁ − Δp_ouvert(ṁ)` si l'amont ne suffit pas ; se ferme (`ṁ = 0`) si l'aval est plus haut. **By-pass forcé** (commande) : `p₁ = p₂`, débit dans les deux sens. **Fermé forcé** (commande) : `ṁ = 0`. Consigne de débit : voir forme projetée. |
-| Vanne à Cv | CEI 60534, écoulement compressible avec facteur de détente `Y` et écoulement critique |
-| Station de compression | **Arrêt** (commande) : `ṁ = 0`. **By-pass** (commande) : `p₁ = p₂`, `ṁ ≥ 0`. **En service** : consigne et limites (§4.5) ; si la consigne est inférieure à l'aspiration et qu'un by-pass existe, la station se comporte en by-pass. |
+| Valve | open: `p₁ = p₂`; closed: `ṁ = 0` |
+| Check valve | passing: `p₁ = p₂`, requires `ṁ ≥ 0`; blocked: `ṁ = 0`, requires `p₁ ≤ p₂` |
+| Resistance | `p₁ − p₂ = ζ·ṁ·|ṁ| / (2·ρ_amont·A²)` (or fixed loss for the GasLib linear type) |
+| Regulator / control valve GasLib | **In service** (automatic): regulates `p₂ = p_consigne`; fully open `p₂ = p₁ − Δp_ouvert(ṁ)` if upstream does not suffice; closes (`ṁ = 0`) if downstream is higher. **Forced bypass** (control): `p₁ = p₂`, flow in both directions. **Forced closed** (control): `ṁ = 0`. Setpoint flow: see projected shape. |
+| Cv valve | IEC 60534, compressible flow with expansion factor `Y` and critical flow |
+| Compression station | **Stop** (control): `ṁ = 0`. **Bypass** (control): `p₁ = p₂`, `ṁ ≥ 0`. **In service**: setpoint and limits (§4.5); if setpoint is below suction and a bypass exists, the station operates in bypass mode. |
 
-**Commande ou calcul ?** Les états *forcés* (vanne ouverte ou fermée, by-pass forcé, arrêt) sont
-des **données** de la simulation : scénario, événement, décision `.cdf`. Ce que le noyau calcule,
-c'est le comportement automatique d'un organe en service. En mode NoVa, les états forcés sont
-fixés par scénario ou énumérés (§4.8).
+**Control or calculation?** The *forced* states (valve open or closed, forced bypass, shutdown) are **inputs** to the simulation: scenario, event, decision `.cdf`. What the core computes is the automatic behavior of an organ in operation. In NoVa mode, forced states are set by scenario or enumerated (§4.8).
 
-**Écriture par complémentarité (D7).** Le tableau ci-dessus décrit les modes ; le code n'écrit
-pas une équation par mode mais **une équation non lisse par organe**, dont les modes sont les
-branches. Notation : `a ⟂ b` signifie `a ≥ 0`, `b ≥ 0`, `a·b = 0`.
+**Writing by complementarity (D7).** The table above describes the modes; the code does not write an equation per mode but **a non-smooth equation per organ**, whose modes are the branches. Notation: `a ⟂ b` means `a ≥ 0`, `b ≥ 0`, `a·b = 0`.
 
-- Clapet : `0 ≤ ṁ ⟂ (p₂ − p₁) ≥ 0`. Passant si `ṁ > 0` (alors `p₂ = p₁`), bloqué si `p₂ > p₁`.
-- Régulateur en service, avec `p_cible = min(p₁ − Δp_ouvert(ṁ), p_consigne)` :
-  `0 ≤ ṁ ⟂ (p₂ − p_cible) ≥ 0`. On retrouve : régulation (`ṁ > 0`, `p₂ = p_consigne`), grand
-  ouvert (`ṁ > 0`, `p₂ = p₁ − Δp_ouvert`), fermé (`ṁ = 0`, `p₂ ≥ p_cible`).
-  **`Δp_ouvert(ṁ)` doit s'annuler à débit nul** (loi quadratique en ṁ) : avec une perte
-  constante, il existerait une plage de `p₂` où l'organe resterait fermé à tort. Les pertes
-  constantes des fichiers GasLib sont converties selon une règle écrite en ADR au lot L5a.
-- Débit maximal `ṁ_max`, ou consigne de débit (`ṁ_max = ṁ_consigne`) : forme projetée
-  `ṁ − Proj_[0, ṁ_max]( ṁ − c·(p₂ − p_cible) ) = 0`, `c > 0` étant un facteur d'échelle.
-- Forme générale à plusieurs limites (stations, §4.5). Chaque limite s'écrit comme une
-  **marge** `r_k ≥ 0` : `r_0 = p_consigne − p₂`, `r_1 = p₁ − p₁,min`, `r_2 = n_max − n`,
-  `r_3 = P_max − P`, etc. L'organe en service vérifie `min(r_0, r_1, …, r_k) = 0` (la marge la
-  plus contraignante est nulle, les autres sont positives) ; avec la possibilité de se fermer :
-  `0 ≤ ṁ ⟂ min(r_0, …, r_k) ≤ 0` au sens « débit nul, ou bien marge minimale nulle ». Le lot L5
-  écrit l'équation exacte et sa table de vérité, et vérifie que le signe de chaque marge est
-  cohérent avec le sens dans lequel la machine agit sur la grandeur (augmenter la vitesse
-  augmente `p₂`, diminue `p₁`).
+- Check valve: `0 ≤ ṁ ⟂ (p₂ − p₁) ≥ 0`. Open if `ṁ > 0` (then `p₂ = p₁`), blocked if `p₂ > p₁`.
+- Regulator in service with `p_cible = min(p₁ − Δp_ouvert(ṁ), p_consigne)`: `0 ≤ ṁ ⟂ (p₂ − p_cible) ≥ 0`. We recover: regulation (`ṁ > 0`, `p₂ = p_consigne`), wide open (`ṁ > 0`, `p₂ = p₁ − Δp_ouvert`), closed (`ṁ = 0`, `p₂ ≥ p_cible`). **`Δp_ouvert(ṁ)` must vanish at zero flow** (quadratic law in ṁ): with constant losses, there would exist a range of `p₂` where the organ would remain closed incorrectly. Constant losses from GasLib files are converted according to a rule written in ADR at work package L5a.
+- Maximum flow `ṁ_max`, or setpoint flow (`ṁ_max = ṁ_consigne`): projected form `ṁ − Proj_[0, ṁ_max]( ṁ − c·(p₂ − p_cible) ) = 0`; `c > 0` is a scaling factor.
+- General form with multiple limits (stations, §4.5). Each limit is written as a **margin** `r_k ≥ 0` : `r_0 = p_consigne − p₂`, `r_1 = p₁ − p₁,min`, `r_2 = n_max − n`, `r_3 = P_max − P`, etc. The active component checks `min(r_0, r_1, …, r_k) = 0` (the most constraining margin is zero, the others are positive); with the possibility of closing: `0 ≤ ṁ ⟂ min(r_0, …, r_k) ≤ 0` in the sense "flow rate is zero, or the margin is minimal zero". Lot L5 writes the exact equation and its truth table, and verifies that the sign of each margin is consistent with the direction in which the machine acts on the variable (increasing speed increases `p₂`, decreases `p₁`).
 
-Unicité. Deux organes identiques en parallèle, ou deux régulateurs de même consigne, donnent un
-système singulier (la répartition du débit est indéterminée). Parades, toutes déclarées et
-visibles dans le résultat : statisme sur les régulateurs (`p₂ = p_consigne − ε·ṁ`, ε donné en
-option, petit) ; résistance linéaire minimale d'un organe passant ; un organe dont les deux
-extrémités tombent dans le même groupe contracté porte un débit nul et est signalé.
+Uniqueness. Two identical components in parallel, or two regulators with the same setpoint, result in a singular system (the flow distribution is indeterminate). Workarounds, all declared and visible in the result: static behavior of regulators (`p₂ = p_consigne − ε·ṁ`, ε given as an option, small); minimal linear resistance of a passing component; one component whose both ends fall into the same contracted group has zero flow and is flagged.
 
-Chaque condition devient une équation du système. Résolution :
+Each condition becomes an equation of the system. Solution:
 
-- près de la solution, fonction `min` (ou projection) et **Newton semi-lisse** : la branche
-  active est relue à chaque itération et dérivée automatiquement. C'est équivalent à une
-  stratégie d'ensemble actif primale-duale ; il n'y a ni boucle externe, ni hystérésis ;
-- loin de la solution, la fonction de **Fischer-Burmeister** `φ(a, b) = a + b − √(a² + b²)`
-  remplace `min` : `½‖F‖²` est alors dérivable et la recherche linéaire a une direction de
-  descente garantie. Le passage de l'une à l'autre se fait sur un critère de résidu, écrit dans
-  `SolverOptions` ;
-- règle déterministe quand `a = b` ; nouvelle tentative sur l'autre branche si la jacobienne est
-  singulière ; refactorisation dès que l'ensemble actif change ; détection de cycle, puis
-  continuation pseudo-transitoire (§5.1).
+- Near the solution, function `min` (or projection) and **semi-smooth Newton**: the active branch is re-evaluated at each iteration and its derivative is automatically computed. This is equivalent to a primal-dual active set strategy; there is no external loop, nor hysteresis;
+- Far from the solution, the **Fischer-Burme-merister** function `φ(a, b) = a + b − √(a² + b²)` replaces `min`: `½‖F‖²` is then differentiable and the linear search has a guaranteed descent direction. The transition from one to the other occurs on a residual criterion, written in `SolverOptions`;
+- Deterministic rule when `a = b`; new attempt on the other branch if the Jacobian is singular; refactorization whenever the active set changes; cycle detection, followed by pseudo-transient continuation (§5.1).
 
-Chaque organe expose **deux formes** de la même loi, côte à côte dans le même module et testées
-l'une contre l'autre : la forme équation (simulation) et la forme contraintes (paires `(a, b)`
-et inégalités, pour le NLP, §4.8).
+Each component exposes **two forms** of the same law, side by side within the same module and tested against each other: the equation form (simulation) and the constraint form (pairs `(a, b)` and inequalities, for the NLP, §4.8).
 
-Pour chaque organe, le lot L5 écrit la **table de vérité** (régions de l'espace `(p₁, p₂, ṁ)` →
-mode) et teste chaque région et chaque frontière. Le mode de chaque organe est une **sortie**
-du calcul, relue sur la solution.
+For each component, lot L5 writes the **truth table** (regions of the space `(p₁, p₂, ṁ)` → mode) and tests each region and each boundary. The mode of each component is an **output** of the calculation, re-evaluated on the solution.
 
-En transitoire, les organes restent algébriques : la même équation est résolue à chaque pas.
+In transient mode, components remain algebraic: the same equation is solved at each time step.
 
-Détente isenthalpique dans tous les organes de laminage : `h(p₂, T₂, x) = h(p₁, T₁, x)`
-(actif quand la thermique est activée).
+Isenthalpic expansion in all laminating components: `h(p₂, T₂, x) = h(p₁, T₁, x)` (active when thermal effects are enabled).
 
-### 4.5 Station de compression
+### 4.5 Compressor station
 
-Grandeurs, par machine :
+Parameters per machine:
 
 ```
 H_ad  = κ/(κ−1) · Z₁·R_s·T₁ · [ (p₂/p₁)^((κ−1)/κ) − 1 ]        hauteur isentropique [J/kg], κ = exposant isentropique
@@ -304,237 +206,125 @@ Q₁    = ṁ / ρ(p₁, T₁)                                           débit 
 T₂    = T₁ · [ 1 + ( (p₂/p₁)^((κ−1)/κ) − 1 ) / η_ad ]           température de refoulement
 ```
 
-`κ` est l'exposant isentropique du gaz réel à l'aspiration, pas `c_p/c_v`. Avec GERG-2008, une
-variante exacte est proposée en option : `H = h(p₂, s₁) − h₁`, puis `T₂` par
-`h(p₂, T₂) = h₁ + H/η_ad`. Les cartes GasLib étant définies avec la formule ci-dessus, c'est elle
-qui sert par défaut avec ces données.
+`κ` is the real gas isentropic exponent at suction, not `c_p/c_v`. With GERG-2008, an exact variant is available as an option: `H = h(p₂, s₁) − h₁`, followed by `T₂` via `h(p₂, T₂) = h₁ + H/η_ad`. Since GasLib maps are defined using the above formula, this version is used by default with these data.
 
-- **Turbocompresseur** : la vitesse `n` est une **inconnue** par machine, avec l'équation
-  `H_carte(Q₁, n) = H_ad(p₁, p₂)`. `H_ad(Q₁, n)` et `η_ad(Q₁, n)` biquadratiques, lignes de pompage et
-  d'étouffement, plage de vitesse `[n_min, n_max]` (fichiers `.cs` GasLib).
-- **Compresseur à piston** : débit `Q₁ = V_op·n`, limites de taux et de couple (formules du
-  format GasLib, à recopier de la source).
-- **Entraînement** : puissance maximale fonction de la vitesse et de la température ambiante ;
-  consommation spécifique fonction de la puissance ; **gaz carburant** prélevé à l'aspiration
-  quand l'entraînement est une turbine à gaz : l'inconnue de l'élément est le débit d'entrée
-  `ṁ_e`, et le débit de sortie vaut `ṁ_s = ṁ_e − ṁ_carburant(P)`. Les bilans des deux nœuds
-  utilisent chacun le leur.
-- **Configuration** : étages en série d'unités en parallèle ; le débit se répartit également
-  entre unités identiques ; la configuration est donnée (requête ou `.cdf`) ou choisie par
-  énumération (faisable, puissance minimale).
-- **Station** : pertes de charge d'entrée et de sortie, refroidisseur (`T₂` plafonnée à la
-  consigne de l'aéroréfrigérant), by-pass interne.
+- **Turbocompressor**: the speed `n` is an **unknown** per machine, governed by equation `H_carte(Q₁, n) = H_ad(p₁, p₂)`. `H_ad(Q₁, n)` and `η_ad(Q₁, n)` are quadratic, pump and throttling lines, speed range `[n_min, n_max]` (GasLib files `.cs`).
+- **Piston compressor**: mass flow rate `Q₁ = V_op·n`, limits on flow rate and torque (GasLib format formulas, to be copied from source).
+- **Drive**: maximum power as a function of speed and ambient temperature; specific consumption as a function of power; **fuel gas** drawn at suction when drive is a gas turbine: the element's unknown is the inlet flow rate `ṁ_e`, and outlet flow rate equals `ṁ_s = ṁ_e − ṁ_carburant(P)`. Each node balance uses its own value.
+- **Configuration**: stages in series of parallel units; flow rate is equally distributed among identical units; configuration is given (request or `.cdf`) or selected by enumeration (feasible, minimum power).
+- **Station**: inlet and outlet pressure losses, cooler (`T₂` capped at the air refrigerant setpoint), internal bypass.
 
-**Commande.** Une consigne (pression de refoulement, pression d'aspiration, débit, taux ou
-vitesse) et une liste de **limites**. On les écrit toutes comme des marges positives et on
-impose que la plus contraignante soit nulle (forme générale du §4.4) :
+**Control**: a setpoint (discharge pressure, suction pressure, flow rate, rate or speed) and a list of **limits**. All limits are written as positive margins, and the most constraining one is set to zero (general form of §4.4):
 
-- limites « hautes », qui remplacent la consigne quand elles sont atteintes : pression de
-  refoulement maximale, pression d'aspiration minimale, vitesse maximale, puissance maximale,
-  étouffement ;
-- limites « basses », que la machine ne peut pas satisfaire seule : pompage et vitesse
-  minimale. Deux traitements possibles, au choix dans les données de la station : **recyclage**
-  (un débit de recyclage devient une inconnue, la machine reste sur sa ligne de pompage), ou
-  statut explicite **« hors enveloppe »** avec la limite en cause. Jamais de point silencieux
-  sous la ligne de pompage ;
-- consigne inférieure à l'aspiration : by-pass si la station en a un
-  (`p_cible = max(p₁ − Δp_bp, …)`), sinon arrêt de la compression signalé. Une station ne
-  lamine jamais avec une hauteur négative.
+- high limits, which override the setpoint when reached: maximum discharge pressure, minimum suction pressure, maximum speed, maximum power, throttling;
+- lower limits that the machine cannot satisfy alone: pumping and minimum speed. Two possible treatments, selectable in the station data: **recycling** (a recycling flow becomes an unknown, the machine remains on its pumping line), or explicit status **"out-of-envelope"** with the involved limit. No silent points below the pumping line;
+- setpoint below suction: bypass if the station has one (`p_cible = max(p₁ − Δp_bp, …)`), otherwise compression shutdown is signaled. A station never laminates with negative height;
 
-Le résultat indique quelle équation est active et les marges aux autres limites. **Aucun point de
-fonctionnement hors enveloppe n'est renvoyé sans le dire.**
+The result indicates which equation is active and the margins at the other limits. **No out-of-envelope operating point is returned without explicit indication;**
 
-### 4.6 Thermique
+### 4.6 Thermal
 
-Conduite, régime permanent, par maille :
+Pipe, steady state, per cell:
 
 ```
 ṁ·c_p·dT/dx = − π·D·U·(T − T_sol) + ṁ·c_p·μ_JT·dp/dx − ṁ·g·sin α
 ```
 
-Forme sans division par `ṁ` (valable dans les deux sens d'écoulement) ; à débit nul elle donne
-`T = T_sol`.
+Form without division by `ṁ` (valid in both flow directions); at zero flow it yields `T = T_sol`.
 
-`U` : coefficient d'échange global (donnée GasLib `heatTransferCoefficient`, ou valeur déclarée).
-Nœud : mélange enthalpique, `Σ_entrants ṁ·h + ṁ_injecté·h_injecté = (Σ_sortants ṁ)·h(T_nœud)`,
-avec une référence d'enthalpie **commune à toutes les compositions**. Organes : §4.4 et §4.5.
+`U`: global heat transfer coefficient (GasLib `heatTransferCoefficient` input, or declared value). Node: mixture enthalpy, `Σ_entrants ṁ·h + ṁ_injecté·h_injecté = (Σ_sortants ṁ)·h(T_nœud)`, with a common enthalpy reference **across all compositions**. Components: §4.4 and §4.5.
 
-Résolution : à débits fixés, les températures aux nœuds et le long des conduites forment un
-système linéaire amont (décentré selon le sens du débit). On itère hydraulique ↔ thermique
-jusqu'au point fixe (critère sur T et sur p). Un arc à débit presque nul peut changer de sens
-d'une itération à l'autre : le couplage est amorti, les contributions sont pondérées
-continûment par le débit, et la non-convergence du point fixe est un statut explicite. Transitoire : la température est transportée avec
-le gaz et relaxe vers le sol (lot L7b).
+At fixed flow rates, temperatures at nodes and along pipes form an upwind linear system with the stencil determined by flow direction. Iterate hydraulics ↔ thermal calculations to a fixed point using criteria on both T and p. A link with near-zero flow can reverse between iterations. The coupling is damped, contributions are weighted continuously by flow, and failure to converge to the fixed point has an explicit status. In transient calculations, temperature travels with the gas and relaxes toward the soil temperature (work package L7b).
 
-### 4.7 Qualité de gaz et énergie
+### 4.7 Gas quality and energy
 
-- Chaque entrée a une composition. Régime permanent : à débits fixés, la composition aux nœuds
-  est la solution d'un système linéaire amont en débits molaires (même structure que la
-  thermique), itéré avec l'hydraulique puisque `ρ` et `Z` dépendent de `x`.
-- Transitoire : **suivi par lots** dans chaque conduite (file de tranches de gaz avec masse et
-  composition), sans diffusion numérique ; mélange parfait aux nœuds. Les lots sont repérés en
-  **coordonnée de masse** et alimentés par les flux d'extrémité du schéma boîte (`ṁ·Δt`) : la
-  masse totale des lots d'une conduite égale son linepack, exactement. La composition utilisée
-  par l'équation d'état est celle du pas précédent (décalage d'un pas, documenté).
-- Grandeurs dérivées par nœud et par livraison : PCS, Wobbe, densité relative, fraction H₂.
-- Nominations en énergie : une sortie peut être spécifiée en kWh/h ; le débit massique s'en
-  déduit par le PCS local, dans la boucle de point fixe.
+- Each input has a composition. Steady state: at fixed flows, node composition is the solution of an upstream linear system in molar flows (same structure as thermal), iterated with hydraulic, since `ρ` and `Z` depend on `x`.
+- Transient: **traced in parcels** within each pipe (gas slices with mass and composition), without numerical diffusion; perfect mixing at nodes. Parcels are identified by **mass coordinate** and fed by the end-flows from the box scheme (`ṁ·Δt`): the total mass of parcels in a pipe equals its linepack, exactly. The composition used in the equation of state is that of the previous time step (one-step delay, documented).
+- Derived quantities per node and per delivery: PCS, Wobbe, relative density, hydrogen fraction.
+- Energy-based nominations: an output may be specified in kWh/h; the mass flow rate is derived from the local PCS within the fixed-point loop.
 
-### 4.8 Validation de nomination (NoVa)
+### 4.8 Validation of nomination (NoVa)
 
-Problème d'optimisation non linéaire sur **le même système** que la simulation :
+Nonlinear optimization problem on **the same system** as the simulation:
 
-- variables : pressions, débits, et **commandes** (consignes de station, de régulateur) ;
-- contraintes d'égalité : équations de nœuds et d'éléments ;
-- bornes : pressions contractuelles et techniques, enveloppes des machines ;
-- phase 1 : minimiser la somme des écarts aux bornes ; phase 2 (si phase 1 nulle) : minimiser la
-  puissance de compression ou le gaz carburant ;
-- organes : quand les commandes sont libres, la consigne disparaît du problème ; l'organe est
-  décrit par son **domaine de fonctionnement** (régulateur en service : `ṁ ≥ 0`,
-  `0 ≤ p₁ − p₂ ≤ Δp_max` ; station : enveloppe des machines). Les consignes sont déduites du
-  point trouvé. Il ne reste de complémentarité que là où elle est physique (clapets), traitée
-  par relaxation régularisée (`a·b ≤ τ`, τ décroissant jusqu'à une valeur finale fixée par
-  rapport à la tolérance d'acceptation) ;
-- hessien exact (D5) ;
-- états réellement discrets (vanne ouverte ou fermée, configuration de station) : fixés par les
-  décisions fournies (`.cdf`, requête), ou explorés par énumération bornée ; pas de
-  programmation en nombres entiers dans ce plan.
+- variables: pressures, flows, and **controls** (station and regulator setpoints);
+- equality constraints: node and element equations;
+- bounds: contractual and technical pressure limits, machine envelopes;
+- phase 1: minimize the sum of deviations from bounds; phase 2 (if phase 1 is zero): minimize compression power or fuel gas consumption;
+- components: when controls are free, the setpoint disappears from the problem; the component is described by its **operating domain** (regulator in service: `ṁ ≥ 0`, `0 ≤ p₁ − p₂ ≤ Δp_max`; station: machine envelope). Setpoints are derived from the solution. Complementarity remains only where it is physical (valves), treated by regularized relaxation (`a·b ≤ τ`, τ decreasing until a final value set relative to the acceptance tolerance);
+- exact Hessian (D5);
+- truly discrete states (valve open or closed, station configuration): fixed by the provided decisions (`.cdf`, request), or explored by bounded enumeration; no integer programming in this framework.
 
-**Sens du verdict.**
+**Decision direction.**
 
-- `Feasible` : un point a été trouvé **et** confirmé en deux temps, indépendamment de
-  l'optimiseur : (1) une **simulation** est relancée avec les commandes déduites du point
-  (consignes, états), en partant de ce point ; (2) toutes les bornes et enveloppes sont
-  contrôlées sur le résultat de cette simulation. La simulation exige une condition de pression
-  (D10) : elle est posée sur une frontière désignée dans le rapport, dont le débit calculé doit
-  retrouver le débit nominé à une tolérance déclarée. Le point est joint au verdict.
-- `NotFound` : aucun point trouvé. Ce n'est **pas** une preuve d'infaisabilité.
-- `Infeasible` : uniquement quand c'est démontré par un argument simple (bilan de matière
-  impossible, sortie non reliée à une entrée).
+- `Feasible`: a point has been found **and** confirmed in two stages, independently of the optimizer: (1) a **simulation** is restarted with the commands derived from the point (setpoints, states), starting from that point; (2) all bounds and envelopes are checked against the result of this simulation. The simulation requires a pressure condition (D10): it is set on a boundary designated in the report, and the computed flow rate must recover the nominal flow rate within a declared tolerance. The point is attached to the verdict.
+- `NotFound`: no point was found. This is **not** proof of infeasibility.
+- `Infeasible`: only when demonstrated by a simple argument (impossible mass balance, outlet not connected to an inlet).
 
-## 5. Numérique
+## 5. Numerical
 
-### 5.1 Système et résolution
+### 5.1 System and solution
 
-- **Préparation structurelle (D13).**
-  1. Contraction : les éléments en `p₁ = p₂` (shortPipes, vannes ouvertes) fusionnent leurs
-     nœuds (union-find). Leurs débits se reconstituent après coup par bilan sur un arbre couvrant
-     de chaque groupe ; s'il reste une boucle d'éléments sans perte, la circulation y est
-     indéterminée : elle est fixée à zéro et **signalée**. La contraction est refaite quand une
-     vanne change d'état.
-  2. Composantes : une composante sans condition de pression est `IllPosed` en stationnaire
-     (pression indéterminée) ; en transitoire elle est légitime (gaz piégé, masse conservée).
-     Ce contrôle est aussi **dynamique** : un régulateur, un clapet ou une station qui se ferme
-     pendant la résolution peut isoler une zone sans demande. À chaque itération, les
-     composantes des éléments passants sont recalculées ; la pression d'une zone flottante est
-     figée à sa valeur courante et la zone est **signalée** dans le résultat.
-  3. Rang structurel : couplage maximal sur le graphe équations-inconnues ; en cas de défaut, la
-     décomposition de Dulmage-Mendelsohn désigne les équations en trop et les inconnues libres
-     (par exemple deux organes qui imposent la même pression). Le message nomme les objets.
-- **Inconnues.** `[p aux nœuds contractés ; ṁ par élément ; points intérieurs des conduites ;
-  commandes éventuelles]`. En stationnaire, **une maille par conduite par défaut** (la forme p²
-  est exacte à `Z`, `T` constants ; le raffinement est une option, testée). Le maillage fin ne
-  sert qu'au transitoire et à la thermique.
-- **Mise à l'échelle.** Pression et débit de référence par réseau ; lignes et colonnes
-  équilibrées.
-- **Algèbre linéaire.** LU creuse avec pivotage (`faer`), derrière un trait pour pouvoir changer
-  de bibliothèque. Analyse symbolique faite une fois par topologie et réutilisée (itérations de
-  Newton, pas de temps, cas N-1 voisins). Les blocs intérieurs des conduites sont tridiagonaux
-  par blocs 2×2 : l'ordonnancement (COLAMD ou équivalent) doit donner un remplissage quasi
-  linéaire ; un banc le vérifie.
-- **Newton semi-lisse.** Jacobienne exacte (D5) ; traitement des organes décrit au §4.4
-  (Fischer-Burmeister loin de la solution, `min` près d'elle). Recherche linéaire sur `½‖F‖²`
-  mis à l'échelle. Le pas est limité pour que les pressions restent au-dessus d'un plancher
-  positif ; les tables de propriétés ont un prolongement C¹ hors de leur plage.
-- **Mondialisation.** En cas d'échec, continuation **pseudo-transitoire à capacité nodale** : on
-  ajoute à chaque nœud un terme de stockage fictif et on avance à pas croissant jusqu'au régime
-  permanent. Elle est indépendante du transitoire physique (moins coûteuse, et elle régularise
-  les zones flottantes) et reste en place après le lot L6. Elle remplace la continuation en
-  charge, les rampes de taux compresseur et les préréglages par taille de réseau.
-- **Initialisation.** Résolution d'un réseau linéarisé (loi laminaire en p²), puis Newton.
-  Démarrage à chaud systématique quand un état voisin existe (séries, N-1, capacité).
-- **Convergence.** Critères relatifs : bilan de masse par nœud rapporté au débit qui traverse le
-  nœud (plancher documenté), équations d'élément rapportées à leur échelle, norme du pas.
-  Tolérance par défaut 1e-8 relative.
-- **Statut.** `Converged`, `NotConverged { raison, itérations, pire équation }`,
-  `IllPosed { objets, raison }`.
-- **Déterminisme.** Mêmes entrées et mêmes options ⇒ même résultat au bit près sur une machine
-  donnée. L'assemblage parallèle écrit chaque contribution d'élément dans un emplacement
-  préalloué ; aucune somme ne dépend de l'ordre des fils.
-- **Vérification des dérivées.** Pour chaque élément, un test compare la jacobienne automatique à
-  des différences finies sur des points tirés au hasard, y compris près des raccords.
+- **Structural preparation (D13).**
+  1. Contraction: elements in `p₁ = p₂` (short pipes, open valves) merge their nodes (union-find). Their flow rates are reconstructed afterwards by mass balance on a spanning tree of each group; if a loop of elements without pressure loss remains, circulation is undetermined: it is fixed to zero and **reported**. Contraction is reapplied whenever a valve changes state.
+  2. Components: a component without a pressure constraint is `IllPosed` in steady state (pressure undetermined); in transient it is legitimate (gas trapped, mass conserved). This check is also **dynamic**: a regulator, a valve, or a station that closes during solution may isolate a zone with no demand. At each iteration, the components of passing elements are recalculated; the pressure of a floating zone is fixed at its current value and the zone is **reported** in the result.
+  3. Structural rank: maximum coupling on the equations-unknowns graph; in case of defect, the Dulmage-Mendelsohn decomposition identifies redundant equations and free unknowns (for example, two components imposing the same pressure). The message names the objects.
+- **Unknowns.** `[p aux nœuds contractés ; ṁ par élément ; points intérieurs des conduites ; commandes éventuelles]`. In steady state, **one cell per pipe by default** (the form p² is exact at `Z`, `T` constants; refinement is an option, tested). The fine mesh serves only for transient and thermal calculations.
+- **Scaling.** Reference pressure and flow rate per network; rows and columns are balanced.
+- **Linear algebra.** LU factorization with pivoting (`faer`), behind a separator to allow library switching. Symbolic analysis is performed once per topology and reused (Newton iterations, time steps, N-1 neighbor cases). The internal blocks of pipes are tridiagonal by 2×2 blocks: the ordering (COLAMD or equivalent) must yield nearly linear fill-in; a benchmark verifies this.
+- **Semi-smooth Newton.** Exact Jacobian (D5); treatment of components described in §4.4 (Fischer-Burmeister far from solution, `min` near solution). Linear search on `½‖F‖²` scaled appropriately. The step is limited to ensure pressures remain above a positive lower bound; property tables have C¹ extensions beyond their nominal range.
+- **Globalization.** On failure, use **pseudo-transient continuation with nodal capacity**. Add a fictitious storage term to each node and advance with increasing steps until steady state. This procedure is independent of the physical transient, costs less and regularizes floating zones. It remains in place after work package L6. It replaces load continuation, compressor ratio ramps and presets based on network size.
+- **Initialization.** Solution of a linearized network (laminar law in p²), followed by Newton iteration. Warm start is systematically applied when a neighboring state exists (series, N-1, capacity).
+- **Convergence.** Relative criteria: mass balance per node relative to the flow rate crossing the node (documented lower bound), element equations normalized by their scale, step norm. Default tolerance 1e-8 relative.
+- **Status.** `Converged`, `NotConverged { raison, itérations, pire équation }`, `IllPosed { objets, raison }`.
+- **Determinism.** Same inputs and options ⇒ identical result bit-by-bit on a given machine. Parallel assembly writes each element contribution into a pre-allocated location; no sum depends on the order of connections.
+- **Derivative verification.** For each element, a test compares the automatic Jacobian to finite differences evaluated at randomly selected points, including near junctions.
 
-### 5.2 Intégration en temps
+### 5.2 Time integration
 
-- Le système transitoire est **algébro-différentiel** (les organes et les nœuds sans volume
-  donnent des équations algébriques). L'intégrateur doit donc être L-stable et « stiffly
-  accurate » : Euler implicite (ordre 1), puis BDF2 à pas variable ou TR-BDF2 (ordre 2).
-- Newton modifié : la factorisation est conservée d'une itération et d'un pas à l'autre ; on ne
-  refactorise que si la convergence ralentit, si le pas change au-delà d'un rapport fixé ou si
-  la topologie change. C'est le principal levier de performance en transitoire.
-- Après une discontinuité (événement, saut de condition aux limites, changement d'ensemble
-  actif) : un pas d'Euler implicite sans contrôle d'erreur, puis redémarrage à l'ordre 1 et
-  remontée. Le pas ne descend pas sous le plancher de monotonie du schéma (§4.3).
-- L'indice du système dépend de la topologie (un organe qui impose un débit entre deux conduites
-  peut le porter à 2). L'estimation d'erreur ne porte donc que sur les composantes
-  différentielles (masse volumique et débit moyens par maille). Rapport de pas successifs borné
-  à 2 pour BDF2.
-- Condensation : les inconnues intérieures d'une conduite peuvent être éliminées en un bloc à
-  deux ports (complément de Schur par conduite, en parallèle). À activer si les bancs le
-  justifient.
-- Option ultérieure, non retenue par défaut : méthodes linéairement implicites (Rosenbrock), une
-  seule factorisation par pas.
+- The transient system is **algebraic-differential** (components and nodes without volume yield algebraic equations). The integrator must therefore be L-stable and "stiffly accurate": Euler implicit (order 1), followed by BDF2 with variable step or TR-BDF2 (order 2).
+- Modified Newton: factorization is preserved from one iteration to the next; refactorization occurs only if convergence slows down, if the step size changes beyond a fixed ratio, or if the topology changes. This is the main performance lever in transient simulations.
+- After a discontinuity (event, jump in boundary conditions, change in active set): an implicit Euler step without error control, followed by restart at order 1 and recovery. The step size does not go below the monotonicity plane of the scheme (§4.3).
+- The system index depends on the topology (a component imposing a flow between two pipes may raise it to 2). Thus, error estimation applies only to differential components (density and average flow rates per cell). The ratio of successive steps is bounded by 2 for BDF2.
+- Condensation: internal variables of a pipe can be eliminated in a block of two-port elements (Schur complement per pipe, in parallel). To be activated if benchmarks justify it.
+- Future option, not default: linearly implicit methods (Rosenbrock), one factorization per time step.
 
-### 5.3 Budget de performance (D14)
+### 5.3 Performance budget (D14)
 
-Cibles sur une machine de bureau à 8 cœurs, à confirmer par la première mesure du lot concerné.
-Un écart de plus d'un facteur 3 déclenche une analyse avant de poursuivre.
+Targets on a desktop machine with 8 cores, to be confirmed by the first measurement of the relevant work package. An error exceeding a factor of 3 triggers an analysis before proceeding.
 
-| Calcul | Cible |
+| Computation | Target |
 |---|---|
-| Stationnaire isotherme, GasLib-135 (démarrage à froid) | < 10 ms |
-| Stationnaire isotherme, GasLib-582 | < 50 ms |
-| Stationnaire isotherme, GasLib-4197 | < 300 ms |
-| Stationnaire avec thermique et qualité, GasLib-582 | < 500 ms |
-| Transitoire 24 h, GasLib-135, pas contrôlé | < 2 s |
-| Transitoire 24 h, GasLib-582, pas contrôlé | < 10 s |
-| Transitoire 24 h, GasLib-4197, pas contrôlé | < 2 min |
-| N-1 complet en simulation, GasLib-582 (démarrage à chaud) | < 20 s |
+| Steady-state isothermal, GasLib-135 (cold start) | < 10 ms |
+| Steady-state isothermal, GasLib-582 | < 50 ms |
+| Steady-state isothermal, GasLib-4197 | < 300 ms |
+| Steady-state with thermal and quality effects, GasLib-582 | < 500 ms |
+| Transient 24 h, GasLib-135, controlled step size | < 2 s |
+| Transient 24 h, GasLib-582, controlled step size | < 10 s |
+| Transient 24 h, GasLib-4197, controlled step size | < 2 min |
+| Full N-1 simulation, GasLib-582 (warm start) | < 20 s |
 | NoVa, GasLib-135 | < 5 s |
-| Évaluation d'état du gaz (Z et dérivées) par table | < 0,2 µs ; mesure directe GERG à faire |
+| Gas state evaluation (Z and derivatives) via lookup table | < 0.2 µs; direct GERG measurement to be performed |
 
-Ordres de grandeur qui fondent ces cibles : après contraction, GasLib-582 en stationnaire fait
-de l'ordre de 10³ inconnues, GasLib-4197 de l'ordre de 10⁴ ; un transitoire sur GasLib-582 maillé
-à 1–2 km, de l'ordre de 10⁴ inconnues. Ces systèmes se factorisent en bien moins d'une seconde.
+Order of magnitude that underpin these targets: after contraction, GasLib-582 in steady state involves about 10³ unknowns, GasLib-4197 about 10⁴; a transient on GasLib-582 meshed at 1–2 km involves about 10⁴ unknowns. These systems factorize in well less than one second.
 
-Leviers, dans l'ordre : démarrage à chaud ; réutilisation de la factorisation (refactorisation
-numérique à pivots figés si la bibliothèque le permet, à vérifier pour `faer`) ; contraction ;
-une maille par conduite en stationnaire ; **propriétés du gaz** (voir ci-dessous) ;
-condensation des conduites ; assemblage parallèle déterministe.
+Levers, in order: hot start; reuse of factorization (numerical refactorization with fixed pivots if the library allows, to be verified for `faer`); contraction; one cell per pipe in steady state; **gas properties** (see below); pipe condensation; deterministic parallel assembly.
 
-**Propriétés du gaz.** GERG-2008 est coûteux (résolution itérative de la masse volumique).
-Régimes choisis automatiquement et annoncés dans l'estampille :
+**Gas properties.** GERG-2008 is costly (iterative resolution of volumetric density). Regimes selected automatically and announced in the stamp:
 
-1. gaz unique, calcul isotherme : table à **une dimension** en p ;
-2. gaz unique, thermique active : table bicubique en (p, T) ;
-3. plusieurs sources : table sur le **simplexe des mélanges de sources** (la composition en tout
-   point est une combinaison des compositions d'entrée ; avec k sources la table a k − 1
-   dimensions de plus), tant que k reste petit ; au-delà, évaluation directe en parallèle.
+1. Single gas, isothermal calculation using a **one-dimensional** table in p;
+2. single gas, active thermal: bicubic table in (p, T);
+3. multiple sources: table on the **simplex of mixture sources** (the composition at any point is a combination of the inlet compositions; with k sources, the table has k − 1 dimensions additional), as long as k remains small; beyond that, direct parallel evaluation.
 
-Règles pour que Newton reste exact : le **résidu** utilise toujours la valeur du modèle retenu,
-continue (jamais de re-linéarisation en cours de résolution) ; seules les dérivées peuvent être
-retardées. Les dérivées renvoyées par une table sont **celles de l'interpolant**, pas des
-dérivées tabulées à part. Erreur de table bornée et testée (< 1e-6 relatif sur Z).
+Rules to ensure Newton remains exact: the **residual** always uses the value of the model retained, continuous (no re-linearization during solution); only derivatives may be delayed. Derivatives returned by a table are **those of the interpolant**, not derivatives tabulated separately. Table error is bounded and tested (< 1e-6 relative on Z).
 
-L'EOS reste en `f64` : elle renvoie valeurs **et dérivées partielles**, et une fonction
-d'adaptation les injecte dans les nombres duaux. On ne différencie pas automatiquement à travers
-GERG.
+The EOS remains in `f64`: it returns values **and partial derivatives**, and an adaptation function injects them into dual numbers. Automatic differentiation is not performed through GERG.
 
 ## 6. Architecture
 
-### 6.1 Découpage
+### 6.1 Partitioning
 
-`back/` devient un espace de travail Cargo :
+`back/` becomes a Cargo workspace:
 
 ```
 back/
@@ -563,23 +353,16 @@ back/
   oracles/                        conteneurs et scripts de comparaison (pandapipes, CoolProp, …)
 ```
 
-### 6.2 Règles
+### 6.2 Rules
 
-1. `gazflow-core` ne lit ni fichier ni variable d'environnement. Un test de compilation ou un
-   lint l'impose (`std::env` et `std::fs` interdits dans la bibliothèque).
-2. Le réseau en entrée du noyau est **typé et validé** : un organe est une variante d'`enum`
-   avec ses propres champs, pas une « conduite » avec un champ `kind`. Une valeur manquante est
-   une erreur d'import, jamais une valeur par défaut silencieuse.
-3. Les équations d'élément sont génériques sur le type scalaire (`f64` ou nombre dual). Une
-   seule écriture sert au résidu et à la jacobienne. Chaque organe à complémentarité expose en
-   plus sa forme contraintes pour le NLP (§4.4), testée contre la forme équation.
-4. Le noyau renvoie `Result<Solution, SolveError>` où `Solution` n'existe que convergée. Les
-   diagnostics d'un échec sont dans `SolveError`.
-5. Toute réponse porte un `ModelStamp` : version, options complètes, empreinte du réseau et des
-   conditions aux limites, EOS, loi de frottement, conditions de référence.
-6. Aucun identifiant de jeu de données, aucun seuil par nombre de nœuds dans le noyau.
+1. `gazflow-core` neither reads files nor environment variables. A compilation test or a lint enforces this (`std::env` and `std::fs` are forbidden in the library).
+2. The input network to the core is **typed and validated**: an organ is a variant of `enum` with its own fields, not a "pipe" with a `kind` field. A missing value is an import error, never a silent default value.
+3. The element equations are generic with respect to the scalar type (`f64` or dual number). A single formulation is used for both the residual and the Jacobian. Each component with complementarity exposes, in addition, its constraint form for the NLP (§4.4), tested against the equation form.
+4. The kernel returns `Result<Solution, SolveError>`; `Solution` exists only upon convergence. Failure diagnostics are stored in `SolveError`.
+5. Every response carries a `ModelStamp`: version, complete options, network and boundary condition fingerprint, EOS, friction law, reference conditions.
+6. No data set identifier, no node count-based threshold within the kernel.
 
-### 6.3 Flux
+### 6.3 Flow
 
 ```
 fichiers ──► gazflow-io ──► Network typé ──┐
@@ -588,12 +371,11 @@ requête API v2 (options, conditions) ──────┼──► gazflow-cor
                                            └── studies (N-1, capacité, NoVa) réutilisent le même assemblage
 ```
 
-## 7. Documentation cible
+## 7. Target documentation
 
-La documentation est un livrable de chaque lot, pas une étape finale. Règle : **un lot n'est
-terminé que si sa section de documentation est écrite et relue contre le code**.
+Documentation is a deliverable of each work package, not a final step. Rule: **a work package is considered complete only if its documentation section is written and reviewed against the code**.
 
-### 7.1 Arborescence
+### 7.1 Hierarchy
 
 ```
 docs/
@@ -623,124 +405,80 @@ docs/
     plan-noyau-v2.md, plan-noyau-v2-lots.md
 ```
 
-### 7.2 Règles de rédaction
+### 7.2 Writing rules
 
-- Chaque document de `model/` suit le même plan : **ce que le modèle représente**, équations avec
-  unités, hypothèses, domaine de validité, **ce qu'il ne représente pas**, où c'est dans le code
-  (chemin du module), quel cas de validation le couvre, références bibliographiques.
-- Une affirmation de la doc sur le comportement du code cite un test qui la vérifie. Les mots
-  « validé », « prouvé », « conservatif » exigent un cas de la matrice de validation au vert.
-- La doc décrit l'état présent. L'historique des phases va dans le journal git, pas dans les
-  documents de science. `equations.md` et `validation.md` actuels sont archivés dans
-  `docs/archive/v1/` avec un bandeau, puis remplacés.
-- `README.md` (racine du dépôt) : la section « ce que fait GazFlow » est réécrite à la fin de
-  chaque lot majeur pour ne dire que ce qui est validé.
-- `AGENTS.md` : la liste des sources de vérité est mise à jour au lot L1.
+- Each `model/` document follows the same structure: **what the model represents**, equations with units, assumptions, validity domain, **what it does not represent**, where it is in the code (module path), which validation case it covers, bibliographic references.
+- A documentation statement about the code's behavior cites a test that verifies it. The words « validated », « proven », « conservative » require a validation case in the green matrix.
+- The documentation describes the current state. The history of phases is recorded in the git log, not in scientific documents. Current `equations.md` and `validation.md` are archived in `docs/archive/v1/` with a banner, then replaced.
+- `README.md` (root of the repository): the section « what GazFlow does » is rewritten at the end of each major work package to state only what is validated.
+- `AGENTS.md`: The list of truth sources is updated at batch L1.
 
-## 8. Stratégie de validation
+## 8. Validation strategy
 
-Quatre niveaux, tous en intégration continue. Seuils provisoires, à figer au lot LV.
+Four levels, all in continuous integration. Provisional thresholds, to be fixed at work package LV.
 
-| Niveau | Contenu | Oracle | Seuil |
+| Level | Content | Oracle | Threshold |
 |---|---|---|---|
-| V1 Analytique | Conduite horizontale, inclinée, série, parallèle, boucle, branche à débit nul, laminaire | Formule fermée | 1e-8 relatif |
-| V2 Propriétés | Z, ρ, c_p, μ_JT, vitesse du son, viscosité, PCS sur une grille (p, T, x) | Référence première : sorties de l'implémentation NIST d'AGA8/GERG-2008 et tables de l'ISO 20765-2 ; ISO 6976. CoolProp en recoupement seulement | 1e-6 relatif contre la référence NIST ; tolérance par corrélation (viscosité) |
-| V3 Vérification numérique | Solutions manufacturées, ordre de convergence en Δx et Δt, conservation de la masse, limite stationnaire, temps d'arrivée d'une onde (L/c), période d'oscillation sans frottement (4L/c pour une extrémité fermée et l'autre à pression imposée ; 2L/c fermée aux deux bouts ; avec l'intégrateur d'ordre 2), coup de bélier (Δp = ρ·c·Δv) ; plancher de monotonie du schéma | Théorie | Ordre observé ≥ 1,8 pour un schéma d'ordre 2 ; masse à 1e-10 relatif |
-| V4 Inter-codes | Stationnaire : pandapipes sur GasLib-11, 24, 40, 135 et réseaux synthétiques ; faisabilité : GasModels.jl sur GasLib-40, 135, 582. Transitoire : benchmarks publiés (réseau triangulaire d'Osiadacz ; conduite longue de la littérature ; données TRR154 du corpus ; `morgen` sous Octave) | Outil tiers avec **mêmes lois de fermeture** (EOS, frottement) | 0,1 % sur p et ṁ à lois identiques ; écart expliqué sinon |
+| V1 Analytical | Horizontal, inclined, series, parallel, loop, branch with zero flow, laminar flow | Closed-form formula | 1e-8 relative |
+| V2 Properties | Z, ρ, c_p, μ_JT, speed of sound, viscosity, PCS on a mesh (p, T, x) | Reference first: NIST implementation of AGA8/GERG-2008 and ISO 20765-2; ISO 6976. CoolProp only in cross-validation | 1e-6 relative against NIST reference; tolerance by correlation (viscosity) |
+| V3 Numerical verification | Manufactured solutions, convergence order in Δx and Δt, mass conservation, steady-state limit, time of arrival of a wave (L/c), oscillation period without friction (4L/c for one closed end and the other at imposed pressure; 2L/c closed at both ends; with integrator of order 2), water hammer (Δp = ρ·c·Δv); monotonicity floor of the scheme | Theory | Observed order ≥ 1.8 for a scheme of order 2; mass at 1e-10 relative |
+| V4 Inter-code comparisons | Steady state: pandapipes on GasLib-11, 24, 40, 135 and synthetic networks; feasibility: GasModels.jl on GasLib-40, 135, 582. Transient: published benchmarks (triangular network of Osiadacz; long pipe from literature; TRR154 data from corpus; `morgen` under Octave) | Third-party tool with **identical closure laws** (EOS, friction) | 0.1% deviation on p and ṁ when laws are identical; deviation explained otherwise |
 
-Règles :
+Rules:
 
-- **Ce que chaque outil tiers sait faire est à vérifier dans sa documentation avant usage** ; le
-  plan ne le garantit pas. Points à contrôler au lot LV : lois de frottement et modèle de
-  compressibilité de pandapipes, et ses tolérances par défaut ; modèle de conduite et de
-  compresseur de GasModels.jl (lois simplifiées : un accord de faisabilité n'est probant que
-  dans un sens) ; existence et adéquation de simulateurs voisins (GasSteadySim.jl,
-  GasTransientSim.jl) ; CoolProp n'applique pas exactement GERG-2008 pour les mélanges et ne
-  fournit pas forcément la viscosité des mélanges ; source première du réseau triangulaire
-  (souvent cité via Ke et Ti, 2000) ; `morgen` est une plateforme de réduction de modèle,
-  utilisable seulement en recoupement.
-- Avant de comparer, on aligne EOS, loi de frottement, conditions de référence et conditions aux
-  limites, et on l'écrit dans la fiche du cas. Un écart résiduel a une cause identifiée ou le
-  cas est rouge.
-- Les oracles tournent dans des conteneurs dédiés (`back/oracles/`), produisent des fichiers de
-  référence versionnés avec l'empreinte de l'outil, et ne sont relancés que sur demande ;
-  l'intégration continue compare GazFlow à ces fichiers.
-- Tests de propriété (génération aléatoire de petits réseaux) : conservation de la masse,
-  invariance par renversement d'orientation d'un arc, invariance par renumérotation, symétrie.
-- `docs/science/validation/README.md` est généré ou vérifié par un script à partir des résultats
-  de tests, pour qu'il ne puisse pas diverger du code.
+- **What each third-party tool is capable of must be verified in its documentation before use**; this plan does not guarantee it. Points to check in the LV package: friction laws and compressibility model of pandapipes, and their default tolerances; pipe and compressor model of GasModels.jl (simplified laws: feasibility agreement is only valid in one direction); existence and adequacy of neighboring simulators (GasSteadySim.jl, GasTransientSim.jl); CoolProp does not apply GERG-2008 exactly to mixtures and does not always provide mixture viscosities; primary source of the triangular network (often cited via Ke and Ti, 2000); `morgen` is a model reduction platform, usable only in cross-validation.
+- Before comparison, EOS, friction law, reference conditions, and boundary conditions are aligned, and this is documented in the case file. A residual discrepancy must have an identified cause or the case is marked as red.
+- The oracles run within dedicated containers (`back/oracles/`), generate versioned reference files with the tool's fingerprint, and are only restarted upon request; continuous integration compares GazFlow to these files.
+- Property tests (random generation of small networks): mass conservation, invariance under reversal of arc orientation, invariance under node renumbering, symmetry.
+- `docs/science/validation/README.md` is generated or verified by a script based on test results, ensuring it cannot diverge from the code.
 
-### 8.1 Où placer les tests
+### 8.1 Where to place the tests
 
-Principe : **chaque test est placé à l'étage le plus bas capable d'attraper le défaut visé**, et
-chaque étage a un oracle qui ne dépend pas du code testé. Un défaut de loi physique doit faire
-échouer un test d'élément en quelques millisecondes, pas un test de réseau en fin de chaîne.
+Principle: **each test is placed at the lowest stage capable of catching the targeted defect**, and each stage has an oracle independent of the tested code. A physical law defect must cause a single element test to fail within milliseconds, not a network-level test at the end of the chain.
 
-| Étage | Ce qu'on y teste | Oracle | Où | Durée |
+| Stage | What is tested | Oracle | Where | Duration |
 |---|---|---|---|---|
-| T0 Propriétés du gaz | Z, ρ, dérivées, c_p, μ_JT, viscosité, PCS ; table contre évaluation directe | CoolProp, points de contrôle des normes | `gas/` (tests unitaires + fichiers de référence) | ms |
-| T1 Équation d'élément | Résidu nul sur un état calculé à la main, pour chaque organe et chaque branche ; unités ; signe ; symétrie par renversement | Formule fermée, calcul à la main écrit dans le test | `elements/*` | ms |
-| T2 Dérivées | Jacobienne et hessien automatiques contre différences finies, points aléatoires, y compris aux raccords et aux frontières de branche | Différences finies | test générique sur le trait d'élément | ms |
-| T3 Structure | Contraction, composantes, rang, messages d'erreur nommés | Petits graphes construits à la main | `assembly/structure.rs` | ms |
-| T4 Réseau analytique | Cas V1 : solution fermée de bout en bout | Formule fermée | `tests/validation/v1_*` | < 1 s |
-| T5 Invariants | Bilan de masse, d'énergie, par constituant ; invariance par orientation (éléments passifs) et renumérotation ; déterminisme au bit près ; résultat indépendant du mode ou de l'état de départ | Propriété elle-même, sur réseaux aléatoires (`proptest`) | `tests/properties/` | secondes |
-| T6 Vérification numérique | Ordres de convergence, conservation, ondes (V3) | Théorie, solutions manufacturées | `tests/validation/v3_*` | secondes à minutes |
-| T7 Inter-codes | Cas V4 contre fichiers de référence d'outils tiers | pandapipes, GasModels.jl, benchmarks publiés | `tests/validation/v4_*` | minutes |
-| T8 Études | NoVa, N-1, capacité, calibration sur cas d'école à réponse connue ; point faisable rejoué en simulation | Seuil calculable, expérience jumelle | `studies/`, `nova/` | secondes |
-| T9 Contrat | Réponses conformes à l'OpenAPI v2 ; présence de `status` et `model_stamp` ; unités | Schéma | `gazflow-server/tests/` | secondes |
-| T10 Parcours | Démonstration complète dans le navigateur | Scénario écrit | front | minutes |
-| TP Performance | Bancs du §5.3 | Cible chiffrée | `benches/` | minutes |
+| T0 Gas properties | Z, ρ, derivatives, c_p, μ_JT, viscosity, PCS; table against direct evaluation | CoolProp, standard control points | `gas/` (unit tests + reference files) | ms |
+| T1 Element equation | Null residual on a manually calculated state, for each component and each branch; units; sign; symmetry under reversal | Closed-form formula, manually calculated in the test | `elements/*` | ms |
+| T2 Derivatives | Automatic Jacobian and Hessian against finite differences, random points, including at junctions and branch boundaries | Finite differences | Generic test on the element trace | ms |
+| T3 Structure | Contraction, components, rank, named error messages | Small graphs manually constructed | `assembly/structure.rs` | ms |
+| T4 Analytical network | Case V1: closed-end solution from end to end | Closed-form formula | `tests/validation/v1_*` | < 1 s |
+| T5 Invariants | Mass and energy balance per constituent; invariance with orientation (passive elements) and renumbering; bit-level determinism; results independent of operating mode or initial state | Property itself, on random networks (`proptest`) | `tests/properties/` | seconds |
+| T6 Numerical verification | Convergence orders, conservation, waves (V3) | Theory, manufactured solutions | `tests/validation/v3_*` | seconds to minutes |
+| T7 Inter-code comparisons | Case V4 against reference files from third-party tools | pandapipes, GasModels.jl, published benchmarks | `tests/validation/v4_*` | minutes |
+| T8 Studies | NoVa, N-1, capacity, calibration on benchmark cases with known response; feasible point replayed in simulation | Calculable threshold, twin experiment | `studies/`, `nova/` | seconds |
+| T9 Contract | Responses conform to OpenAPI v2; presence of `status` and `model_stamp`; units | Scheme | `gazflow-server/tests/` | seconds |
+| T10 Path | Complete demonstration in the browser | Written scenario | front | minutes |
+| TP Performance | Benchmarks from §5.3 | Numerical target | `benches/` | minutes |
 
-Règles de placement :
+Placement rules:
 
-1. **Un test sentinelle par constat d'audit.** Chaque `A-…` reçoit un test nommé d'après lui
-   (`audit_a_c1_regulator_flow_equals_demand`), placé à l'étage le plus bas possible. Il échoue
-   sur l'ancien comportement. La table de correspondance constat → test est dans l'audit.
-2. **Tests aux frontières, pas au milieu.** Pour toute loi par morceaux : un test de chaque côté
-   et un sur la frontière (Re = 2000 et 4000 ; débit nul ; changement de sens ; `p₁ = p_consigne`
-   ; limite d'enveloppe ; écoulement critique ; pas de temps qui tombe sur un événement).
-3. **Tests de dégénérescence.** Débit nul partout ; réseau sans demande ; conduite très courte et
-   très longue dans le même réseau ; dénivelée seule sans débit (colonne hydrostatique, solution
-   fermée) ; 100 % H₂ ; une seule maille.
-4. **Tests différentiels entre chemins du noyau.** Stationnaire = limite du transitoire à données
-   constantes ; thermique désactivée = isotherme ; composition uniforme = sans suivi de qualité ;
-   1 maille = n mailles en gaz parfait ; NoVa à commandes figées = simulation ; table EOS =
-   évaluation directe. Ces égalités coûtent peu et attrapent la plupart des régressions.
-5. **Tests de mutation ciblés.** Pour les formules critiques (loi de conduite, hauteur
-   isentropique, complémentarité du régulateur), vérifier une fois avec `cargo-mutants` que la
-   suite tue les mutations (constante, signe, exposant). Une mutation qui survit = un test
-   manquant. C'est le contrôle direct du défaut constaté à l'audit : une suite verte sur une
-   physique fausse.
-6. **Aucune valeur attendue issue de GazFlow** sans recoupement (D11). Les instantanés (`insta`)
-   sont réservés aux formats (parseurs, exports), jamais aux résultats physiques.
-7. **Trois vitesses.** `rapide` (T0 à T5, T8, T9 ; moins de 60 s au total ; à chaque
-   modification) ; `validation` (T6, T7, mutation ciblée ; à chaque demande de fusion) ;
-   `nocturne` (grands réseaux, 24 h de transitoire, TP complet, T10). Un test lent n'est jamais
-   désactivé : il change de vitesse.
-8. **Pas d'état partagé entre tests** : plus de variable d'environnement modifiée en test, plus
-   de fichier commun ; les tests tournent en parallèle dans n'importe quel ordre.
-9. **Données de test minimales et lisibles.** Les réseaux d'école sont construits par une petite
-   bibliothèque de fabrication (`testkit` : `ligne()`, `y()`, `boucle()`, `station_sur_ligne()`),
-   pas copiés d'un test à l'autre ; les valeurs attendues portent en commentaire leur calcul.
+1. **A sentinel test per audit observation.** Each `A-…` receives a test named after it (`audit_a_c1_regulator_flow_equals_demand`), placed at the lowest possible stage. It fails on the old behavior. The correspondence table observation → test is in the audit.
+2. **Boundary tests, not mid-point tests.** For any piecewise law: a test on each side and one on the boundary (Re = 2000 and 4000; zero flow; change of direction; `p₁ = p_consigne`; envelope limit; critical flow; time step falling on an event).
+3. **Degeneracy tests.** Zero flow everywhere; network without demand; very short and very long pipes in the same network; elevation only with no flow (hydrostatic column, closed solution); 100% H₂; one single cell.
+4. **Differential tests between kernel paths.** Steady-state = limits transient to constant data; thermal deactivated = isothermal; uniform composition = without quality tracking; 1 cell = out of n gas perfect; NoVa with fixed controls = simulation; EOS table = direct evaluation. These equalities cost little and catch most regressions.
+5. **Targeted mutation tests.** For critical formulas (pipe law, isentropic height, regulator complementarity), verify once with `cargo-mutants` that the sequence kills mutations (constant, sign, exponent). A mutation that survives = a missing test. This is direct control of the defect detected in the audit: a green sequence on a false physics.
+6. **No expected value from GazFlow** without cross-checking (D11). Snapshots (`insta`) are reserved for formats (parsers, exports), never for physical results.
+7. **Three speeds.** `rapide` (T0 to T5, T8, T9; total duration less than 60 s; after each modification); `validation` (T6, T7, targeted mutation; upon each merge request); `nocturne` (large networks, 24 h transient, full TP, T10). A slow test is never disabled: it changes speed.
+8. **No shared state between tests:** fewer environment variables modified in a test, fewer common files; tests run in parallel in any order.
+9. **Minimal and readable test data.** School networks are built using a small set of factory components (`testkit` : `ligne()`, `y()`, `boucle()`, `station_sur_ligne()`), not copied from one test to another; expected values are commented with their calculation method.
 
-## 9. Hors périmètre et suites possibles
+## 9. Out-of-bounds and possible successors
 
-- Comparaison à SIMONE : nécessite des cas fournis par un exploitant.
-- Estimation d'état multi-instants avec détection de mesures aberrantes (la calibration est
-  seulement remise d'aplomb au lot L10).
-- Preuve d'infaisabilité (relaxations convexes, solveur global), optimisation en nombres entiers
-  des configurations.
-- Optimisation dynamique, détection de fuite, stockages souterrains, GNL.
-- Transitoire rapide avec terme convectif validé (rupture de conduite).
+- Comparison with SIMONE: requires test cases provided by an operator.
+- Multi-instant state estimation with outlier detection (calibration is only realigned at batch L10).
+- Proof of infeasibility (convex relaxations, global solver), integer optimization of network configurations.
+- Dynamic optimization, leak detection, underground storage, LNG.
+- Fast transient with convective term validated (pipe rupture).
 
-## 10. Risques
+## 10. Risks
 
-| Risque | Parade |
+| Risk | Mitigation strategy |
 |---|---|
-| Newton semi-lisse qui stagne à un point de non-dérivabilité (plusieurs organes qui commutent ensemble) | Recherche linéaire ; continuation pseudo-transitoire ; statut explicite avec les organes concernés ; cas d'école dédiés au lot L5 |
-| Coût de GERG-2008 | Trois régimes du §5.3 ; mesure dès le lot L2 |
-| Système singulier sur données réelles (boucles sans perte, pressions imposées en double) | Contraction et analyse structurelle (D13) avant tout calcul |
-| Forme p² du schéma boîte non conforme | Tests d'ordre au lot L6 ; repli documenté sur la forme en p |
-| Outils tiers aux lois de fermeture différentes | Implémenter dans GazFlow les fermetures de l'outil (EOS pseudo-critique, Nikuradse) pour la comparaison |
-| Durée de la double maintenance ancien / nouveau noyau | L'ancien noyau est gelé dès L0 (corrections de véracité seulement) ; bascule de l'API au lot L11 |
-| GasLib-582 toujours difficile | Le plan ne promet pas sa convergence ; il promet un statut honnête et un diagnostic (A-H1) |
+| Semi-smooth Newton method stagnates at a non-differentiable point (multiple components switching simultaneously) | Linear search; pseudo-transient continuation; explicit status with involved components; dedicated school cases at batch L5 |
+| Cost of GERG-2008 | Three operating regimes from §5.3; measurement started at batch L2 |
+| Singular system on real data (loops without pressure loss, pressures imposed twice) | Contraction and structural analysis (D13) prior to any computation |
+| Box scheme in p² form is non-compliant | Order tests at batch L6; documented rollback to p-form |
+| Third-party tools with different closure laws | Implement in GazFlow the closure laws of the third-party tool (pseudo-critical EOS, Nikuradse) for comparison |
+| Duration of the dual maintenance (old / new kernel) | The old kernel is frozen from L0 (only truthfulness corrections allowed); API switch at batch L11 |
+| GasLib-582 remains difficult | The plan does not guarantee convergence; it promises a honest status and a diagnosis (A-H1) |

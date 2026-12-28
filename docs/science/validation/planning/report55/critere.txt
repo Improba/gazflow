@@ -1,23 +1,23 @@
-Critère écrit le 22 décembre 2026 avant toute modification du moteur et tout rejeu.
+Criterion written on 22 December 2026 before any engine changes or replay.
 
-Hypothèse. Le défaut de masse de J2 (103,74 µg à 100 s, 106,73 et 113,67 µg
-à 90 s) est une somme d'arrondis de même signe dans la continuité des conduites.
+Hypothesis. The J2 mass residual (103.74 µg at 100 s, 106.73 and 113.67 µg
+at 90 s) is a sum of rounding errors of the same sign in pipe continuity.
 
-Correction. Pour chaque maille, reporter dans la continuité du pas suivant le
-défaut ΔM − flux déjà commis, calculé sur les valeurs publiées. Le défaut
-cumulé d'une maille vaut alors son seul dernier résidu. Aucun terme n'est
-ajusté après la résolution. Le report n'existe que pour une continuité demandée
-à 64 epsilon ou moins. Le chemin par défaut doit rester identique au bit près.
+Correction. For each cell, carry the existing ΔM − flux residual computed
+from published values into the next step’s continuity equation. A cell’s
+cumulative error then equals its last residual alone. No term is adjusted
+after solving. Carryover applies only at a requested continuity tolerance
+of 64 epsilon or less. The default path must remain bitwise identical.
 
-Le rejeu est accepté si, sur la grille à 100 s ET sur la grille à 90 s :
- 1. les bilans de J1, J2 et 48 h passent leurs trois contrôles à 1e-7 kg,
-    seuil inchangé ;
- 2. les dates, les deux reprises et les deux bascules sont celles de regimes54 ;
- 3. à chaque pas de J2, l'écart au rejeu regimes54 ne dépasse pas 0,01 Pa en
-    pression et 1e-6 kg/s en débit ;
- 4. le service, le stock final et les options passent les contrôles de regimes54.
-Sinon le classement reste suspendu et le résultat est publié tel quel.
+Accept the replay only if the following hold on the 100 s grid AND the 90 s grid.
+ 1. The J1, J2 and 48 h balances pass all three checks at 1e-7 kg,
+    with the threshold unchanged.
+ 2. Time points, both restarts and both switches match regimes54.
+ 3. At each J2 step, differences from the regimes54 replay are at most
+    0.01 Pa in pressure and 1e-6 kg/s in flow.
+ 4. Service, final linepack and options pass the regimes54 checks.
+Otherwise the ranking remains suspended and the result is reported as is.
 
-Le point 3 remplace l'empreinte des trois premières heures, qui ne peut plus
-être identique puisque l'équation résolue change au niveau de l'arrondi.
-J1, l'archive de minuit et la décision gelée ne sont pas recalculés.
+Item 3 replaces the fingerprint of the first three hours, which can no
+longer match because the solved equation changes at the level of rounding.
+J1, the midnight archive and the frozen decision are not recalculated.

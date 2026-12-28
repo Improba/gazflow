@@ -1,164 +1,163 @@
-# Quelle précision pour la pointe de demande de 10 % ?
+# How accurate is the 10% demand peak simulation?
 
-Sur GasLib-135, trois plafonds de pas sur quatre respectent les critères
-temporels aux heures communes. Le plafond de 3 600 s échoue sur le stock.
-Le choix du maillage déplace aussi le niveau du stock, même lorsque chaque
-simulation conserve bien la masse. Le scénario utilise 29 stations en
-dérivation forcée. Aucune mesure de terrain ne sert de référence ici.
+On GasLib-135, three of the four step limits meet the temporal criteria
+at common hourly times. The 3,600 s limit fails the inventory criterion.
+The choice of mesh also shifts the inventory level even when each
+simulation conserves mass well. The scenario uses 29 stations in forced
+bypass. No field measurements serve as a reference here.
 
-[Relevé et empreintes](raffinement.json) · [Étude initiale](README.md) · [Méthode TR-BDF2](../../../../model/07-numerics.md) · [Seuils B13](../README.md)
+[Record and fingerprints](raffinement.json) · [Initial study](README.md) · [TR-BDF2 method](../../../../model/07-numerics.md) · [B13 thresholds](../README.md)
 
-## Quatre plafonds avec le doublement de pas
+## Four step limits with step doubling
 
-Les soutirages augmentent linéairement de 10 % jusqu’à midi puis reviennent
-à leur valeur de départ à minuit. On conserve les 3 533 cellules, la longueur
-maximale de 2 km et les tolérances du [diagnostic à 15 s](README.md).
-Ce minimum demandé remplace le réglage de 60 s du banc initial, où les
-deux estimateurs s’arrêtaient à midi. Cette expérience laisse intactes
-les valeurs par défaut du logiciel.
+Withdrawals increase linearly by 10% until noon and then return to their
+starting value at midnight. We retain the 3,533 cells, maximum cell length
+of 2 km and tolerances from the [15 s diagnostic](README.md).
+This requested minimum replaces the 60 s setting in the original benchmark,
+where both estimators stopped at noon. The experiment leaves the software
+defaults unchanged.
 
-Les colonnes pression, débit et stock donnent les écarts absolus maximaux
-face au pas fixe de 37,5 s aux 24 heures communes, sans interpolation.
-La dernière colonne change seulement le pas de référence. Les maxima sont
-pris sur 135 pressions, 170 débits signés et le stock total. Les durées
-proviennent de passages uniques sur poste partagé, réalisés en plusieurs séries.
+The pressure, flow and inventory columns give maximum absolute differences
+from the fixed 37.5 s step at the 24 common hourly times without interpolation.
+The last column changes only the reference step. Maxima cover 135 pressures,
+170 signed flows and total inventory. Runtimes come from single runs on a
+shared workstation across several test series.
 
-| Plafond (s) | Pas acceptés / rejetés | Simulation (s) | Pression (Pa) | Débit (kg/s) | Stock (kg) | Stock face à 75 s (kg) |
+| Step limit (s) | Accepted / rejected steps | Simulation (s) | Pressure (Pa) | Flow (kg/s) | Inventory (kg) | Inventory vs. 75 s (kg) |
 |---:|---:|---:|---:|---:|---:|---:|
-| 300 | 314 / 12 | 21,923 | 0,242352 | 0,000033476 | 0,228408 | 0,178 |
-| 900 | 133 / 11 | 10,681 | 0,783338 | 0,000079711 | 1,774454 | 1,724 |
-| 1800 | 90 / 18 | 6,847 | 1,329165 | 0,000086522 | 8,491797 | 8,442 |
-| 3600 | 81 / 20 | 6,346 | 2,230891 | 0,000142903 | 11,612808 | 11,585 |
+| 300 | 314 / 12 | 21.923 | 0.242352 | 0.000033476 | 0.228408 | 0.178 |
+| 900 | 133 / 11 | 10.681 | 0.783338 | 0.000079711 | 1.774454 | 1.724 |
+| 1800 | 90 / 18 | 6.847 | 1.329165 | 0.000086522 | 8.491797 | 8.442 |
+| 3600 | 81 / 20 | 6.346 | 2.230891 | 0.000142903 | 11.612808 | 11.585 |
 
-Les critères sont de 100 Pa, 0,01 kg/s et 10 kg, avec un défaut de bilan
-absolu à 24 h limité à 1 g. Les quatre bilans respectent cette limite.
-À 1 800 s, l’écart de stock maximal survient à midi. À 3 600 s, il survient
-à minuit et dépasse 10 kg face aux deux références. Aucune simulation
-adaptative du tableau ne tient le budget de 2 s. Les quatre essais ne
-déterminent pas un plafond optimal ni une règle valable pour d’autres charges.
+The criteria are 100 Pa, 0.01 kg/s and 10 kg, with an absolute balance
+residual at 24 h limited to 1 g. All four balances meet this limit.
+At 1,800 s, the largest inventory difference occurs at noon. At 3,600 s,
+it occurs at midnight and exceeds 10 kg against both references. None
+of the adaptive simulations in the table meets the 2 s budget. The four
+trials establish neither an optimal limit nor a rule for other loads.
 
-## À quelles dates vérifier la convergence temporelle ?
+## When should temporal convergence be checked?
 
-Les références à pas imposés terminent sans rejet, avec un bilan final
-inférieur à 1 g en valeur absolue. Pour chaque paire, on mesure le maximum
-sur les 24 heures rondes, puis sur **576 instants espacés de 150 s**,
-de 150 à 86 400 s. Les mêmes fichiers servent aux deux lectures. Le contrôle
-plus dense et le calcul à 18,75 s ont été ajoutés après examen des premiers
-résultats. Les critères de décision des calculs adaptatifs restent horaires.
+The fixed-step references finish without rejections and with an absolute
+final balance residual below 1 g. For each pair, we measure the maximum
+at the 24 hourly times, then at **576 times spaced 150 s apart**,
+from 150 to 86,400 s. Both analyses use the same files. We added denser
+sampling and the 18.75 s calculation after reviewing the first results.
+The decision criteria for adaptive calculations still use hourly values.
 
-| Dates | Pas comparés (s) | Pression (Pa) | Débit (kg/s) | Stock (kg) |
+| Sample times | Steps compared (s) | Pressure (Pa) | Flow (kg/s) | Inventory (kg) |
 |---:|---:|---:|---:|---:|
-| 24 | 150/75 | 0,310030 | 0,000058645 | 0,200605 |
-| 24 | 75/37,5 | 0,077203 | 0,000013293 | 0,050150 |
-| 24 | 37,5/18,75 | 0,019266 | 0,000032140 | 0,012526 |
-| 24 | 150/37,5 | 0,387234 | 0,000058572 | 0,250755 |
-| 576 | 150/75 | 0,533556 | 0,000762210 | 0,200605 |
-| 576 | 75/37,5 | 0,229408 | 0,000452710 | 0,050150 |
-| 576 | 37,5/18,75 | 0,181811 | 0,000259896 | 0,012526 |
-| 576 | 150/37,5 | 0,642565 | 0,000845965 | 0,250755 |
+| 24 | 150/75 | 0.310030 | 0.000058645 | 0.200605 |
+| 24 | 75/37.5 | 0.077203 | 0.000013293 | 0.050150 |
+| 24 | 37.5/18.75 | 0.019266 | 0.000032140 | 0.012526 |
+| 24 | 150/37.5 | 0.387234 | 0.000058572 | 0.250755 |
+| 576 | 150/75 | 0.533556 | 0.000762210 | 0.200605 |
+| 576 | 75/37.5 | 0.229408 | 0.000452710 | 0.050150 |
+| 576 | 37.5/18.75 | 0.181811 | 0.000259896 | 0.012526 |
+| 576 | 150/37.5 | 0.642565 | 0.000845965 | 0.250755 |
 
-![Écarts absolus maximaux de débit, aux heures rondes puis toutes les 150 s](../../../../../assets/raffinement-debit.svg)
+![Maximum absolute flow differences on the hour and then every 150 s](../../../../../assets/raffinement-debit.svg)
 
-Pour les pas de 75 et 37,5 s, le maximum d’écart de débit passe de
-0,0133 à 0,4527 g/s quand la lecture est plus dense. Le second se
-situe à 12 h 05 sur `pipe_55`. Le changement de pente à midi rend
-les seuls relevés horaires peu informatifs sur cette phase.
+For the 75 and 37.5 s steps, the maximum flow difference rises from
+0.0133 to 0.4527 g/s under denser sampling. The latter occurs at 12:05
+on `pipe_55`. Because the slope changes at noon, hourly readings alone
+reveal little about this phase.
 
-Pour chaque grandeur, on note `D(h)` le maximum de l’écart entre
-les séries à pas `h` et `h/2` aux mêmes dates. La colonne des pas
-indique la première paire. La paire suivante divise les deux pas par
-deux. L’ordre observé est `log₂[D(h) / D(h/2)]`.
+For each quantity, `D(h)` denotes the maximum difference between the
+series at steps `h` and `h/2` at matching times. The step column gives
+the first pair. The next pair halves both steps. The observed order
+is `log₂[D(h) / D(h/2)]`.
 
-| Dates | Première paire (s) | Pression | Débit | Stock |
+| Sample times | First pair (s) | Pressure | Flow | Inventory |
 |---:|---:|---:|---:|---:|
-| 24 | 150/75 | 2,01 | 2,14 | 2,00 |
-| 24 | 75/37,5 | 2,00 | −1,27 | 2,00 |
-| 576 | 150/75 | 1,22 | 0,75 | 2,00 |
-| 576 | 75/37,5 | 0,34 | 0,80 | 2,00 |
+| 24 | 150/75 | 2.01 | 2.14 | 2.00 |
+| 24 | 75/37.5 | 2.00 | −1.27 | 2.00 |
+| 576 | 150/75 | 1.22 | 0.75 | 2.00 |
+| 576 | 75/37.5 | 0.34 | 0.80 | 2.00 |
 
-Le stock présente une réduction proche d’un facteur quatre. Aux heures
-rondes, l’écart maximal de débit remonte de 0,0133 à 0,0321 g/s sur
-le dernier raffinement. D’où l’ordre négatif du tableau. Sur les 576
-dates, il diminue de 0,4527 à 0,2599 g/s. Les ordres de la pression et
-du débit dépendent des dates retenues. Le point du
-maximum peut aussi changer entre deux paires. Ces rapports ne prouvent
-aucun ordre uniforme sur le réseau. Les écarts des références aux heures
-communes restent dans le quart des seuils B13.
+The inventory difference decreases by a factor close to four. At hourly
+times, the maximum flow difference rises from 0.0133 to 0.0321 g/s on
+the last refinement, explaining the negative order in the table. Across
+the 576 times, it drops from 0.4527 to 0.2599 g/s. Pressure and flow
+orders depend on the times selected. The location of the maximum may
+also change between pairs. These ratios establish no uniform order
+across the network. Reference differences at common hourly times remain
+within one quarter of the B13 thresholds.
 
-## Quel effet a la longueur maximale des mailles ?
+## How does maximum cell length affect results?
 
-Les longueurs maximales de 2 000, 1 000 et 500 m donnent respectivement
-3 533, 7 008 et 13 942 cellules. Chaque conduite est découpée en un
-nombre entier de mailles. Les rapports des longueurs réelles varient donc
-selon la conduite. Chaque maillage a sa propre initialisation stationnaire.
+Maximum lengths of 2,000, 1,000 and 500 m give 3,533, 7,008 and 13,942
+cells respectively. Each pipe is divided into an integer number of cells.
+Actual length ratios therefore vary by pipe. Each mesh has its own
+steady-state initialization.
 
-Les trois premières grandeurs sont des maxima absolus aux heures communes.
-Les trois dernières sont des différences signées de stock, premier maillage
-moins second. La variation compare les changements de stock entre 1 h et 24 h.
-Il manque le stock à 0 h dans ces exports.
+The first three quantities are absolute maxima at common hourly times.
+The last three are signed inventory differences, first mesh minus second.
+The change column compares inventory changes from 1 h to 24 h.
+These exports lack inventory at 0 h.
 
-| Pas (s) | Mailles max. (m) | Pression (Pa) | Débit (kg/s) | Stock (kg) | À 1 h (kg) | À 24 h (kg) | Variation (kg) |
+| Step (s) | Max. cell lengths (m) | Pressure (Pa) | Flow (kg/s) | Inventory (kg) | At 1 h (kg) | At 24 h (kg) | Change (kg) |
 |---:|---|---:|---:|---:|---:|---:|---:|
-| 75 | 2 000 / 1 000 | 0,383912 | 0,000032704 | 17,523704 | −16,423 | −17,380 | −0,957 |
-| 75 | 1 000 / 500 | 0,094444 | 0,000008288 | 4,483615 | −4,205 | −4,448 | −0,243 |
-| 75 | 2 000 / 500 | 0,478357 | 0,000040992 | 22,007319 | −20,628 | −21,828 | −1,200 |
-| 37,5 | 2 000 / 1 000 | 0,383916 | 0,000032704 | 17,523709 | −16,423 | −17,380 | −0,957 |
+| 75 | 2,000 / 1,000 | 0.383912 | 0.000032704 | 17.523704 | −16.423 | −17.380 | −0.957 |
+| 75 | 1,000 / 500 | 0.094444 | 0.000008288 | 4.483615 | −4.205 | −4.448 | −0.243 |
+| 75 | 2,000 / 500 | 0.478357 | 0.000040992 | 22.007319 | −20.628 | −21.828 | −1.200 |
+| 37.5 | 2,000 / 1,000 | 0.383916 | 0.000032704 | 17.523709 | −16.423 | −17.380 | −0.957 |
 
-À 75 s, le maximum d’écart de stock diminue d’un facteur 3,91 entre
-les deux raffinements successifs. Le décalage entre les maillages
-extrêmes atteint déjà 20,63 kg à 1 h. La variation sur les 23 h suivantes
-diffère de 1,20 kg. Aucun seuil d’acceptation
-spatial n’a été fixé.
+At 75 s, the maximum inventory difference decreases by a factor of 3.91
+between successive refinements. The offset between the coarsest and
+finest meshes already reaches 20.63 kg at 1 h. The change over the next
+23 h differs by 1.20 kg. No spatial acceptance threshold was set.
 
-### Quelle part du décalage précède la simulation ?
+### How much of the offset predates the simulation?
 
-Un contrôle supplémentaire reprend chaque initialisation stationnaire
-et calcule le [stock du profil initial](../../../../../../back/crates/gazflow-core/src/transient/study.rs)
-avant tout pas transitoire. La masse de chaque cellule utilise son volume
-et la moyenne des densités à ses deux extrémités. Les valeurs à 24 h
-viennent des calculs à 75 s. Les signes suivent la convention du tableau précédent.
+An additional check repeats each steady-state initialization and computes
+the [inventory of the initial profile](../../../../../../back/crates/gazflow-core/src/transient/study.rs) before any transient step.
+Each cell's mass uses its volume and the mean of the densities at its
+two ends. Values at 24 h come from the 75 s calculations. Signs follow
+the convention of the preceding table.
 
-| Mailles max. (m) | Écart à 0 h (kg) | Écart à 24 h (kg) | Écart de variation sur 24 h (kg) |
+| Max. cell lengths (m) | Difference at 0 h (kg) | Difference at 24 h (kg) | Difference in change over 24 h (kg) |
 |---|---:|---:|---:|
-| 2000/1000 | −16,407179 | −17,380477 | −0,973298 |
-| 1000/500 | −4,200793 | −4,447610 | −0,246818 |
-| 2000/500 | −20,607971 | −21,828087 | −1,220116 |
+| 2000/1000 | −16.407179 | −17.380477 | −0.973298 |
+| 1000/500 | −4.200793 | −4.447610 | −0.246818 |
+| 2000/500 | −20.607971 | −21.828087 | −1.220116 |
 
-Le décalage de niveau existe dès l’initialisation. Il associe les effets
-du profil stationnaire discret et de l’intégration du stock sur ce profil.
-Ce contrôle ne sépare pas leurs contributions. Comparer les variations
-sur la journée réduit l’effet du niveau de départ, tout en conservant
-un écart résiduel.
+The level offset is already present at initialization. It combines the
+effects of the discrete steady-state profile and inventory integration
+over that profile. This check does not separate their contributions.
+Comparing changes over the day reduces the effect of the starting level
+while leaving a residual difference.
 
-Contrôle temporel supplémentaire à 1 000 m, aux mêmes 24 heures.
+An additional temporal check at 1,000 m uses the same 24 hourly times.
 
-| Pas (s) | Pression (Pa) | Débit (kg/s) | Stock (kg) |
+| Steps (s) | Pressure (Pa) | Flow (kg/s) | Inventory (kg) |
 |---|---:|---:|---:|
-| 75/37,5 | 0,077190 | 0,000014817 | 0,050147 |
+| 75/37.5 | 0.077190 | 0.000014817 | 0.050147 |
 
-## Reproduire le contrôle
+## Reproducing the check
 
-1. Reprendre le [protocole des pointes](README.md#reproduire-les-essais)
-   sur `f20088e` ou `ae9d35b`, dont les arbres `back` sont identiques.
-   Conserver deux fils Rayon, le facteur `1.10`, les sorties à chaque pas
-   et les arrêts horaires. Les mesures de raffinement utilisent ce moteur
-   antérieur au [changement du contrôle de Courant](../../../benchmarks/d14-full-networks/courant.md).
-2. Conserver les références 150 et 75 s du premier banc. Avec le lanceur
-   à minimum demandé de 15 s, imposer 37,5 puis 18,75 s et essayer le
-   doublement adaptatif avec les quatre plafonds du tableau. Les variables
-   d’environnement utilisent le point décimal.
-3. Préparer deux copies du lanceur à 15 s. Appliquer le [correctif de maille](maille.patch)
-   à la première et le [correctif de l’état initial](initial.patch) à la seconde
-   avec la commande `patch --fuzz=0` du protocole, puis recompiler chaque banc.
-   Sur la première copie, imposer 75 s avec `GAZFLOW_D14_CELL_LENGTH` à
-   `1000` puis à `500`, ensuite 37,5 s à `1000`. Sur la seconde copie,
-   ajouter `GAZFLOW_D14_INITIAL_ONLY=1` et lancer les trois maillages
-   `2000`, `1000` et `500`. La durée renvoyée par cette variante
-   couvre l’initialisation seule et reste exclue des mesures de simulation.
-4. Appeler le [lecteur](raffinement.py) sur chaque paire d’exports.
-   Par exemple, `python3 -B raffinement.py ref75.json ref37_5.json --interval 150 --steps 75 37.5`.
-   Omettre `--interval` pour les heures rondes et `--steps` en adaptatif.
-   Comparer les compteurs, les bilans et les empreintes avec le relevé.
-   Les [tests hors ligne](test_raffinement.py) recalculent les écarts
-   à partir des deux valeurs au point du maximum archivé. Retrouver
-   les maxima sur tout le réseau exige le rejeu complet.
+1. Follow the [peak demand protocol](README.md#reproducing-the-tests) on `f20088e` or `ae9d35b`,
+   whose `back` trees are identical. Keep two Rayon threads, the `1.10`
+   factor, outputs at every step and hourly stops. The refinement
+   measurements use this engine version from before the
+   [Courant control change](../../../benchmarks/d14-full-networks/courant.md).
+2. Retain the 150 and 75 s references from the first benchmark. With
+   the launcher requesting a 15 s minimum, prescribe 37.5 and then 18.75 s
+   and test adaptive step doubling with the four limits in the table.
+   Environment variables use a decimal point.
+3. Prepare two copies of the 15 s launcher. Apply the [mesh patch](maille.patch)
+   to the first and the [initial state patch](initial.patch) to the second using
+   the protocol's `patch --fuzz=0` command, then rebuild each benchmark.
+   On the first copy, prescribe 75 s with `GAZFLOW_D14_CELL_LENGTH` set to
+   `1000` and then `500`, followed by 37.5 s at `1000`. On the second copy,
+   add `GAZFLOW_D14_INITIAL_ONLY=1` and run the three meshes `2000`,
+   `1000` and `500`. The time returned by this variant covers only
+   initialization and is excluded from simulation timings.
+4. Run the [reader](raffinement.py) on each pair of exports, for example
+   `python3 -B raffinement.py ref75.json ref37_5.json --interval 150 --steps 75 37.5`.
+   Omit `--interval` for hourly times and `--steps` for adaptive runs.
+   Compare counts, balances and fingerprints with the record.
+   The [offline tests](test_raffinement.py) recompute differences from the two values at
+   the archived maximum. Finding the maxima across the full network
+   requires a complete replay.

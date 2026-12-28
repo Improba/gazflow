@@ -1,66 +1,22 @@
-# Cuve isolée, protocole de confrontation
+# Isolated tank, benchmark protocol
 
-Protocole exploratoire du 20 décembre 2026 après lecture des figures et
-avant exécution du module Rust sur celles-ci. La figure, les points et
-les indications qualitatives des auteurs sont connus. Aucun coefficient
-ne sera ajusté. Pas de revendication d’essai aveugle.
+Exploratory protocol from December 20, 2026, following reading of the figures and prior to execution of the Rust module on them. The figure, the points, and the qualitative indications from the authors are known. No coefficient will be adjusted. No blind test claim is made.
 
-## Deux expériences en air
+## Two air experiments
 
-[Dutton et Coverdill, 1997, figure 4 p. 129](https://www.ijee.ie/articles/Vol13-2/ijee924.pdf#page=7)
-comparent deux décharges. On conserve les deux, y compris le cas lent où
-les échanges de chaleur avec la paroi devraient faire échouer le modèle
-adiabatique. Les mesures sont des lectures de symboles, sans données brutes.
-Le SHA-256 du PDF lu est
-`96e62ecae009da853ed70e65db0994c4a9126344bafafe141a8dded11b150f29`.
-Aucune image de l’article n’est redistribuée.
+[Dutton and Coverdill, 1997, figure 4 p. 129](https://www.ijee.ie/articles/Vol13-2/ijee924.pdf#page=7) compare two discharge scenarios. Both are retained, including the slow case where wall heat exchange should invalidate the adiabatic model. The measurements are symbolic readings, without raw data. The SHA-256 of the PDF read is `96e62ecae009da853ed70e65db0994c4a9126344bafafe141a8dded11b150f29`. No image from the article is redistributed.
 
-- La cuve de 4 920 cm³ utilise la tuyère convergente QN1.4 de 6,36 mm.
-  La contre-pression divisée par la pression initiale vaut 0,085.
-- La cuve de 29 100 cm³ utilise la QN1.1 de 1,63 mm. Le rapport vaut 0,093.
-- On note τ = t A a₀ / V et P = p/p₀, avec A la section du col et
-  a₀ la célérité initiale. En gaz parfait adiabatique à γ = 1,4, le
-  modèle réduit ne dépend que de τ et de la contre-pression relative.
-  Les valeurs de normalisation R = 287,053 J/(kg·K), T₀ = 298,15 K et
-  p₀ = 1 MPa ne sont pas des mesures de départ. Le calcul restitue les
-  coordonnées réduites sans reconstituer des secondes expérimentales.
-  La section effective est égale à la section géométrique dès τ = 0.
-- Extraire le premier masque avec `pdfimages -f 7 -l 7 ijee924.pdf raw`.
-  La grille fait 3 021 × 4 591 pixels, origine en haut à gauche. Dans
-  [les relevés](points.json), les deux vecteurs pointent du coin haut
-  gauche vers le haut droit et le bas gauche. Inverser cette application
-  affine pour tenir compte de la rotation. Les abscisses et ordonnées
-  relatives s’étendent respectivement de 0 à 5 et de 1 à 0.
-  Les centres des cercles sont repérés par contraste entre les rayons
-  de 18, 25 et 32 pixels, puis vérifiés visuellement. Retirer la légende
-  et le marqueur initial imposé, conserver les 48 autres par courbe.
-- Rapporter biais signé (calcul moins lecture), moyenne et maximum des
-  erreurs absolues, sans réajuster l’horloge. Les auteurs indiquent
-  ±0,15 en τ et ±0,0075 en P à 95 %. Compter les rectangles rencontrés
-  par la courbe monotone, puis élargir exploratoirement de ±0,012 en τ
-  et ±0,004 en P pour la lecture graphique. Ces marges représentent
-  environ six pixels et ne sont pas une estimation statistique.
-  Le comptage ne constitue ni une probabilité ni un seuil de qualification.
-- Intégrer à pas maximal 0,005 unité de temps réduit, puis 0,0025.
-  Vérifier la stabilité des pressions réduites à 10⁻⁸ près et des
-  instants réduits de transition et d’équilibrage à 10⁻⁷ près.
+- The 4 920 cm³ tank uses the convergent nozzle QN1.4 of 6.36 mm. The backpressure divided by the initial pressure is 0.085.
+- The 29 100 cm³ tank uses the QN1.1 of 1.63 mm. The ratio is 0.093.
+- Let τ = t A a₀ / V and P = p/p₀, where A is the throat area and a₀ is the initial wave speed. For an adiabatic ideal gas with γ = 1.4, the reduced model depends only on τ and the relative back pressure. The normalization values R = 287.053 J/(kg·K), T₀ = 298.15 K and p₀ = 1 MPa serve as reference values, with measured initial conditions outside the normalization. The calculation recovers reduced coordinates without reconstructing the experimental times in seconds. The effective area equals the geometrical area from τ = 0 onward.
+- Extract the first mask with `pdfimages -f 7 -l 7 ijee924.pdf raw`. The grid has 3 021 × 4 591 pixels, origin at the top-left corner. In [the readings](points.json), both vectors point from the top-left to the top-right and bottom-left corners. Invert this affine transformation to account for rotation. The relative abscissas and ordinates extend respectively from 0 to 5 and from 1 to 0. The circle centers are identified by contrast between radii of 18, 25, and 32 pixels, then visually verified. Remove the legend and the imposed initial marker, retain the 48 other markers per curve.
+- Report the signed bias (calculation minus reading), the mean and maximum absolute errors, without adjusting the clock. The authors indicate ±0.15 in τ and ±0.0075 in P at 95%. Count the rectangles intersected by the monotonic curve, then expand exploratively by ±0.012 in τ and ±0.004 in P for graphical reading. These margins represent approximately six pixels and are not a statistical estimate. The counting does not constitute a probability nor a qualification threshold.
+- Integrate with a maximal time step of 0.005 in reduced time units, then 0.0025. Verify the stability of reduced pressures to within 10⁻⁸ and of reduced transition and balancing times to within 10⁻⁷.
 
-## Vérification mathématique
+## Mathematical verification
 
-[Atkinson Science, exemple 6, tableaux 1 et 2](https://atkinsonscience.co.uk/PDFs/WebApps/Discharge%20of%20a%20Pressure%20Vessel%20Theory%20Guide.pdf#page=21)
-fournit une comparaison de calculs, sans mesure. Reprendre le R de la
-figure 5, 287,053 J/(kg·K), l’équation intermédiaire donne 287,055.
-Conserver les dix pressions intermédiaires distinctes hors origine
-et la dernière ligne extrapolée. Distinguer le passage sonique du temps
-d’égalisation. Contrôler le module par une primitive analytique à γ = 1,4
-aux onze dates. Seuils numériques internes de 0,01 Pa et de 10⁻⁶ s sur
-les événements. Ne pas adopter l’extrapolation finale comme vérité exacte.
+[Atkinson Science, example 6, tables 1 and 2](https://atkinsonscience.co.uk/PDFs/WebApps/Discharge%20of%20a%20Pressure%20Vessel%20Theory%20Guide.pdf#page=21) provides a comparison of calculations without measurements. Reuse the R from figure 5, 287.053 J/(kg·K), the intermediate equation yields 287.055. Preserve the ten distinct intermediate pressures excluding the origin and the last line extrapolated. Distinguish the sonic passage from the equalization time. Check the module using an analytical primitive at γ = 1.4 over eleven dates. Internal numerical thresholds of 0.01 Pa and 10⁻⁶ s on events. Do not adopt the final extrapolation as exact truth.
 
-## Contre-essai isotherme
+## Isothermal counter-test
 
-Après la première comparaison adiabatique, tester l’autre limite thermique
-sur les mêmes points, à section inchangée et sans ajustement, en maintenant
-le gaz à sa température initiale. Vérifier la première loi avec la chaleur
-apportée au gaz. La date d’égalisation et la pression sont obtenues par
-intégration de la loi de tuyère. Aucun pas de temps n’est imposé dans la
-branche isotherme. Ce second essai reste exploratoire.
+After the first adiabatic comparison, test the other thermal boundary on the same points, with unchanged cross-section and no adjustment, while maintaining the gas at its initial temperature. Verify the first law of thermodynamics with the heat added to the gas. The equalization time and pressure are obtained by integrating the throat law. No time step is imposed in the isothermal branch. This second test remains exploratory.

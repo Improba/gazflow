@@ -1,0 +1,10 @@
+> English translation. [Original evidence file](protocole.md) preserved verbatim.
+
+# R23 · Methane and CO₂ protocol
+
+Fixed choices made after inventorying the SRD 156 lines and before computing discrepancies. The measurements are public and known. This replay is not blind. No adjustment, admission threshold, or network diagnosis is applied.
+
+1. Read with the two fingerprints from reader E08. Compare datasets 10 (isothermal, 31 points) and 337 (isobaric, 26 points). Verify that the 16 lines of dataset 970 reappear in 337 with the same T, p, and CO₂ fraction. Keep only one occurrence per publication. Keep distinct lines at the same dosage and pure points separately. Use only mole fraction in the gas phase of these water-liquid, gas, and hydrate equilibria.
+2. Apply equations 1 and 3 and Table 1 from [Kastanidis et al.](https://doi.org/10.3390/en17020440) without tuning. Require 273.49 ≤ T < 283 K, with half-widths included. Preserve output patterns. Testing dissociation pressures at the measured T is independent of the pressure domain of E08. Also count inversions in T at fixed pressure and composition, only if the root is bracketed. Measure bias, mean absolute error, and maximum absolute error of calculated minus measured residuals, as well as the mean absolute relative error in pressure, by publication and point type.
+3. Verify pressure discrepancies using half-widths of T and p from SRD 156. For mixtures, separately test ±0.01 in absolute mole fraction of CO₂. This is a hypothetical perturbation, without associated probability. On isotherm 10, replace the two pure gas curves with the two measured pure pressures to isolate the effect of the mixing rule at strictly common temperature. Do not use these two pressures at other temperatures.
+4. Call E08 on each mixture, including out-of-range cases. Also test the fictitious substitution by pure methane to identify sharp responses at equilibrium, at synthetic dew point of 283.8 ± 0.1 K. No mixing rule result should feed E08.

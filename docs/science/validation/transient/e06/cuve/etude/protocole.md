@@ -1,35 +1,11 @@
-# Cuve · Vérifier le temps de passage d’une pression cible
+# Tank · Check the passage time of a target pressure
 
-Le calcul des pressions sur les deux décharges d’air est déjà connu.
-On garde les [mêmes relevés, géométries et hypothèses](../protocole.md).
-Cette nouvelle lecture explore la date du premier passage sans estimer
-de coefficient de débit ni changer l’horloge. Les données ont déjà servi
-au modèle et le résultat de la commande sur [l’exemple](air.json) est connu.
+The pressure calculations on the two air discharges are already known. The [same readings, geometries, and assumptions](../protocole.md) are retained. This new reading explores the date of the first passage without estimating a flow coefficient or changing the clock. The data has already been used in the model, and the command result on [the example](air.json) is known.
 
-## Comparaison mathématique avant confrontation aux mesures
+## Mathematical comparison prior to confrontation with measurements
 
-Faire tourner la vraie commande `gazflow-back vessel -` sur des gaz parfaits
-à γ = 1,1, 1,4 et 5/3. Pour chaque gaz, partir d’un rapport b/p₀ de 0,1
-puis de 0,7 et viser successivement 20 %, 50 % et 90 % de la chute totale.
-Durée de 10 unités V/(A a₀). Comparer les 36 dates réduites à l’intégrale
-de dm/q jusqu’à la pression cible par Simpson composé à 4 096 panneaux,
-en séparant le passage sonique. Doubler le nombre de panneaux. Exiger une
-variation de moins de 10⁻⁹ et un écart au moteur inférieur à 10⁻⁷ en temps
-réduit. Contrôler aussi les 121 dates de chaque série, l’identité pV = mRT,
-la chaleur nécessaire au maintien de T et la monotonie. Ne rien publier en
-cas d’échec numérique. Examiner séparément les refus de format et de domaine.
+Run the true control `gazflow-back vessel -` on perfect gases at γ = 1.1, 1.4 and 5/3. For each gas, start from a b/p₀ ratio of 0.1, then proceed to 0.7, and successively target 20%, 50% and 90% of the total pressure drop. Duration of 10 units V/(A a₀). Compare the 36 reduced times to the integral of dm/q until the target pressure using Simpson's composite rule with 4 096 panels, separating the sonic passage. Double the number of panels. Require a variation of less than 10⁻⁹ and a motor deviation below 10⁻⁷ in reduced time. Also check the 121 times for each series, the identity pV = mRT, the heat required to maintain T, and monotonicity. Do not publish in case of numerical failure. Examine separately the format rejections and domain rejections.
 
-## Lecture graphique
+## Graphical reading
 
-Dans chacun des deux panneaux de la figure 4 de Dutton et Coverdill,
-retenir les cibles p/p₀ = 0,80, 0,60, 0,40, 0,25 et 0,15, sur 6 unités
-de temps réduit. Pour une pression monotone décroissante, chaque point dont
-le rectangle entier est au-dessus de la cible donne une borne de temps
-inférieure par son bord gauche. Un point entièrement en dessous donne une
-borne supérieure par son bord droit. Retenir la plus grande borne inférieure
-et la plus petite supérieure en gardant la marge de lecture de la première
-campagne (±0,162 et ±0,0115). Signaler toute plage vide ou non bornée des
-deux côtés. Comparer les deux temps calculés à chaque plage finie. Ne pas
-interpoler entre les observations. Ces plages ne constituent pas des
-intervalles de confiance simultanés et les cibles sur la même courbe sont
-corrélées. Aucun de ces essais ne porte sur un réseau de conduites.
+In each of the two panels of Figure 4 from Dutton and Coverdill, retain the targets p/p₀ = 0.80, 0.60, 0.40, 0.25, and 0.15, over 6 units of reduced time. For a monotonically decreasing pressure, each point whose entire rectangle lies above the target provides a lower bound for time by its left edge; each point entirely below provides an upper bound by its right edge. Retain the largest lower bound and the smallest upper bound, preserving the initial campaign’s reading margin (±0.162 and ±0.0115). Flag any empty or unbounded intervals on either side. Compare the two computed times at each finite interval. Do not interpolate between observations. These intervals do not constitute simultaneous confidence intervals, and targets on the same curve are correlated. None of these tests involves a gas network.

@@ -1,87 +1,36 @@
-# E08 · Peut-on déduire la rosée de la teneur en eau du méthane ?
+# E08 · Can the dew point be inferred from the methane moisture content?
 
-**Le calcul donne des écarts trop importants pour remplacer la donnée
-d’entrée de [R23](../README.md).** À 283,89 K, les six mesures de Frost
-et al. donnent une erreur absolue moyenne de 4,047 K. Une seule température
-mesurée appartient à la plage obtenue en perturbant pression et teneur en
-eau. L’essai évalue une branche d’équilibre avec de l’eau liquide. Il ne
-détermine pas quelle phase apparaît en premier lors du refroidissement.
+**The calculation yields excessively large deviations, rendering it unfit to replace the input data from [R23](../README.md).** At 283.89 K, the six measurements by Frost and al. yield an average absolute error of 4.047 K. Only one temperature measurement falls within the range obtained by perturbing pressure and water content. The test evaluates a branch of equilibrium involving liquid water. It does not determine which phase appears first during cooling.
 
-La [comparaison avec Bukacek](bukacek/README.md) porte sur les mêmes
-archives. Les six mesures à 283,89 K sont en dehors du domaine publié
-de cette corrélation, qui exclut également toute la plage de R23.
+The [comparison with Bukacek](bukacek/README.md) is based on the same archives. The six measurements at 283.89 K lie outside the published domain of this correlation, which also excludes the entire R23 range.
 
-## Données d’équilibre et résultats
+## Equilibrium data and results
 
-Les [résultats agrégés](confrontation.json) proviennent des deux fichiers
-publics de l’[archive ThermoML du NIST](https://doi.org/10.18434/mds2-2422).
-Les SHA-256 identifient les versions lues par [le programme](confrontation.py).
-Aucun réglage sur ces mesures. Le choix du domaine et l’examen des résultats
-sont exploratoires.
+The [aggregated results](confrontation.json) come from two public files of the [NIST ThermoML archive](https://doi.org/10.18434/mds2-2422). SHA-256 hashes identify the versions read by [the program](confrontation.py). No adjustments are applied to these measurements. The choice of domain and examination of results are exploratory.
 
-* [Frost et al., J. Chem. Eng. Data 59, 2014](https://trc.nist.gov/ThermoML/10.1021/je400684k.html).
-  Les séries binaires 1 et 2 donnent respectivement 22 pressions et 23
-  fractions molaires d’eau vapeur. La clé commune est le couple exact
-  (température en K, fraction molaire du méthane dans le liquide). Elle
-  identifie 22 paires sans doublon. La ligne 22 de la seconde série reste
-  sans pression. Une jointure sur le rang aurait attribué la dernière
-  pression à la mauvaise teneur. Les séries contenant du méthanol sont
-  exclues. Les points retenus vont de 283,89 à 323,56 K et de 4,78 à
-  19,49 MPa.
-* [Fonseca et von Solms, Fluid Phase Equilibria 329, 2012](https://trc.nist.gov/ThermoML/10.1016/j.fluid.2012.05.024.html).
-  La série 2 donne directement six pressions en fonction de la température
-  et de la fraction molaire d’eau dans le gaz, de 298,21 à 303,28 K et de
-  5,246 à 12,345 MPa. La série 1 porte sur la composition du liquide.
-  Les deux articles ont un auteur commun. Leur indépendance instrumentale
-  et l’absence de tout recouvrement avec les sources des paramètres HEOS
-  ne sont pas établies.
+* [Frost et al., J. Chem. Eng. Data 59, 2014](https://trc.nist.gov/ThermoML/10.1021/je400684k.html). Binary series 1 and 2 provide respectively 22 pressures and 23 water vapor mole fractions. The common key is the exact pair (temperature in K, methane mole fraction in liquid). It identifies 22 unique pairs. The 22nd row of the second series lacks a pressure value. A join on rank would have assigned the last pressure to the wrong water content. Series containing methanol are excluded. The retained points range from 283.89 to 323.56 K and from 4.78 to 19.49 MPa.
+* [Fonseca and von Solms, Fluid Phase Equilibria 329, 2012](https://trc.nist.gov/ThermoML/10.1016/j.fluid.2012.05.024.html). Series 2 directly reports six pressures as a function of temperature and the mole fraction of water in the gas, spanning 298.21 to 303.28 K and 5.246 to 12.345 MPa. Series 1 covers liquid composition. The two papers share an author. Neither independence of the instrumentation nor the absence of overlap with the sources of HEOS parameters has been established.
 
-Les pressions d’équilibre en kPa sont prises comme absolues. L’essai
-reconstruit une température à partir de la pression et de la teneur en eau
-de la phase gazeuse en équilibre. Ces températures ne proviennent pas de
-mesures directes de rosée par refroidissement d’un échantillon de réseau.
+The equilibrium pressures in kPa are taken as absolute. The test reconstructs a temperature from the pressure and the water content of the gaseous phase in equilibrium. These temperatures do not come from direct dew point measurements obtained by cooling a network sample.
 
 <!-- chiffres:rosee -->
-| Série | Paires | Biais (K) | Erreur absolue moyenne (K) | Maximum absolu (K) | Températures dans la plage de sensibilité |
+| Series | Pairs | Bias (K) | Mean absolute error (K) | Maximum absolute error (K) | Temperatures in sensitivity range |
 |---|---:|---:|---:|---:|---:|
-| Frost, ensemble | 22 | −1,221 | 3,746 | 9,140 | 6 |
-| dont à 283,89 K | 6 | −3,257 | 4,047 | 5,148 | 1 |
-| dont au-dessus de 284,01 K | 16 | −0,457 | 3,634 | 9,140 | 5 |
-| Fonseca et von Solms | 6 | −8,693 | 8,693 | 13,523 | 0 |
+| Frost, all points | 22 | −1.221 | 3.746 | 9.140 | 6 |
+| Subset at 283.89 K | 6 | −3.257 | 4.047 | 5.148 | 1 |
+| Subset above 284.01 K | 16 | −0.457 | 3.634 | 9.140 | 5 |
+| Fonseca and von Solms | 6 | −8.693 | 8.693 | 13.523 | 0 |
 <!-- fin:rosee -->
 
-Le biais est la moyenne des températures calculées moins les températures
-observées. La coupure à 284,01 K reprend la limite haute de température
-du [diagnostic existant](../../../model/hydrates-e08.md). Elle n’évalue
-ni les incertitudes du diagnostic ni ses exclusions en pression.
+The bias is the mean of the calculated temperatures minus the observed temperatures. The cut-off at 284.01 K corresponds to the upper temperature limit of the [existing diagnostic](../../../model/hydrates-e08.md). It neither evaluates the uncertainties of the diagnostic nor its pressure exclusions.
 
-Les incertitudes élargies combinées de ThermoML portent la mention 95 %.
-À chaque pression, on évalue le nominal et les deux extrémités de son
-intervalle. Chez Frost, on croise ces trois valeurs avec le nominal et
-les deux extrémités de la fraction d’eau, soit neuf calculs. Chez Fonseca
-et von Solms, l’archive ne donne pas cette incertitude sur la fraction
-gazeuse, qui reste fixe. Les minimum et maximum des scénarios constituent
-la plage du tableau. Les 28 cas ont des scénarios tous calculables.
-Ces plages ne sont pas des intervalles de confiance sur la température.
-Les erreurs combinées peuvent partager des composantes, les corrélations
-sont inconnues et aucune incertitude de température supplémentaire n’est
-ajoutée. L’absence de recouvrement ne suffit pas à imputer l’écart à
-une seule loi ou à un seul instrument.
+The combined expanded uncertainties of ThermoML carry a 95% coverage factor. At each pressure, the nominal value and both ends of its interval are assessed. At Frost, these three values are crossed with the nominal and both extremes of the water fraction, resulting in nine calculations. At Fonseca and von Solms, the archive does not provide this uncertainty for the gas fraction, which remains fixed. The minimum and maximum scenarios define the range in the table. All 28 cases have calculable scenarios. These ranges are not confidence intervals for temperature. Combined errors may share components, correlations are unknown, and no additional temperature uncertainty is added. The absence of overlap is insufficient to attribute the discrepancy to a single law or a single instrument.
 
-## Convention de teneur et calcul
+## Water content convention and calculation
 
-Le [prototype](rosee.py) accepte uniquement le système CH₄ + H₂O,
-sans sel ni inhibiteur. La teneur w s’exprime en **mg d’eau par m³ idéal
-de méthane sec à 273,15 K et 101 325 Pa**. Ces conditions reprennent
-[les conventions du dépôt](../../../model/00-conventions.md) avec le
-choix explicite Z = 1 pour cette conversion. Un volume réel, humide ou
-à 15 °C demanderait une autre conversion. Le volume de référence sert
-à compter les moles de gaz sec. Il ne représente pas un état saturé.
+The [prototype](rosee.py) accepts only the CH₄ + H₂O system, without salt or inhibitor. The water content w is expressed in **mg of water per m³ ideal of dry methane at 273.15 K and 101 325 Pa**. These conditions follow the [depository conventions](../../../model/00-conventions.md) with an explicit choice of Z = 1 for this conversion. A real, humid, or 15 °C volume would require a different conversion. The reference volume is used to count moles of dry gas. It does not represent a saturated state.
 
-Pour y fraction molaire d’eau du gaz humide, Pᵣ et Tᵣ conditions de
-référence, [M = 18 015,3 mg/mol](https://webbook.nist.gov/cgi/cbook.cgi?ID=C7732185&Mask=1)
-et [R = 8,31446261815324 J/(mol K)](https://physics.nist.gov/cgi-bin/cuu/Value?r),
-on utilise
+For the molar fraction of water in humid gas, reference conditions Pᵣ and Tᵣ, [M = 18 015.3 mg/mol](https://webbook.nist.gov/cgi/cbook.cgi?ID=C7732185&Mask=1) and [R = 8,31446261815324 J/(mol K)](https://physics.nist.gov/cgi-bin/cuu/Value?r), the following is used:
 
 ```text
 S = M Pᵣ / (R Tᵣ)
@@ -89,46 +38,17 @@ w = S y / (1 − y)
 y = w / (S + w)
 ```
 
-Les archives mesurent y. Le passage par w vérifie la conversion inverse,
-sans observation indépendante de la concentration volumique. Le test
-d’unité part d’une mole d’eau pour mille moles de méthane sec.
+The archives measure y. Passing through w verifies the inverse conversion, without independent observation of the volumetric concentration. The unit test starts from one mole of water per thousand moles of dry methane.
 
-À pression et composition gazeuse fixées, le calcul cherche la température
-qui égalise les fugacités de l’eau dans les deux phases, selon la
-[condition d’équilibre liquide-gaz, DeVoe §12.8](https://chem.libretexts.org/Bookshelves/Physical_and_Theoretical_Chemistry_Textbook_Maps/DeVoes_Thermodynamics_and_Chemistry/12%3A_Equilibrium_Conditions_in_Multicomponent_Systems/12.08%3A_Liquid-Gas_Equilibria).
-Il emploie [CoolProp 8.1.0, HEOS](https://coolprop.org/fluid_properties/Mixtures.html)
-pour le mélange gazeux méthane-eau et pour l’eau liquide pure à la même
-pression. Cette approximation néglige le méthane dissous, effectivement
-présent dans les expériences. Les deux branches sont imposées. Aucune
-recherche de stabilité globale, de glace ou d’hydrate n’est effectuée.
+At fixed pressure and gas composition, the calculation seeks the temperature that equalizes the fugacities of water in the two phases, according to the [liquid-gas equilibrium condition, DeVoe §12.8](https://chem.libretexts.org/Bookshelves/Physical_and_Theoretical_Chemistry_Textbook_Maps/DeVoes_Thermodynamics_and_Chemistry/12%3A_Equilibrium_Conditions_in_Multicomponent_Systems/12.08%3A_Liquid-Gas_Equilibria). It uses [CoolProp 8.1.0, HEOS](https://coolprop.org/fluid_properties/Mixtures.html) for the methane-water gas mixture and for pure liquid water at the same pressure. This approximation neglects dissolved methane, which is actually present in the experiments. Both branches are imposed. No global stability, ice, or hydrate search is performed.
 
-La fenêtre de calcul est de 4 à 23 MPa absolus, de 0,0001 à 0,005 en y
-et de 273,49 à 340 K. Elle sert à encadrer les inversions et les scénarios
-de sensibilité. Elle ne constitue pas un domaine validé. Le programme
-contrôle la compressibilité locale et vérifie que le logarithme du rapport
-des fugacités gaz/liquide décroît sur 17 températures. Ce sondage ne
-prouve pas l’unicité continue. Si le zéro est encadré, 34 dichotomies
-doivent ramener le résidu logarithmique sous 10⁻⁸. Une racine non encadrée
-donne `None`, une entrée absente ou incompatible déclenche une erreur.
+The calculation window is from 4 to 23 MPa absolute, from 0.0001 to 0.005 in y, and from 273.49 to 340 K. It is used to bracket inversions and sensitivity scenarios. It does not constitute a validated domain. The program checks local compressibility and verifies that the logarithm of the gas/liquid fugacity ratio decreases over 17 temperatures. This survey does not prove continuous uniqueness. If the zero is bracketed, 34 bisections must bring the logarithmic residual below 10⁻⁸. An unbracketed root yields `None`; a missing or incompatible input triggers an error.
 
-## Contrôle numérique et rejeu
+## Numerical check and replay
 
-Sur trois états couvrant les deux côtés de 284 K et jusqu’à 19 MPa, les
-[tests](test_rosee.py) reconstruisent la fugacité gazeuse en différenciant
-l’énergie libre de Helmholtz résiduelle par rapport au nombre de moles
-d’eau à volume, température et quantité de méthane fixes. Pour une mole
-initiale de mélange et αʳ l’énergie résiduelle molaire divisée par RT,
-la dérivée centrée de (1+h)αʳ après ajout de h mole d’eau donne le
-logarithme de f/(yρRT), avec ρ densité molaire initiale. Côté liquide,
-à partir de la vapeur saturée, on calcule le facteur de Poynting
-exp(∫ Vₘ dp / RT) par Simpson en 32 panneaux du seuil de saturation à la
-pression de travail. Le rapport des deux fugacités retrouve 1 à 10⁻⁷ près.
-Ce contrôle utilise les mêmes lois d’état par des chemins numériques
-différents. Les écarts expérimentaux restent entiers.
+At three states spanning both sides of 284 K and pressures up to 19 MPa, the [tests](test_rosee.py) reconstruct gas fugacity by differentiating residual Helmholtz free energy with respect to the number of moles of water at fixed volume, temperature and amount of methane. For one initial mole of mixture, with αʳ denoting residual molar energy divided by RT, the centered derivative of (1+h)αʳ after adding h moles of water gives the logarithm of f/(yρRT), where ρ is the initial molar density. On the liquid side, starting from saturated vapor, the Poynting factor exp(∫ Vₘ dp / RT) is computed by Simpson's rule over 32 panels from the saturation threshold to the operating pressure. The ratio of the two fugacities equals 1 to within 10⁻⁷. This check uses the same equations of state via different numerical paths. The discrepancies with experiments remain unchanged.
 
-Depuis ce répertoire avec Python 3.12 et CoolProp 8.1.0, conserver les
-archives hors dépôt. Sans la variable `ROSEE`, cinq tests sont autonomes
-et le rejeu ThermoML est ignoré.
+Since this directory with Python 3.12 and CoolProp 8.1.0, preserve archives outside the repository. Without the variable `ROSEE`, five tests are autonomous and the ThermoML replay is ignored.
 
 ```sh
 set -eu

@@ -1,0 +1,11 @@
+> English translation. [Original evidence file](protocole.md) preserved verbatim.
+
+# Spatial transposition, test N₂ 11
+
+Exploratory choices fixed prior to extraction of new passages. The extrema of the audit and results on PT201 to PT205 are already known. The new paths belong to the same test. No physical acceptance threshold.
+
+* Keep the six [gaz_reel.json](../gaz_reel.json) calculations without adjustment. Read PT201 as the origin of each drop delay and all paths PT206 to PT216 as targets. Positions at 10 °C. Verify the consistency of the first passages of PT201 with [the first measurement](../confrontation.json).
+* Keep the five pressure drops at 2, 5, 10, 15, and 20 bar, the local median between −45 and −5 ms, the first passage interpolated, returns counted separately, and sensitivity of ±1.2 bar from the [initial protocol](../protocole.en.md). Verify the sampling rate without additional filtering. A return does not eliminate the first passage. No velocity calculation is performed by regression.
+* Stop measurements at the last tPT sample no later than +170 ms, before the first calculated contact with the bottom (approximately 175 ms or later). For each pressure drop, add to the maximum observable delay the calculated time from outlet to PT201 and verify that this duration remains below L/c₀ in the six cases. This margin does not guarantee the absence of real reflection. The propagation delays assume no rupture time.
+* Calculated delay equals the difference in positions divided by the level speed. Censor all delays exceeding the window and all observations without crossing. Publish counts by category. Compare the capped delays to the same duration per drop across the 55 cases. The absolute mean deviation thus obtained is a minimum for delays extended beyond the window. A double capping yields zero without confirming agreement. Also provide the absolute mean deviation and the signed deviation (calculation minus measurement) for only fully observable pairs.
+* Propagate the temporal bounds of the two sensors in opposite directions within the date difference. Count calculations in advance even below the lower bound. In the absence of the reduced threshold passage, take the end of the window as the lower bound of the date. The intervals have no confidence level.

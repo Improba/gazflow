@@ -1,13 +1,13 @@
-# D8. Conserver les options de chaque calcul
+# D8. Retain options for each calculation
 
-## Contexte
+## Context
 
-Un paramètre global peut changer le résultat de requêtes simultanées.
+A global setting can change the results of concurrent requests.
 
-## Décision
+## Decision
 
-Les options du modèle et du solveur accompagnent la requête et sont recopiées dans le ModelStamp.
+Model and solver options accompany the request and are copied into the ModelStamp.
 
-## Conséquences
+## Consequences
 
-Le résultat indique les options effectives, les références de volume et les empreintes des données.
+The result reports the effective options, volume references and data fingerprints.

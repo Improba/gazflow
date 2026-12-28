@@ -1,75 +1,53 @@
-# E08 · Eau libre et hydrates de méthane
+# E08 · Free water and methane hydrates
 
-## Équilibre d’un mélange de méthane et de dioxyde de carbone
+## Equilibrium of a methane and carbon dioxide mixture
 
-Le [calcul expérimental à deux types de cages](../validation/hydrates-e08/melanges54/README.md)
-emploie la composition de la phase gazeuse à l’équilibre, des fugacités
-de Peng-Robinson et une correction de solubilité. Le rapport donne les
-équations, les paramètres, les refus et les erreurs par publication.
-Sur les 29 mélanges d’Ohgaki à 280,3 K, pour les mêmes pressions pures
-mesurées, le biais de mélange diminue de +343 à +68 kPa. Le calcul
-direct se dégrade sur deux autres séries. Il reste séparé du diagnostic
-de risque. La composition de l’alimentation ne remplace pas celle de la
-vapeur en équilibre, et l’équilibre ne fournit pas un temps de formation.
+The [experimental calculation using two types of cages](../validation/hydrates-e08/melanges54/README.md) employs the gas phase composition at equilibrium, Peng-Robinson fugacities, and a solubility correction. The report provides the equations, parameters, rejections, and errors by publication. For the 29 Ohgaki mixtures at 280.3 K, under the same pure pressure measurements, the mixture bias decreases from +343 to +68 kPa. The direct calculation degrades on two additional series. It remains separate from risk diagnosis. The feed composition does not replace the equilibrium vapor composition, and equilibrium does not provide a formation time.
 
-## Domaine du diagnostic
+## Diagnosis domain
 
-La [confrontation à 48 équilibres CH₄ et CO₂](../validation/hydrates-e08/melanges50/README.md) conserve le refus des mélanges. Sur l’isotherme à 280,3 K, employer les pressions pures mesurées conduit la règle étudiée à surestimer les 29 pressions des mélanges.
+The [comparison with 48 CH₄ and CO₂ equilibria](../validation/hydrates-e08/melanges50/README.md) preserves the rejections of mixtures. On the isotherm at 280.3 K, using the measured pure pressures leads to the studied rule overestimating the 29 mixture pressures.
 
-[Calcul hors ligne](../../../scripts/hydrates-e08/equilibrium.py) · [Sources, contre-exemples et reproduction](../validation/hydrates-e08/README.md)
+[Offline calculation](../../../scripts/hydrates-e08/equilibrium.py) · [Sources, counterexamples, and reproducibility](../validation/hydrates-e08/README.md)
 
-Les [mesures de dissociation et de rosée](../validation/hydrates-e08/validation40/README.md)
-confirment l’intérêt de séparer les deux calculs. Les 22 nouveaux points
-dans le domaine sont compatibles avec l’encadrement de dissociation.
-Les deux mesures de rosée restent à plus de 4 K des valeurs du prototype.
+The [dissociation and dew point measurements](../validation/hydrates-e08/validation40/README.md) confirm the interest of separating the two calculations. The 22 new points in the domain are compatible with the dissociation bounds. The two dew point measurements remain above 4 K from the prototype values.
 
-Ce diagnostic situe des états locaux par rapport à deux températures distinctes. Le point de rosée sur eau liquide est une donnée d’entrée. La frontière gaz, eau liquide et hydrate vient des mesures archivées par le [NIST, SRD 156](https://www.nist.gov/mml/acmd/trc/clathrate-hydrate-database). Le calcul reste indépendant du solveur de réseau. Il ne modifie ni le bilan de masse ni le bilan d’énergie.
+This diagnosis defines local states relative to two distinct temperatures. The dew point on liquid water is an input datum. The gas–liquid–hydrate boundary comes from archived measurements by the [NIST, SRD 156](https://www.nist.gov/mml/acmd/trc/clathrate-hydrate-database). The calculation remains independent of the network solver. It neither modifies the mass balance nor the energy balance.
 
-L’[essai de calcul de rosée à partir de la teneur en eau](../validation/hydrates-e08/rosee/README.md)
-retrouve des écarts allant jusqu’à 13,523 K sur les 28 points comparés.
-Le profil continue donc d’exiger un point de rosée fourni avec son incertitude
-à la pression locale.
+The [dew point calculation from water content](../validation/hydrates-e08/rosee/README.md) recovers discrepancies up to 13.523 K on the 28 compared points. The profile thus continues to require a dew point provided with its uncertainty at local pressure.
 
-## Hypothèses et entrées
+## Assumptions and inputs
 
-Le scénario est un refroidissement à pression constante, sans retrait de l’eau condensée. Il suppose un gaz sec constitué exclusivement de méthane et une phase aqueuse sans sel ni inhibiteur. Le mot « sec » désigne ici la base de composition hors eau. Ni gaz naturel multiconstituant, ni H₂, ni CO₂, ni solution saline, ni méthanol ou glycol ne sont couverts.
+The scenario is a constant-pressure cooling process, without removal of condensed water. It assumes a methane-only dry gas and a saline-free aqueous phase. The term "dry" here refers to the composition excluding water. Natural gas with multiple components, H₂, CO₂, saline solutions, methanol, or glycols are not covered.
 
-| Champs JSON | Sens et unité |
+| JSON fields | Meaning and unit |
 |---|---|
-| `dry_mole_fractions`, `aqueous_phase` | `{"CH4": 1.0}` sur base sèche et `"pure_water"`. Toute autre composition est hors domaine. |
-| `pressure_pa_abs`, `pressure_uncertainty_pa` | Pression absolue locale et demi-largeur d’incertitude, en Pa. |
-| `temperature_k`, `temperature_uncertainty_k` | Température locale et demi-largeur d’incertitude, en K. |
-| `water_dew_point_k`, `dew_point_uncertainty_k` | Point de rosée sur eau liquide du gaz avant refroidissement et demi-largeur d’incertitude, en K. Cette mesure représente l’humidité. Le calcul n’effectue aucune conversion depuis des ppm, un point de givre ou une humidité relative. |
-| `dew_pressure_pa_abs`, `humidity_source` | Pression de la mesure de rosée, identique à la pression locale, et référence non vide de la mesure. L’incertitude fournie sur le point de rosée doit déjà inclure les effets de mesure pertinents. |
+| `dry_mole_fractions`, `aqueous_phase` | `{"CH4": 1.0}` on dry basis and `"pure_water"`. All other compositions are outside the domain. |
+| `pressure_pa_abs`, `pressure_uncertainty_pa` | Local absolute pressure and half-width of uncertainty, in Pa. |
+| `temperature_k`, `temperature_uncertainty_k` | Local temperature and half-width of uncertainty, in K. |
+| `water_dew_point_k`, `dew_point_uncertainty_k` | Dew point of liquid water in the gas before cooling and half-width of uncertainty, in K. This measurement represents humidity. The calculation performs no conversion from ppm, frost point, or relative humidity. |
+| `dew_pressure_pa_abs`, `humidity_source` | Pressure of the dew point measurement, identical to the local pressure, and a non-empty reference for the measurement. The uncertainty provided on the dew point must already include relevant measurement effects. |
 
-Les incertitudes d’entrée doivent être finies et strictement positives. La plage de température et celle de rosée, incertitudes comprises, doivent rester entre 273,49 et 284,01 K. L’intervalle de pression doit rester entre 2,722 et 7,919 MPa absolus. Deux sous-domaines sont écartés à cause de désaccords expérimentaux. Toute intersection avec [3,992 · 4,354] ou [5,994 · 6,434] MPa rend les deux états indéterminés. Les bornes proviennent de l’extraction décrite dans la recette.
+Input uncertainties must be finite and strictly positive. The temperature and dew point ranges, including uncertainties, must remain between 273.49 and 284.01 K. The pressure interval must stay between 2.722 and 7.919 MPa absolute. Two subdomains are excluded due to experimental discrepancies. Any intersection with [3.992 · 4.354] or [5.994 · 6.434] MPa renders both states indeterminate. The bounds originate from the extraction described in the acceptance test.
 
-## Calcul de la frontière
+## Boundary calculation
 
-Sur la première branche croissante résolue de la série 569 de Nixdorf et Oellrich, le calcul interpole linéairement $T$ entre les deux pressions nominales entourant $p$. Cette estimation sert au rapport d’écart. Les décisions utilisent un encadrement plus large, sous l’hypothèse explicite de monotonie de la température d’équilibre avec la pression.
+On the first resolved increasing branch of series 569 of Nixdorf and Oellrich, the calculation linearly interpolates $T$ between the two nominal pressures surrounding $p$. This estimate is used for the deviation ratio. The decisions use a wider range, under the explicit assumption of monotonicity of equilibrium temperature with pressure.
 
-Pour $p \pm u_p$, la borne gauche est le dernier point $i$ dont $p_i+u_{p_i}\le p-u_p$. La borne droite est le premier point $j$ dont $p_j-u_{p_j}\ge p+u_p$. La plage retenue est $H=[T_i-u_{T_i}, T_j+u_{T_j}]$. Aucune extrapolation n’est permise. Les champs d’incertitude des fichiers NIST sont utilisés tels quels. L’encadrement inclut l’espacement des mesures. Il ne constitue pas un intervalle de confiance statistique ou une garantie de validité entre les points.
+For $p \pm u_p$, the left bound is the last point $i$ for which $p_i+u_{p_i}\le p-u_p$ holds. The right bound is the first point $j$ for which $p_j-u_{p_j}\ge p+u_p$ holds. The retained range is $H=[T_i-u_{T_i}, T_j+u_{T_j}]$. No extrapolation is permitted. The uncertainty fields from NIST files are used as-is. The enclosure includes the spacing of measurements. It does not constitute a statistical confidence interval or a guarantee of validity between points.
 
-## Interprétation et refus
+## Interpretation and rejection
 
-Soient $X$ l’intervalle de température locale et $D$ celui de rosée. Dans les comparaisons strictes, chaque extrémité est élargie d’un flottant représentable pour éviter qu’un contact arrondi ne devienne une séparation.
+Let $X$ be the local temperature interval and $D$ the dew point interval. In strict comparisons, each endpoint is expanded by a representable floating-point value to avoid a rounded contact becoming a separation.
 
-1. Le diagnostic exige que $D$ soit strictement au-dessus de $H$. Sinon l’hypothèse d’une première condensation sur eau liquide avant l’entrée dans le domaine des hydrates n’est pas établie.
-2. Si $X$ est strictement sous $D$, `condensation_possible` signale un potentiel de condensation dans le scénario de refroidissement. Si $X$ est strictement au-dessus, `above_dew_point` situe le point par rapport à la rosée. Un recouvrement rend les deux réponses indéterminées.
-3. Si $X$ est strictement sous $H$, `possible` signale des conditions compatibles avec la stabilité d’un hydrate sous les hypothèses du scénario. Si $X$ est strictement au-dessus, `above_boundary` indique le côté chaud de la plage de référence. Un recouvrement donne `indeterminate` pour les hydrates, même si la condensation est possible.
+1. The diagnosis requires that $D$ be strictly above $H$. Otherwise, the hypothesis of initial condensation on liquid water before entering the hydrate domain is not established.
+2. If $X$ is strictly below $D$, `condensation_possible` signals a potential for condensation in the cooling scenario. If $X$ is strictly above, `above_dew_point` locates the point relative to dew. Overlap makes both responses indeterminate.
+3. If $X$ is strictly below $H$, `possible` signals conditions compatible with hydrate stability under the scenario assumptions. If $X$ is strictly above, `above_boundary` indicates the hot side of the reference range. Overlap yields `indeterminate` for hydrates, even if condensation is possible.
 
-Le diagnostic ne détermine ni la quantité d’eau libre, ni la présence effective d’hydrates. Il ignore les apports liquides extérieurs, l’historique thermique, la nucléation, les cinétiques, la capillarité et le transport des phases. Il ne simule ni dépôt, ni obstruction, ni écoulement multiphasique. Les résultats ne fondent aucune décision de conduite.
+The diagnosis neither determines the amount of free water nor detects the actual presence of hydrates. It ignores external liquid inputs, thermal history, nucleation, kinetics, capillarity, and phase transport. It does not simulate deposition, obstruction, or multiphase flow. The results do not support any operational decision.
 
-## Repérage par tronçon
+## Section-wise detection
 
-Le [lecteur de profils](../../../scripts/hydrates-e08/pipe_profile.py) applique
-le même diagnostic à des états locaux fournis à une date commune. Chaque
-conduite du réseau est parcourue depuis son extrémité `from`, indépendamment
-du sens instantané du débit. Une maille décrit une valeur représentative
-déclarée pour tout son intervalle. Le lecteur ne déduit aucune humidité
-des seules pressions. Il n’interpole pas entre deux mesures, ne transporte
-pas l’eau et ne cherche pas d’extremum à l’intérieur d’une maille.
-Une conduite omise reste visible sur toute sa longueur avec un état inconnu.
+The [profile reader](../../../scripts/hydrates-e08/pipe_profile.py) applies the same diagnosis to local states provided at a common date. Each pipe in the network is traversed from its upstream end `from`, independently of the instantaneous flow direction. A cell describes a representative value declared for its entire interval. The reader does not deduce humidity from pressures alone. It does not interpolate between measurements, does not transport water, and does not search for an extremum within a cell. A missing pipe remains visible over its entire length with an unknown state.
 
-La [confrontation à trois essais supplémentaires](../validation/hydrates-e08/inversions/qureshi.md)
-renforce le motif d’exclusion près de 4,2 MPa. Elle ne modifie aucun seuil.
+The [three additional tests confrontation](../validation/hydrates-e08/inversions/qureshi.md) strengthens the exclusion pattern near 4.2 MPa. It does not modify any threshold.

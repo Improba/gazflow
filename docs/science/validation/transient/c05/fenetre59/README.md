@@ -1,170 +1,69 @@
-# GasLib-4197 en relaxation, nomination 1590
+# GasLib-4197 in relaxation, nomination 1590
 
-**Résultat du 27 décembre 2026.** Sur ce banc, le maximum des écarts
-horaires entre 75 et 37,5 s descend à **3,561 Pa** avec des classes de
-composition de largeur 0,001. Les deux journées respectent les limites
-et le bilan. L'[analyse complète](resultats.json) couvre les 100 728
-valeurs de pression de chaque comparaison. La sensibilité au regroupement
-des parcelles reste supérieure à 5 Pa.
+**Result of December 27, 2026.** On this benchmark, the maximum hourly deviations between 75 and 37.5 s decrease to **3.561 Pa** with composition classes of width 0.001. Both days meet the limits and the balance. The [full analysis](resultats.json) covers the 100,728 pressure values from each comparison. Sensitivity to parcel grouping remains above 5 Pa.
 
-| Largeur | Écart maximal (Pa) | Maximum à 19 h (Pa) | Durées 75 / 37,5 s (s) | Parcelles max. par conduite | Pic mémoire (Mio) |
+| Width | Maximum deviation (Pa) | Maximum at 19 h (Pa) | Duration 75 / 37.5 s (s) | Maximum parcels per pipe | Peak memory (Mio) |
 |---|---:|---:|---|---|---|
-| 0,01 | 20,545 | 20,545 | 558 / 878 | 238 / 274 | 391 / 407 |
-| 0,001 | 3,561 | 1,290 | 730 / 1 124 | 978 / 1 569 | 451 / 475 |
-| 0,0001 | 3,397 | 1,203 | 2 842 / 3 632 | 2 900 / 3 622 | 901 / 993 |
+| 0.01 | 20.545 | 20.545 | 558 / 878 | 238 / 274 | 391 / 407 |
+| 0.001 | 3.561 | 1.290 | 730 / 1 124 | 978 / 1 569 | 451 / 475 |
+| 0.0001 | 3.397 | 1.203 | 2 842 / 3 632 | 2 900 / 3 622 | 901 / 993 |
 
-Les trois lignes utilisent les masses molaires des sources et la reprise
-de fusion sur les inventaires molaires. Les deux lignes les plus fines
-ont leur maximum au nœud 2099 à minuit. À pas fixé, le changement de
-largeur de 0,001 à 0,0001 produit un écart maximal de **10,656 Pa à 75 s**
-et **10,866 Pa à 37,5 s**, à 14 h sur la sortie 704. Les 77 minutes de
-calcul supplémentaires sur la paire fine apportent un gain de 0,164 Pa
-sur l'indicateur temporel. La largeur 0,001 est le compromis retenu pour
-la comparaison de pas de cette nomination. Aucun réglage global de
-GazFlow ne change pour cette raison.
+The three lines use the molar masses of sources and the fusion restart on molar inventories. The two finest lines reach their maximum at node 2099 at midnight. With a fixed time step, changing the width from 0.001 to 0.0001 results in a maximum deviation of **10.656 Pa at 75 s** and **10.866 Pa at 37.5 s**, at 14 h on output 704. The additional 77 minutes of computation on the fine pair yield a gain of 0.164 Pa on the temporal indicator. The width of 0.001 is retained as the compromise for this time step comparison. No global adjustment of GazFlow is required for this reason.
 
-Les six journées corrigées respectent les contrôles de pression, de
-débit et de conservation. Leur défaut de masse maximal recalculé reste
-sous 2,04 × 10⁻⁸ kg. La variation physique du stock va de −1 331,571 à
-−1 330,767 kg, à consignes fixes. Il s'agit d'une autre étude que la
-[restitution automatique](../../../planning/stock59/README.md).
+The six corrected days satisfy pressure, flow, and mass conservation controls. The recalculated maximum mass imbalance remains below 2.04 × 10⁻⁸ kg. The physical variation of the inventory ranges from −1,331.571 to −1,330.767 kg, under fixed setpoints. This is a separate study from the [automatic restitution](../../../planning/stock59/README.md).
 
-## Plan du diagnostic
+## Diagnostic plan
 
-La [comparaison à pas global](../convergence58/README.md) laisse un
-écart de 20,731 Pa sur la dernière paire, à 19 h au nœud `innode_1758`.
-La [sélection temporelle](../../../../model/fenetre59.md) s'appuie sur
-les seules journées à 150 et 75 s, avec un seuil fixé à 5 Pa.
-Les fenêtres 0 à 2 h, 17 à 19 h et 23 à 24 h couvrent cinq heures.
-Les consignes restent celles du témoin à commandes fixes, y compris
-la rampe finale. Aucune correction de stock n'est demandée ici.
+The [global time step comparison](../convergence58/README.md) leaves a deviation of 20.731 Pa on the last pair, at 19 h at node `innode_1758`. The [temporal selection](../../../../model/fenetre59.md) relies solely on days at 150 and 75 s, with a fixed threshold of 5 Pa. The windows from 0 to 2 h, 17 to 19 h, and 23 to 24 h cover five hours. The setpoints remain those of the reference case with fixed controls, including the final ramp. No inventory correction is requested here.
 
-Le test de journée compare 75 et 37,5 s hors fenêtres, 18,75 et 9,375 s
-à l'intérieur. Le maximum porte sur les 100 728 couples de nœud et
-d'heure. Le contrôle complémentaire repart d'un même état à 17 h et
-intègre trois heures avec quatre plafonds uniformes. Le temps local
-repart à zéro, les cumuls de masse de la journée sont conservés.
-Le nouvel appel réinitialise le contrôleur de pas et l'historique de
-Newton. L'écart au calcul continu à 75 s est publié séparément.
+The day test compares 75 and 37.5 s outside windows, 18.75 and 9.375 s inside. The maximum spans the 100,728 node-hour pairs. The complementary check starts from the same state at 17 h and integrates three hours with four uniform bounds. Local time is reset, daily mass accumulations are preserved. The new call resets the time step controller and the Newton history. The deviation from continuous calculation at 75 s is published separately.
 
-## Résultats et contrôle de l'historique
+## Results and history control
 
-La journée à 75 s retrouve exactement les 100 728 valeurs horaires
-archivées. À 19 h, l'écart de 20,731 Pa au nœud 1758 est aussi mesuré
-sur la sortie 704. À l'entrée de la conduite 2239, il atteint déjà
-19,181 Pa. On ne peut donc pas l'attribuer à la seule chute de pression
-de cette conduite. La reprise à 17 h change elle-même la solution, même
-à plafond de pas identique.
+The day at 75 s exactly reproduces the archived 100,728 hourly values. At 19 h, a deviation of 20.731 Pa at node 1758 is also measured on output 704. At the inlet of pipe 2239, it has already reached 19.181 Pa. Thus, it cannot be attributed solely to the pressure drop in this pipe. The restart at 17 h itself alters the solution, even with an identical time step ceiling.
 
-| Écart maximal sur les 4 197 nœuds, en Pa | 18 h | 19 h | 20 h |
+| Maximum deviation over the 4,197 nodes, in Pa | 18 h | 19 h | 20 h |
 |---|---:|---:|---:|
-| Journée à 75 s et reprise à 75 s | 7,775 | 0,928 | 0,774 |
-| Reprises à 75 et 37,5 s | 9,718 | 1,126 | 0,725 |
-| Reprises à 37,5 et 18,75 s | 2,968 | 1,208 | 1,320 |
-| Reprises à 18,75 et 9,375 s | 1,481 | 2,425 | 1,420 |
+| Day at 75 s and restart at 75 s | 7.775 | 0.928 | 0.774 |
+| Restarts at 75 s and 37.5 s | 9.718 | 1.126 | 0.725 |
+| Restarts at 37.5 s and 18.75 s | 2.968 | 1.208 | 1.320 |
+| Restarts at 18.75 s and 9.375 s | 1.481 | 2.425 | 1.420 |
 
-Au point de sortie de la conduite, les deux dernières reprises donnent
-4 665 320,749 et 4 665 320,754 Pa à 19 h. Le maximum de 2,425 Pa
-se situe alors au nœud 246. Les écarts ne diminuent pas à toutes les
-heures. Un contrôle limité à la sortie 704 ou à un état de reprise
-identique masquerait la sensibilité à l'historique antérieur.
+At the outlet of the pipe, the last two restarts yield 4 665 320.749 and 4 665 320.754 Pa at 19 h. The maximum of 2.425 Pa occurs then at node 246. The differences do not decrease at all hours. A limited check at outlet 704 or at a restart state identical to a previous one would mask sensitivity to the prior history.
 
-Sur les deux journées affinées pendant cinq heures, 22 maxima horaires
-restent sous 2,5 Pa. À 19 h, le maximum passe de 20,731 à **15,789 Pa**
-à la sortie 704. À minuit il passe de 3,441 à **11,306 Pa**,
-au nœud 2096. L'objectif de 5 Pa échoue donc une deuxième fois.
-Les 1 899 et 3 767 pas acceptés ont coûté 916 et 1 790 s sur le poste
-partagé. Un échec du contrôle de convergence est distinct d'un refus
-du solveur.
+For the two days refined over five hours, 22 hourly maxima remain below 2.5 Pa. At 19 h, the maximum falls from 20.731 to **15.789 Pa** at exit 704. At midnight it rises from 3.441 to **11.306 Pa** at node 2096. The 5 Pa target is therefore missed a second time. The 1 899 and 3 767 accepted steps took 916 and 1 790 s on the shared machine. Failure of the convergence check is distinct from solver rejection.
 
-Pour la seconde paire de journées, le [sélecteur](indicateurs.py)
-conserve les fenêtres initiales et reporte chaque écart supérieur au
-seuil sur les six intervalles horaires précédents. Cette profondeur
-est un choix d'essai fixé après la première paire. Elle ne représente
-pas un temps de transit mesuré. Les intervalles fusionnés vont de 0 à
-2 h et de 12 à 24 h. Les heures de sortie, les seuils et les plafonds
-restent inchangés. Cette extension exige deux nouvelles simulations
-depuis l'origine.
+For the second pair of days, the [selector](indicateurs.py) retains the initial windows and reports each deviation above the threshold over the six preceding hourly intervals. This depth is a trial choice set after the first pair. It does not represent a measured transit time. The merged intervals span from 0 to 2 h and from 12 to 24 h. The exit times, thresholds, and ceilings remain unchanged. This extension requires two new simulations from the beginning.
 
-Cette paire donne **15,717 Pa à 19 h et 11,965 Pa à minuit**.
-Le coût passe à 1 266 et 2 683 s pour 3 180 et 6 352 pas acceptés.
-L'extension de six heures ne justifie donc pas ce surcoût au regard
-du seuil de 5 Pa. Un dernier témoin applique les mêmes plafonds fins
-dès le départ et pendant les 24 h. Le pas peut être réduit par les
-rejets, les changements de régime et les dates imposées. Le qualificatif
-« uniforme » désigne uniquement le plafond.
+This pair yields **15.717 Pa at 19 h and 11.965 Pa at midnight**. The cost increases to 1 266 and 2 683 s for 3 180 and 6 352 steps, which are not accepted. The six-hour extension therefore does not justify this additional cost given the threshold of 5 Pa. A final benchmark applies the same fine limits from the outset and during the 24 h. The step can be reduced by rejections, mode changes, and imposed dates. The qualifier "uniform" refers exclusively to the limit.
 
-Les plafonds uniformes de 18,75 et 9,375 s donnent 1,476 Pa à 18 h,
-1,662 Pa à 19 h et 1,055 Pa à 20 h. Le maximum de **12,530 Pa**
-se produit à minuit au nœud 2096. Les 23 autres heures sont sous
-3 Pa. Les deux calculs demandent respectivement 4 621 et 9 223 pas
-acceptés en 1 727 et 3 775 s. Le seul raffinement du temps ne permet
-donc pas ici de conclure à 5 Pa sur toute la journée.
+The uniform limits of 18.75 and 9.375 result in 1.476 Pa at 18 h, 1.662 Pa at 19 h, and 1.055 Pa at 20 h. The maximum of **12.530 Pa** occurs at midnight at node 2096. The other 23 hours are below 3 Pa. The two simulations respectively require 4 621 and 9 223 steps, which are not accepted in 1 727 and 3 775 s. Thus, the sole time refinement does not allow concluding to 5 Pa throughout the day.
 
-## Transport par parcelles et sensibilité
+## Pipe-based transport and sensitivity
 
-Sur la paire affinée pendant quatorze heures, à 19 h, les écarts signés
-à l'amont et à l'aval de la branche sont très différents. En parcourant
-les conduites 2244, 2243, 2235, 2241, 2240 et 2239, la différence de
-pression entre les deux grilles passe par les valeurs suivantes.
+During the paired run over fourteen hours, at 19 h, the signed differences in pressure drop upstream and downstream of the branch are very different. As we traverse the pipes 2244, 2243, 2235, 2241, 2240 and 2239, the pressure difference between the two grids passes through the following values.
 
-| Nœud | 2100 | 2099 | sortie 705 | 2098 | 2096 | 2095 | sortie 704 |
+| Node | 2100 | 2099 | Output 705 | 2098 | 2096 | 2095 | Output 704 |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Écart en Pa | −0,032 | 1,760 | 7,108 | 12,056 | 13,444 | 14,520 | 15,717 |
+| Deviation in Pa | −0.032 | 1.760 | 7.108 | 12.056 | 13.444 | 14.520 | 15.717 |
 
-Une seule parcelle occupe la conduite 2239 dans les deux calculs à
-19 h. Les fractions molaires de la case 2 sont 0,228512 et 0,226673.
-La règle de fusion par classes de largeur 0,01 peut homogénéiser deux
-lots avant leur sortie physique. La conservation de la masse ne suffit
-pas à écarter un décalage d'arrivée.
+A single parcel occupies pipe 2239 in both runs at 19 h. The mole fractions in slot 2 are 0.228512 and 0.226673. The merging rule uses bins of width 0.01 and can homogenize two batches before they physically exit. Mass conservation alone cannot rule out a shift in arrival time.
 
-Pour évaluer cette hypothèse, un essai à grille hydraulique inchangée
-emploie des classes de largeur 0,0001. Le plafond de ressources passe
-de 1 024 à 8 192 parcelles par conduite pour cet essai seulement.
-Ce plafond provoque un refus quand l'espace manque. Il ne commande
-pas la fusion. Le banc contrôle la capacité de chaque série à chaque
-pas et conserve les mêmes seuils physiques et numériques.
+To evaluate this hypothesis, a test with unchanged hydraulic grid uses width classes of 0.0001. The resource ceiling increases from 1,024 to 8,192 parcels per pipe for this test only. This ceiling causes a rejection when space is insufficient. It does not trigger fusion. The benchmark checks the capacity of each series at each step and maintains the same physical and numerical thresholds.
 
-Dans le moteur du premier essai, la somme des fractions molaires
-calculées pendant une fusion sort de la tolérance de 10⁻¹². Le dernier
-pas accepté atteint 28 527,396 s à 75 s (`pipe_409`) et 23 428,125 s
-à 37,5 s (`pipe_853`). Ces arrêts sont conservés comme contre-exemples.
-Le [nouveau calcul de fusion](../../../../model/sensibilite59.md)
-réévalue alors le mélange à partir des quantités molaires. Les données
-fournies par l'utilisateur gardent les mêmes conditions d'admission.
+In the first test's engine, the sum of the calculated molar fractions during a fusion exceeds the tolerance of 10⁻¹². The last accepted step reaches 28,527.396 s at 75 s (`pipe_409`) and 23,428.125 s at 37.5 s (`pipe_853`). These halts are preserved as counterexamples. The [new fusion calculation](../../../../model/sensibilite59.md) then re-evaluates the mixture based on molar quantities. The user-provided data maintains the same inlet conditions.
 
-Un second facteur concerne les [masses molaires des sources](../../../../model/sensibilite59.md)
-dans le critère de correction de composition. La dernière série croise
-les deux largeurs et les deux pas 75 et 37,5 s après cette correction,
-avec observation horaire des parcelles dans la branche. La série
-historique conserve l'ancien critère et l'ancienne fusion. Les deux moteurs utilisent
-les mêmes consignes, composition initiale, calendrier et tolérances.
-La largeur intermédiaire de 0,001, avec la même capacité de 8 192,
-a été ajoutée pour évaluer le coût après le premier essai fin à 75 s.
-Il s'agit d'une comparaison exploratoire.
+A second factor concerns the [molar masses of sources](../../../../model/sensibilite59.md) in the composition correction criterion. The last series crosses the two widths and the two steps 75 and 37.5 after this correction, with hourly observations of parcels in the branch. The historical series retains the old criterion and the original fusion. Both solvers use the same setpoints, initial composition, schedule, and tolerances. The intermediate width of 0.001, with the same capacity of 8 192, has been added to evaluate the cost after the first final run at 75 s. This is an exploratory comparison.
 
-La [suite des essais](../pilotage60/README.md) mesure l'effet de classes
-fines limitées à la branche sensible et vérifie séparément le stock.
+The [test sequence](../pilotage60/README.md) measures the effect of fine classes limited to the sensitive branch and separately checks the inventory.
 
-## Reproduire
+## Reproduce
 
-Le [manifeste](lanceurs.json) identifie les quatre exécutables. Le
-pilote initial part de `6854413b` avec le contrôleur de fenêtres en
-cours de développement et la politique Newton de référence. Les six
-journées corrigées utilisent la logique de calcul de `64e4b77b`.
-L'option intermédiaire a été ajoutée au lanceur après la compilation
-des deux autres largeurs. Les commandes ci-dessous reconstruisent les
-deux variantes scientifiques à partir des sources publiées. Les
-empreintes des binaires dépendent de la compilation.
+The [manifest](lanceurs.json) identifies the four executables. The initial pilot starts from `6854413b` with the current window controller under development and the Newton reference policy. The six corrected days use the calculation logic of `64e4b77b`. The intermediate option was added to the launcher after compilation of the other two widths. The commands below reconstruct the two scientific variants from published sources. The binary fingerprints depend on compilation.
 
-Les journaux contiennent 46 échecs de pivot interceptés dans la LU
-creuse, dont trois pour les six journées corrigées. Les deux refus de
-fusion du pilote sont des échecs de simulation distincts. Un code de
-sortie nul du lanceur n'établit pas à lui seul la couverture de 24 h.
+The logs contain 46 LU sparse pivot failures, three of which occur for the six corrected days. The two fusion rejections of the pilot are distinct simulation failures. A zero exit code from the launcher does not alone establish 24-hour coverage.
 
-Préparer les deux exemples instrumentés dans une copie jetable comme
-pour [convergence58](../convergence58/README.md#reproduire). Depuis
-la racine, ajouter la sonde de la conduite 2239 et la reprise à 17 h.
+Prepare the two instrumented examples in a disposable copy as for [convergence58](../convergence58/README.md#reproduce). From the root, add the sensor for pipe 2239 and the restart at 17 h.
 
 ```bash
 d=docs/science/validation/transient/c05
@@ -174,11 +73,7 @@ patch --fuzz=0 --output="$e/classes59.rs" "$e/fenetre59.rs" < "$d/fenetre59/clas
 patch --fuzz=0 --output="$e/sources59.rs" "$e/fenetre59.rs" < "$d/fenetre59/sources.patch"
 ```
 
-Dans le conteneur backend, monter le corpus sous `/app/back/dat`, les
-fichiers d'amorce et de commande sous `/evidence/reference/s2/inputs`.
-L'archive des témoins du lot 58 doit contenir les deux journées sous
-`stock/temoins`. Les empreintes de ces journées sont contrôlées avant
-utilisation. Respecter le [budget CPU](../../../../../testing/cpu-budget.md).
+In the backend container, mount the corpus under `/app/back/dat`, the initial guess and control files under `/evidence/reference/s2/inputs`. The archive of the work package 58 reference case must contain the two days under `stock/temoins`. The fingerprints of these days are checked before use. Respect the [CPU budget](../../../../../testing/cpu-budget.md).
 
 ```bash
 set -eu
@@ -230,14 +125,4 @@ done
 python3 -B "$d/fenetre59/relecture59.py" dat "$out" > "$out/rapport.json"
 ```
 
-La [relecture](relecture59.py) vérifie séparément les paires sur cinq
-heures, quatorze heures et la journée entière, puis les comparaisons
-de classes. Les sept verdicts figurent dans `under_5_pa`. Une paire
-historique incomplète porte la valeur `null`, avec le refus dans `runs`.
-Le code de sortie vaut zéro si la dernière comparaison
-respecte le seuil et si tous les contrôles de limites et de bilan passent.
-Les chronométrages concernent l'intégration et son instrumentation, hors
-départ stationnaire et écriture finale. Ce sont des comparaisons de
-discrétisations sur une journée construite à partir de GasLib. Il
-manque des mesures synchronisées de terrain pour estimer l'erreur
-physique sur ce réseau.
+The [replay](relecture59.py) separately checks pairs over five hours, fourteen hours, and the full day, followed by class comparisons. The seven verdicts are recorded in `under_5_pa`. An incomplete historical pair has the value `null`, with rejection stored in `runs`. The exit code is zero if the last comparison meets the threshold and all boundary and balance checks pass. The timing measurements cover integration and instrumentation, excluding the steady-state start and final write. These are discretization comparisons performed on a day built from GasLib. Synchronized field measurements are missing to estimate physical error on this network.

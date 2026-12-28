@@ -1,32 +1,34 @@
-Critère écrit le 22 décembre 2026, avant tout calcul de ce dossier.
+Criterion written on 22 December 2026, before any calculation in this directory.
 
-Question. matin55 choisit la suite du programme à 6 h depuis l'état exact. Le
-choix change-t-il quand cet état est estimé ?
+Question. matin55 chooses how to continue the schedule at 6 am from the exact
+state. Does the choice change when that state is estimated?
 
-Ce qui est déjà connu : les réalisations de matin55, où « décaler » est la
-meilleure suite aux trois tarifs. Elles servent de référence sans être
-recalculées. Le choix est donc automatique, et aucun réglage n'est ajusté.
+Prior knowledge. The outcomes of matin55, where “decaler” is the best
+continuation under all three tariffs, serve as the reference without
+recalculation. The choice is therefore automatic and no settings are tuned.
 
-État estimé de 6 h. Il part de l'estimation de minuit de replan49, fondée sur
-deux pressions relevées à 22 h et 23 h : 47,90 bar au lieu de 47,9025. Le
-régulateur 18 est supposé à 61 bar, il est à 61,02. De minuit à 6 h, le
-moteur suit la pression commandée au régulateur 21 et un relevé du client
-sink_122. Surplus vrai à 0, 3 et 6 h : 0,25, 0,25 et -3,75 kg/s.
-  compte    relevés entachés d'erreur : 0,20, 0,20 et -3,90 kg/s
-  aveugle   aucun relevé, surplus supposé nul : 0, 0 et 0 kg/s
+Estimated state at 6 am. Start from the replan49 midnight estimate, based on
+two pressures recorded at 22 h and 23 h, 47.90 bar instead of 47.9025.
+Regulator 18 is assumed to be at 61 bar and is actually at 61.02. From
+midnight to 6 am, the engine follows the commanded pressure at regulator 21
+and a reading from customer sink_122. The true excess at hours 0, 3 and 6
+is 0.25, 0.25 and -3.75 kg/s.
+  compte    readings with measurement errors, 0.20, 0.20 and -3.90 kg/s
+  aveugle   no reading, assumed zero excess, 0, 0 and 0 kg/s
 
-Prévisions : trois suites de matin55, demande annoncée, grille à 100 s,
-depuis chaque état estimé. Mêmes contrôles, mêmes seuils, mêmes tarifs.
+Forecasts. Run the three matin55 continuations with announced demand on a
+100 s grid from each estimated state. Use the same checks, thresholds and tariffs.
 
- 1. Chaque prévision passe tous les contrôles de matin55.
- 2. L'erreur de l'état estimé à 6 h est publiée : stock et plus grand écart
-    de pression, avec et sans relevé.
- 3. Le choix est confirmé si son regret, lu dans les réalisations de
-    matin55, reste sous le plancher de calcul.
- 4. Un choix faux, absent ou refusé est publié tel quel. « aveugle » n'a pas
-    à réussir : il mesure ce qu'apporte le relevé.
+ 1. Each forecast passes every matin55 check.
+ 2. Report the estimated state error at 6 am for linepack and the largest
+    pressure difference, with and without a reading.
+ 3. Confirm the choice if its regret, read from the matin55 outcomes,
+    remains below the numerical floor.
+ 4. Report any wrong, missing or rejected choice as is. “aveugle” need
+    not pass. It measures the value of the reading.
 
-Amendement du 25 décembre 2026 : le point 1 renvoie aux contrôles de matin55,
-dont la clôture du stock (point 5) est amendée (voir matin55/critere.txt) :
-S0 face au stock nominal, puis enjeu de clôture face à la marge de décision.
-L'erreur de stock à 6 h est publiée sur S et sur le stock ramené à T_ref.
+Amendment of 25 December 2026. Item 1 refers to the matin55 checks, with
+an amended linepack closure rule (item 5, see matin55/critere.txt).
+Compare S0 with nominal linepack, then the value at stake at closure with
+the decision margin. Report the linepack error at 6 am both for S and for
+linepack adjusted to T_ref.

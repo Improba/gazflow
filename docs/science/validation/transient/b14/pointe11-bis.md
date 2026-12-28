@@ -1,41 +1,16 @@
-# GasLib-11, soutien de la pointe par CS02
+# GasLib-11, peak support by CS02
 
-Le [premier essai](pointe11.md) à pression variable a réduit le déficit
-maximal aux sorties 02 et 03 de 3,30 à 0,265443 bar, sans franchir les
-critères. Le minimum des deux sorties survient à 25 500 s. La marge de
-pression à `entry02` ne vaut plus que 0,147255 bar à 24 900 s. La pression
-d’aspiration de CS02 garde une marge minimale de 0,739903 bar à 29 100 s.
-La commande de vitesse reste active aux 288 pas. Ces valeurs du témoin
-motivent le choix du refoulement de CS02, commun aux deux sorties, en
-conservant la commande amont.
+The [first trial](pointe11.md) at variable pressure reduced the maximum deficit at outlets 02 and 03 from 3.30 to 0.265443 bar, without exceeding the criteria. The minimum of the two outlets occurs at 25,500 s. The pressure margin at `entry02` drops to only 0.147255 bar at 24,900 s. The suction pressure of CS02 maintains a minimum margin of 0.739903 bar at 29,100 s. The speed control remains active at 288 steps. These values from the reference case justify the selection of CS02's rejection, shared by both outlets, while preserving the upstream control.
 
-## Une seule consigne supplémentaire
+## One additional setpoint
 
-Le [test](../../../../../back/crates/gazflow-io/tests/support/pointe11.rs)
-compare la pointe `pressure` de l’essai précédent à `pressure_speed`.
-Les deux bras partent du même état à 60 bar et imposent 60 f bar absolus
-à `entry01`. Le facteur f est celui des trois soutirages de la pointe B14.
-La vitesse de CS01 reste à 4 100 tr/min. Dans le second bras, la vitesse
-de CS02 suit 5 500 × [1 + 0,5 max(0, f − 1)] tr/min aux nœuds horaires,
-avec interpolation linéaire. Son maximum à 6 h est 5 582,5 tr/min dans la
-plage 3 500 à 6 500. La vitesse initiale de 5 500 tr/min est rétablie dès
-12 h. La plus faible marge de pompage du témoin survient à 19 h 25 et
-vaut seulement 626,36 J/kg. Une hausse permanente risquerait de la réduire.
+The [test](../../../../../back/crates/gazflow-io/tests/support/pointe11.rs) compares the peak `pressure` of the previous trial to `pressure_speed`. Both branches start from the same state at 60 bar and impose 60 f bar absolute at `entry01`. The factor f is that of the three withdrawals from peak B14. The speed of CS01 remains at 4,100 rpm. In the second branch, the speed of CS02 follows 5,500 × [1 + 0.5 max(0, f − 1)] rpm at hourly nodes, with linear interpolation. Its maximum at 6 h is 5,582.5 rpm within the range 3,500 to 6,500. The initial speed of 5,500 rpm is restored by 12 h. The lowest pump margin in the reference case occurs at 19:25 and amounts to only 626.36 J/kg. A sustained increase could reduce this margin.
 
-Le coefficient 0,5 s’inspire de la relation de similitude H proportionnelle
-au carré de la vitesse à débit réduit constant. Au premier ordre, il vise
-un gain relatif de hauteur égal à la surcharge relative de demande. Le
-calcul local ci-dessous examine cette hypothèse sur la carte réelle du
-fichier `.cs`, sans supposer la similitude exacte de cette carte.
+The coefficient 0.5 is based on the similarity relation H proportional to the square of velocity at constant reduced flow rate. To first order, it aims for a relative head gain equal to the relative demand surplus. The local calculation below examines this hypothesis on the real map of file `.cs`, without assuming exact similarity of this map.
 
-## Ordre de grandeur avant intégration
+## Order of magnitude before integration
 
-À l’aspiration, prenons 40,74 bar et 108,54 kg/s, ordre de grandeur des
-deux soutirages de pointe et de 0,39 kg/s de combustible. Le point combine
-des hypothèses locales et ne correspond pas à un échantillon simultané du
-témoin. Avec χ = (101325 / 0,785) × 288,15 / 273,15 en J/kg, on trouve
-Q = 108,54 χ / 4074000 = 3,627715 m³/s. Pour n en tr/min, la carte de
-`T_CS2_M4_2` donne la hauteur adiabatique H en kJ/kg.
+At suction, take 40.74 bar and 108.54 kg/s, roughly the combined flow of the two peak withdrawals and 0.39 kg/s of fuel. This point combines local assumptions and does not correspond to a simultaneous sample from the reference case. With χ = (101325 / 0.785) × 288.15 / 273.15 in J/kg, we obtain Q = 108.54 χ / 4074000 = 3.627715 m³/s. For n in revolutions per minute (tr/min), the `T_CS2_M4_2` map gives the adiabatic head H in kJ/kg.
 
 ```text
 H = 62,0918 − 0,0292953 n + 4,29877×10⁻⁶ n²
@@ -44,45 +19,27 @@ H = 62,0918 − 0,0292953 n + 4,29877×10⁻⁶ n²
 H_pompage = −49,8997 + 27,7343 Q − 0,0449561 Q²
 ```
 
-D’après la [loi de station](../../../model/04-stations.md), avec e = 0,3 / 1,3,
-la pression en bar à N05 est 40,74 (1 + 1000 e H / χ)^(1/e). Le calcul
-de sortie en régime établi vaut √(p_N05² − K (52,499 × 1,03)²) avec le
-même K que dans le premier essai.
+According to the [station law](../../../model/04-stations.md), with e = 0.3 / 1.3, the pressure in bar at N05 is 40.74 (1 + 1000 e H / χ)^(1/e). The steady-state outlet calculation yields √(p_N05² − K (52.499 × 1.03)²), using the same K as in the first trial.
 
-| Vitesse, tr/min | H, kJ/kg | H_pompage − H, kJ/kg | N05, bar | Sortie, bar |
+| Speed, tr/min | H, kJ/kg | H_pompage − H, kJ/kg | N05, bar | Outlet, bar |
 |---:|---:|---:|---:|---:|
-| 5 500 | 44,846 | 5,275 | 55,960 | 39,647 |
-| 5 582,5 | 46,101 | 4,020 | 56,442 | 40,323 |
+| 5 500 | 44.846 | 5.275 | 55.960 | 39.647 |
+| 5 582.5 | 46.101 | 4.020 | 56.442 | 40.323 |
 
-Cette estimation garde l’aspiration fixe et néglige la variation du stock.
-Elle sert à dimensionner une tentative unique. Le calcul du réseau complet
-reste nécessaire pour vérifier les débits, la consommation de combustible,
-l’aspiration, la puissance et le pompage pendant la montée et la descente.
+This estimate keeps the aspiration fixed and neglects inventory variation. It is used to size a single attempt. A full network calculation remains necessary to verify flows, fuel consumption, aspiration, power, and pumping during ramp-up and ramp-down.
 
-## Décision et rejeu
+## Decision and replay
 
-Le test compare les calendriers complets après avoir annulé la seule
-variation de vitesse de CS02. Il refuse un allégement de la demande et
-l’absence de rampe. Les paramètres et contrôles de [P11](pointe11.md)
-sont inchangés, dont les tolérances de résolution 10⁻¹⁰ et 10⁻¹² et le
-bilan cumulé limité à 10⁻⁷ kg. Le candidat doit aussi conserver la loi
-de consigne de CS02 à chaque pas accepté. Un basculement sur une limite
-ne démontre pas l’effet recherché de la commande de vitesse.
+The test compares complete schedules after canceling the only variation in CS02 speed. It rejects a demand reduction and the absence of ramp. The parameters and controls of [P11](pointe11.md) remain unchanged, including resolution tolerances of 10⁻¹⁰ and 10⁻¹² and a cumulative balance limited to 10⁻⁷ kg. The candidate must also preserve the CS02 setpoint command at each accepted step. A switch to a limit does not demonstrate the desired effect of speed control.
 
-Dans le conteneur backend limité de [B14](journee.md), exécuter la première
-commande, puis la seconde à deux reprises dans des processus distincts.
-Garder les statuts et deux fichiers stderr neufs, y compris si le test
-signale un refus. Le test émet les deux lignes de calcul sur stderr.
+In the backend container limited by [B14](journee.md), execute the first command, then the second twice in separate processes. Keep the statuses and two new stderr files, including if the test signals a rejection. The test emits both calculation lines on stderr.
 
 ```sh
 cargo test --locked --release -p gazflow-io --test transient_day_active pointe11::speed_support:: -- --test-threads=1
 cargo test --locked --release -p gazflow-io --test transient_day_active pointe11::speed_support::peak_days -- --ignored --exact --nocapture --test-threads=1
 ```
 
-Depuis la racine du dépôt, contrôler les deux passages. Le lecteur exige
-que le témoin reproduise le calendrier et la trajectoire à l’origine du
-diagnostic sur ce banc. Un changement de compilateur ou de configuration
-qui affecte ces empreintes demande d’expliquer l’écart avant comparaison.
+From the root of the storage, control the two passages. The reader requires that the reference case reproduce the schedule and trajectory at the origin of the diagnosis on this benchmark. Any change in compiler or configuration affecting these fingerprints must explain the discrepancy before comparison.
 
 ```sh
 PYTHONPATH=docs/science/validation/transient/b14 python3 -B - "$JOURNAL" "$REJEU" <<'PY'
@@ -128,21 +85,8 @@ for row in rows:
 PY
 ```
 
-## Résultats sur la copie de travail
+## Results on the working copy
 
-Deux exécutions optimisées reproduisent les mêmes enregistrements.
-La trajectoire du témoin à pression seule conserve son empreinte et son
-déficit de 26 544,303 Pa aux sorties 02 et 03 à 25 500 s. La commande de
-vitesse adaptée conserve les mêmes réglages numériques et atteint 24 h
-en 288 pas acceptés. Le lecteur ne relève aucun motif de refus. Le
-défaut de masse cumulé vaut +6,9734 × 10⁻¹⁰ kg. La plus faible marge de
-ces deux sorties est de +11 110,598 Pa à 25 200 s. À l’entrée 02, la
-marge au plafond atteint son minimum de 18 864,806 Pa à 24 900 s.
+Two optimized runs reproduce the same recordings. The reference case trajectory at pressure only preserves its fingerprint and shows a deficit of 26 544.303 Pa at outputs 02 and 03 at 25 500 s. The adaptive speed control maintains the same numerical settings and reaches 24 h in 288 accepted steps. The reader detects no rejection pattern. The accumulated mass defect amounts to +6.9734 × 10⁻¹⁰ kg. The smallest margin among these two outputs is +11 110.598 Pa at 25 200 s. At input 02, the margin at the upper limit reaches its minimum of 18 864.806 Pa at 24 900 s.
 
-L’empreinte SHA-256 des commandes du second bras est
-`bffb3f7921eae4554b5167639e374fd2107e0325b3a1c08f7b553438911299c4`.
-Celle de la trajectoire est
-`a4cd0f10f2da6f3648a3db97c18b3c89b9de2d90f185b572b112a581c2610e4a`.
-Ces empreintes décrivent le banc. Cette variante conserve sa propre
-identité. Les refus de la pointe initiale et du soutien en pression seul
-restent inscrits. Le banc ne compare pas les coûts à stock final imposé.
+The SHA-256 fingerprint of the commands of the second branch is `bffb3f7921eae4554b5167639e374fd2107e0325b3a1c08f7b553438911299c4`. That of the trajectory is `a4cd0f10f2da6f3648a3db97c18b3c89b9de2d90f185b572b112a581c2610e4a`. These fingerprints describe the benchmark. This variant preserves its own identity. The rejections from the initial point and from pressure-only support remain recorded. The benchmark does not compare costs against the imposed final inventory.

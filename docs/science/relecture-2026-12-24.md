@@ -1,121 +1,85 @@
-# Relecture scientifique et technique du 24 décembre 2026
+# Scientific and technical re-evaluation of December 24, 2026
 
-Relecture du commit `678d500` de `main`, par domaine : thermophysique du gaz, régime permanent,
-régime transitoire, stations et recherche de nominations, estimation et études, serveur et
-intégration continue. Chaque constat a été recalculé de façon indépendante avant d'être retenu.
-Cette page donne ce qui a été vérifié, ce qui a été corrigé, ce que les corrections changent dans
-les résultats, et ce qui reste ouvert. L'[audit de la version 0.2.0](audit-2026-12.md) reste la
-référence des constats `A-…`.
+Re-read of commit `678d500` from `main`, by domain: thermophysical properties of gas, steady-state operation, transient operation, stations and nomenclature, estimation and studies, server and continuous integration. Each finding was independently recalculated before being accepted. This page presents what was verified, what was corrected, how the corrections affect results, and what remains open. The [audit of version 0.2.0](audit-2026-12.md) remains the reference for findings `A-…`.
 
-## 1. Ce qui a été recalculé et trouvé juste
+## 1. What was independently recalculated and found correct
 
-| Domaine | Contrôles indépendants |
+| Domain | Independent checks |
 |---|---|
-| Conduite | Forme intégrée p₁² − eˢ·p₂² avec longueur équivalente et signe du dénivelé, redérivée et intégrée numériquement ; cas `v1_incline` retrouvé au bit près ; pression moyenne en ⅔ ; terme d'accélération. |
-| Frottement | Colebrook en cinq pas de Newton égal à la solution convergée à 9·10⁻¹⁶ pour Re de 2·10³ à 3·10⁸ ; Hofer ; laminaire et raccord C² au débit nul. |
-| Solveur permanent | Signes des bilans nodaux, jacobien par nombres duaux cohérent avec le résidu, recherche linéaire d'Armijo, complémentarités du clapet et du régulateur. |
-| Thermique permanente | Profil exponentiel, chaleur échangée, fermeture énergétique par le cp sécant, mélange aux nœuds. |
-| Gaz | Adaptateur GERG-2008 (unités, dérivées, Joule-Thomson, vitesse du son, κ) ; ISO 6976:2016 (PCS du méthane recalculé : 37,779 MJ/m³ en 15/15 et 39,828 MJ/m³ en 25/0) ; mélanges en bilans molaires ; conditions de référence ; différentiation automatique ; diagnostic d'hydrates. |
-| Transitoire | Continuité conservative ; quantité de mouvement en p² avec gravité par facteur intégrant ; coefficients TR-BDF2 et estimateur embarqué ; plancher de CFL inverse ; bilan de masse refermé à 5·10⁻¹² kg sur 6,8·10⁴ kg par une réimplémentation indépendante ; décharge de cuve ; tube ouvert. |
-| Stations | Hauteur isentropique à moins de 0,2 % de la compression exacte GERG ; carte turbo et marges ; piston ; entraînements ; bilan de masse avec carburant ; dérivées du NLP ; aucune affirmation d'optimalité ou d'infaisabilité plus forte que ce que le code démontre. |
-| Études | Propagation d'incertitude de la conduite D02 ; maillage ; comptage en énergie E04 ; prévision D03 sans fuite entre sélection et période réservée, métriques justes ; bornes de la surveillance. |
-| Serveur | Lecture des archives, traversée de chemin impossible, authentification en temps constant, calculs hors du runtime asynchrone, aucune panique sur entrée utilisateur dans `server` et `io`. |
+| Pipe | Integrated form p₁² − eˢ·p₂² with equivalent length and elevation sign, re-derivative and numerically integrated; case `v1_incline` recovered bit by bit; average pressure at ⅔; acceleration term. |
+| Friction | Colebrook solved in five Newton steps converging to 9·10⁻¹⁶ for Re between 2·10³ and 3·10⁸; Hofer; laminar and connected at C² with zero flow. |
+| Steady-state solver | Signs of nodal balances, Jacobian via dual numbers consistent with residual, Armijo line search, complementarity of valves and regulators. |
+| Thermal steady state | Exponential profile, heat exchanged, energy closure via secant cp, mixing at nodes. |
+| Gas | GERG-2008 adapter (units, derivatives, Joule-Thomson, speed of sound, κ); ISO 6976:2016 (recomputed methane PCS: 37.779 MJ/m³ in 15/15 and 39.828 MJ/m³ in 25/0); molar balances for mixtures; reference conditions; automatic differentiation; hydrate diagnostics. |
+| Transient | Conservative continuity; momentum in p² with gravity via integrating factor; TR-BDF2 coefficients and embedded estimator; inverse CFL lower bound; mass balance closed to 5·10⁻¹² kg over 6.8·10⁴ kg via independent reimplementation; tank discharge; open tube. |
+| Stations | Isentropic height within 0.2% of exact GERG compression; turbo chart and margins; piston; drives; mass balance with fuel; derivatives of NLP; no stronger assertion of optimality or infeasibility than what the code demonstrates. |
+| Studies | Propagation of uncertainty in pipe D02; mesh; energy accounting E04; forecast D03 without leak between selection and reserved period, correct metrics; surveillance bounds. |
+| Server | Reading archives, traversal of an impossible path, constant-time authentication, asynchronous computations outside runtime, no panic on user input in `server` and `io`. |
 
-## 2. Corrections et effet sur les résultats
+## 2. Corrections and their impact on results
 
-### 2.1 Corrections qui changent un résultat de calcul
+### 2.1 Corrections that alter a computed result
 
-| Sujet | Avant | Après | Effet |
+| Topic | Before | After | Effect |
 |---|---|---|---|
-| Température de refoulement des stations | Forme fermée T₂ = T₁[1 + (rᵉ − 1)/η], exacte en gaz parfait seulement | Bilan d'enthalpie h(p₂,T₂) = h₁ + H/η avec l'EOS | −2,8 à −4,7 K en gaz réel entre 30 et 85 bar. 50 → 70 bar, 15 °C, η = 0,80 : 319,95 K → 317,15 K (exact GERG 317,17 K). Point GasLib-11 en méthane : 322,662 K → 322,069 K. Hauteur, puissance et carburant inchangés. Touche les études thermiques avec stations en service et les stations à plusieurs étages en gaz réel. [Stations](model/04-stations.md) |
-| Vanne Cv | Rapport cp/cv du gaz réel | Exposant isentropique κ = ρc²/p | Méthane à 70 bar et 15 °C : cp/cv = 1,584, κ = 1,402, débit étouffé surestimé de 6,3 % auparavant. À 85 bar et 15 °C, ou 70 bar et 0 °C, le calcul sortait du domaine CEI et échouait ; il aboutit. Gaz parfait inchangé au bit près. [Vanne Cv](model/03-cv.md) |
-| Viscosité avec hydrogène | Bascule de loi dès la première trace d'H₂ (saut de −4,7 à −7,5 %) ; refus des gaz contenant He, O₂, CO, H₂O, H₂S, C₇ à C₁₀ | Raccord linéaire entre 0 et 1 % d'H₂ ; les 21 espèces acceptées | Les 15 points de validation sont inchangés (écart maximal 4,04 %). Seuls les gaz à moins de 1 % d'H₂ changent : au plus 1,5 % de Δp en conduite lisse, négligeable en régime rugueux. [Gaz](model/01-gas.md) |
-| Fenêtre de l'estimateur D02 | Carré moyen pondéré des résidus Σwr²/Σw, sans compter les deux coefficients de la droite | Facteur n/(n − 2) | Seules les demi-largeurs de la fenêtre changent, par rejeu. Recettes R12 et maillage : +0,5 à +0,7 % (R12 : 2 720,805 → 2 739,846 Pa ; profil périodique : 2 707,374 → 2 723,144 Pa ; cinq réserves : +0,53 à +0,78 % ; maillage : 1 305,965 → 1 312,604 Pa en moyenne). Série D02 dynamique : +0,8 % en médiane par trame, jusqu'à +8,4 % sur une trame ; sept trames reçoivent `wide_interval`. Erreurs, refus, couvertures et verdicts inchangés. [Estimation](model/12-offline-estimation.md) |
+| Station discharge temperature | Closed-form expression T₂ = T₁[1 + (rₑ − 1)/η], valid only for ideal gas | Enthalpy balance h(p₂,T₂) = h₁ + H/η with EOS | −2.8 to −4.7 K in real gas between 30 and 85 bar. 50 → 70 bar, 15 °C, η = 0.80: 319.95 K → 317.15 K (exact GERG 317.17 K). GasLib-11 methane point: 322.662 K → 322.069 K. Height, power, and fuel unchanged. Affects thermal studies with operating stations and multi-stage stations in real gas. [Stations](model/04-stations.md) |
+| Valve Cv | Ratio cp/cv of real gas | Isentropic exponent κ = ρc²/p | Methane at 70 bar and 15 °C: cp/cv = 1.584, κ = 1.402, previously overestimated choked flow by 6.3%. At 85 bar and 15 °C, or 70 bar and 0 °C, the calculation exited the CEI domain and failed; it now converges. Ideal gas unchanged at the bit level. [Valve Cv](model/03-cv.md) |
+| Viscosity with hydrogen | Switching of law upon the first trace of H₂ (jump from −4.7 to −7.5 %); rejection of gases containing He, O₂, CO, H₂O, H₂S, C₇ to C₁₀. | Linear interpolation between 0 and 1 % of H₂; the 21 species accepted. | The 15 validation points remain unchanged (maximum deviation 4.04%). Only gases with less than 1% H₂ change: at most 1.5% Δp in smooth pipe, negligible in rough regime. [Gases](model/01-gas.md) |
+| D02 estimator window | Weighted mean square of residuals Σwr²/Σw, excluding the two coefficients of the regression line | Factor n/(n − 2) | Only the half-widths of the window change, by replay. Acceptance tests R12 and mesh: +0.5 to +0.7 % (R12: 2 720.805 → 2 739.846 Pa; periodic profile: 2 707.374 → 2 723.144 Pa; five reserves: +0.53 to +0.78 %; mesh: 1 305.965 → 1 312.604 Pa on average). Dynamic series D02: +0.8 % median per frame, up to +8.4 % per frame; seven frames receive `wide_interval`. Errors, rejections, coverage, and verdicts remain unchanged. [Estimation](model/12-offline-estimation.md) |
 
-Aucun cas de `validation/cases` ne contient de station ni de vanne Cv. Les études de stations
-publiées utilisent un gaz parfait et restent identiques. Les démonstrations GasLib-11 sont
-isothermes à un étage, et les journées GasLib-4197 ont leurs stations à l'arrêt ou en dérivation :
-ce correctif ne change pas leurs chiffres. Le stockage à relaxation thermique, devenu la loi par
-défaut des conduites le 24 décembre, les change en revanche
-([stockage des conduites](model/02-pipe.md#stockage-à-relaxation-thermique)).
+No `validation/cases` case contains a station or a Cv valve. Published station studies use an ideal gas and remain unchanged. GasLib-11 demonstrations are isothermal at one stage, and GasLib-4197 days have stations either shut down or in bypass: this correction does not alter their results. The thermal relaxation storage, now default for pipelines since December 24, does change this ([pipeline storage](model/02-pipe.md#thermal-relaxation-storage)).
 
-### 2.1 bis Option ajoutée sans changer le calcul par défaut
+### 2.1 bis: Option added without altering the default calculation
 
-| Sujet | Avant | Après | Effet |
+| Topic | Before | After | Effect |
 |---|---|---|---|
-| T1, célérité des transitoires rapides | Stockage isotherme seulement : célérité c_T, y compris avec la thermique couplée (décalée d'un pas) | Option `model_options.pipe_storage: isentropic` : chaque point de conduite stocke sur l'isentrope GERG de son état de départ, célérité c_s ; plancher de CFL inverse et maillage par défaut suivent c_s ; refusée avec `thermal` | Défaut identique au bit près (option omise de l'estampille ; suites de tests et validation rapide inchangées). Fermeture brusque de 20 kg/s sur 2 km de DN500, méthane à 70 bar : saut à la paroi 34 553 Pa en isotherme (ρc_TΔv = 34 562 Pa) et 43 528 Pa en isentropique (ρc_sΔv = 43 503 Pa), soit +26 % ; retour de l'onde 11,92 s contre 2L/c_T = 11,79 s et 9,46 s contre 2L/c_s = 9,37 s ; défaut de bilan ≤ 1,2·10⁻¹⁶ du stock. Domaine : quelques minutes, sans échange thermique. [Stockage isentropique](model/02-pipe.md#stockage-à-relaxation-thermique) |
+| T1, speed of fast transients | Isothermal storage only: speed c_T, including with coupled thermodynamics (shifted by one time step) | Option `model_options.pipe_storage: isentropic`: each pipeline storage point stores on the GERG isentrope of its initial state; speed c_s; inverse CFL floor and default mesh follow c_s; rejected with `thermal` | Default identical to bit level (option omitted from stamp; test sequences and rapid validation unchanged). Sudden closure of 20 kg/s over 2 km of DN500, methane at 70 bar: wall jump of 34,553 Pa in isothermal case (ρc_TΔv = 34,562 Pa) and 43,528 Pa in isentropic case (ρc_sΔv = 43,503 Pa), i.e. +26%; reflected wave return of 11.92 s versus 2L/c_T = 11.79 s and 9.46 s versus 2L/c_s = 9.37 s; balance error ≤ 1.2·10⁻¹⁶ in storage. Domain: a few minutes, without thermal exchange. [Isentropic storage](model/02-pipe.md#thermal-relaxation-storage) |
 
-Note du 25 décembre 2026 : cette option n'est plus le moyen d'obtenir la célérité des
-transitoires rapides. Le stockage à relaxation thermique est devenu la loi par défaut et donne
-`c_s` aux manœuvres rapides et `c_T` aux variations lentes sans réglage ; `isentropic` reste une
-limite sans échange, sur demande. L'estampille nomme désormais toujours la loi, y compris
-`isothermal` ; son absence, dans une estampille antérieure, vaut `isothermal`
-([stockage des conduites](model/02-pipe.md#stockage-à-relaxation-thermique)).
+Note of December 25, 2026: this option is no longer the means to obtain the wave speed of fast transients. Thermal relaxation storage has become the default and assigns `c_s` to fast maneuvers and `c_T` to slow variations without any tuning; `isentropic` remains a limit with no exchange, upon request. The imprint now always specifies the law, including `isothermal`; its absence in a previous imprint is interpreted as `isothermal` ([pipeline storage](model/02-pipe.md#thermal-relaxation-storage)).
 
-### 2.2 Corrections sans effet sur les valeurs publiées
+### 2.2 Corrections with no effect on published values
 
-- **Surveillance** : une minute dont le bilan de masse est nettement négatif (résidu + demi-largeur
-  sous la garde) passe en abstention au lieu d'être déclarée saine. Les chaînes 40, 42, 45, 46 et 47
-  rejouées donnent les mêmes verdicts.
-- **Calage** : χ², degrés de liberté et p-valeur publiés ; avertissement quand rugosité et rendement
-  sont calés sur la même conduite, et au-delà d'un conditionnement normalisé de 30 ; intervalles
-  bornés aux bornes déclarées. Les valeurs calées sont inchangées. Ces champs ne sont pas encore
-  exposés par l'API.
-- **GERG** : une racine de type liquide (sous la température pseudo-critique de Kay et au-dessus de
-  sa densité) est refusée au lieu d'être publiée. Le gaz de transport jusqu'à 150 bar et 220 K reste accepté.
-- **Sources de table dépendantes** : message d'erreur exact au lieu de « hors du simplexe ».
-- **Dénivelé supérieur à la longueur** : refusé à la validation du réseau.
-- **Serveur** : CORS permissif retiré ; en mode anonyme, `Host` inattendu et `Origin` tierce refusés ;
-  mailles, durée et nombre de pas bornés avant allocation ; un gros résultat n'est plus resérialisé
-  sur un fil du serveur ; verrou de base empoisonné récupéré ; erreurs 413 et JSON au format commun ;
-  l'éditeur enregistre un réseau de plus de 2 Mio (GasLib-4197 en pèse 2,26). Voir
-  [déploiement](../../deployment/README.md).
-- **Front** : couche d'appels vers des routes v1 disparues retirée (8 400 lignes), erreurs HTTP en français.
-- **Intégration continue** : mesure de vitesse en tours alternés base/tête, décision sur la médiane
-  des rapports, bloquante sur les demandes de fusion seulement. Voir [tests](../testing/README.md).
+- **Monitoring**: A minute with a mass balance clearly negative (residue plus half-width under guard) is now marked as abstention instead of being declared healthy. Chains 40, 42, 45, 46, and 47 replay and yield the same verdicts.
+- **Calibration**: χ², degrees of freedom, and p-value published; warning when roughness and efficiency are calibrated on the same pipe, and beyond a normalized conditioning of 30; bounded intervals at declared bounds. Calibrated values remain unchanged. These fields are not yet exposed by the API.
+- **GERG**: A liquid-type root (below Kay's pseudo-critical temperature and above its density) is now rejected instead of being published. Transport gas up to 150 bar and 220 K remains accepted.
+- **Table-dependent sources**: Exact error message instead of "outside the simplex".
+- **Super-elevation exceeding length**: rejected during network validation.
+- **Server**: Permissive CORS removed; in anonymous mode, unexpected `Host` and third-party `Origin` are rejected; mesh, duration, and step count are bounded before allocation; a large result is no longer reserialized on a server thread; the base lock is recovered; errors 413 and JSON in common format; the editor records a network exceeding 2 Mio (GasLib-4197 weighs 2.26). See [deployment](../../deployment/README.md).
+- **Frontend**: Layer of calls to v1 routes removed (8,400 lines), HTTP errors in French.
+- **Continuous Integration**: Speed measurement in alternating base/head cycles, decision based on median ratios, blocking only on merge requests. See [tests](../testing/README.md).
 
-### 2.3 Révision du protocole figé de la série D02 dynamique
+### 2.3 Revision of the fixed protocol of the D02 dynamic series
 
-Les sources de l'estimateur D02 (`state_estimation.rs` et `state_estimation/mesh.rs`) sont figées
-par empreinte dans le protocole de la [série D02 dynamique](validation/series/d02-dynamic/README.md).
-Sur décision de l'auteur, ce protocole a été révisé le 24 décembre 2026 pour appliquer trois
-corrections : seules les empreintes des deux sources changent, les critères, cas, référence et refus
-attendus restent identiques. Les deux tirages publics ont été rejoués : les quatre comparaisons
-passent toujours. La version précédente se reproduit à la révision `0560cddf`.
+The sources of estimator D02 (`state_estimation.rs` and `state_estimation/mesh.rs`) are fixed by fingerprint in the protocol of the [D02 dynamic series](validation/series/d02-dynamic/README.md). By author's decision, this protocol was revised on December 24, 2026, to apply three corrections: only the fingerprints of the two sources change; the criteria, cases, reference, and expected rejection remain identical. Both public runs have been replayed: all four comparisons still pass. The previous version reproduces at revision `0560cddf`.
 
-- **E-09, fenêtre** : facteur n/(n − 2) sur la variance résiduelle (voir 2.1 pour les chiffres).
-- **E-07, calage d'offset** : au moins 10 coïncidences au lieu de 3. Les recettes en utilisent 118 à
-  120 : aucun résultat ne change.
-- **E-08, maillage** : une injection d'écart-type nul est exclue, comme une pression, et l'instant est
-  refusé (`FlowMissing`) ; en reconstruction, elle est traitée comme non observée. Aucune recette ne
-  déclare d'injection à écart-type nul. Sur la conduite unique, un débit d'écart-type nul reste
-  accepté comme exact : l'archive figée de la recette R12 le déclare ainsi, et un refus ou un
-  plancher changerait cette recette. Ce reste est documenté dans le [modèle](model/12-offline-estimation.md).
+- **E-09, window**: factor n/(n − 2) on residual variance (see 2.1 for values).
+- **E-07, offset calibration**: at least 10 coincidences instead of 3. The acceptance tests use 118 to 120: no results change.
+- **E-08, mesh**: a zero-standard-deviation injection is excluded, as a pressure, and the instant is rejected (`FlowMissing`); during reconstruction, it is treated as unobserved. No acceptance test declares an injection with zero standard deviation. On the single pipe, a zero-standard-deviation flow remains accepted as exact: the frozen acceptance test R12 declares this, and a rejection or floor would alter this test. This remainder is documented in the [model](model/12-offline-estimation.md).
 
-## 3. Constats ouverts
+## 3. Open findings
 
-Aucun n'invalide un résultat publié. Ils bornent le domaine d'emploi ou désignent une amélioration.
+None invalidates a published result. They bound the domain of application or indicate an improvement.
 
-| Réf. | Constat | Ordre de grandeur | Suite proposée |
+| Ref. | Finding | Order of magnitude | Proposed sequence |
 |---|---|---|---|
-| T2 | Le sol est une seule capacité en couronne. | Flux au sol après un échelon, par rapport à une diffusion radiale fine : 0,19 à 1 h, 0,71 à 1 jour, 1,22 à 7 jours, 1,31 à 30 jours. | Couronne en anneaux log-espacés. |
-| T3 | Le plancher absolu de débit de l'erreur locale (10⁻⁶ kg/s) force de petits pas quand un débit s'inverse. | Pas de l'ordre de 6 s au lieu de 190 s sur une inversion de 10 kg/s (estimation). | Plancher relatif à un débit de référence. |
-| T4 | Le stock par maille est un trapèze sur ρ. | −0,2 % pour 70 → 60 bar dans une maille, −0,9 % pour 70 → 50 bar. | Moyenne exacte sur le profil en p². |
-| T5 | Le maillage par défaut (45,6 km en Euler, 13,4 km en TR-BDF2) vient du plancher de CFL inverse, sans critère de précision spatiale. | — | Fixer `max_cell_length_m` pour étudier un front. |
-| P-2 | Le critère de pas de Newton accepte un pas amorti. | Niveau de l'arrondi sur les cas essayés. Exiger le pas complet fait échouer deux essais à tolérance 10⁻¹¹. | Plancher d'arrondi explicite. [Numérique](model/07-numerics.md) |
-| P-3 | Les lignes de conduite sont mises à l'échelle par une pression de référence globale. | 0,2 à 2 % d'erreur admise sur le frottement d'une conduite à 1 bar dans un réseau à 67 bar. | Échelle par zone de pression. |
-| P-4 | Une maille par conduite en permanent. | 0,012 % de Δp à 250 kg/s sur 100 km de DN900 plat ; 0,34 % avec 300 m de dénivelé et une sortie à 23 bar. | Découpage automatique ou indicateur de Richardson. |
-| S-2 | En N-1 à commandes fixes, une machine en panne arrête la station sans by-pass. | Un verdict « sortie isolée » peut venir du modèle. | By-pass forcé quand la station en déclare un. |
-| S-3 | La marge de puissance des entraînements saute quand la puissance franchit zéro. | Convergence d'IPOPT seulement. | Raccord lisse. |
-| S-4 | Un piston de couple maximal nul ne peut jamais comprimer (`compressor_2` de GasLib-582). | — | Le dire dans la fiche piston. |
-| S-5 | Les preuves d'infaisabilité sont structurelles (îlotage, bilan global). | Une capacité limitée par les pressions reste « non résolue ». | Preuve par coupe de flot sur la relaxation. |
-| S-6 | La perte au port de refoulement prend la masse volumique à la température d'aspiration. | Perte dynamique sous-estimée d'environ 10 %, quelques centièmes de bar. GasLib-24 et 582 seulement. | Inconnue locale ou point fixe. |
-| G2 | Le facteur 0,95 du terme dilué de la viscosité avec H₂ n'a pas pu être relu dans la source. | H₂ pur à 298 K et 1 bar : 8,39 µPa·s contre 8,90 de référence. Validation au-dessus de 10,7 bar seulement. | Relire l'article, ajouter des points dilués. |
-| G4, G7 | Papay, AGA linéaire et le domaine étendu de GERG ne déclenchent aucun avertissement. | H₂ pur à 70 bar sous Papay : Z = 1,000 contre 1,043. | Publier un avertissement depuis l'assemblage des résultats (les fonctions de domaine existent). |
-| E-04 | L'estimation ne désigne pas la sonde fautive. | — | Plus grand résidu normalisé à partir de trois sondes. |
-| E-05 | Un seul ancrage en conflit lève le drapeau de la fenêtre. | Fausse alerte simulée, trois sondes sans biais : 0,1 % pour 5 ancrages, 16 % pour 900. | Seuil de Šidák. |
-| ING-05 | L'assemblage parallèle n'est activé dans aucune étude. | Gain estimé de 1,3 à 1,6 à quatre fils sur les grands transitoires. | L'activer au-delà d'un seuil de mailles, avec l'essai d'égalité séquentiel/parallèle. |
-| ING-02 | Pas d'annulation d'un calcul quand le client se déconnecte ; lecteur cartographique sans délai maximal. | — | Jeton d'annulation, délai. |
-| ING-13 | Pas d'audit des dépendances en CI. | — | `cargo-deny`. |
+| T2 | The soil is a single capacity in a ring. | Flow to the soil after a step, relative to a fine radial diffusion: 0.19 at 1 h, 0.71 at 1 day, 1.22 at 7 days, 1.31 at 30 days. | Ring structure with log-spaced annuli. |
+| T3 | The absolute flow floor of local error (10⁻⁶ kg/s) forces small steps when a flow reverses. | Time step of about 6 s instead of 190 s on a 10 kg/s reversal (estimate). | Relative floor with respect to a reference flow. |
+| T4 | The linepack per cell is a trapezoid in ρ. | −0.2% for 70 → 60 bar in a cell, −0.9% for 70 → 50 bar. | Exact average over the p² profile. |
+| T5 | The default mesh (45.6 km in Euler, 13.4 km in TR-BDF2) comes from the inverse CFL limit, without spatial accuracy criterion. | — | Fix `max_cell_length_m` to study a front. |
+| P-2 | The Newton step criterion accepts a damped step. | Rounding level for tested cases. Requiring a full step causes two failures at tolerance 10⁻¹¹. | Explicit rounding floor. [Numerical](model/07-numerics.md) |
+| P-3 | Pipes are scaled by a global reference pressure. | 0.2 to 2% error allowed on friction of a pipe at 1 bar in a 67 bar network. | Scaling by pressure zone. |
+| P-4 | One cell per pipe in steady state. | 0.012 % of Δp at 250 kg/s over 100 km of DN900 flat; 0.34 % with 300 m of elevation and an outlet at 23 bar. | Automatic meshing or Richardson indicator. |
+| S-2 | In N-1 with fixed controls, a machine failure stops the station without bypass. | An "isolated outlet" verdict may originate from the model. | Forced bypass when the station declares one. |
+| S-3 | The power margin of drivers jumps when power crosses zero. | Convergence only via IPOPT. | Smooth connection. |
+| S-4 | A piston with zero maximum torque can never compress (`compressor_2` from GasLib-582). | — | State this in the piston card. |
+| S-5 | Infeasibility proofs are structural (islanding, global balance). | A capacity limited by pressure remains "unresolved". | Proof by flow cut during relaxation. |
+| S-6 | The pressure loss at the suction port uses the volumetric density at suction temperature. | Underestimated dynamic loss of about 10%, a few hundredths of bar. Only GasLib-24 and 582. | Local unknown or fixed point. |
+| G2 | The 0.95 factor in the H₂ diluted viscosity term could not be found in the source. | Pure H₂ at 298 K and 1 bar: 8.39 µPa·s versus 8.90 reference value. Validation only valid above 10.7 bar. | Re-read the article, add scattered points. |
+| G4, G7 | Papay, AGA linear, and the extended GERG domain trigger no warnings. | Pure H₂ at 70 bar under Papay: Z = 1.000 versus 1.043. | Publish a warning from result assembly (domain functions exist). |
+| E-04 | The estimation does not identify the faulty sensor. | — | Largest normalized residual from three sensors. |
+| E-05 | A single anchor in conflict raises the window flag. | Simulated false alarm, three sensors without bias: 0.1 % for 5 anchors, 16 % for 900. | Šidák threshold. |
+| ING-05 | Parallel assembly is not activated in any study. | Estimated gain of 1.3 to 1.6 with four wires on large transients. | Activate beyond a mesh threshold, with sequential/equalization test. |
+| ING-02 | No calculation cancellation when client disconnects; no maximum delay for the map reader. | — | Cancellation token, delay. |
+| ING-13 | No dependency auditing in CI. | — | `cargo-deny`. |
 
-Les limites de portée correspondantes sont reprises dans [limitations](limitations.md).
+Corresponding range limits are re-stated in [limitations](limitations.md).

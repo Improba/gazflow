@@ -1,92 +1,54 @@
-# F1 · Délai du parcours de bureau d’études
+# F1 · Design office route duration
 
-## Protocole fixé le 17 décembre 2026 avant le premier essai
+## Protocol fixed on December 17, 2026, prior to the first test
 
-Quel délai observe un ingénieur qui ouvre successivement les profils nominal, pointe et indisponibilité, lance les calculs, télécharge chaque dossier et en vérifie le rejeu ? Le premier parcours mesuré couvre GasLib-11, 40 et 135. Les neuf cas sont ceux de la [journée active](../science/validation/transient/b14/journee.md). Les débits et commandes sont des hypothèses d’étude. Chaque calcul part de son propre équilibre. Un rejet ou un arrêt reste dans le rapport.
+What duration does an engineer observe when sequentially opening nominal, point, and unavailability profiles, launching calculations, downloading each dossier, and verifying its replay? The first measured path covers GasLib-11, 40, and 135. The nine cases are from the [active day](../science/validation/transient/b14/journee.md). Flow rates and controls are study assumptions. Each calculation starts from its own equilibrium. A rejection or stop remains in the report.
 
-Les seuils sont des objectifs internes provisoires pour un essai hors ligne sur poste partagé. Ils restent à confronter à un utilisateur. Le chronomètre part avant l’ouverture de la page, après démarrage des services, avec les fichiers et réseaux déjà disponibles. Il s’arrête après vérification des trois dossiers rejoués pour un réseau. Le temps de préparation des données et la réflexion de l’ingénieur sont exclus. Un second processus avec une base initialement vierge contrôle chaque ZIP. On rapporte son coût séparément.
+Thresholds are provisional internal objectives for an offline test on a shared workstation. They remain to be validated by a user. The timer starts before page opening, after service startup, with pre-existing files and networks. It stops after verification of the three replayed dossiers for a network. Data preparation time and engineer’s reflection are excluded. A second process, starting with an initially empty base, controls each ZIP. Its cost is reported separately.
 
-| Mesure | Cible par essai |
+| Measurement | Target per test |
 |---|---:|
-| Du clic de calcul à la présentation du résultat, par variante | 60 s au plus |
-| Calcul, récupération du dossier, rejeu dans le navigateur et comparaison, trois variantes d’un même réseau | 360 s au plus |
-| Rejeu d’un dossier par le second service, hors budget précédent | 60 s au plus |
+| From calculation click to result presentation, by variant | Up to 60 seconds |
+| Calculation, retrieval of the dossier, replay in the browser, and comparison, three variants of the same network | Maximum 360 seconds |
+| Replay of a dossier by the second service, outside the previous budget | Up to 60 seconds |
 
-Le plafond commun est de quatre processeurs, dont deux pour les services et deux pour le navigateur, le proxy et les contrôles. Les services n’effectuent jamais deux simulations simultanées. Construire le moteur en profil release, employer le même binaire sur les deux bases et relever sa version. Le témoin sans deuxième service ou avec une étude avortée ne conclut pas au respect des délais. Pour un parcours complet il faut également que l’ensemble des refus et écarts physiques du [banc B14](../science/validation/transient/b14/journee.md) soit examiné, y compris les marges négatives et le stock final.
+The common ceiling is four processors: two for the services and two for the browser, proxy, and controls. The services never run two simulations simultaneously. Build the engine in release profile, use the same binary on both databases, and record its version. The reference case without a second service or with an aborted study does not conclude that deadlines have been respected. For a complete path, it is also necessary to examine the entire set of rejections and physical discrepancies from [bench B14](../science/validation/transient/b14/journee.md), including negative margins and final linepack.
 
-Il s’agit d’observations de bout en bout sur un scénario fixé. Il faudra répéter les mesures pour évaluer leur dispersion. Le seuil distinct de deux secondes concerne exclusivement l’intégration hydraulique du témoin D14 avec ses propres hypothèses. Aucune durée de référence de SIMONE n’est disponible pour ces parcours.
+These are end-to-end observations on a fixed scenario. Measurements must be repeated to assess their dispersion. The two-second distinct threshold applies exclusively to the hydraulic integration of the reference case D14 with its own assumptions. No reference duration from SIMONE is available for these paths.
 
-## Rapprocher les neuf parcours du banc
+## Compare the nine paths from the bench
 
-Conserver le fichier original, les deux journaux Rust sur les mêmes cas et
-la sortie complète de `scripts/test-b14-browser.cjs` avec le second service
-configuré. Utiliser uniquement des commandes terminées et distinguer un
-refus d’étude d’une interruption de la campagne. Depuis la racine du dépôt,
-exécuter la commande suivante.
+Keep the original file, the two Rust logs for the same cases, and the complete output of `scripts/test-b14-browser.cjs` with the second service configured. Use only completed commands and distinguish a study rejection from a campaign interruption. From the root of the repository, execute the following command.
 
 ```bash
 python3 -B docs/science/validation/transient/b14/f1_report.py \
   "$GAZFLOW_B14_FILE" "$PREMIER_PASSAGE" "$REJEU" "$NAVIGATEUR" > rapport-f1.json
 ```
 
-Le lecteur recalcule les seuils à partir des durées observées, vérifie les
-identifiants distincts sur chaque base et exige l’empreinte de chaque ZIP
-y compris pour une étude refusée. Le navigateur compare les requêtes au
-fichier chargé puis les résultats aux deux rejeux, pas par pas. Le lecteur
-rapproche le réseau, le réglage s’il existe, le statut, l’équilibre, le
-nombre de pas, l’horizon et le dernier stock du calcul Rust. La tolérance de
-rapprochement du stock reprend celle de fermeture du contrôle B14. Le bilan
-signé conserve sa propre limite de 10⁻⁷ kg. Les deux journaux du banc
-doivent coïncider hors durées. Les empreintes identifient les fichiers et
-ne certifient pas l’origine de leurs déclarations.
+The reader recalculates thresholds from observed durations, verifies distinct identifiers on each database, and requires a fingerprint for each ZIP, including for rejected studies. The browser compares requests against the loaded file and then results against the two rejections, step by step. The reader aligns the network, any setting, status, balance, number of steps, horizon, and final linepack from the Rust calculation. The inventory convergence tolerance reuses that of the B14 control closure. The signed balance retains its own limit of 10⁻⁷ kg. The two bench logs must match except for duration. Fingerprints identify files but do not certify the origin of their declarations.
 
-Le code 2 signale un dossier incomplet ou incohérent. Le code 1 accompagne
-un rapport comportant au moins un refus, un écart ou un délai dépassé.
-Le code 0 demande les neuf résultats conformes à ces contrôles. Les
-critères complémentaires de F1, notamment la revue indépendante et les
-autres domaines physiques, restent à examiner séparément.
+Error code 2 indicates an incomplete or inconsistent submission. Error code 1 accompanies a report containing at least one rejection, a discrepancy, or a delayed item. Error code 0 requires nine results that pass these checks. The additional criteria of F1, including independent review and other physical domains, remain to be examined separately.
 
-## Conserver les dossiers à remettre
+## Retain the deliverables to be submitted.
 
-Pour conserver les fichiers ZIP réellement téléchargés, indiquer un répertoire neuf et privé dans la variable d’environnement `GAZFLOW_B14_ARCHIVES` avant la recette navigateur. Le programme écrit les trois dossiers d’un réseau après la mesure. Chaque nom reprend le champ `zip_sha256` du journal, suivi de `.zip`. Un fichier existant interrompt la copie. Le rapport donne la correspondance avec le réseau, la variante et l’identifiant du calcul. Les dossiers contiennent les entrées d’étude et restent hors du dépôt.
+To truly preserve the actually uploaded ZIP files, specify a new and private directory in the `GAZFLOW_B14_ARCHIVES` environment variable before the browser acceptance test. The program writes the three network folders after measurement. Each folder name derives from the `zip_sha256` field in the log, followed by `.zip`. An existing file interrupts the copy operation. The report provides correspondence with the network, the variant, and the calculation identifier. The folders contain the study inputs and remain outside the deposit.
 
-Pour GasLib-40, la même option conserve le corps JSON de chaque export déjà reçu par le navigateur. Après chronométrage, le journal associe à chaque variante et identifiant de calcul les deux empreintes du ZIP et du résultat sur une ligne `F1-EXPORT`. Le nom du résultat utilise `export_sha256` suivi de `.json`. Le contrôle de la station peut ainsi relire les pas archivés sans solliciter de nouveau le moteur. Ces résultats contiennent des données de réseau et restent avec les ZIP dans le répertoire privé.
+For GasLib-40, the same option preserves the JSON body of each exported result already received by the browser. After timing, the log associates to each variant and calculation identifier the two fingerprints of the ZIP and the result on a line `F1-EXPORT`. The result name uses `export_sha256` followed by `.json`. The station's control can thus re-read the archived steps without re-invoking the solver. These results contain network data and remain with the ZIP files in the private directory.
 
-## Comparer le flux à l’export
+## Compare the flow to the export.
 
-Le navigateur compte les pas reçus sur le flux du calcul et compare la trame terminale à l’export HTTP de la même exécution. Le contrôle porte sur l’identité, les unités, les empreintes, le statut, le motif éventuel, la couverture, l’équilibre, le résumé et les diagnostics. Il conserve le résultat dans `terminal_matches`. Une trame manquante, dupliquée ou incohérente interdit de conclure à l’accord, y compris pour un refus sans état. Ce contrôle ne compare pas chaque valeur des trames intermédiaires. Le contrôle des deux rejeux porte sur la trajectoire publiée complète.
+The browser counts the received steps on the calculation flow and compares the terminal frame to the HTTP export from the same execution. The check covers identity, units, fingerprints, status, possible reasons, coverage, balance, summary, and diagnostics. It stores the result in `terminal_matches`. A missing, duplicated, or inconsistent frame prevents concluding agreement, including for a rejection without status. This check does not compare individual values of intermediate frames. The check of the two rejections focuses on the complete published trajectory.
 
-## Premier passage du 17 décembre 2026
+## First run on December 17, 2026
 
-Les deux services ont utilisé le même binaire en profil release avec IPOPT,
-d’empreinte SHA-256 `8c40cf5c189548a45445c4eae9a0d4622e0f158e455820061040532cb4d50439`.
-Il provient d’une copie d’intégration sans révision Git dans les archives.
-Le fichier de consignes original porte l’empreinte
-`f15912a3e934b39454fb33df8ed84be3dd886866efdc91c87a4572e4c20ca512`.
-Les services disposaient des mêmes deux cœurs et les contrôles et le navigateur
-des deux autres. La seconde base, vierge au départ, a servi aux neuf dossiers.
-Le démarrage du service, la préparation des pièces et la prise en main par
-un collègue ne sont pas chronométrés.
+Both services used the same binary in release profile with IPOPT, with SHA-256 fingerprint `8c40cf5c189548a45445c4eae9a0d4622e0f158e455820061040532cb4d50439`. It originated from an integration copy without Git revision in the archives. The original configuration file carries fingerprint `f15912a3e934b39454fb33df8ed84be3dd886866efdc91c87a4572e4c20ca512`. Both services had the same two cores, as well as the same controls and browser for the other two. The second base, initially empty, was used for the nine cases. The startup of the service, preparation of components, and handover to a colleague are not timed.
 
-| Réseau | Délai des trois variantes sur le premier service | Reprise la plus longue sur le second | Variantes conformes au banc |
+| Network | Duration of the three variants on the first service | Longest restart on the second service | Variants conforming to the benchmark |
 |---|---:|---:|---:|
-| GasLib-11 | 11,07 s | 2,07 s | 0 sur 3 |
-| GasLib-40 | 18,60 s | 2,55 s | 3 sur 3 |
-| GasLib-135 | 3,78 s | 0,31 s | 0 sur 3 |
+| GasLib-11 | 11.07 s | 2.07 s | 0 out of 3 |
+| GasLib-40 | 18.60 s | 2.55 s | 3 on 3 |
+| GasLib-135 | 3.78 s | 0.31 s | 0 out of 3 |
 
-Le délai maximal du clic à l’affichage sur le 40 vaut 3,27 s. Les trois
-variantes respectent les objectifs internes sur ce passage. Les temps
-observés sur le 11 et le 135 incluent des refus au départ. Un refus ne
-qualifie pas le délai d’une journée complète. Le bilan signé des deux
-journées terminées sur le 11 dépasse le seuil, avec un défaut de pression
-supplémentaire en pointe. Le 11 en indisponibilité et les trois variantes
-du 135 n’ont accepté aucun pas.
+The maximum click-to-display delay on the 40 is 3.27 s. All three variants meet internal objectives on this path. The observed times on the 11 and 135 include rejections at startup. A rejection does not invalidate the full-day delay. The signed balance for the two completed days on the 11 exceeds the threshold, with an additional pressure deficiency at peak. The 11 in unavailability and the three variants of 135 accepted no steps.
 
-Le nombre de trames et la trame terminale concordent avec les exports pour
-les neuf cas. Les deux rejeux reproduisent leurs trajectoires publiées,
-y compris les refus. La comparaison au banc Rust porte sur les observables
-définies plus haut. L’empreinte des seules frontières du banc ne se confond
-pas avec celle des entrées de l’API, qui inclut également les conditions de
-départ, la fermeture et la durée. Le contrôle complémentaire de la
-[station et des sorties](../science/validation/transient/b14/station40.md)
-relit les trois ZIP et exports du 40. La recette globale reste ouverte.
+The number of frames and the final frame match the exports for the nine cases. Both rejections reproduce their published trajectories, including rejections. The comparison against the Rust benchmark is limited to the observables defined above. The fingerprint of only the benchmark boundaries does not match that of the API inputs, which also include initial conditions, closure, and duration. The supplementary check of [station and outputs](../science/validation/transient/b14/station40.md) reconciles the three ZIP files and exports from the 40. The overall acceptance remains open.

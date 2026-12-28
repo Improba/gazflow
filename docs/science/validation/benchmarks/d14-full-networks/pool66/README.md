@@ -1,86 +1,37 @@
-# D14, appel de la simulation depuis un travailleur Rayon
+# D14 simulation calls from a Rayon worker
 
-## Hypothèse et protocole
+## Hypothesis and protocol
 
-La configuration la plus rapide du [lot 60](../../../../model/newton60.md)
-prenait 2,725 s en médiane sur GasLib-135. Il faudrait une baisse de
-26,6 % de cette durée pour atteindre 2 s. Les 580 étages implicites ne
-demandent que deux factorisations numériques sur ce cas. L'assemblage,
-le calcul des termes historiques et les contrôles de Courant appellent
-en revanche le groupe Rayon plusieurs fois par étage.
+The fastest configuration in [work package 60](../../../../model/newton60.md) had a median run time of 2.725 s on GasLib-135. A 26.6% reduction would be needed to reach 2 s. The 580 implicit stages require only two numerical factorizations in this case. However, assembly, evaluation of history terms and Courant checks invoke the Rayon thread pool several times per stage.
 
-Le [prototype](pool.patch) ne modifie que le banc. La variante `main`
-appelle `simulate` depuis le fil principal, comme précédemment. La
-variante `pool` appelle le même calcul dans `rayon::scope`, sur le groupe
-global de deux travailleurs déjà utilisé pour les boucles parallèles.
-La durée de la simulation inclut l'entrée et le retour. Le banc relève
-l'indice du travailleur à l'intérieur de l'appel, nul au sens JSON pour
-`main` et égal à 0 ou 1 pour `pool`. Cet indice ne mesure pas le nombre
-de travailleurs actifs à chaque assemblage.
+The [prototype](pool.patch) changes only the benchmark. As before, `main` calls `simulate` from the main thread. The `pool` variant invokes the same calculation inside `rayon::scope`, using the global pool of two workers already used for parallel loops. Simulation time includes entry into the call and return. The benchmark records the worker index inside the call, which is JSON null for `main` and either 0 or 1 for `pool`. This index does not measure how many workers are active during each assembly.
 
-Les deux bras utilisent le même exécutable compilé pour le processeur du
-poste. Newton Auto est hérité du constructeur. Le cas est isotherme,
-avec l'estimation embarquée de TR-BDF2, 300 s au maximum et des résultats
-détaillés à chaque pas. La rampe de soutirage construite atteint 0,01 %
-et les 29 stations restent en dérivation forcée. Ce cas ne teste ni la
-régulation active ni le transport de composition.
+Both variants use the same executable compiled for the workstation's processor. The constructor supplies Newton Auto by default. The case is isothermal, with the embedded TR-BDF2 error estimator, a maximum time step of 300 s and detailed results at every step. The synthetic withdrawal ramp reaches 0.01%, and all 29 stations remain in forced bypass. This case tests neither active regulation nor composition transport.
 
-Le binaire natif de cette campagne a été compilé avant que le choix
-du mode de transport des parcelles soit transféré du noyau à l'appelant
-par `TransportState::set_execution`. Cette modification ne figure donc
-pas dans ce binaire. Les deux bras utilisent un seul gaz fixe avec
-transport de composition désactivé. Ils n'exécutent aucun de ces chemins
-de transport.
+The native binary for this campaign predates the transfer of parcel transport mode selection from the core to the caller via `TransportState::set_execution`. The binary therefore lacks this change. Both variants use a single fixed gas with composition transport disabled, so neither executes any of these transport paths.
 
-Le [contrôleur](pool66.py) écarte une paire de chauffe dans l'ordre
-`main` puis `pool`. Il mesure vingt paires, `pool` en premier dans les
-paires impaires. Il vérifie l'ordre, les travailleurs, le binaire et les
-entrées. Chaque simulation doit reproduire l'empreinte complète, l'état
-terminal, les bilans et les compteurs du [lot 60](../paires60.json).
-La variation vaut $100 (t_{pool}/t_{main} - 1)$ dans chaque paire.
-Le p95 est la 19e valeur sur 20 par ordre croissant. Le temps CPU cumulé
-et le temps écoulé du processus comprennent aussi l'initialisation et le
-calcul de l'empreinte. Une comparaison directe aux durées du lot 60
-confondrait effets de compilation, charge du poste et variante testée.
+The [benchmark driver](pool66.py) discards a warm-up pair run in the order `main` then `pool`. It measures twenty pairs, running `pool` first in odd-numbered pairs. It verifies run order, workers, binary and inputs. Each simulation must reproduce the full fingerprint, final state, balances and counters from [work package 60](../paires60.json). The percentage change for each pair is $100 (t_{pool}/t_{main} - 1)$. The p95 is the 19th of 20 values in ascending order. Cumulative CPU time and elapsed process time also include initialization and fingerprint calculation. Direct comparison with work package 60 timings would confound the effects of compilation, workstation load and the variant tested.
 
-## Résultats du 28 décembre 2026
+## Results from December 28, 2026
 
-Les [42 passages](pool66.json), chauffe comprise, reproduisent les mêmes
-empreintes de série et d'état terminal que le lot 60. Ils ont chacun
-288 pas acceptés, aucun rejet et un défaut de bilan cumulé de
-6,975 × 10⁻⁶ kg. L'indice observé dans le groupe vaut 0 ou 1 dans chacun
-des 21 appels de la variante `pool`. Le second calcul du rapport depuis le
-journal reproduit le premier à l'octet près.
+All [42 runs](pool66.json), including warm-up, reproduce the time series and final state fingerprints from work package 60. Each records 288 accepted steps, no rejections and a cumulative balance defect of 6.975 × 10⁻⁶ kg. The observed worker index is 0 or 1 in each of the 21 calls to the `pool` variant. Regenerating the report from the log reproduces the first report byte for byte.
 
-| Mesure hors chauffe | Fil principal | Travailleur Rayon |
+| Measurement excluding warm-up | Main thread | Rayon worker |
 | --- | ---: | ---: |
-| Durée médiane de simulation (s) | 3,450 | 3,447 |
-| 95e centile de simulation (s) | 3,611 | 3,625 |
-| Durée médiane du processus (s) | 4,466 | 4,422 |
-| Temps CPU médian (s) | 5,918 | 5,851 |
-| Pic résident médian (Kio) | 588 826 | 599 052 |
-| Simulations sous 2 s | 0/20 | 0/20 |
+| Median simulation duration (s) | 3.450 | 3.447 |
+| 95th percentile simulation duration (s) | 3.611 | 3.625 |
+| Median process duration (s) | 4.466 | 4.422 |
+| Median CPU time (s) | 5.918 | 5.851 |
+| Median peak resident memory (KiB) | 588 826 | 599 052 |
+| Simulations under 2 s | 0/20 | 0/20 |
 
-L'appel depuis un travailleur réduit la durée dans 11 paires sur 20.
-La variation médiane par paire est de −0,82 %, avec des valeurs
-comprises entre −10,82 % et +7,87 %. Pour le temps CPU, la variation
-médiane vaut −0,99 % et 15 paires sur 20 favorisent le travailleur.
-Le faible écart des durées et leur dispersion sur ce poste partagé
-ne permettent pas de conclure à un gain reproductible. Les deux appels
-de chauffe dépassent eux aussi 2 s. Le prototype reste limité au banc.
+Calling from a worker reduces run time in 11 of 20 pairs. The median paired change is −0.82%, with values ranging from −10.82% to +7.87%. For CPU time, the median change is −0.99%, and 15 of 20 pairs favor the worker. The small timing difference and the variability on this shared workstation do not establish a reproducible gain. Both warm-up calls also exceed 2 s. The prototype remains limited to the benchmark.
 
-L'empreinte SHA-256 du journal brut `pool66.jsonl` est
-`eb4db17693387aeb0d17c2c976a3cefa5cae70080898fbf8804dcce743b3f8fd`.
-Le rapport contient celle du binaire. Les [tests du contrôleur](test_pool66.py)
-vérifient aussi les statistiques publiées et le refus de modifications
-d'entrées, de binaire, de fil d'appel, de bilans et d'empreintes.
+The SHA-256 fingerprint of the raw log `pool66.jsonl` is `eb4db17693387aeb0d17c2c976a3cefa5cae70080898fbf8804dcce743b3f8fd`. The report includes the binary fingerprint. The [driver tests](test_pool66.py) also verify the published statistics and check that changes to inputs, binary, calling thread, balances or fingerprints are rejected.
 
 ## Reproduction
 
-Préparer une copie de travail sur l'hôte depuis la racine du dépôt. Le
-répertoire neuf `$out` doit être écrit par le conteneur et monté sous
-`/evidence/d14`. Les données GasLib et le dossier documentaire du dépôt
-sont accessibles dans le conteneur sous `/app/back/dat` et `/app/docs`.
+From the repository root, prepare a working copy on the host. The new directory `$out` must be writable by the container and mounted at `/evidence/d14`. Inside the container, GasLib data and repository documentation are available at `/app/back/dat` and `/app/docs`.
 
 ```bash
 set -eu
@@ -94,11 +45,7 @@ patch -d "$out" -p1 --fuzz=0 < "$d/pool.patch"
 touch "$out/back/crates/gazflow-core/src/lib.rs" "$out/back/crates/gazflow-io/benches/d14_full_networks.rs"
 ```
 
-Dans le conteneur backend sous [quota](../../../../../testing/cpu-budget.md),
-compiler avec IPOPT et sans sondes de phase. Le [script](build.sh) exige
-la recompilation du noyau et du banc dans la copie, avec
-`RUSTFLAGS="-C target-cpu=native"`. Réserver les deux CPU de la commande
-pour les mesures, avec les bibliothèques natives limitées à un fil.
+In the backend container under the [CPU quota](../../../../../testing/cpu-budget.md), compile with IPOPT and without per-phase instrumentation. The [script](build.sh) requires rebuilding the core and benchmark in the working copy with `RUSTFLAGS="-C target-cpu=native"`. Reserve both CPUs allocated to the command for measurements and limit native libraries to one thread.
 
 ```bash
 set -eu
@@ -110,23 +57,8 @@ python3 -B "$d/pool66.py" ../d14-pool ../runs
 python3 -B "$d/pool66.py" ../runs
 ```
 
-Le premier appel réserve le journal neuf `pool66.jsonl`. Le second relit
-le journal et recalcule `pool66.json`. Le verdict de qualification reste
-ouvert sur poste partagé.
+The first call reserves a new log, `pool66.jsonl`. The second reads the log and regenerates `pool66.json`. Qualification on a shared workstation remains open.
 
-## Piste de calcul à profiler séparément
+## Profile the calculation path separately
 
-Pour un gaz fixe tabulé et un stockage isotherme, deux cellules contiguës
-peuvent partager la même pression aux bits près. Le
-[calcul de densité](../../../../../../back/crates/gazflow-core/src/gas/table.rs)
-produit une valeur et une pente scalaire avant de les reporter dans
-les composantes de dérivation de la pression locale. Un futur essai
-pourrait conserver ces deux scalaires à l'intérieur d'un balayage,
-puis appliquer `map_unary` aux variables propres à la cellule suivante.
-Réutiliser directement un `Dual<4>` déplacerait la dérivée vers la mauvaise
-colonne. Un tel essai exclurait les changements de gaz ou de loi de
-stockage et les dérivées secondes. Sur 3 533 cellules en 141 conduites,
-au plus 3 392 calculs de ports sur 7 066 seraient partagés par assemblage
-complet, avant découpage parallèle. La pression moyenne de chaque cellule
-resterait à traiter. Cette piste demande un profil récent et un contrôle
-des jacobiennes et trajectoires avant toute décision.
+With a fixed gas, tabulated properties and isothermal storage, two adjacent cells may share a bitwise-identical pressure. The [density calculation](../../../../../../back/crates/gazflow-core/src/gas/table.rs) produces a value and a scalar slope before mapping them to the derivative components of the local pressure. A future test could retain these two scalars during a sweep and apply `map_unary` to the next cell's own variables. Reusing a `Dual<4>` directly would put the derivative in the wrong column. Such a test would exclude changes in gas or storage law and second derivatives. For 3,533 cells in 141 pipes, at most 3,392 of 7,066 port evaluations could be shared per full assembly before parallel partitioning. Each cell's mean pressure would still need separate processing. A decision requires a recent performance profile and checks of Jacobians and trajectories.

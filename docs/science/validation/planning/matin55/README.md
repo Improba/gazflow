@@ -1,170 +1,77 @@
-# GasLib-582, revoir le programme à 6 h après un report de demande
+# GasLib-582, review the program at 6 h after a demand delay
 
-**À 6 h, un client reporte sa pointe à 9 h. Recalculé le 25 décembre 2026
-avec le stockage par défaut ([relaxation thermique](../../../model/02-pipe.md#stockage-à-relaxation-thermique)),
-le programme choisi, « décaler », reste le meilleur des trois une fois la
-demande réalisée, aux trois tarifs.** Garder le programme de la veille
-aurait coûté 18,96 € de plus. L'écart de stock entre suites à minuit pèse
-au plus 0,39 €, moins de 10,4 % de la plus petite marge de décision. Les
-prix et la demande sont fictifs.
+**At 6 h, a client delays its peak to 9 h. Recalculated on December 25, 2026, with default storage ([thermal relaxation](../../../model/02-pipe.md#thermal-relaxation-storage)), the selected program, "shift", remains the best of the three once the demand is fulfilled, across all tariffs.** Keeping the previous day's program would have cost 18.96 € more. The inventory difference between midnight runs is at most 0.39 €, less than 10.4% of the smallest decision margin. Prices and demand are fictitious.
 
-Pour mémoire, le calcul publié le 23 décembre 2026 en stockage isotherme
-faisait le même choix ; il passe toujours le nouveau contrôle, avec les
-mêmes montants ([plus bas](#pour-mémoire-le-calcul-isotherme)).
+For reference, the calculation published on December 23, 2026, under isothermal storage made the same choice; it still passes the new check, with the same amounts ([lowest](#for-reference-the-isothermal-calculation)).
 
-## La situation
+## The situation
 
-Le programme de la veille maintient 48,25 bar au régulateur 21. Le client
-`sink_122` annonce à 6 h un surplus de 5,25 kg/s à 9 h. Le passé est figé et
-trois suites sont comparées jusqu'à minuit. Elles livrent les mêmes débits
-aux 129 sorties.
+The program from the previous day maintains 48.25 bar at regulator 21. Client `sink_122` announces at 6 h a surplus of 5.25 kg/s at 9 h. The past is fixed and three future scenarios are compared until midnight. They deliver identical flow rates to the 129 outlets.
 
-| Suite | Pression au régulateur 21 |
+| Follow-up | Pressure at regulator 21 |
 |---|---|
-| Garder | 48,25 bar jusqu'à 9 h, retour à 48 bar à midi |
-| Retour | Descente immédiate, 48 bar dès 9 h |
-| Décaler | 48,25 bar jusqu'à midi, retour à 48 bar à 15 h |
+| Keep | 48.25 bar until 9 a.m., return to 48 bar at noon |
+| Return | Immediate drop, 48 bar from 9 a.m. |
+| Delay | 48.25 bar until noon, returns to 48 bar at 15 h |
 
-Le choix ne lit que les prévisions, faites avec la demande annoncée au pas
-de 100 s. Son empreinte a été relevée avant de lancer les réalisations, qui
-utilisent un pas de 90 s et une pointe de 5,50 kg/s, inconnue du choix.
-Le [critère](critere.txt) a été écrit avant tout calcul. Son point 5, la
-clôture du stock, a été amendé le 25 décembre 2026 : un premier recalcul en
-relaxation le faisait échouer aux trois programmes. Le choix a alors été
-recalculé sur les mêmes journaux, réalisations déjà connues ; ce résultat
-n'est donc pas une prévision à l'aveugle.
+The selection only reads forecasts based on demand announced at 100 s intervals. Its fingerprint was recorded before execution began, which uses a 90 s time step and a peak of 5.50 kg/s, unknown to the selection. The [criterion](critere.txt) was written prior to any calculation. Point 5, the closure of the inventory, was amended on December 25, 2026: an initial relaxation calculation failed in all three programs. The selection was then recalculated on the same logs, using already known executions; thus, this result is not a blind forecast.
 
-## Résultat
+## Result
 
-Surcoût de chaque suite par rapport à la meilleure, en euros, et garde de
-clôture (E, M, définis plus bas) :
+Cost increase of each sequence relative to the best option, in euros, and closure margin (E, M, defined below):
 
-| Majoration de 3 à 9 h | Garder | Retour | Décaler | E | M | E/M | Choix à 6 h |
+| Surcharge between 3 and 9 a.m. | Keep | Return | Delay | E | M | E/M | Selection at 6 a.m. |
 |---|---:|---:|---:|---:|---:|---:|---|
-| 0 €/kg, prévu | 18,96 | 37,77 | 0 | 0,40 | 18,81 | 0,021 | Décaler |
-| 0 €/kg, réalisé | 18,96 | 37,77 | 0 | 0,39 | 18,81 | 0,021 | confirmé |
-| 0,02 €/kg, prévu | 18,96 | 3,86 | 0 | 0,40 | 3,86 | 0,104 | Décaler |
-| 0,02 €/kg, réalisé | 18,96 | 3,99 | 0 | 0,39 | 3,99 | 0,099 | confirmé |
-| 0,018616 €/kg, prévu | 18,96 | 6,21 | 0 | 0,40 | 6,21 | 0,065 | Décaler |
-| 0,018616 €/kg, réalisé | 18,96 | 6,33 | 0 | 0,39 | 6,33 | 0,062 | confirmé |
+| 0 €/kg, planned | 18.96 | 37.77 | 0 | 0.40 | 18.81 | 0.021 | Delay |
+| 0 €/kg, realized | 18.96 | 37.77 | 0 | 0.39 | 18.81 | 0.021 | Confirmed |
+| 0.02 €/kg, planned | 18.96 | 3.86 | 0 | 0.40 | 3.86 | 0.104 | Delay |
+| 0.02 €/kg, realized | 18.96 | 3.99 | 0 | 0.39 | 3.99 | 0.099 | Confirmed |
+| 0.018616 €/kg, planned | 18.96 | 6.21 | 0 | 0.40 | 6.21 | 0.065 | Delay |
+| 0.018616 €/kg, realized | 18.96 | 6.33 | 0 | 0.39 | 6.33 | 0.062 | Confirmed |
 
-L'écart vient du combustible de la station. Une pression plus haute pendant
-la pointe en économise 37,93 kg face à « garder » (38 kg en isotherme). Avec
-la majoration, « retour » achète moins avant 9 h et se rapproche ; en
-relaxation, il se rapproche moins qu'en isotherme (3,99 € au lieu de 2,67 €
-à 0,02 €/kg) : il achète 1 689 kg de moins que « décaler » pendant la
-majoration, au lieu de 1 755 kg. À 0,02 €/kg, « décaler » n'est pas garanti dans toute la bande
-de ±0,002 €/kg, mais il reste le choix minimax.
+The difference stems from the station's fuel. A higher pressure during peak demand saves 37.93 kg compared to "keeping" (38 kg in isothermal conditions). With the surcharge, "return" buys less before 9 a.m. and approaches the solution; in relaxation, it approaches less than in isothermal mode (3.99 € instead of 2.67 € at 0.02 €/kg): it purchases 1,689 kg less than "shift" during the surcharge, instead of 1,755 kg. At 0.02 €/kg, "shift" is not guaranteed within the ±0.002 €/kg band, yet it remains the minimax choice.
 
-## Clôture du stock
+## Inventory closure
 
-**Face au stock nominal.** En relaxation, le gaz garde à minuit un écart de
-température `θ` de l'ordre de 10⁻⁴ K. Sur 34 407 707 kg, il suffit à placer
-le stock `S` de 2,0 à 2,9 kg sous le stock nominal du stationnaire. Le
-critère porte donc sur `S0`, le stock que le réseau contient aux pressions
-finales une fois le gaz revenu à la température de la paroi : même somme
-par maille que `S`, avec la masse volumique isotherme `ρ(p, T_réf)` que
-l'exemple écrit à chaque point de conduite, par la même équation d'état et
-le même gaz que le calcul. En stockage isotherme, `S0 = S` ; le contrôleur
-le vérifie au bit près.
+**Against nominal inventory.** In relaxation, the gas maintains a temperature deviation `θ` of the order of 10⁻⁴ K at midnight. On a total mass of 34,407,707 kg, it suffices to place the inventory `S` between 2.0 and 2.9 kg below the nominal steady-state inventory. The criterion thus applies to `S0`, the inventory the network holds at final pressures after the gas returns to wall temperature: the same sum per cell as `S`, using the isothermal volumetric density `ρ(p, T_réf)` that the example writes at each pipe node, under the same equation of state and same gas as the calculation. In isothermal storage, `S0 = S`; the controller verifies it bit by bit.
 
-La tolérance vient de la résolution en pression. Newton s'arrête quand la
-correction de chaque pression, rapportée à la plus grande pression imposée
-`p_ref = 83,9 bar`, est sous `relative_tolerance`
-([`converged`, `step_norm`](../../../../../back/crates/gazflow-core/src/steady/newton.rs),
-[`pressure_ref`](../../../../../back/crates/gazflow-core/src/assembly/system/prepare.rs)) :
-`|δp| ≤ relative_tolerance × p_ref`, soit 1,68·10⁻⁶ Pa pour le transitoire
-(2·10⁻¹³) et 0,0839 Pa pour le stationnaire archivé (10⁻⁸). Le calcul écrit
-aussi `(∂ρ/∂p)_T` à chaque point, d'où `dS0/dp = Σ V (ρ′_a + ρ′_b)/2`
-= 6,229 kg/Pa et une tolérance de 6,229 × (0,0839 + 1,68·10⁻⁶) = 0,5226 kg.
-Le terme du stationnaire domine : c'est une borne lâche, puisqu'en
-isotherme les pressions finales retrouvent celles du stationnaire à
-4·10⁻⁹ Pa près. Le reliquat mesuré, de −0,03 à −0,06 kg, vient des
-pressions finales : `Σ V ρ′ (p − p_nominal)/2` le redonne à 6·10⁻⁹ kg près
-dans les six calculs. Pour « garder », l'écart moyen pondéré vaut
-−0,0085 Pa, le plus grand −0,050 Pa. Ces pressions sont encore en
-relaxation : à minuit, `S` varie de +1,4·10⁻⁴ kg/s et `S0` de
-+3,7·10⁻⁶ kg/s.
+Tolerance comes from pressure resolution. Newton stops when the correction of each pressure, normalized by the largest imposed pressure `p_ref = 83,9 bar`, is below `relative_tolerance` ([`converged`, `step_norm`](../../../../../back/crates/gazflow-core/src/steady/newton.rs), [`pressure_ref`](../../../../../back/crates/gazflow-core/src/assembly/system/prepare.rs)): `|δp| ≤ relative_tolerance × p_ref`, i.e. 1.68·10⁻⁶ Pa for the transient (2·10⁻¹³) and 0.0839 Pa for the archived steady state (10⁻⁸). The calculation also writes `(∂ρ/∂p)_T` at each point, thus `dS0/dp = Σ V (ρ′_a + ρ′_b)/2` = 6.229 kg/Pa and a tolerance of 6.229 × (0.0839 + 1.68·10⁻⁶) = 0.5226 kg. The steady-state term dominates: it is a loose bound, since in isothermal conditions final pressures recover those of the steady state to within 4·10⁻⁹ Pa. The residual measured, ranging from −0.03 to −0.06 kg, comes from final pressures: `Σ V ρ′ (p − p_nominal)/2` reestablishes it at 6·10⁻⁹ kg accuracy in the six calculations. For "keeping", the weighted average deviation amounts to −0.0085 Pa, with the largest deviation at −0.050 Pa. These pressures are still in relaxation: at midnight, `S` varies by +1.4·10⁻⁴ kg/s and `S0` by +3.7·10⁻⁶ kg/s.
 
-**Entre programmes.** Deux suites de commande n'aboutissent pas au même
-état à minuit. Leur écart de stock est une grandeur physique et
-économique, pas une identité numérique. Pour chaque tarif, l'enjeu de
-clôture `E` est le plus grand écart de `S` entre deux programmes admis,
-valorisé au prix de référence du gaz, 0,50 €/kg : le plus élevé des prix de
-valorisation du [barème de decision38](../decision38/hypothese.json) (achat et
-stock terminal), celui du coût de cette fiche. La marge `M` est le plus
-petit écart de coût entre deux programmes consécutifs du classement. Le
-classement n'est déclaré que si `E < M` ; sinon le tarif est « indécidable
-à la clôture près ». Le coût, `0,5 €/kg × (achats − variation de stock)`,
-valorise déjà `S` : `E` ne sert que de garde, et aucun coût n'est corrigé.
-Aucun programme ne sert de référence.
+**Between programs.** Two command sequences do not reach the same state at midnight. Their inventory deviation is a physical and economic magnitude, not a numerical identity. For each tariff, the closure criterion `E` is the largest deviation of `S` between two accepted programs, valued at the gas reference price, 0.50 €/kg: the highest valuation among the pricing tiers of the [decision38 tariff scale](../decision38/hypothese.json) (purchase and terminal inventory), and the cost of this entry. The margin `M` is the smallest cost difference between two consecutive programs in the ranking. The ranking is declared only if `E < M`; otherwise, the tariff is "undecidable at closure". The cost `0,5 €/kg × (achats − variation de stock)` already values `S`: `E` serves only as a safeguard, and no cost is corrected. No program serves as a reference.
 
-Le contrôle compare les mêmes tarifs et la même loi de stockage en prévision
-et en réalisation. Si un programme choisi est écarté à la réalisation, son
-regret est indisponible (`null`) et le choix reste non confirmé. Si la
-clôture empêche de départager les programmes admis, leur écart de coût reste
-visible. Même un écart nul ne confirme alors aucun choix.
+The check compares the same tariffs and the same storage law in forecast and actual realization. If a selected program is rejected at realization, its regret is unavailable (`null`) and the choice remains unconfirmed. If closure prevents separating the accepted programs, their cost deviation remains visible. Even a zero deviation does not confirm any choice.
 
-Réalisations au pas de 90 s, écarts au stock nominal de 34 407 707,096 kg :
+Realizations at 90-second intervals, inventory deviations from nominal of 34,407,707.096 kg:
 
-| | Garder | Retour | Décaler |
+| | Keep | Return | Delay |
 |---|---:|---:|---:|
-| `S` − nominal | −2,761 kg | −2,879 kg | −2,089 kg |
-| `S0` − nominal (tolérance 0,5226 kg) | −0,0532 kg | −0,0580 kg | −0,0298 kg |
-| Écart thermique `S − S0` | −2,708 kg | −2,821 kg | −2,059 kg |
-| Combustible de la station | 27 070,35 kg | 27 107,97 kg | 27 032,43 kg |
+| `S` − nominal | −2.761 kg | −2.879 kg | −2.089 kg |
+| `S0` − nominal (tolerance 0.5226 kg) | −0.0532 kg | −0.0580 kg | −0.0298 kg |
+| Thermal deviation `S − S0` | −2.708 kg | −2.821 kg | −2.059 kg |
+| Station fuel | 27 070.35 kg | 27 107.97 kg | 27 032.43 kg |
 
-Le plus grand écart de `S` sépare « décaler » de « retour » : 0,790 kg en
-réalisation (0,805 kg prévus), soit `E` = 0,39 € (0,40 €). L'écart de `S0`
-entre programmes, publié pour information, atteint 28 g.
+The largest discrepancy of `S` between "delay" and "return" is 0.790 kg in realization (0.805 kg expected), corresponding to `E` = 0.39 € (0.40 €). The discrepancy of `S0` between programs, published for information, reaches 28 g.
 
-| Contrôle | Résultat |
+| Check | Result |
 |---|---|
-| Reprise de la suite d'origine depuis 6 h | 437 pas identiques à l'octet près |
-| Bornes, commandes et service à chaque pas | conformes, six calculs |
-| Bilan de masse de 6 h à minuit | 1,07 µg au plus, seuil de 100 µg |
-| `S0` final face au stock nominal | conforme, six calculs |
-| Enjeu de clôture sous la marge | trois tarifs, prévision et réalisation |
-| Loi de stockage | relaxation thermique, vérifiée sur le jour 1, l'état de 6 h et les six calculs |
+| Restart of the original sequence from 6 h | 437 identical steps to the byte precision |
+| Bounds, controls, and services at each step | Conformant, six calculations |
+| Mass balance from 6 h to midnight | Maximum deviation of 1.07 µg, threshold of 100 µg |
+| Final `S0` value compared to nominal inventory | Conformant, six calculations |
+| Closure issue within margin | Three tariffs, forecast and realization |
+| Storage law | Thermal relaxation, verified on day 1, at 6 h state, and across six calculations |
 
-Dans chaque calcul, `controlValve_6` s'ouvre puis reprend sa consigne. En
-réalisation, la reprise a lieu à 40 590 s pour « garder » (40 680 s en
-isotherme) et à 40 950 s pour les deux autres. Les [résultats](resultats.json)
-donnent toutes les dates et les grandeurs par programme.
+In each calculation, `controlValve_6` opens and then resumes its setpoint. In realization, restart occurs at 40,590 s for "keep" (40,680 s in isothermal case) and at 40,950 s for the other two cases. The [results](resultats.json) provide all dates and magnitudes by program.
 
-## Pour mémoire, le calcul isotherme
+## For reference, the isothermal calculation
 
-Publié le 23 décembre 2026 ([résultats](resultats-isotherme-2026-12-23.json)) :
-« décaler » choisi aux trois tarifs et confirmé, stock final égal au nominal
-au bit près. Surcoûts réalisés de « garder » 18,97 € ; de « retour »
-37,77 €, 2,67 € et 5,10 € pour une majoration de 0, 0,02 et 0,018616 €/kg
-entre 3 h et 9 h ; 38 kg de combustible économisés. Rejoué le 25 décembre
-2026 par le nouveau contrôleur sur des journaux isothermes qui redonnent ces
-chiffres à 1,6·10⁻⁷ près, il est accepté sans changement : `S0 = S`,
-`E = 0`, mêmes montants. Ces journaux ne portent pas `dS0/dp` : l'égalité exacte est alors
-exigée, et obtenue. Le même banc avec `PIPE_STORAGE=isothermal` écrit
-`ρ(p, T_réf)` égale à la masse volumique stockée au bit près, et redonne le
-même choix.
+Published on 23 December 2026 ([results](resultats-isotherme-2026-12-23.json)): "delay" selected at all tariffs and confirmed, final inventory equal to nominal within one bit. Realized overcosts of "keep" 18.97 €; "return" 37.77 €, 2.67 € and 5.10 €, resulting in an increase of 0, 0.02 and 0.018616 €/kg between 3 h and 9 h; 38 kg of fuel saved. Replayed on 25 December 2026 by the new controller on isothermal logs that reproduce these figures to 1.6·10⁻⁷, accepted without change: `S0 = S`, `E = 0`, same amounts. These logs do not include `dS0/dp`: exact equality is then required and achieved. The same benchmark with `PIPE_STORAGE=isothermal` written as `ρ(p, T_réf)` equal to the stored volumetric mass within one bit, reproduces the same choice.
 
-Depuis le 26 décembre, le contrôle de reprise reconstruit le calendrier du
-[programme d’origine](../regimes54/README.md) et vérifie les deux journaux
-jusqu’à leur fin déclarée. Il compare ligne par ligne les 437 pas attendus
-après 6 h. Un extrait qui ne contiendrait que le dernier pas pouvait
-auparavant passer la comparaison. Les [tests du contrôleur](test_matin.py)
-couvrent ce cas sur journaux construits. Les chiffres ci-dessus restent ceux
-des campagnes du 23 et du 25 décembre.
+Since December 26, the restart control reconstructs the schedule of the [original program](../regimes54/README.md) and checks both logs until their declared end. It compares line by line the 437 missing steps after 6 h. A snippet containing only the last step could previously have passed the comparison. The [controller tests](test_matin.py) cover this case for logs constructed. The numbers above remain those from the campaigns of December 23 and 25.
 
-## Reproduire
+## Reproduce
 
-Partir des exemples `replan49e` et `replan54`, générés selon les procédures
-de [replan50](../replan50/reproduction.md) et de
-[regimes54](../regimes54/README.md#reproduire), dans la même copie jetable,
-sur la version du noyau qui contient ce dossier. [`amont55.patch`](amont55.patch)
-refait le jour 1, l'état vrai et l'estimation de minuit avec la loi par
-défaut ; [`replan55.patch`](replan55.patch) écrit `ρ(p, T_réf)` et `(∂ρ/∂p)_T`
-à chaque point de conduite. Les deux comparent l'estampille du stationnaire
-archivé sans les clés `pipe_storage` et `composition_coupling`, qu'il ne
-porte pas ; le contrôleur vérifie la loi de stockage sur chaque journal.
+Starting from the examples `replan49e` and `replan54` generated according to the procedures of [replan50](../replan50/reproduction.md) and [regimes54](../regimes54/README.md#reproduce), within the same disposable copy, on the kernel version containing this folder. [`amont55.patch`](amont55.patch) recomputes day 1, the true state and the estimated state at midnight using the default law; [`replan55.patch`](replan55.patch) writes `ρ(p, T_réf)` and `(∂ρ/∂p)_T` at each pipe point. The two compare the archived steady-state fingerprint without keys `pipe_storage` and `composition_coupling`, which it does not carry; the controller checks the storage law on each log.
 
 ```sh
 src=back/crates/gazflow-io/examples; d=docs/science/validation/planning/matin55
@@ -172,9 +79,7 @@ patch --batch --fuzz=0 -s -o - "$src/replan49e.rs" < "$d/amont55.patch" > "$src/
 patch --batch --fuzz=0 -s -o - "$src/replan54.rs" < "$d/replan55.patch" > "$src/replan55.rs"
 ```
 
-Dans le conteneur, depuis `back/`, avec deux fils Rayon, `/steady` le
-stationnaire C12 et `/w` un dossier neuf avec `amont/day1`, `amont/truth`,
-`amont/estimate`, `m/prev` et `m/real`.
+Within the container, starting from `back/`, with two Rayon threads: `/steady` for the steady-state C12, `/w` for a new folder containing `amont/day1`, `amont/truth`, `amont/estimate`, `m/prev` and `m/real`.
 
 ```sh
 a=target/release/examples/amont55; b=target/release/examples/replan55
@@ -194,27 +99,13 @@ for n in garder retour decaler; do $b /steady $n /w/m/h30.json > /w/m/real/$n.js
 python3 -B $d/matin55/controler.py realiser /w/m /w/amont/day1/day1.jsonl /steady dat
 ```
 
-Empreintes du calcul publié : stationnaire `832c7887…`, `day1.jsonl`
-`e4a35093…`, état vrai de minuit `actual.json` `c8cb168b…`, état de 6 h
-`h30.json` `22fa70a8…`, choix `8ddc629b…`. Avec `PIPE_STORAGE=isothermal`,
-les deux exemples rejouent le témoin isotherme.
+Fingerprints of published computations: steady-state `832c7887…`, `day1.jsonl`, `e4a35093…`; true state at midnight `actual.json`, `c8cb168b…`; state at 6 h `h30.json`, `22fa70a8…`; choice `8ddc629b…`. With `PIPE_STORAGE=isothermal`, the two examples replay the isothermal reference case.
 
-## Limites
+## Limits
 
-- Trois suites sont comparées. Rien ne prouve qu'une quatrième ne ferait pas mieux.
-- À minuit, la relaxation n'est pas terminée. L'enjeu de clôture
-  valorise l'écart de stock au prix du gaz ; une comparaison plus longue n'a
-  pas été essayée.
-- Les fiches de planification [decision38](../decision38/README.md),
-  [actif40](../actif40/README.md), [replan42](../replan42/README.md),
-  [replan49](../replan49/README.md), [replan50](../replan50/README.md),
-  [regimes54](../regimes54/README.md), [report55](../report55/README.md) et
-  [c12-day582](../../nominations/c12-day582/README.md) exigent encore des
-  stocks de clôture égaux (`check_stock` à 10⁻⁸ en relatif, ou écart
-  terminal de 1 kg), calculés en stockage isotherme. Recalculées en
-  relaxation, elles devront passer au même critère.
-- L'état de 6 h est supposé connu exactement. Le choix est repris depuis un [état estimé](../estime56/README.md).
-- Prévision et réalisation partagent le même modèle physique. La demande
-  réalisée ne s'écarte de l'annonce que de 0,25 kg/s à la pointe.
-- Une nomination, une station active. Aucune comparaison à SIMONE ou à des
-  données d'exploitation.
+- Three sequences are compared. Nothing proves that a fourth would not perform better.
+- At midnight, relaxation is not complete. The closure criterion values the inventory deviation at the price of gas; a longer comparison has not been attempted.
+- The scheduling sheets [decision38](../decision38/README.md), [actif40](../actif40/README.md), [replan42](../replan42/README.md), [replan49](../replan49/README.md), [replan50](../replan50/README.md), [regimes54](../regimes54/README.md), [report55](../report55/README.md) and [c12-day582](../../nominations/c12-day582/README.md) still require closure inventories equal (`check_stock` at 10⁻⁸ relative, or a terminal deviation of 1 kg), computed in isothermal storage. Recomputed during relaxation, they will have to meet the same criterion.
+- The state at 6 h is assumed to be known exactly. The choice is restarted from an [estimated state](../estime56/README.md).
+- Forecast and realization share the same physical model. The realized demand deviates from the announcement by only 0.25 kg/s at peak.
+- One nomination, one active station. No comparison is made with SIMONE or operational data.

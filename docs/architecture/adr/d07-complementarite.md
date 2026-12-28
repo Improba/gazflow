@@ -1,13 +1,13 @@
-# D7. Exprimer les changements de mode par complémentarité
+# D7. Express mode changes through complementarity
 
-## Contexte
+## Context
 
-Le choix préalable des modes peut rester incohérent après résolution.
+Modes selected in advance can remain inconsistent after the solve.
 
-## Décision
+## Decision
 
-Les contraintes locales définissent les modes de manière semi-lisse. Les décisions de branche se fondent sur la valeur du scalaire.
+Local constraints define the modes in a semismooth formulation. Branch decisions use the scalar value.
 
-## Conséquences
+## Consequences
 
-L1 fournit le contrat différentiable. L5 doit tester les régions et les frontières de chaque organe.
+L1 provides the differentiable contract. L5 must test the regions and boundaries of each device.

@@ -1,48 +1,48 @@
-# NoVa C07 · classement des choix et rejeu stationnaire
+# NoVa C07 · ranking of choices and steady-state replay
 
-C07 ajoute deux points d’entrée de `gazflow-study`. `nova::ranked::search_fixed_choices` exécute le calcul stationnaire sous commandes fixées. `nova::PreparedSearch::ranked_report`, disponible avec `nlp-ipopt`, optimise localement les variables continues d’une configuration déjà fixée. Les deux méthodes acceptent une `ChoicePlan` et un `Ranker` facultatif. Aucun changement de route ni de configuration de déploiement.
+C07 adds two input points for `gazflow-study`. `nova::ranked::search_fixed_choices` performs the steady-state calculation under fixed commands. `nova::PreparedSearch::ranked_report`, available with `nlp-ipopt`, locally optimizes continuous variables of a previously fixed configuration. Both methods accept optional `ChoicePlan` and `Ranker`. No change in route or deployment configuration occurs.
 
-## Contrat et portée
+## Contract and scope
 
-- L’application définit les groupes et renseigne leurs alternatives avec des commandes natives `Switch`, les indisponibilités, les charges fixes, les tarifs, le traitement du combustible et les tolérances du rejeu. Les plafonds de propositions, de rejeux et de parcours sont explicites.
-- Le classement reçoit `gazflow-discrete-ranking/v1`, une empreinte de l’étude avec le mode de calcul et les paramètres, des identifiants, des poids approximatifs, les incompatibilités de commandes et les éventuels débits approximatifs par groupe. La réponse contient la version, l’empreinte et un identifiant par groupe. GazFlow résout de nouveau les commandes à partir du plan. Une réponse invalide, indisponible, épuisée ou déjà visitée rend la main à l’énumération native dans le budget restant.
-- Une simulation stationnaire fournit un candidat continu. Le vérificateur indépendant refait le calcul avec l’EOS directe et contrôle la nomination, l’équilibre, les enveloppes d’ouvrages et le combustible. Un refus est journalisé pour la combinaison concernée. Le meilleur résultat est pris parmi les points effectivement vérifiés et évaluables.
-- L’objectif de puissance est l’entrée électrique plus le débit de combustible multiplié par son PCI, en W. Le coût horaire vaut la somme des charges fixes et des deux puissances converties en kW multipliées par leurs tarifs par kWh. Un point vérifié sans données d’entraînement suffisantes restitue un statut de vérification et un objectif indisponible. Le chemin local IPOPT conserve sa recherche interne de puissance d’arbre. Les tarifs servent à départager les points obtenus. Le minimum continu du coût pour une configuration reste à établir.
-- Le modèle linéaire en nombres mixtes de l’adaptateur impose une alternative par groupe, les incompatibilités de commandes et, le cas échéant, les débits fictifs de la [formulation C06](../c06/README.md). Il exclut les configurations déjà rejouées. HiGHS utilise un fil, la graine zéro, un écart relatif nul, une seconde et 128 nœuds par proposition. Le classement économique ne fournit aucune borne certifiée sur le coût hydraulique. L’absence de point vérifié décrit le résultat de la recherche sous les hypothèses et budgets publiés.
+- The application defines groups and assigns their alternatives using native `Switch` commands, specifying unavailability, fixed loads, tariffs, fuel treatment, and replay tolerances. Proposal, rejection, and path limits are explicitly defined.
+- The ranking receives `gazflow-discrete-ranking/v1`, a study fingerprint with the calculation mode and parameters, identifiers, approximate weights, command incompatibilities, and potential group flow rates. The response contains the version, fingerprint, and an identifier per group. GazFlow re-solves commands from the plan. An invalid, unavailable, exhausted, or already visited response hands over to the native enumeration within the remaining budget.
+- A steady-state simulation provides a continuous candidate. The independent validator re-computes the calculation using the direct EOS and checks the naming, balance, component envelopes, and fuel. A rejection is logged for the concerned combination. The best result is selected among the actually verified and evaluable points.
+- The power objective is the electrical input plus the fuel flow rate multiplied by its PCI, in W. The hourly cost equals the sum of fixed loads and the two powers converted to kW, multiplied by their tariffs per kWh. A verified point lacking sufficient training data returns a verification status and an unavailable objective. The local IPOPT path retains its internal search for shaft power. Tariffs are used to rank the obtained points. The continuous minimum cost for a configuration remains to be established.
+- The mixed-integer linear model of the adapter imposes one alternative per group, command incompatibilities, and, if applicable, fictitious flows from the [formulation C06](../c06/README.md). It excludes configurations already replayed. HiGHS uses a single thread, seed zero, relative tolerance zero, one second, and 128 nodes per proposal. The economic ranking provides no certified bound on hydraulic cost. The absence of a verified point describes the search result under the published assumptions and budgets.
 
-## Référence R09
+## Reference R09
 
-Le [témoin C06](../c06/cas-r09.json) prescrit 40 kg/s à la sortie, avec 3 MPa absolus à l’entrée. Les deux machines du nominal fournissent la même pression à la livraison, 4 076 138,065 Pa absolus. Les tests comparent le débit à 10⁻⁸ kg/s près et la pression à 0,01 Pa près. Les tarifs variables y sont nuls pour retrouver les charges fixes indépendantes de 12 et 15 unités horaires. L’ordre de référence essaie volontairement la machine de secours en premier pour vérifier l’effet du classement à budget d’un rejeu. L’ajout d’une vanne d’isolement en série produit un sixième témoin avec quatre choix.
+The [reference case C06](../c06/cas-r09.json) prescribes 40 kg/s at the outlet, with 3 MPa absolute at the inlet. The two nominal machines deliver the same pressure at the delivery point, 4 076 138.065 Pa absolute. Tests compare flow rate to within 10⁻⁸ kg/s and pressure to within 0.01 Pa. Variable tariffs are zero to recover fixed loads independent of 12 and 15 hourly units. The reference order deliberately attempts the backup machine first to verify the impact of budget-based ranking in a replay. Adding an isolation valve in series produces a sixth reference case with four options.
 
-| Témoin | Coût exhaustif | Coût natif au budget mixte | Coût mixte | Rejeux exhaustifs / mixtes |
+| Reference case | Full cost | Native cost under mixed budget | Mixed cost | Exhaustive / mixed replays |
 | --- | ---: | ---: | ---: | ---: |
 | Nominal | 12 | 15 | 12 | 2 / 1 |
-| Machine économique indisponible | 15 | 15 | 15 | 1 / 1 |
-| Pression terminale minimale de 4,3 MPa absolus | Aucun | Aucun | Aucun | 2 / 2 |
-| Deux machines indisponibles | Aucun | Aucun | Aucun | 0 / 0 |
-| Machine économique limitée à 1 MW | 15 | 15 | 15 | 2 / 2 |
-| Vanne fermée favorisée par le modèle mixte | 12 | 12 | 12 | 4 / 4 |
+| Economical machine unavailable | 15 | 15 | 15 | 1 / 1 |
+| Terminal pressure minimum of 4.3 MPa absolute | None | None | None | 2 / 2 |
+| Two machines unavailable | None | None | None | 0 / 0 |
+| Economic machine limited to 1 MW | 15 | 15 | 15 | 2 / 2 |
+| Closed valve favored by the mixed model | 12 | 12 | 12 | 4 / 4 |
 
-La vanne fermée prend les deux premières places dans le classement. Les deux propositions échouent au rejeu. Au plafond de 1 MW, le coût de 12 ne peut pas être retenu et le rejeu de la machine de secours ramène le coût à 15. Le test sans SciPy retrouve les contrôles et les coûts du chemin natif. Ces mesures portent sur le nombre de rejeux du témoin et sur l’ordre de visite.
+The closed valve takes the top two positions in the ranking. Both proposals fail the replay. At the 1 MW ceiling, the cost for 12 cannot be retained and the backup machine's replay brings the cost down to 15. The test without SciPy recovers the native path controls and costs. These measures pertain to the number of rejections in the reference case and to the visit order.
 
-## Nominations publiques
+## Public nominations
 
-Recettes et limites de pression, débit et combustible inchangées. Ce contrôle utilise le chemin d’énumération et IPOPT existant. Les nominations publiées n’apportent pas les tarifs du témoin R09.
+Acceptance tests and pressure, flow, and fuel limits remain unchanged. This check uses the existing enumeration path and IPOPT. Published nominations do not include tariffs from reference case R09.
 
-| Recette | Verdict après rejeu | Configurations examinées | Entrées au chemin non linéaire | Combustible vérifié |
+| Acceptance test | Verdict after replay | Configurations examined | Entries into the nonlinear path | Fuel verified |
 | --- | --- | ---: | ---: | ---: |
-| GasLib-11 jour | Point vérifié | 9 | 1 | 0 kg/s |
-| GasLib-11 pointe | Point vérifié | 9 | 1 | 0,4361111111 kg/s |
-| GasLib-40 | Point vérifié | 1 | 1 | 0 kg/s |
-| GasLib-582 `mild_618` | Aucun point vérifié | 76 | 6 | |
-| GasLib-582 `cold_13` | Aucun point vérifié | 76 | 3 | |
-| GasLib-582 `warm_95_2051` (corpus 95 %) | Aucun point vérifié | 76 | 3 | |
+| GasLib-11 day | Point verified | 9 | 1 | 0 kg/s |
+| GasLib-11 points to | Point verified | 9 | 1 | 0,4361111111 kg/s |
+| GasLib-40 | Point verified | 1 | 1 | 0 kg/s |
+| GasLib-582 `mild_618` | No point verified | 76 | 6 | |
+| GasLib-582 `cold_13` | No point verified | 76 | 3 | |
+| GasLib-582 `warm_95_2051` (corpus 95 %) | No point verified | 76 | 3 | |
 
-Le [journal mild_618](mild-618-journal.csv) conserve les 76 paires `dG_1` et `dG_2`, leur verdict et leur motif. On relève 58 coupures de capacité de masse, 12 bilans de composantes, un défaut d’assemblage du NLP et cinq recherches locales sans point vérifié. La meilleure somme normalisée de violations de phase I valait 0,2108398062. Le cas `warm_95_2051` est une nomination officielle du corpus 95 %. `cold_13` conserve les 76 mêmes combinaisons, avec 61 coupures de masse, 12 bilans de composantes et trois recherches locales sans point vérifié. La [fiche MINLPLib du cas cold13](https://minlplib.org/gastrans582_cold13.html) porte sur un modèle GAMS et un encodage différents. La recette à commandes fixes ci-dessous apporte le premier point vérifié sur une autre nomination de ce réseau.
+The [mild_618 log](mild-618-journal.csv) records the 76 pairs of `dG_1` and `dG_2`, their verdicts and the reasons. There are 58 mass capacity cuts, 12 component balances, one NLP assembly failure and five local searches with no verified point. The best normalized sum of phase I violations was 0.2108398062. Case `warm_95_2051` is an official nomination from the 95 % corpus. `cold_13` retains the same 76 combinations, with 61 mass cuts, 12 component balances and three local searches with no verified point. The [MINLPLib entry for cold13](https://minlplib.org/gastrans582_cold13.html) concerns a different GAMS model and encoding. The fixed-control acceptance test below provides the first verified point for another nomination on this network.
 
-Le second passage sur `mild_618` retrouve les 76 décisions, leur ordre, les motifs et le meilleur résidu normalisé. Sur le dernier essai `d1/d3_5a_1`, la somme normalisée des violations passe de 13,730399 à 6,766117, toujours sans point retenu. La cause de cet écart numérique reste à déterminer. Le journal conserve la première observation.
+The second run on `mild_618` retrieves the 76 decisions, their order, reasons, and the best normalized residual. On the final trial `d1/d3_5a_1`, the normalized sum of violations decreases from 13.730399 to 6.766117, still without a retained point. The cause of this numerical discrepancy remains to be determined. The journal retains the first observation.
 
-Les essais GasLib-582 utilisent les fichiers publics de la livraison v2 du 29 novembre 2021, attribués à l’équipe GasLib. Les nominations indiquent une licence Creative Commons Attribution 3.0 Unported. Le journal contient uniquement des résultats dérivés. [GasLib](https://gaslib.zib.de/data.html) · [Publication de référence](https://doi.org/10.3390/data2040040) · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)
+The GasLib-582 tests use the public files from release v2 of 29 November 2021, credited to the GasLib team. The nominations specify a Creative Commons Attribution 3.0 Unported license. The log contains only derived results. [GasLib](https://gaslib.zib.de/data.html) · [Reference publication](https://doi.org/10.3390/data2040040) · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)
 
 ```text
 f76ba873f7e1ef9ece34aed6b70ca619eb7e7b5f39ea9c29236dfd99544f5bf3  GasLib-582-v2-20211129.net
@@ -53,38 +53,38 @@ eb1598e852493e73772d0f99bb0e20879a387a2f3d7cd1c4ac6efb3326191e4d  Nominations-58
 438639e4165c0aaa1df71d8901a620467bc107918acb45180c1431b1515a4ac8  Nominations-582_95-v2-20211129/nomination_warm_95_2051.scn
 ```
 
-## Point vérifié sur GasLib-582
+## Verified point on GasLib-582
 
-La [recette `cold_3104`](cold-3104.json) et ses [commandes initiales](cold-3104-commands.json) utilisent la nomination originale à 100 %, les cinq stations à l’arrêt et les débits imposés, ancre comprise. Le choix des consignes est une hypothèse d’étude. La recherche `--fixed-controls --published-only` classe les combinaisons par nombre de stations en service, puis par score de pression. Le budget de cinq calculs donne un plafond de découverte de 80. Parmi les 76 combinaisons examinées, 12 échouent au bilan de composante et 55 au filtre de capacité. Le premier calcul hydraulique, `dG_1=d1` et `dG_2=d1_3`, donne un point vérifié. Huit combinaisons restent sans calcul hydraulique. Un essai avec un budget d’un calcul et 16 combinaisons découvertes donne le même point.
+The [recipe `cold_3104`](cold-3104.json) and its [initial commands](cold-3104-commands.json) use the original nomination at 100 %, five stations shut down, and imposed flows, including the anchor. The choice of setpoints is a study assumption. Search `--fixed-controls --published-only` ranks combinations by number of operational stations, then by pressure score. A budget of five calculations sets a discovery ceiling of 80. Among the 76 combinations examined, 12 fail the component balance and 55 fail the capacity filter. The first hydraulic calculation, `dG_1=d1` and `dG_2=d1_3`, yields a verified point. Eight combinations remain without hydraulic calculation. A trial with one calculation and 16 discovered combinations produces the same verified point.
 
-### Construction et contre-épreuves
+### Construction and counter-tests
 
-Les 4 227 nominations du corpus et leurs variantes publiques à 95 % ont servi au tri initial. On cherche une alimentation de `sink_122` à au moins 74,01325 bar absolus en séparant les branches limitées à 71,01325 bar. La station 5 est arrêtée, `controlValve_21` alimente sa zone amont à débit nul et `controlValve_6` dessert la branche haute pression. Le tri privilégie les apports nets nuls côté sources 26 et 27 et des transferts modérés entre zones. C’est une exploration des entrées, sans mesure réservée à la validation.
+The 4,227 nominations from the corpus and their public variants at 95% have been used for the initial screening. A supply to `sink_122` is sought at least at 74.01325 bar absolute by separating branches limited to 71.01325 bar. Station 5 is shut down, `controlValve_21` feeds its upstream zone with zero flow, and `controlValve_6` serves the high-pressure branch. The screening prioritizes net inflows equal to zero at sources 26 and 27 and moderate transfers between zones. This is an exploration of inputs, without a reserved measurement for validation.
 
-- Sur `mild_485`, la pression flottante initialisée au niveau amont dépassait cinq bornes de sortie à soutirage nul. L’initialisation par les consignes aval supprime ces cinq dépassements. Le contrôle complémentaire du XML relève toutefois 8 364 851,71 Pa à la sortie du régulateur 2 fermé pour une borne de service de 7 401 325 Pa. Le témoin retenu satisfait aussi les bornes de port lorsque les ouvrages sont fermés.
-- Sur `warm_2526`, la configuration `d1` et `d1_2` laisse `sink_122` à 305 296,96 Pa sous le minimum. Le déficit atteint encore 169 754,27 Pa sur la variante officielle à 95 %. Ces essais ne concluent pas à une impossibilité.
-- Sur `cold_3104`, `d1_3` ferme la vanne 2. La branche de la source 28 dessert le régulateur 6 avec 222,019783 kg/s, celle de la source 1 alimente le régulateur 1 avec 113,984556 kg/s. La sortie 109 reçoit les débits des régulateurs 18 et 19, respectivement 32,129513 et 89,682944 kg/s, le second en by-pass. Avec 65 et 56 bar absolus aux régulateurs 5 et 18, il manquait 324 953,88 Pa à `innode_3`. La recette utilise 71,5 et 61 bar. Les régulateurs 1 et 6 sont grands ouverts. Leurs consignes de 86 et 81 bar ne sont pas atteintes. Les pressions aval de 62,11948 et 80,77940 bar correspondent aux pressions disponibles après pertes. Le [modèle de régulation](../../../model/03-elements.md) décrit cette saturation.
+- On `mild_485`, the initial floating pressure at the upstream level exceeded five outlet bounds with zero withdrawal. Initialization based on downstream setpoints eliminates these five overflows. However, the complementary XML check still detects 8,364,851.71 Pa at the outlet of closed regulator 2, against a service limit of 7,401,325 Pa. The retained reference case also satisfies the port bounds when the valves are closed.
+- On `warm_2526`, configuration `d1` and `d1_2` leaves `sink_122` at 305 296.96 Pa below the minimum. The deficit reaches still 169 754.27 Pa on the official variant at 95 %. These tests do not conclude to impossibility.
+- On `cold_3104`, `d1_3` closes valve 2. The branch from source 28 feeds regulator 6 with 222.019783 kg/s, while the branch from source 1 feeds regulator 1 with 113.984556 kg/s. Outlet 109 receives the flows from regulators 18 and 19, respectively 32.129513 and 89.682944 kg/s, the latter flowing through bypass. With 65 and 56 bar absolute at regulators 5 and 18, a deficit of 324,953.88 Pa remains at `innode_3`. The acceptance test uses 71.5 and 61 bar. Regulators 1 and 6 are widely open. Their setpoints of 86 and 81 bar are not reached. The downstream pressures of 62.11948 and 80.77940 bar correspond to the available pressures after losses. The [regulation model](../../../model/03-elements.md) describes this saturation.
 
-### Couverture du point
+### Coverage of the point
 
-Le calcul et le rejeu sont isothermes à 288,15 K avec Gaz H, GERG-2008 direct et frottement de Colebrook-White. Le rejeu réassemble les équations à partir des commandes et de la nomination. Il converge au point proposé sans correction, avec un résidu adimensionné de 1,98 × 10⁻¹⁰ et un déséquilibre relatif de masse de 1,05 × 10⁻¹⁶. Les seuils restent 1 Pa, 10⁻⁶ kg/s et 10⁻⁶ en relatif pour la comparaison du candidat au rejeu. Les trois circulations indéterminées des liaisons idéales 61, 71 et 73 sont fixées à zéro et signalées.
+The calculation and replay are isothermal at 288.15 K using gas H, GERG-2008 direct, and Colebrook-White friction. The replay reassembles the equations from the commands and naming. It converges at the proposed point without correction, with an adimensional residual of 1.98 × 10⁻¹⁰ and a relative mass imbalance of 1.05 × 10⁻¹⁶. The thresholds remain 1 Pa, 10⁻⁶ kg/s, and 10⁻⁶ in relative terms for candidate comparison during replay. The three undefined circulation values of the ideal links 61, 71, and 73 are fixed at zero and reported.
 
-| Contrôle | Résultat |
+| Check | Result |
 | --- | --- |
-| Composante rejouée | 568 nœuds, 586 arcs, 159 frontières et 5 474 marges vérifiées |
-| Débit total livré et combustible | 381,40867278 kg/s et 0 kg/s |
-| Pression de `sink_122` | 7 871 006,23 Pa absolus |
-| Plus petite marge de pression nominée | +31 325 Pa à `source_28`, ancre fixée à 8 390 000 Pa absolus |
-| Écart maximal aux débits nominés et déséquilibre nodal maximal | 2,85 × 10⁻¹⁴ kg/s au plus pour chacun |
-| État complété analytiquement | 582 nœuds, 609 arcs et 160 frontières |
+| Replayed component | 568 nodes, 586 arcs, 159 boundaries, and 5,474 margins verified |
+| Total delivered flow and fuel flow | 381,40867278 kg/s and 0 kg/s |
+| Pressure at `sink_122` | 7,871,006.23 Pa absolute |
+| Smallest named pressure margin | +31,325 Pa at `source_28`, anchor fixed at 8,390,000 Pa absolute |
+| Maximum deviation from nominal flows and maximum nodal imbalance | 2.85 × 10⁻¹⁴ kg/s maximum for each |
+| Analytical state completed | 582 nodes, 609 arcs, and 160 boundaries |
 
-Le [contrôle indépendant](check-582.py) repart des XML. Les six îlots hors service contiennent 14 nœuds, dont la seule frontière `sink_21` nominée à zéro. Le choix de 5 MPa absolus partout et du débit nul y constitue une solution analytique. Les huit liaisons internes sont des `shortPipe` entre nœuds de même altitude. Les onze vannes et quatre stations restantes sont fermées ou arrêtées par les décisions publiées. Aucune conduite dissipative n’est omise. Le contrôle rejette tout autre type de liaison ouverte sur ces îlots. Il vérifie les limites des nœuds et des arcs, les directions du fichier `.cdf`, les pressions aux ports même fermés, les commandes, les débits nominés et le bilan de chaque nœud sur l’état complété. Cinq altérations sur copies doivent être refusées.
+The [independent check](check-582.py) is derived from the XML. The six out-of-service islands contain 14 nodes, of which the only named boundary at `sink_21` is set to zero. The choice of 5 MPa absolute everywhere and zero flow within these islands constitutes an analytical solution. The eight internal links are `shortPipe` between nodes at the same elevation. The eleven valves and four remaining stations are closed or shut down according to published decisions. No dissipative conduits are omitted. The check rejects any other open link on these islands. It verifies node and arc limits, file direction in `.cdf`, pressures at closed ports, commands, nominal flows, and the balance of each node in the completed state. Five alterations on copies must be rejected.
 
-**Nature de la preuve.** Les XML [GasLib](https://gaslib.zib.de/data.html) et le [schéma des ouvrages](https://gaslib.zib.de/schema/Gas.xsd) donnent les entrées et les contraintes. Le contrôle Python est indépendant pour les bilans et les bornes. La loi de quantité de mouvement des conduites reste celle du moteur lors des deux calculs. Le point démontre une faisabilité stationnaire sous ces hypothèses. Il ne valide ni une trajectoire mesurée, ni une configuration en compression, ni un optimum économique. Le critère de choix interne d’une station active reste distinct. Crédit demandé par les auteurs du corpus, Pfetsch et al. (2012), [Validation of Nominations in Gas Network Optimization](https://opus4.kobv.de/opus4-zib/files/1653/ZR-12-41_revised.pdf), ZIB-Report 12-41, licence [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+**Nature of the proof.** The XML [GasLib](https://gaslib.zib.de/data.html) and the [network schema](https://gaslib.zib.de/schema/Gas.xsd) provide the inputs and constraints. The Python control is independent for balances and bounds. The conservation of mass law in pipes remains the same as in the solver during both calculations. The point demonstrates feasibility of a steady-state regime under these assumptions. It neither validates a measured trajectory, nor a compressed configuration, nor an economic optimum. The internal criterion for selecting an active station remains distinct. Credit is requested from the corpus authors, Pfetsch et al. (2012), [Validation of Nominations in Gas Network Optimization](https://opus4.kobv.de/opus4-zib/files/1653/ZR-12-41_revised.pdf), ZIB-Report 12-41, license [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
 
-### Reproduction du point
+### Reproduction of the point
 
-Après la compilation de `nominated_study` décrite plus bas, depuis la racine du dépôt. Le dernier fichier contient les deux champs complets et la liste explicite des nœuds calculés analytiquement. Conserver les rapports hors du dépôt.
+After compiling `nominated_study` as described below, from the root of the repository. The last file contains the two full fields and the explicit list of analytically computed nodes. Keep reports outside the repository.
 
 ```sh
 out="$(mktemp -d)"
@@ -94,7 +94,7 @@ docker compose run --rm --no-deps -T -w /app back back/target/debug/examples/nom
 python3 "$c07/check-582.py" "$out/cold-3104.json" back/dat --full-state "$out/state.json"
 ```
 
-Empreintes SHA-256 de la nomination, du réseau converti, des conditions du rejeu et de l’état complété sur cette exécution. Le script contrôle aussi les empreintes des trois fichiers réseau indiquées plus haut.
+SHA-256 fingerprints of the nomination, the converted network, the replay conditions, and the completed state on this run. The script also checks the fingerprints of the three network files mentioned above.
 
 ```text
 73d1239cc789792e2f739667647d15a0c687c17a508977b1664b46cb45a9e1d6  nomination_cold_3104.scn
@@ -103,15 +103,15 @@ f3a9c84276e1bac1ec85e4925b50721d8b2cfac4b5ded06a23a5ec276012f16c  boundaries_sha
 ec6f1e2d5740d4038874ab0c8adb586247627b8c719822a861a0ea1895c0d553  state.json
 ```
 
-## Exécution et licences
+## Execution and licenses
 
-Le service Rust sans classement mixte n’a besoin d’aucun paquet Python ni accès réseau. L’exemple `c07_ranked_choices` accepte le chemin d’un adaptateur local choisi par l’opérateur. Il utilise `python3` et le `timeout` GNU avec une limite de trois secondes par appel. Le processus et son environnement relèvent de l’opérateur. Le service Rust ne lance aucun processus et ne prend aucun chemin d’exécutable dans une étude.
+The Rust service without mixed classification requires no Python packages or network access. The example `c07_ranked_choices` accepts a locally chosen adapter path selected by the operator. It uses `python3` and `timeout` GNU with a three-second limit per call. The process and its environment are under the operator's control. The Rust service launches no subprocesses and does not take any executable path during a study.
 
-Le banc a utilisé SciPy 1.17.1, NumPy 2.4.3 et HiGHS 1.12.0. HiGHS utilise MIT et SciPy BSD 3 clauses. Les conditions de redistribution portent notamment sur la conservation des avis. Les roues installées incluent leurs propres avis pour les bibliothèques liées. GazFlow ne distribue pas ces roues. Le chemin non linéaire optionnel a utilisé l’IPOPT Debian 3.11.9, dont le paquet indique notamment CPL 1.0. [HiGHS](https://github.com/ERGO-Code/HiGHS/blob/v1.12.0/LICENSE.txt) · [SciPy](https://github.com/scipy/scipy/blob/v1.17.1/LICENSE.txt) · [NumPy](https://github.com/numpy/numpy/blob/v2.4.3/LICENSE.txt) · [Paquet IPOPT](https://metadata.ftp-master.debian.org/changelogs/main/c/coinor-ipopt/coinor-ipopt_3.11.9-2.3_copyright)
+The benchmark used SciPy 1.17.1, NumPy 2.4.3, and HiGHS 1.12.0. HiGHS uses MIT and SciPy BSD 3-clause licenses. Redistribution conditions particularly include preservation of notices. The installed wheels include their own notices for linked libraries. GazFlow does not distribute these wheels. The optional nonlinear path used IPOPT Debian 3.11.9, whose package notably includes CPL 1.0. [HiGHS](https://github.com/ERGO-Code/HiGHS/blob/v1.12.0/LICENSE.txt) · [SciPy](https://github.com/scipy/scipy/blob/v1.17.1/LICENSE.txt) · [NumPy](https://github.com/numpy/numpy/blob/v2.4.3/LICENSE.txt) · [IPOPT Package](https://metadata.ftp-master.debian.org/changelogs/main/c/coinor-ipopt/coinor-ipopt_3.11.9-2.3_copyright)
 
 ## Reproduction
 
-Avec l’image de développement du dépôt et les données publiques locales attendues par les [recettes](../README.md), compiler et exécuter les tests.
+With the development image of the repository and the local public data expected by the [acceptance tests](../README.md), compile and execute the tests.
 
 ```sh
 docker compose run --rm --no-deps -T back cargo test --locked --offline \
@@ -124,7 +124,7 @@ docker compose run --rm --no-deps -T back cargo build --locked --offline \
   -p gazflow-io --features nlp-ipopt --example nominated_study
 ```
 
-Dans un environnement Linux avec les binaires compilés, Python 3.12 et GNU `timeout`, depuis la racine du dépôt. Le premier appel utilise le Python local muni des deux bibliothèques indiquées plus haut. Le dernier appel de l’exemple choisit un `PATH` où `python3` est sans SciPy et NumPy, à adapter à l’installation locale. Le script de vérification utilise uniquement la bibliothèque standard.
+In a Linux environment with compiled binaries, Python 3.12 and GNU `timeout`, from the root of the repository. The first call uses the local Python interpreter together with the two libraries mentioned above. The final call in the example selects a `PATH` where `python3` is missing SciPy and NumPy, to be adapted to the local installation. The verification script uses only the standard library.
 
 ```sh
 out="$(mktemp -d)"
@@ -143,4 +143,4 @@ docker compose run --rm --no-deps -T -w /app back back/target/debug/examples/nom
 python3 "$c07/check.py" "$out" --journal "$out/mild-618-journal.csv"
 ```
 
-Pour rejouer `cold_13`, copier la recette `gaslib582.json` dans le même répertoire et remplacer uniquement le nom `nomination_mild_618.scn` par `nomination_cold_13.scn`. Pour `warm_95_2051`, utiliser le chemin `back/dat/Nominations-582_95-v2-20211129/nomination_warm_95_2051.scn`. Le drapeau `--published-only` s’applique aux deux essais.
+To replay `cold_13`, copy the `gaslib582.json` recipe into the same directory and replace only the name `nomination_mild_618.scn` with `nomination_cold_13.scn`. For `warm_95_2051`, use the path `back/dat/Nominations-582_95-v2-20211129/nomination_warm_95_2051.scn`. The flag `--published-only` applies to both trials.

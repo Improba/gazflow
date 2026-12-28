@@ -1,57 +1,56 @@
-# Suivi du front de fermeture dans une maille
+# Tracking the closure front within a cell
 
-**Résultat expérimental.** Les seize trajectoires du [protocole décalé](../protocole.md) et les contrôles numériques des [six cas R03](../../r03-web/README.md) satisfont les seuils existants. La première paire de la série A sans frottement donne des rapports d'erreur de 0,415 en pression et 0,414 en débit. Le [premier essai](../README.md) reste refusé avec 0,762 et 0,728. Cette expérience porte sur une autre méthode numérique que TR-BDF2 avec reprises Euler. La [recette web de la méthode intégrée](commande.md#vérifier-linterface-et-les-six-exports) est vérifiée séparément. Les six cas R03 enfreignent toujours la borne physique aval.
+**Experimental result.** The sixteen trajectories from the [shifted protocol](../protocole.en.md) and the numerical checks for the [six R03 cases](../../r03-web/README.md) meet the existing thresholds. The first pair in frictionless series A yields error ratios of 0.415 for pressure and 0.414 for flow. The [first test](../README.md) remains rejected at 0.762 and 0.728. This experiment uses a numerical method distinct from TR-BDF2 with Euler restarts. The [web acceptance test for the integrated method](commande.md#verify-the-interface-and-the-six-exports) is checked separately. All six R03 cases still violate the downstream physical bound.
 
-## Reproduction et contrôle
+## Reproduction and verification
 
-Depuis ce dossier, avec Python 3.10 ou plus récent et les dossiers voisins du dépôt, exécuter
+From this directory, using Python 3.10 or later and the adjacent directories in the repository, run
 
 ```sh
 python3 -B -m unittest -v test_suivi
 python3 -B mesurer.py
 ```
 
-[mesurer.py](mesurer.py) charge le [banc décalé historique](../experiment.py) avec le module [transport.py](transport.py) de ce dossier. Le programme contrôle l'identité de la classe testée. Il réutilise le contrat, les deux références et les critères de raffinement de R03. Le [rapport JSON](mesures.json) contient les maxima, les dates et les refus éventuels. Code 0 si tous les contrôles passent. Une divergence décalée donne le code 1. Une anomalie de données ou de contrôle R03 interrompt l'exécution avec diagnostic. Aucune archive de navigation ni dépendance tierce.
+[mesurer.py](mesurer.py) loads the [historical shifted benchmark](../experiment.py) with the [transport.py](transport.py) module from this directory. The program verifies the identity of the tested class. It reuses the contract, the two references, and the R03 refinement criteria. The [JSON report](mesures.json) contains the maxima, dates, and potential rejections. Code 0 if all checks pass. A shifted divergence yields code 1. A data or R03 control anomaly interrupts execution with a diagnostic. No navigation archive or third-party dependency.
 
-Pour contrôler un portage, appeler `mesurer.screen(solver=calcul)`. La fonction `calcul(config, n, dt, threshold)` renvoie la date d'action ou `None` et la liste chronologique des valeurs de `transport.Step`. Les débits instantanés sont en kg/s et les flux intégrés en kg. Les états des deux préfixes sont comparés par valeur. Le solveur calcule la commande depuis sa propre pression aval. Les références ne servent qu'à l'évaluation.
+To verify a transport, call `mesurer.screen(solver=calcul)`. The function `calcul(config, n, dt, threshold)` returns the action date or `None` and the chronological list of `transport.Step` values. Instantaneous flows are in kg/s and integrated flows in kg. The states of the two prefixes are compared by value. The solver computes the control from its own downstream pressure. The references serve only for evaluation.
 
-## Discrétisation
+## Discretization
 
-On conserve les mailles, les pas, les intégrales aux faces, le frottement et la reconstruction minmod du [prototype initial](../README.md). Deux modifications interviennent.
+We retain the cells, time steps, face integrals, friction, and minmod reconstruction from the [initial prototype](../README.md). Two modifications occur.
 
-1. Lors de la fermeture effective, placer un marqueur à l'entrée. Le transporter de cΔt/Δx en unités de maille à chaque pas sur le trajet déplié de longueur 2N. La première moitié suit R vers l'aval, la seconde suit L vers l'amont. Aux parois la famille réfléchie donne la valeur voisine extérieure. Le marqueur ne porte ni amplitude ni état de référence.
-2. Lire les deux traces à la limite temporelle gauche. À égalité exacte avec une face ou une coupe, R prend la valeur spatiale droite et L la valeur spatiale gauche. Au pas qui détecte un franchissement on publie l'état ouvert. L'action vaut pour le transport suivant.
+1. Upon effective closure, place a marker at the inlet. Transport cΔt/Δx in cell units along the unfolded path of length 2N. The first half follows R downstream, the second follows L upstream. At boundaries, the reflected family provides the adjacent exterior value. The marker carries neither amplitude nor reference state.
+2. Read the two traces at the left temporal boundary. If exact equality is achieved with a face or a cut, R takes the right spatial value and L takes the left spatial value. Upon detecting a crossing in a time step, the open state is published. This action applies to the next transport step.
 
-Dans la cellule traversée, soient m la moyenne de l'invariant, a et b ses moyennes voisines, w la fraction de largeur à gauche du marqueur. Si 0 < w < 1 et m est strictement entre a et b, reconstruire deux plateaux
+In the cell being crossed, let m be the mean of the invariant, a and b its neighboring means, and w the fraction of width to the left of the marker. If 0 < w < 1 and m is strictly between a and b, reconstruct two plates.
 
-    J = signe(b − a) min(|m − a|/(1 − w), |b − m|/w)
+    J = sign(b − a) min(|m − a|/(1 − w), |b − m|/w)
     gauche = m − (1 − w) J
     droite = m + w J
 
-Leur moyenne pondérée vaut exactement m et leurs valeurs restent entre les voisines. Un saut séparant deux régions constantes est reproduit exactement si seules les moyennes de cette cellule et de ses voisines sont sollicitées. Dans les autres cellules, aux extrema et sur une face entière, on garde la reconstruction initiale. Les intégrales aux faces sont scindées à la coupe. Aucun nouveau pas de temps, aucune nouvelle maille. Chaque face partage un seul flux de masse intégré.
+Their weighted average equals exactly m, and their values remain between the neighboring values. A jump separating two constant regions is reproduced exactly if only the mean of this cell and its neighbors are involved. In all other cells, at extrema and on entire faces, the initial reconstruction is retained. Face integrals are split at the cut. No new time step, no new cell. Each face shares a single integrated mass flow.
 
 ## Observations
 
-Le tableau donne le maximum des erreurs moyennes spatiales de pression à 8, 12 et 16 s, en Pa. Les deux premières lignes comparent à la projection acoustique exacte. Les deux dernières comparent à la grille double, indisponible au-delà de 256 mailles.
+The table gives the maximum of spatial average pressure errors at 8, 12, and 16 s, in Pa. The first two lines compare against the exact acoustic projection. The last two lines compare against the double mesh, which is unavailable beyond 256 cells.
 
-| Série | 32 | 64 | 128 | 256 |
+| Series | 32 | 64 | 128 | 256 |
 | --- | ---: | ---: | ---: | ---: |
-| A sans frottement | 4,702 | 1,950 | 0,815 | 0,336 |
-| B sans frottement | 4,623 | 1,907 | 0,783 | 0,326 |
-| A avec frottement | 3,397 | 1,361 | 0,567 | n.d. |
-| B avec frottement | 3,346 | 1,342 | 0,545 | n.d. |
+| A without friction | 4.702 | 1.950 | 0.815 | 0.336 |
+| B without friction | 4.623 | 1.907 | 0.783 | 0.326 |
+| Pipe A with friction | 3.397 | 1.361 | 0.567 | n.d. |
+| Pipe B with friction | 3.346 | 1.342 | 0.545 | n.d. |
 
-* Le plus grand rapport, pression et débit confondus, vaut 0,41964 pour une limite de 1/√2. Le défaut relatif de masse par pas reste sous 2,42 × 10⁻¹⁶. Les essais de décroissance turbulente isolée restent satisfaits. Avec frottement, l'autoconvergence du champ ne décèle pas un biais commun aux grilles.
-* À 256 mailles sans frottement, le maximum ponctuel aval après 8 s vaut 9,78 Pa pour A et 9,76 Pa pour B. Ce maximum descriptif dépend de la trace choisie. Le premier essai de suivi conservait la convention spatiale amont. Il donnait 1 000 Pa d'erreur lorsque le pas tombait exactement sur le saut, en lisant l'autre côté. La limite temporelle gauche prescrite par le protocole corrige cette lecture sans changer le flux intégré.
-* R03 retrouve les trois décisions de fermeture à 6,75, 6,6875 et 6,65625 s et les trois maintiens. Le plus grand rapport de raffinement vaut 0,50672 pour une limite de 0,6. Tous instants confondus, écarts absolus maximaux de 5,858 Pa, 0,000051 kg/s et 1,197 × 10⁻⁶ kg face à la référence dissipative. Face à la limite acoustique, 5,905 Pa, 0,000714 kg/s et 0,000985 kg. Les maxima de pression surviennent à la reprise au demi-pas, sur 64 mailles. La trace temporelle gauche y tombe dans la cellule extrême reconstruite constante. Le défaut relatif de masse par pas reste sous 2,35 × 10⁻¹⁶. Débit amont fermé et dérive du stock sont nuls à la précision calculée.
+* The largest ratio, combining pressure and flow, is 0.41964 for a limit of 1/√2. The relative mass deficit per time step remains below 2.42 × 10⁻¹⁶. Individual turbulent decay tests remain satisfied. With friction, the field self-convergence does not detect a common bias across meshes.
+* At 256 cells without friction, the maximum downstream peak after 8 s is 9.78 Pa for A and 9.76 Pa for B. This descriptive maximum depends on the chosen trace. The first tracking trial preserved the upstream spatial convention. It yielded 1,000 Pa of error when the time step exactly coincided with the jump, reading the other side. The protocol-prescribed left temporal boundary corrects this reading without altering the integrated flow.
+* R03 retrieves the three closure decisions at 6.75, 6.6875 and 6.65625 and maintains the three holds. The largest refinement ratio is 0.50672 for a limit of 0.6. At all time steps, the maximum absolute deviations of 5.858 Pa, 0.000051 kg/s and 1.197 × 10⁻⁶ kg are observed against the dissipative reference. Against the acoustic limit, values of 5.905 Pa, 0.000714 kg/s and 0.000985 kg are reached. Pressure maxima occur at restart at half-step, on 64 cells. The left-time trace drops into the reconstructed extreme cell with constant value. The relative mass defect per time step remains below 2.35 × 10⁻¹⁶. Upstream flow rate and linepack derivative are both zero at the computed precision.
 
-## Conditions d'emploi et refus
+## Usage conditions and rejection criteria
 
-Le domaine étudié est une seule conduite horizontale isotherme de section uniforme, gaz parfait à célérité constante, sans convection. Départ au repos, sortie fermée dès l'origine, consigne amont affine par morceaux, au plus une fermeture amont. [Les tests locaux](test_suivi.py) vérifient les deux orientations du saut, les positions proches d'une face, les extrema, les traces et les refus avant mutation en cas de réouverture, rupture de pente intérieure au pas ouvert, pas nul, rétrograde ou couvrant une traversée complète.
+The studied domain is a single horizontal isothermal pipe with uniform cross-section, perfect gas with constant speed of sound, and no convection. Initial rest condition, outlet closed from the origin, upstream setpoint piecewise linear, with at most one upstream closure. [Local tests](test_suivi.py) verify both jump orientations, positions near a face, extrema, traces, and rejections prior to mutation in case of reopening, internal slope break at open step, zero step, retrograde or covering a full traversal.
 
-**Contre-exemple hors domaine.** Initialiser artificiellement R à ±154 Pa et L à zéro dans les 32 mailles, puis fermer simultanément les deux extrémités sans frottement. Le saut amont est suivi mais le saut aval est diffusé et se réfléchit numériquement avant son retour physique. L'erreur maximale sur R près de l'entrée jusqu'à 4 s atteint respectivement 59,78, 54,14 et 51,13 Pa aux nombres de Courant 0,25, 1,375 et 2,25. La conservation et la précision locale autour du front suivi ne prouvent donc pas l'exactitude du champ pour plusieurs sauts.
+**Counterexample outside domain.** Artificially initialize R to ±154 Pa and L to zero in the first 32 cells, then close both ends simultaneously without friction. The upstream jump is tracked, but the downstream jump is diffused and numerically reflected before its physical return. The maximum error on R near the inlet up to 4 s reaches respectively 59.78, 54.14, and 51.13 Pa at Courant numbers 0.25, 1.375, and 2.25. Local conservation and accuracy around the tracked front thus do not guarantee the correctness of the field for multiple jumps.
 
-Un portage doit déclarer un intégrateur distinct, refuser les configurations hors domaine, sauvegarder la position du marqueur avec les moyennes des deux invariants et conserver les flux intégrés aux ports. La reconstruction du flux par trapèze des traces instantanées introduirait jusqu'à 6,06 × 10⁻⁶ kg d'écart sur un pas de R03. Le contrôle de production devra confronter les résultats réellement émis par le service aux références et distinguer l'intégrateur dans la provenance, sans annoncer de reprise Euler fictive.
+A transport module must declare a distinct integrator, reject configurations outside the domain, save the marker position with the averages of the two invariants, and preserve integrated flows at ports. Reconstructing the flow via trapezoidal interpolation of instantaneous traces would introduce up to 6.06 × 10⁻⁶ kg of error per R03 step. The production control must compare actual results emitted by the service against references and distinguish the integrator in origin, without announcing a fictitious Euler restart.
 
-Le [module Rust et sa commande](commande.md) permettent de refaire
-le calcul. Ils ne fournissent pas de reprise de session en cours de propagation.
+The [Rust module and its command](commande.md) allow rerunning the calculation. It does not provide session recovery during propagation.

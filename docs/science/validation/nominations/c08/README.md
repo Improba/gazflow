@@ -1,121 +1,43 @@
-# C08 Capacité, N-1 et renforcement
+# C08 Capacity, N-1, and reinforcement
 
-`gazflow_study::reinforcement::compare` compare des variantes de conduites sur
-plusieurs horizons avec un seul point d’entrée et un seul point de livraison.
-La fonction utilise le modèle stationnaire et le vérificateur de nomination
-existants. Elle fonctionne sans IPOPT.
+`gazflow_study::reinforcement::compare` compares pipe variants across multiple time horizons with a single inlet and a single outlet. The function uses the existing steady-state model and nomination checker. It operates without IPOPT.
 
-## Borne, service et coût
+## Bounds, service, and cost
 
-Le calcul de graphe utilise les bornes massiques signées des conduites
-et les capacités de l’entrée et de la sortie. Une borne de débit absente
-laisse le sens correspondant sans limite dans cette relaxation. Une
-coupe finie publie les ouvrages et bornes qui constituent le goulot. Le
-graphe relâche les équations de pression, de frottement et les débits
-minimaux obligatoires.
+The graph calculation uses signed mass bounds from pipes and inlet and outlet capacities. The absence of a flow bound leaves the corresponding direction unbounded in this relaxation. A finite cut publishes the works and bounds that constitute the bottleneck. The graph relaxes pressure equations, friction equations, and mandatory minimum flow constraints.
 
-Pour chaque horizon et chaque variante, le service évalue le nominal puis
-chaque perte simple de conduite choisie. Les indisponibilités sont des retraits
-physiques de l’ouvrage. Les bornes de pression aux nœuds, le point de référence,
-les gaz et les limites de pression des conduites conservées restent identiques.
-Les îlots au repos ne sont pas inclus dans le rejeu hydraulique. Les conduites
-désignées pour le N-1 gardent leur identifiant entre variantes.
+For each time horizon and each variant, the service evaluates the nominal value followed by each individual pipe loss selected. Unavailability refers to physical removal of a component. Pressure bounds at nodes, the reference point, gases, and pipe pressure limits remain unchanged. Idle islands are not included in the hydraulic replay. Pipes designated for N-1 remain identified across variants.
 
-La marge de réserve utilise le débit demandé `D` multiplié par
-`1 + fraction_de_réserve`. Le rejeu essaie le minimum entre ce débit et la
-borne de graphe, puis un maillage décroissant de débits positifs avec un budget
-explicite. Un essai ne qualifie le service qu’après le rejeu et les contrôles de
-pression et de débit. La meilleure livraison vérifiée fournit une borne
-inférieure de capacité. Un rejet numérique ou physique sur une commande ne
-resserre pas la borne supérieure et ne prouve pas l’impossibilité du débit.
+The reserve margin uses the requested flow from `D` multiplied by `1 + fraction_de_réserve`. The replay attempts the minimum between this flow and the graph bound, then performs a decreasing mesh of positive flows with an explicit budget. A service evaluation is only qualified after replay and pressure and flow checks. The verified best delivery provides a lower bound on capacity. A numerical or physical rejection on a control does not tighten the upper bound and does not prove flow impossibility.
 
-La demande non servie apparaît comme un intervalle. Sa borne basse vaut
-`max(0, D - borne_de_graphe)` et sa borne haute vaut
-`max(0, D - livraison_vérifiée)`. En l’absence de rejeu réussi, la borne
-haute est `D`. La borne basse est nulle quand le graphe ne fournit aucune
-borne supérieure. Le pire intervalle N-1 prend le maximum sur chaque
-extrémité pour les contingences sélectionnées et le nominal. Les marges de
-réserve restent publiées par cas.
+Unserved demand appears as an interval. Its lower bound equals `max(0, D - borne_de_graphe)` and its upper bound equals `max(0, D - livraison_vérifiée)`. In the absence of a successful replay, the upper bound is `D`. The lower bound is zero when the graph provides no upper bound. The worst N-1 interval takes the maximum over each end for selected contingencies and the nominal value. Reserve margins remain published per case.
 
-Les coûts sont des décaissements en EUR explicitement saisis pour chaque
-variante. Un renforcement prend effet à l’horizon qui atteint son année de
-mise en service. Son investissement et chaque charge d’exploitation sont
-actualisés selon `coût / (1 + taux)^année`. La comparaison présente le coût
-et le service séparément sur les mêmes horizons. Aucun prix de défaillance
-ou valeur d’un kilogramme non servi n’est présumé.
+Costs are withdrawals in EUR explicitly entered for each scenario. A reinforcement takes effect at the horizon reaching its commissioning year. Its investment and each operating cost are discounted according to `coût / (1 + taux)^année`. The comparison presents cost and service separately on the same horizons. No failure price or value per unserved kilogram is assumed.
 
-## Témoin analytique et rejeu
+## Analytical reference and replay
 
-Deux conduites parallèles ont des plafonds de 3 et 5 kg/s. Le renforcement
-porte la première à 6 kg/s. Les valeurs du graphe suivent la somme obtenue
-en nominal et le débit restant après le retrait d’une conduite. La
-[référence figée](cas-r10.json) spécifie géométrie, pressions et résultats
-calculés avant rejeu. Sa vérification Python utilise la somme parallèle
-et l’actualisation, indépendamment de Rust. Elle vérifie aussi l’ordre de
-grandeur des pertes de pression avec l’équation isotherme du gaz parfait
-et un facteur de Darcy de 0,04.
+Two parallel pipes have capacity limits of 3 and 5 kg/s. Reinforcement increases the first to 6 kg/s. The graph values follow the sum of nominal flows and the remaining flow after removing one pipe. The [fixed reference fig](cas-r10.json) specifies geometry, pressures, and calculated results prior to replay. Its Python verification uses parallel sum and update, independently of Rust. It also checks the order of magnitude of pressure losses using the isothermal ideal gas equation and a Darcy factor of 0.04.
 
-| Variante | Nominal | Sans a | Sans b | Demande non servie ferme à 5 ans | Coût à l’année 0 |
+| Variant | Nominal | Without a | Without b | Unserved demand closes after 5 years | Cost in year 0 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Initiale | 8 kg/s | 5 kg/s | 3 kg/s | 4 kg/s | 54,84 € |
-| Renforcée | 11 kg/s | 5 kg/s | 6 kg/s | 2 kg/s | 105,75 € |
+| Initial | 8 kg/s | 5 kg/s | 3 kg/s | 4 kg/s | 54.84 € |
+| Reinforced | 11 kg/s | 5 kg/s | 6 kg/s | 2 kg/s | 105.75 € |
 
-Le [parcours R10 à 8 kg/s](r10/README.md) éprouve séparément les trois
-coupes initiales, garde les refus et mesure l’effet de la pression et du
-partage hydraulique entre branches.
+The [R10 route at 8 kg/s](r10/README.md) separately tests the three initial cuts, retains rejections, and measures the effect of pressure and hydraulic split between branches.
 
-Les colonnes nominal et N-1 publient les capacités du graphe. Le rejeu de
-l’année 5 vise 7,7 kg/s en nominal avec réserve, puis les débits restants
-lorsqu’une conduite est retirée. Le débit demandé sans réserve vaut 6 kg/s
-à l’année 0 et 7 kg/s à l’année 5. Les calculs gardent une pression d’entrée
-de 5 MPa absolus, un minimum de livraison de 4,8 MPa absolus et un maximum
-de 5,5 MPa absolus par conduite. Un premier essai exploratoire avec des
-conduites quatre fois plus longues n’a vérifié que 5,775 kg/s sur le maillage
-du nominal. Les longueurs du témoin figé ont ensuite été choisies à l’aide du
-contrôle isotherme de géométrie. Les seuils de pression et les plafonds
-massiques annoncés pour chaque variante ont été conservés depuis l’essai
-exploratoire. Le contre-témoin fixe séparément la limite de sortie à
-4 999 000 Pa absolus pour faire apparaître la différence entre le graphe et le
-rejeu avec pression contraignante.
+The nominal and N-1 columns publish the graph capacities. The replay of year 5 targets 7.7 kg/s in nominal with reserve, followed by remaining flows when a pipe is removed. The requested flow without reserve amounts to 6 kg/s in year 0 and 7 kg/s in year 5. The calculations maintain an inlet pressure of 5 MPa absolute, a minimum delivery pressure of 4.8 MPa absolute, and a maximum pressure of 5.5 MPa absolute per pipe. A first exploratory trial with pipes four times longer verified only 5.775 kg/s on the nominal mesh. The reference case fixed lengths were then selected using the isothermal geometry control. The pressure thresholds and mass ceilings announced for each variant have been preserved since the exploratory trial. The counter-reference case fixed the outlet limit at 4 999 000 Pa absolute to highlight the difference between the graph and the replay with constrained pressure.
 
-Les témoins utilisent des calculs et des hypothèses synthétiques. Le service
-couvre les pertes simples de conduites déclarées sur des réseaux passifs à un
-point d’entrée et un point de livraison. Les scénarios avec station, vanne
-pilotée, allocations multi-sorties, probabilités de panne et pression
-mesurée restent hors du domaine de `reinforcement::compare`.
-Un [témoin actif séparé](active/README.md) examine une station à deux
-configurations, le combustible, les coupures simples et un changement
-de diamètre à coût actualisé. Le point d’entrée passif reste inchangé.
+References use synthetic calculations and assumptions. The service covers simple pipe losses on passive networks with a single inlet and outlet. Scenarios involving a station, pilot valve, multi-output allocations, failure probabilities, and measured pressure remain outside the scope of `reinforcement::compare`. A [separate active reference](active/README.md) examines a station with two configurations, fuel, simple cuts, and a diameter change with updated cost. The passive inlet point remains unchanged.
 
-## Projection des données publiques
+## Public data projection
 
-Le fichier [dérivé](gaslib11-bornes.json) donne la topologie identifiée et les
-bornes d’injection et de transit issues de la livraison GasLib-11 du
-30 novembre 2021. Les trois sources déclarent une masse volumique normale
-de 0,785 kg/m³. Chaque borne de débit normal en milliers de m³ par heure
-est convertie par `1 000 × 0,785 / 3 600`. Les valeurs positives de retrait
-aux sorties deviennent des injections négatives. Les deux sens des arcs
-gardent l’orientation du document. [Données GasLib](https://gaslib.zib.de/data.html)
-· [Schéma des connexions](https://gaslib.zib.de/download/schemaDocumentation.pdf#page=74)
-· [Publication GasLib](https://doi.org/10.3390/data2040040)
+The derived file [link](gaslib11-bornes.json) provides the identified topology and injection and transit boundaries derived from the GasLib-11 delivery issued in November 30, 2021. The three sources declare a normal volumetric density of 0.785 kg/m³. Each normal flow boundary in thousands of m³ per hour is converted by `1 000 × 0,785 / 3 600`. Positive withdrawal values at outlets become negative injections. The two directions of arcs retain the document's orientation. [GasLib Data](https://gaslib.zib.de/data.html) · [Connection Schema](https://gaslib.zib.de/download/schemaDocumentation.pdf#page=74) · [GasLib Publication](https://doi.org/10.3390/data2040040)
 
-Le réseau publié est attribué au consortium GasLib du projet BMWi 0328006
-et fourni sous licence CC BY 3.0. Son en-tête demande de citer Pfetsch et
-al., rapport ZIB 12-41. Le fichier dérivé conserve l’empreinte SHA-256 du
-document et les données de débit transformées. [Rapport ZIB 12-41](https://optimization-online.org/2012/11/3694/)
-· [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)
+The published network is attributed to the GasLib consortium of the BMWi 0328006 project and is provided under a CC BY 3.0 license. Its header requires citation of Pfetsch et al., ZIB Report 12-41. The derived file preserves the SHA-256 fingerprint of the document and the transformed flow data. [ZIB Report 12-41](https://optimization-online.org/2012/11/3694/) · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)
 
-Pour la projection, seul le corridor passif `entry02, N03, N04, N02, exit01`
-est retenu. `pipe05_N02_N04` est ainsi parcourue en sens inverse. La capacité
-massique de graphe est 109,0277778 kg/s, limitée par `entry02`, et tombe à
-0 kg/s après la perte de l’une quelconque des quatre conduites de ce corridor
-isolé. Ce dernier choix omet les voies alternatives, les stations et les
-autres nominations du réseau réel. Le jeu public qualifie l’extraction
-et les coupes, et le témoin synthétique qualifie le rejeu sous les limites
-annoncées. Le point hydraulique GazFlow-582 sur une nomination publiée reste
-ouvert dans le [contrôle C07](../c07/README.md).
+For the projection, only the passive corridor `entry02, N03, N04, N02, exit01` is retained. `pipe05_N02_N04` is thus traversed in reverse direction. The graph mass capacity is 109,0277778 kg/s, limited by `entry02`, and drops to 0 kg/s after the failure of any one of the four pipes in this isolated corridor. This choice omits alternative routes, stations, and other network nominations. The public dataset qualifies extraction and cuts, and the synthetic reference case validates replay under the stated limits. The hydraulic point GazFlow-582 on a published nomination remains open in the [check C07](../c07/README.md).
 
-## Exécution
+## Execution
 
 ```sh
 c08=docs/science/validation/nominations/c08

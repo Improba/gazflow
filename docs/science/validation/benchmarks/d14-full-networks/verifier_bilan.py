@@ -1,4 +1,4 @@
-"""Contrôles des relevés archivés, sans mesure de performance sur la machine de test."""
+"""Check archived measurements without benchmarking the test machine."""
 
 from hashlib import sha256
 import json
@@ -17,11 +17,11 @@ SIMPLEX = "gerg_simplex_table/compressibility_with_derivatives"
 
 
 def fmt(value, digits=3):
-    return f"{value:.{digits}f}".replace(".", ",")
+    return f"{value:.{digits}f}"
 
 
 def variation(value, digits=1):
-    return f"{value:+.{digits}f} %".replace(".", ",").replace("-", "−")
+    return f"{value:+.{digits}f}%".replace("-", "−")
 
 
 def positive(x):
@@ -53,8 +53,8 @@ class MeasuredPerformance(unittest.TestCase):
             self.assertEqual(gas[key], dict(median=median(values), min=min(values), max=max(values)))
         self.assertEqual(gas["under_2_s"], sum(t < 2 for t in times))
         self.assertEqual(gas["under_2_s"], 0)
-        self.assertIn(f"{median(peaks):,} Kio".replace(",", " "), REPORT)
-        self.check_display("GasLib-135 | Simulation seule | 2", times, "s")
+        self.assertIn(f"{median(peaks):,} KiB".replace(",", " "), REPORT)
+        self.check_display("GasLib-135 | Simulation only | 2", times, "s")
 
     def check_display(self, label, values, unit):
         numbers = " | ".join(f"{fmt(x)} {unit}" for x in (median(values), min(values), max(values)))
@@ -69,7 +69,7 @@ class MeasuredPerformance(unittest.TestCase):
                  if r["pair"] > 0 and r["arm"] == "candidate"]
         self.assertEqual(len(costs), 20)
         self.assertGreater(min(costs), 2)
-        self.assertIn(f"{fmt(median(costs))} s en médiane", REPORT)
+        self.assertIn(f"{fmt(median(costs))} s median", REPORT)
 
     def test_process(self):
         tri = DATA["triangle"]
@@ -84,7 +84,7 @@ class MeasuredPerformance(unittest.TestCase):
         self.assertEqual((tri["min_ms"], tri["median_ms"], tri["p95_ms"], tri["max_ms"]),
                          (times[0], median(times), times[18], times[19]))
         self.assertIn(f"{fmt(times[18])} ms", REPORT)
-        self.check_display("Triangle | Processus complet | 1", times, "ms")
+        self.check_display("Triangle | Full process | 1", times, "ms")
 
     def test_criterion(self):
         ci = DATA["criterion"]
@@ -99,7 +99,7 @@ class MeasuredPerformance(unittest.TestCase):
             self.assertEqual(len(attempts), 2)
             for i, (base, candidate, pct) in enumerate(attempts):
                 self.assertTrue(positive(base) and positive(candidate) and isfinite(pct))
-                # Les journaux arrondissent les durées à la ns, le pourcentage au dixième.
+                # Logs round times to the nearest ns and percentages to one decimal place.
                 lo = 100 * ((candidate - .5) / (base + .5) - 1)
                 hi = 100 * ((candidate + .5) / (base - .5) - 1)
                 self.assertTrue(lo <= pct + .05 and hi >= pct - .05, name)
@@ -107,8 +107,8 @@ class MeasuredPerformance(unittest.TestCase):
                 if pct > 20:
                     failed[i].add(name)
                 if name in (FACTOR, SIMPLEX):
-                    display = (f"{fmt(base / 1e6)} à {fmt(candidate / 1e6)} ms" if name == FACTOR
-                               else f"{base} à {candidate} ns")
+                    display = (f"{fmt(base / 1e6)} to {fmt(candidate / 1e6)} ms" if name == FACTOR
+                               else f"{base} to {candidate} ns")
                     self.assertIn(f"{display} ({variation(pct)})", REPORT)
         self.assertEqual(failed, [{FACTOR}, {SIMPLEX}])
         for job in ci["jobs"]:
@@ -126,7 +126,7 @@ class MeasuredPerformance(unittest.TestCase):
                 self.assertTrue(positive(first) and positive(second))
                 changes.append(100 * (second / first - 1))
             self.assertLess(max(changes), 20)
-            self.assertIn(f"{variation(min(changes), 2)} à {variation(max(changes), 2)}", REPORT)
+            self.assertIn(f"{variation(min(changes), 2)} to {variation(max(changes), 2)}", REPORT)
 
 
 if __name__ == "__main__":

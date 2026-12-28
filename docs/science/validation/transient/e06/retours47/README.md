@@ -1,171 +1,76 @@
-# R21 · Retours d’onde sur cinq réseaux d’air
+# R21 · Reflection waves on five air networks
 
-**Sur le réseau de détente asymétrique, trois intervalles entre creux sur
-quatre sortent des plages lues.** Deux calculs indépendants situent les
-creux aux mêmes instants. La période moyenne masque une partie du désaccord.
+**On the asymmetric expansion network, three intervals between troughs on four exits fall outside the read ranges.** Two independent calculations locate the troughs at the same times. The average period masks part of the disagreement.
 
-Sur un autre banc, la différence de pression entre deux croix permet de
-suivre le retour du bras court dans les quatre tubes. Avec la correction
-thermovisqueuse et le diamètre supposé de 10 mm, **ce retour arrive trop
-tard et trop faible au capteur du bras court**. L’écart aux pointillés
-tardifs diminue pourtant sur les onze voies du té et des deux croix.
+On another benchmark, the pressure difference between two crosses allows tracking the return of the short branch in the four tubes. With the thermoviscous correction and the assumed diameter of 10 mm, **this return arrives too late and too weak at the sensor of the short branch**. Nevertheless, the deviation from the late dotted lines decreases across the eleven paths of the tee and the two crosses.
 
-[Protocole et correction du cadrage](protocole.md) · [Calcul](trajets.py) ·
-[Tests](test_retours.py) · [Rejeu](#rejouer)
+[Protocol and correction of alignment](protocole.md) · [Calculation](trajets.py) · [Tests](test_retours.py) · [Replay](#replay)
 
-Ce banc acoustique autonome ne modifie aucune loi de GazFlow. Les essais
-d’air à faible surpression ne reproduisent ni une décharge sonique ni
-deux lèvres de rupture. Le [refus R21](../README.md) reste en vigueur.
+This autonomous acoustic benchmark modifies no law of GazFlow. Low-suppression air tests neither reproduce a sonic discharge nor two rupture lips. The [rejection R21](../README.md) remains in force.
 
-[Exercice corrigé](exercice.md) · Décider à partir des capteurs disponibles avant et après le premier écho.
+[Corrected Exercise](exercice.md) · Decide based on the available sensors before and after the first echo.
 
-## Détente par membrane, deux fonds fermés
+## Expansion by membrane, two closed ends
 
-[Yoshioka et Morikawa, 1976, § 4.5, figures 8 et 9, p. 219](https://www.jstage.jst.go.jp/article/sicetr1965/12/2/12_2_215/_pdf#page=5)
-publient deux oscillogrammes avec 5 ms par division. Les trois tubes
-mesurent 15 cm sur I. Sur II, le bras 2 seul double de longueur.
-Nous avons revérifié les figures sur l’original et repris les
-[coordonnées et marges](../ondes45/methode.md) et les
-[cycles de comparaison](../ondes46/README.md). À l’entrée du tronc,
-l’échelon nominal de −980,665 Pa produit deux séries de détentes et
-compressions aux fonds P2 et P3. Diamètre de 5 mm et célérité de 343 m/s.
+[Yoshioka and Morikawa, 1976, § 4.5, figures 8 and 9, p. 219](https://www.jstage.jst.go.jp/article/sicetr1965/12/2/12_2_215/_pdf#page=5) publish two oscillograms with 5 ms per division. The three tubes measure 15 cm in length on I. On II, the arm 2 only doubles in length. We have rechecked the figures on the original and reconstructed the [coordinates and margins](../ondes45/methode.md) and the [comparison cycles](../ondes46/README.md). At the inlet of the trunk, the nominal step of −980.665 Pa generates two series of expansions and compressions at the ends P2 and P3. Diameter of 5 mm and wave speed of 343 m/s.
 
-Les valeurs suivantes donnent **chaque intervalle successif en ms**,
-avec la plage de sensibilité de lecture entre crochets. Pour deux creux
-distants de x pixels sur une grille de largeur w pour trois divisions,
-l’intervalle vaut 15 x/w. Les bornes déplacent x de ±10 et w de ∓4 pixels.
+The following values give **each successive interval in ms**, with the reading sensitivity range in brackets. For two troughs x pixels apart on a grid spanning w pixels over three divisions, the interval is 15 x/w. The bounds shift x by ±10 and w by ∓4 pixels.
 
-| Réseau et fond | Premier intervalle lu | Calcul | Deuxième intervalle lu | Calcul |
+| Network and bottom | First interval read | Computation | Second interval read | Computation |
 | --- | ---: | ---: | ---: | ---: |
-| I P2 | 4,74 [4,16 à 5,33] | 5,26 | 4,79 [4,21 à 5,39] | 4,44 |
-| I P3 | 4,69 [4,11 à 5,28] | 5,26 | 4,84 [4,26 à 5,44] | 4,44 |
-| II P2 | 6,19 [5,59 à 6,79] | 6,16 | 6,08 [5,49 à 6,69] | **5,40** |
-| II P3 | 5,93 [5,34 à 6,53] | **5,29** | 5,82 [5,24 à 6,43] | **6,64** |
+| I P2 | 4.74 [4.16 to 5.33] | 5.26 | 4.79 [4.21 to 5.39] | 4.44 |
+| I P3 | 4.69 [4.11 to 5.28] | 5.26 | 4.84 [4.26 to 5.44] | 4.44 |
+| II P2 | 6.19 [5.59 to 6.79] | 6.16 | 6.08 [5.49 to 6.69] | **5.40** |
+| II P3 | 5.93 [5.34 to 6.53] | **5.29** | 5.82 [5.24 to 6.43] | **6.64** |
 
-À II P3, la moyenne calculée de 5,97 ms est dans sa plage de lecture,
-alors que les deux intervalles s’en écartent de signes opposés. Le
-dernier creux tombe en bord de fenêtre. Après ce constat, élargir chaque
-fenêtre de recherche d’un demi-cycle à un cycle entier autour du même
-instant théorique déplace ce seul creux de 21,570 à 21,969 ms. Le dernier
-intervalle atteint alors **7,04 ms**, encore plus long. Des minima
-secondaires peuvent compliquer l’identification des cycles.
+At II P3, the calculated mean of 5.97 ms lies within its reading range, while both intervals deviate with opposite signs. The last dip falls at the edge of the window. After this observation, expanding each search window by half a cycle to a full cycle around the same theoretical instant shifts this single dip from 21.570 to 21.969 ms. The last interval then reaches **7.04 ms**, even longer. Secondary minima may complicate cycle identification.
 
-Si le quadrillage est synchrone pour les deux voies, on peut aussi lire
-le temps du creux de P3 moins celui de P2. On prend comme origine la
-même verticale de référence, en tenant compte de son inclinaison via les
-abscisses de chaque voie. Sur I les trois plages incluent le décalage
-nul calculé. Sur II, les décalages calculés sont +0,43, −0,44 et +0,80 ms.
-Seul le deuxième sort de sa plage, de −0,36 à +1,08 ms. Le troisième
-passerait à +1,20 ms en fenêtre élargie, au-dessus de la borne +0,83 ms.
-Ces écarts dépendent du choix des creux et de l’hypothèse de synchronisme.
-Ils ne permettent pas de dater l’ouverture.
+If the grid is synchronized for both channels, the time of the P3 dip can also be read relative to that of P2. A common vertical reference is taken as origin, accounting for its slope via the abscissas of each channel. On I, all three bands include the calculated zero shift. On II, the calculated shifts are +0.43, −0.44, and +0.80 ms. Only the second falls outside its range of −0.36 to +1.08 ms. The third would reach +1.20 ms in the expanded window, above the upper bound of +0.83 ms. These discrepancies depend on the choice of dips and the assumption of synchronism. They do not allow dating of the opening.
 
-Le [contre-calcul](detente.py) utilise les échelons amortis ci-dessous.
-L’[inversion de Laplace de ondes46](../ondes46/lignes.py) résout la
-diffusion radiale complète. Sur les 6 270 instants de pas 3,90625 µs,
-leurs écarts moyens absolus sont de 9,69 Pa sur I, 12,32 et 8,53 Pa
-sur II P2 et II P3. Les douze creux coïncident à l’échantillon près,
-y compris en fenêtres élargies. Diviser le pas par deux dans le calcul
-par trajets déplace ces derniers de moins d’un pas initial. Les rapports
-dernière/première excursion sont de 59,0 %, 50,3 % et 52,7 %, contre
-57,6 %, 48,7 % et 51,1 % pour la diffusion complète. Ces comparaisons
-numériques partagent les mêmes hypothèses d’entrée et de paroi.
+The [independent calculation](detente.py) uses the damped steps below. The [Laplace inversion in ondes46](../ondes46/lignes.py) solves the full radial diffusion problem. Across 6 270 timestamps spaced 3.90625 µs apart, their mean absolute differences are 9.69 Pa on I and 12.32 and 8.53 Pa on II P2 and II P3. The twelve troughs coincide within one sample, including in wider windows. Halving the time step in the path-based calculation shifts the troughs by less than one original time step. The last-to-first excursion ratios are 59.0 %, 50.3 % and 52.7 %, compared with 57.6 %, 48.7 % and 51.1 % for full diffusion. These numerical comparisons share the same inlet and wall assumptions.
 
-## Compression puis détentes réfléchies, un té et deux croix
+## Compression followed by reflected expansions, one tee and two crosses
 
-[William-Louis, Ould-El-Hadrami et Tournier, 1998, § 4 et figures 5 à 7, p. 52 à 55](https://citeseerx.ist.psu.edu/document?doi=a42724f8f29fc02aa0b98d2c4d2379203ce62dd8&repid=rep1&type=pdf#page=4)
-précisent un écart initial de 15 kPa et une acquisition à 100 kHz.
-Les schémas, longueurs, positions, types de bouts et légendes ont été
-vérifiés sur le PDF. Les hypothèses de calcul de [te46](../te46/README.md)
-reprennent les états de [Daude et al., § 3.9, tableaux 9 et 10](https://www.researchgate.net/publication/333853274_A_Finite-Volume_method_for_compressible_non-equilibrium_two-phase_flows_in_networks_of_elastic_pipelines_using_the_Baer-Nunziato_model).
-La célérité commune vaut 337,37 m/s. Le diamètre de 10 mm vient de la
-reprise numérique. Nous n’avons pas établi sa valeur expérimentale.
+[William-Louis, Ould-El-Hadrami and Tournier, 1998, §4 and Figures 5 to 7, pp. 52–55](https://citeseerx.ist.psu.edu/document?doi=a42724f8f29fc02aa0b98d2c4d2379203ce62dd8&repid=rep1&type=pdf#page=4) specify an initial difference of 15 kPa and a sampling rate of 100 kHz. The schematics, lengths, positions, end types, and legends have been verified against the PDF. The calculation assumptions of [te46](../te46/README.md) adopt the states from [Daude et al., §3.9, Tables 9 and 10](https://www.researchgate.net/publication/333853274_A_Finite-Volume_method_for_compressible_non-equilibrium_two-phase_flows_in_networks_of_elastic_pipelines_using_the_Baer-Nunziato_model). The common wave speed is 337.37 m/s. The 10 mm diameter comes from numerical reconstruction. We have not established its experimental value.
 
-### Écho du bras court
+### Echo from the short arm
 
-La différence **croix fermée moins croix ouverte** élimine dans les
-calculs le signal commun issu de la chambre. Les autres bouts n’ont pas
-encore eu le temps d’agir. Au tube 4, à 0,43 m du raccord, la première
-différence parcourt 3,10 + 2 × 0,845 − 0,43 m depuis la membrane. Elle
-vaut deux fois le saut transmis de 3,75 kPa. Sur les trois autres tubes,
-le trajet vaut 3,10 + 2 × 0,845 m plus la distance du capteur au raccord.
-La retransmission au nœud divise la différence par deux.
+The difference **closed cross minus open cross** eliminates the common signal originating from the chamber in the calculations. The other ends have not yet had time to respond. At tube 4, 0.43 m from the joint, the first difference travels 3.10 + 2 × 0.845 − 0.43 m from the membrane. It equals twice the transmitted jump of 3.75 kPa. On the three other tubes, the path is 3.10 + 2 × 0.845 m plus the distance from the sensor to the joint. The retransmission at the node halves the difference.
 
-On date le passage à la moitié du contraste idéal et on lit l’amplitude
-de 0,8 à 1,5 ms après l’arrivée géométrique. Les intervalles graphiques
-combinent les extrêmes des **deux traits, calcul publié et expérience**,
-avec une marge de deux pixels. Les bornes de temps indiquent le premier
-passage possible puis le premier passage certain sur cette enveloppe,
-au pas de 0,01 ms. Aucun réalignement entre les deux figures.
+The passage is dated at half the ideal contrast, and the amplitude is read at 0.8 to 1.5 ms after geometric arrival. The graphical intervals combine the extremes of the **two lines, published calculation and experiment**, with a margin of two pixels. The time bounds indicate the first possible and first certain passage on this envelope, at a step of 0.01 ms. No realignment exists between the two figures.
 
-| Tube | Passage graphique (ms) | Idéal (ms) | 10 mm (ms) | Plage graphique (kPa) | Idéal (kPa) | 10 mm (kPa) |
+| Pipe | Graphical passage (ms) | Ideal (ms) | 10 mm (ms) | Graphical range (kPa) | Ideal (kPa) | 10 mm (kPa) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | 15,46 à 16,16 | 15,62 | 15,97 | 2,41 à 4,78 | 3,75 | 2,46 à 2,79 |
-| 2 | 15,67 à 16,64 | 15,74 | 16,10 | 1,84 à 4,96 | 3,75 | 2,45 à 2,79 |
-| 3 | 15,57 à 16,16 | 15,62 | 15,97 | 2,60 à 4,86 | 3,75 | 2,46 à 2,79 |
-| 4 | 12,68 à 13,07 | 12,92 | **13,16** | 5,98 à 9,85 | 7,50 | **5,34 à 5,91** |
+| 1 | 15.46 to 16.16 | 15.62 | 15.97 | 2.41 to 4.78 | 3.75 | 2.46 to 2.79 |
+| 2 | 15.67 to 16.64 | 15.74 | 16.10 | 1.84 to 4.96 | 3.75 | 2.45 to 2.79 |
+| 3 | 15.57 to 16.16 | 15.62 | 15.97 | 2.60 to 4.86 | 3.75 | 2.46 to 2.79 |
+| 4 | 12.68 to 13.07 | 12.92 | **13.16** | 5.98 to 9.85 | 7.50 | **5.34 to 5.91** |
 
-Au tube 4, le désaccord de 0,09 ms et de 77 Pa entre bornes proches
-disparaît avec trois pixels de marge. Avec un seul pixel, les temps
-idéaux des tubes 1 à 3 précèdent leur plage de 0,01 à 0,04 ms.
-Doubler le diamètre supposé donne 12,98 ms et 6,40 à 6,70 kPa au tube 4.
-Ces sensibilités empêchent d’identifier la dissipation du banc.
-La différence de deux essais peut aussi contenir un décalage de
-déclenchement, un écart de pression initiale ou d’ouverture.
+In pipe 4, the disagreement of 0.09 ms and 77 Pa between nearby nodes disappears with a margin of three pixels. With a single pixel, the ideal times of pipes 1 to 3 precede their range of 0.01 to 0.04 ms. Doubling the assumed diameter yields 12.98 ms and 6.40 to 6.70 kPa in pipe 4. These sensitivities prevent identification of the benchmark dissipation. The difference between two runs may also contain a trigger delay, an initial pressure offset, or a valve opening offset.
 
-### Marques expérimentales après plusieurs retours
+### Experimental marks after several iterations
 
-Les [842 marques détachées](lectures.csv) entre 20 et 65 ms se
-répartissent sur onze voies, hors capteur de chambre. Le
-[lecteur](lire.py) utilise le masque original avec les
-[cadres de te46](../te46/lire_te.py). Il vérifie que le trait continu
-traverse la zone et garde les composantes isolées à huit voisins.
-Elles sont compatibles avec des fragments du pointillé expérimental.
-La superposition masque surtout les portions proches du calcul publié.
-Il ne s’agit ni de 842 échantillons indépendants ni d’une pondération
-uniforme des temps ou des voies.
+The [842 detached marks](lectures.csv) between 20 and 65 ms are distributed across eleven paths, excluding the chamber sensor. The [reader](lire.py) uses the original mask with the [te46 frames](../te46/lire_te.py). It verifies that the solid line crosses the zone and retains isolated components with eight neighbors. These are compatible with fragments of the experimental dashed line. The superposition mostly masks the regions close to the published calculation. It is neither 842 independent samples nor a uniform weighting of times or paths.
 
-Chaque cellule donne en Pa **l’écart absolu moyen aux centres des boîtes
-puis la distance moyenne entre intervalles**. Pour la distance, élargir
-chaque boîte de deux pixels dans les deux axes puis encadrer la prédiction
-sur toute sa durée par somme des minima et maxima de chaque échelon.
-Les bornes peuvent être larges. Un recouvrement donne une distance nulle
-sans garantir l’accord de la courbe.
+Each cell reports in Pa **the mean absolute difference at the centers of the boxes, followed by the mean distance between intervals**. To calculate the distance, expand each box by two pixels along both axes, then bound the prediction over the entire interval by summing the minima and maxima of each step. The bounds can be wide. Overlap gives a distance of zero, with agreement of the curve still unverified.
 
-| Marques | Sans pertes | Couche limite 10 mm | Sensibilité 20 mm |
+| Marks | Without losses | Boundary layer 10 mm | Sensitivity 20 mm |
 | --- | ---: | ---: | ---: |
-| 20 à moins de 40 ms, 376 | 1 476 / 854 | 777 / 314 | 647 / 187 |
-| 40 à 65 ms, 466 | 1 861 / 1 136 | 869 / 338 | 717 / 180 |
-| Ensemble, 842 | 1 689 / 1 010 | 828 / 327 | 686 / 183 |
-| Ensemble à 330 m/s | 1 000 / 403 | 1 183 / 659 | 901 / 378 |
-| Ensemble à 355 m/s | 2 609 / 1 921 | 1 352 / 795 | 1 848 / 1 211 |
+| 20 to less than 40 ms, 376 | 1 476 / 854 | 777 / 314 | 647 / 187 |
+| 40 to 65 ms, 466 | 1 861 / 1 136 | 869 / 338 | 717 / 180 |
+| Total, 842 | 1 689 / 1 010 | 828 / 327 | 686 / 183 |
+| Ensemble at 330 m/s | 1 000 / 403 | 1 183 / 659 | 901 / 378 |
+| Ensemble at 355 m/s | 2 609 / 1 921 | 1 352 / 795 | 1 848 / 1 211 |
 
-À la célérité nominale, passer de l’idéal à 10 mm réduit l’écart central
-sur chacune des onze voies. À 330 m/s le classement global s’inverse.
-La phase, l’amortissement, la taille du raccord et l’ouverture peuvent
-agir ensemble. Aucun diamètre ni aucune célérité n’est déduit des tracés.
+At nominal speed, transitioning from ideal to 10 mm reduces the central deviation on each of the eleven paths. At 330 m/s, the overall ranking reverses. Phase, damping, joint size, and valve opening may act together. No diameter or speed is derived from the traces.
 
-## Calcul par trajets
+## Calculation by paths
 
-Au raccord compact de n tubes de même section et impédance, les ondes
-incidentes de pression aᵢ produisent des ondes sortantes bᵢ = 2 Σaⱼ/n − aᵢ.
-Le raccord conserve le débit et la somme des carrés des amplitudes.
-Un bout rigide renvoie +1 fois le saut et une pression imposée −1 fois.
-Chaque onde repasse au capteur et revient ensuite au raccord. Les
-distances entières en mm et les amplitudes rationnelles permettent de
-regrouper exactement les arrivées simultanées, sans maillage temporel.
+At the compact junction of n pipes of identical cross-section and impedance, the incident pressure waves aᵢ generate outgoing waves bᵢ = 2 Σaⱼ/n − aᵢ. The junction conserves flow rate and the sum of the squared amplitudes. A rigid end reflects +1 times the jump and imposes a pressure −1 times. Each wave passes back to the sensor and then returns to the junction. The integer distances in mm and rational amplitudes allow exact grouping of simultaneous arrivals, without temporal meshing.
 
-Pour la détente, injecter l’échelon une seule fois à l’entrée. Pour le
-tube à choc, linéariser autour d’un état commun. La chambre de 530 mm
-initialement à +15 kPa lance +7 500 Pa puis −7 500 Pa à 1 060 mm
-d’intervalle de trajet, après réflexion de la détente au fond rigide.
-Le premier front parcourt 3 100 mm jusqu’au nœud. Les échos ultérieurs
-retrouvent un tube amont entier de 3 630 mm. La membrane disparaît
-instantanément. Le calcul néglige contact, convection et vitesse de choc.
+For expansion, inject the step only once at the inlet. For the shock tube, linearize around a common state. The chamber, initially 530 mm long and at +15 kPa, generates +7 500 Pa then −7 500 Pa at a 1 060 mm travel interval after reflection of the expansion at the rigid end. The first front travels 3 100 mm to the node. Subsequent echoes recover a full upstream pipe of 3 630 mm length. The membrane vanishes instantaneously. The calculation neglects contact, convection, and shock speed.
 
-Pour la variante dissipative, reprendre le [développement de couche
-limite mince](../ondes45/methode.md#variante-thermovisqueuse-exploratoire).
-En unités SI, pour un trajet de durée τ et une variable de Laplace s,
+For the dissipative variant, reuse the [thin boundary layer development](../ondes45/methode.md#exploratory-thermoviscous-variant). In SI units, for a path duration τ and a Laplace variable s,
 
 ```text
 β = 2 √ν [1 + (γ − 1)/√Pr] / D
@@ -173,26 +78,13 @@ H(s) = exp[−τ (s + β √s)]
 p(t) = A erfc[β τ / (2 √(t − τ))]   pour t > τ, nul avant
 ```
 
-La dernière ligne inverse A H(s)/s. Les facteurs de propagation en
-cascade se multiplient, leurs durées s’ajoutent. Le même facteur
-d’impédance sur toutes les branches se simplifie au raccord. Avec
-ν = 15 × 10⁻⁶ m²/s, Pr = 0,71 et γ = 1,4, la correction retarde les
-passages à mi-hauteur et arrondit les fronts. Cette approximation
-asymptotique perd sa justification aux basses fréquences. Elle ignore
-la géométrie locale, le rayonnement aux bouts, les non-linéarités et
-la réponse des capteurs.
+The last line inverts A H(s)/s. The propagation factors in cascade multiply, and their durations add. The same impedance factor across all branches simplifies at the junction. With ν = 15 × 10⁻⁶ m²/s, Pr = 0.71 and γ = 1.4, the correction delays mid-height passages and rounds the fronts. This asymptotic approximation loses validity at low frequencies. It ignores local geometry, end radiation, nonlinearities, and sensor responses.
 
-En contrôle indépendant, les tests résolvent directement le système
-dans le domaine de Laplace. Pour rᵢ égal au coefficient de bout multiplié
-par H sur un aller-retour, aᵢ = rᵢ bᵢ + sourceᵢ. Résoudre cette relation
-avec la pression commune et Σ(aᵢ − bᵢ) = 0 retrouve la somme des trajets
-aux onze capteurs à moins de 10⁻¹⁰ relatif pour deux valeurs complexes de s.
+In independent control, tests directly solve the system in the Laplace domain. For rᵢ equal to the end coefficient multiplied by H over a round-trip, aᵢ = rᵢ bᵢ + sourceᵢ. Solving this relation with common pressure and Σ(aᵢ − bᵢ) = 0 recovers the sum of path lengths at eleven sensors with an error of less than 10⁻¹⁰ relative for two complex values of s.
 
-## Rejouer
+## Replay
 
-Depuis ce dossier, Python 3.10 ou plus récent et bibliothèque standard.
-Le calcul des trajets est autonome. Les comparateurs réutilisent les
-cadrages, mesures, fenêtres et la solution en fréquence des bancs voisins.
+Since this directory, Python 3.10 or later and standard library. Path calculation is autonomous. Comparators reuse alignments, measurements, windows, and frequency solutions from neighboring benchmarks.
 
 ```sh
 set -eu
@@ -208,8 +100,4 @@ python3 -B lire.py "$d/article.pdf" > "$d/lectures.csv"
 cmp lectures.csv "$d/lectures.csv"
 ```
 
-Le fichier des fronts donne les sauts idéaux et les pressions relatives
-après chaque saut jusqu’à 70 ms. Dans les relevés, les coordonnées sont
-en pixels depuis le coin supérieur gauche. Les lignes `colonne` décrivent
-l’enveloppe précoce et les lignes `marque` les boîtes tardives.
-[Contrôle du second PDF et du quadrillage](../ondes45/methode.md#contrôle-sur-les-publications).
+The fronts file provides the ideal jumps and relative pressures after each jump up to 70 ms. In the recordings, coordinates are in pixels from the top-left corner. The lines `colonne` describe the early envelope and the lines `marque` describe the late boxes. [Control of the second PDF and mesh](../ondes45/methode.md#check-on-publications).

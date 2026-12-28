@@ -1,84 +1,42 @@
-# Calcul et pilotage, suite du 27 décembre 2026
+# Calculation and control, follow-up of December 27, 2026
 
-Le [bilan précédent](calcul-validation-27.md) fixe les témoins. Les six lots
-partagent le même budget local de deux parts de deux CPU. Chaque essai garde
-ses entrées, la version du moteur, son horizon et ses éventuels refus. Les
-chronométrages sur poste partagé restent indicatifs.
+The [previous balance](calcul-validation-27.md) sets the reference cases. The six lots share the same local budget of two CPU shares. Each trial retains its inputs, the engine version, its horizon, and any rejections. Time measurements on a shared workstation remain indicative.
 
-## Bilan des six lots
+## Balance of the six lots
 
-| Lot | Implémentation et vérification | Limite principale |
+| Lot | Implementation and verification | Main limitation |
 |---|---|---|
-| 1 | [Fenêtres et étude 1590](../science/validation/transient/c05/fenetre59/README.md), [masses molaires et fusion](../science/model/sensibilite59.md). Écart temporel maximal 3,561 Pa avec classes à 0,001. | Le raffinement temporel seul a échoué. Le regroupement des parcelles doit encore être caractérisé sur d'autres réseaux. |
-| 2 | [Départ thermique](../science/model/demarrage59.md). Les deux départs atteignent 20 s avec remaillage et proposition initiale explicite. | 311 rejets pour le démarrage brutal. |
-| 3 | [Newton Auto](../science/model/newton59.md). Les 80 paires mesurées gardent la trajectoire de référence dans chaque configuration. | Option de bibliothèque qualifiée sur ce cas passif uniquement. |
-| 4 | [Commande stock](../science/validation/planning/stock59/README.md). Cible initiale ou absolue, vérification à froid puis à pas plus fin. | Rejet maintenu sur un témoin Euler. |
-| 5 | [SDIRK2](../science/model/radial59.md) avec sous-pas, bilan, reprise et repli aux contacts raides. | L'ordre deux concerne le sous-système radial à conditions imposées. |
-| 6 | [Pilotage multisource](../science/model/pilotage59.md). Sensibilités locales, saturation, limites physiques et révision de la prévision. | La réutilisation accélérée du préfixe reste limitée aux études admissibles C12. |
+| 1 | [Windows and Study 1590](../science/validation/transient/c05/fenetre59/README.md), [molar masses and fusion](../science/model/sensibilite59.md). Maximum temporal deviation: 3.561 Pa with classes of 0.001. | Temporal refinement alone failed. The grouping of parcels must still be characterized on other networks. |
+| 2 | [Thermal start-up](../science/model/demarrage59.md). Both starts reach 20 s with remeshing and explicit initial proposal. | 311 rejections for abrupt startup. |
+| 3 | [Newton Auto](../science/model/newton59.md). The 80 measured pairs maintain the reference trajectory in each configuration. | Qualified library option on this passive case only. |
+| 4 | [Inventory control](../science/validation/planning/stock59/README.md). Initial or absolute setpoint, cold verification followed by finer time steps. | Rejection maintained on an Euler reference case. |
+| 5 | [SDIRK2](../science/model/radial59.md) with substeps, balance, restart, and rollback at stiff contacts. | Second-order refers to the radial subsystem under imposed conditions. |
+| 6 | [Multisource control](../science/model/pilotage59.md). Local sensitivities, saturation, physical limits, and forecast revision. | Accelerated reuse of the prefix remains limited to admissible studies C12. |
 
-Les essais de pilotage utilisent des témoins analytiques indépendants.
-La qualification industrielle sur un réseau instrumenté et la restitution
-automatique de la 1590 avec ce nouveau pilote restent ouvertes.
+The control tests use independent analytical references. Industrial qualification on an instrumented network and automatic restitution of trajectory 1590 with the new pilot remain open.
 
-## 1. Pression sur GasLib-4197
+## 1. Pressure on GasLib-4197
 
-Reproduire la journée 1590 en relaxation avec un pas maximal de 75 s.
-Observer autour de 19 h la conduite 2239 et le groupe de nœuds raccordés
-à la sortie 704. Conserver les commandes, les contrôles de pression, de
-débit et de masse et les deux lois du banc précédent. Le nouveau diagnostic
-porte sur la seule série 1590 en relaxation qui dépassait encore 5 Pa sur
-la dernière paire.
+Reproduce day 1590 in relaxation with a maximum time step of 75 s. Observe around 19 h the pipe 2239 and the node group connected to outlet 704. Keep the commands, pressure, flow rate, and mass controls, and both previous benchmark laws. The new diagnosis focuses solely on the 1590 series in relaxation that still exceeded 5 Pa on the last pair.
 
-Comparer les 4 197 pressions horaires des trajectoires à 150 et 75 s.
-Repérer les intervalles dont le maximum dépasse 5 Pa. Raffiner ces
-intervalles en gardant la loi de frontière et les vrais instants de
-commande. Contrôler une journée entière et mesurer à part l'effet de
-l'historique en reprenant le même état à 17 h. Sur la fenêtre de trois
-heures, comparer 75, 37,5, 18,75 et 9,375 s sous réserve de CFL. Utiliser
-les résultats plus fins comme contrôles, sans en déduire une solution
-exacte ni déplacer les instants de sortie pour réduire l'écart.
+Compare the 4,197 hourly pressure trajectories at 150 and 75 s. Identify intervals where the maximum exceeds 5 Pa. Refine these intervals while preserving the boundary law and true command instants. Perform a full day simulation and separately assess the effect of history by restarting from the same state at 17 h. Over a three-hour window, compare time steps of 75, 37.5, 18.75, and 9.375 s, subject to CFL. Use finer results as checks, without deducing an exact solution or shifting output instants to reduce the difference.
 
-## 2. Démarrage thermique
+## 2. Thermal startup
 
-Reproduire les refus à 100 et 10 m. Distinguer la mise en service brusque
-du départ en équilibre thermique. Recalculer le permanent sur chaque
-nouvelle grille, vérifier les bilans et chaque estimation jusqu'à 20 s.
-Expliciter les coûts et plafonds du raffinement. Un refus ne valide pas
-une trajectoire et aucune tolérance d'erreur ne doit être relâchée.
+Reproduce rejections at 100 and 10 m. Distinguish between abrupt startup and gradual thermal equilibrium. Recalculate the steady state on each new mesh, verify balances and each estimate up to 20 s. Explicitly state the costs and limits of refinement. A rejection does not validate a trajectory and no error tolerance should be relaxed.
 
-## 3. Newton automatique
+## 3. Automatic Newton
 
-Comparer référence, prédiction et sélection automatique. Séparer les
-historiques des étages et les types de pas, vérifier la perte de contraction,
-les reprises, les contextes exclus et la désactivation de l'optimisation.
-Sur D14, alterner référence et mode automatique après chauffe, à deux fils,
-sur les deux lois et les deux estimateurs. Comparer les échantillons, les
-bilans, les pas et les coûts. Garder la référence pour les usages non
-qualifiés et conserver les résultats négatifs.
+Compare reference, prediction, and automatic selection. Separate stage and step histories, verify contraction loss, restarts, excluded contexts, and optimization deactivation. On D14, alternate reference and automatic mode after heating, at two wires, on both laws and both estimators. Compare samples, balances, steps, and costs. Retain the reference for unqualified uses and preserve negative results.
 
-## 4. Restitution automatique du stock
+## 4. Automatic restitution of linepack
 
-Permettre de fixer une cible en kg, un horizon et une tolérance. Distinguer
-la variation de stock du résidu de conservation. Mesurer les sensibilités
-sur le réseau étudié, vérifier le préfixe et les contraintes à chaque
-rejeu. Confirmer la commande figée depuis l'origine et sur un pas plus fin.
-Conserver les cas où le pas fin invalide une proposition admissible au pas
-de réglage.
+Allow setting a target in kg, a horizon, and a tolerance. Distinguish between inventory variation and conservation residue. Measure sensitivities on the studied network, verify the prefix and constraints at each rejection. Confirm the fixed control from the origin and on a finer step. Preserve cases where the finer step invalidates an admissible proposal at the tuning step.
 
-## 5. Conduction multicouche
+## 5. Multilayer conduction
 
-Ajouter une intégration implicite d'ordre supérieur et un choix de
-sous-pas thermiques. Démontrer l'ordre à forçage fixé par une référence
-indépendante. Vérifier inertie, bilans gaz et solides, raideur et reprise.
-Distinguer précision du sous-système radial et précision du couplage
-hydraulique. Conserver le modèle historique.
+Add an implicit higher-order integration and a choice of thermal sub-steps. Demonstrate order by a reference independent of the method. Verify inertia, gas and solid balances, stiffness, and restart. Distinguish radial subsystem accuracy from hydraulic coupling accuracy. Preserve the historical model.
 
-## 6. Répartition multisource et replanification
+## 6. Multisource allocation and replanning
 
-Pondérer les corrections par les capacités déclarées, contrôler la
-saturation des sources et les bornes du réseau, refuser une demande
-irréalisable. Comparer à un cas de répartition prédéterminée puis changer
-la demande. Vérifier la commande accessible depuis la ligne de commande,
-ses diagnostics, ses codes de sortie et la conservation des décisions déjà
-prises. La qualification d'une politique d'exploitation reste propre aux
-données et scénarios validés.
+Weight corrections by declared capacities, control source saturation and network bounds, reject an unrealizable request. Compare against a predetermined allocation case, then modify the demand. Verify command accessibility from the command line, its diagnostics, exit codes, and preservation of previously made decisions. The qualification of an operational policy remains tied to validated data and scenarios.

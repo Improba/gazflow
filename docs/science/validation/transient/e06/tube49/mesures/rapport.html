@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GazFlow · Essai d’azote 11</title>
+<title>GazFlow · Nitrogen test 11</title>
 <style>
 *{box-sizing:border-box}body{margin:0 auto;padding:24px 4%;max-width:1010px;background:#f0f5f8;color:#142d44;font:16px/1.45 system-ui,sans-serif}
 header,section,.tools,footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
@@ -15,38 +15,39 @@ strong{font-size:22px;display:block}small,footer{font-size:14px;color:#425870}fo
 .ideal{color:#87410c}.steel{color:#00725c}summary{cursor:pointer;font-weight:650}summary:focus-visible,select:focus-visible{outline:3px solid #00887f}
 @media(max-width:550px){svg{font-size:24px}body{font-size:15px}section{gap:6px}section>div{padding:8px}}
 </style>
-<header><b>GazFlow · Étude transitoire</b><span>SINTEF · Essai 11 · Azote</span></header>
-<h1>Comment la paroi change-t-elle la détente ?</h1>
-<p>Après le retour théorique de l’onde, l’erreur absolue moyenne passe de <b>10,13 bar</b> pour le tube idéal à <b>0,46 bar</b> avec azote réel, frottement et échange thermique. Ces valeurs portent sur 189 observations d’un seul essai.</p>
+<header><b>GazFlow · Transient study</b><span>SINTEF · Test 11 · Nitrogen</span></header>
+<h1>How does the wall affect gas expansion?</h1>
+<p>After the theoretical wave return, the mean absolute error falls from <b>10.13 bar</b> for the ideal tube to <b>0.46 bar</b> with real nitrogen, friction and heat transfer. These values cover 189 observations from a single test.</p>
 <main>
-<div class="tools"><label>Capteur <select id="tap"></select></label><span id="position"></span></div>
-<p><b>Baisse de pression en bar</b> · Le fond grisé commence au retour théorique de l’onde.</p>
-<svg viewBox="0 0 850 345" id="chart" role="img" aria-label="Baisse de pression par rapport à la référence initiale, en fonction du temps"></svg>
-<div class="tools"><label for="time">Temps depuis l’ouverture</label><b><output id="reading" for="time"></output></b></div>
+<div class="tools"><label>Sensor <select id="tap"></select></label><span id="position"></span></div>
+<p><b>Pressure drop in bar</b> · Shading starts at the theoretical wave return.</p>
+<svg viewBox="0 0 850 345" id="chart" role="img" aria-label="Pressure drop from the initial reference over time"></svg>
+<div class="tools"><label for="time">Time since opening</label><b><output id="reading" for="time"></output></b></div>
 <input type="range" min="0" max="50" value="50" id="time" step="1">
 <section aria-live="polite">
-<div>● Mesure SINTEF<strong id="m"></strong><small>Référence locale</small></div>
-<div class="ideal">┅ Modèle idéal<strong id="i"></strong><small id="ei"></small></div>
-<div class="steel">━ Avec acier<strong id="s"></strong><small id="es"></small></div>
+<div>● SINTEF measurement<strong id="m"></strong><small>Local reference</small></div>
+<div class="ideal">┅ Ideal model<strong id="i"></strong><small id="ei"></small></div>
+<div class="steel">━ With steel wall<strong id="s"></strong><small id="es"></small></div>
 </section>
 <p id="note"></p>
-<div class="tools"><small>Un écart positif indique une surestimation de la baisse.</small><a id="download" download="gazflow-essai11.csv">Exporter les 816 points en CSV</a></div>
+<div class="tools"><small>A positive difference means the model overestimates the drop.</small><a id="download" download="gazflow-essai11.csv">Export all 816 points to CSV</a></div>
 </main>
 <details open>
-<summary>Interpréter les écarts</summary>
-<p>Le tube de 61,654 m est initialement à 51,3 bar absolus et 10 °C. La commande <code>tube</code> simule deux moitiés identiques. Seule la moitié droite est comparée aux mesures du tube expérimental. Le modèle avec acier est un calcul séparé à 2 048 cellules et 32 couches de métal.</p>
-<p>Chaque capteur fournit 51 relevés. Selon sa position, entre 1 et 51 suivent le retour calculé dans le modèle idéal. Ce repère ne date pas la réflexion réelle. Ces calculs ne qualifient aucune rupture sur réseau.</p>
+<summary>Interpreting the differences</summary>
+<p>The 61.654 m tube starts at 51.3 bar absolute and 10 °C. The <code>tube</code> command simulates two identical halves. Only the right half is compared with measurements from the experimental tube. The steel wall model uses a separate calculation with 2 048 cells and 32 metal layers.</p>
+<p>Each sensor provides 51 readings. Depending on its position, between 1 and 51 readings follow the return predicted by the ideal model. This marker does not establish when the actual reflection occurred. These calculations cannot validate a network rupture simulation.</p>
 </details>
-<footer><span>Munkejord et al., SINTEF (2020) · <a href="https://doi.org/10.5281/zenodo.3928227">Données originales</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a><br>Baisses depuis la référence locale de −45 à −5 ms, médianes à ±100 µs.</span></footer>
+<footer><span>Munkejord et al., SINTEF (2020) · <a href="https://doi.org/10.5281/zenodo.3928227">Original data</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a><br>Drops from the local reference over −45 to −5 ms, using medians within ±100 µs.</span></footer>
 <script>
 const data=__SERIES__;
 const el=id=>document.getElementById(id);
-const fmt=(x,n=2)=>x.toFixed(n).replace('.',',');
+const fmt=(x,n=2)=>x.toFixed(n);
+const csv=(x,n)=>fmt(x,n).replace('.',',');
 const select=el('tap'), slider=el('time'), chart=el('chart');
 const lines=['capteur;distance_m;temps_ms;mesure_bar;ideal_bar;acier_bar;apres_retour_ideal'];
 for(const [name,d] of Object.entries(data)){
   select.add(new Option(name,name));
-  for(const row of d.points) lines.push([name,fmt(d.distance,3),...row.map(x=>fmt(x,9)),Number(row[0]>=d.echo)].join(';'));
+  for(const row of d.points) lines.push([name,csv(d.distance,3),...row.map(x=>csv(x,9)),Number(row[0]>=d.echo)].join(';'));
 }
 el('download').href=URL.createObjectURL(new Blob([lines.join('\r\n')],{type:'text/csv;charset=utf-8'}));
 select.value='PT215';
@@ -54,7 +55,7 @@ function draw(){
   const {distance,echo,points}=data[select.value], index=Number(slider.value), row=points[index];
   const x=j=>54+740*j/50, y=p=>285-p*6, first=points[0][0], last=points[50][0];
   const start=Math.max(54,54+740*(echo-first)/(last-first));
-  el('position').textContent=fmt(distance,3)+' m de l’ouverture · Retour idéal à '+fmt(echo)+' ms';
+  el('position').textContent=fmt(distance,3)+' m from the opening · Ideal return at '+fmt(echo)+' ms';
   let plot='<rect x="'+start+'" y="15" width="'+(794-start)+'" height="270" fill="#eaf0f4"/>';
   for(let p=0;p<=40;p+=10) plot+='<path stroke="#b7c8d3" d="M54 '+y(p)+'H794"/><text x="44" y="'+(y(p)+5)+'" text-anchor="end">'+p+'</text>';
   for(const j of [0,10,20,30,40,50]) plot+='<text x="'+x(j)+'" y="322" text-anchor="middle">'+fmt(points[j][0],1)+'</text>';
@@ -69,11 +70,11 @@ function draw(){
   for(const [id,k] of [['m',1],['i',2],['s',3]]){
     el(id).textContent=fmt(row[k])+' bar';
     const delta=row[k]-row[1];
-    if(k>1) el('e'+id).textContent='Écart '+(delta>0?'+':'')+fmt(delta,3)+' bar';
+    if(k>1) el('e'+id).textContent='Difference '+(delta>0?'+':'')+fmt(delta,3)+' bar';
   }
   const after=points.filter(a=>a[0]>=echo);
   const mean=k=>fmt(after.reduce((sum,a)=>sum+Math.abs(a[k]-a[1]),0)/after.length,3);
-  el('note').textContent=select.value+' · '+after.length+(after.length===1?' point':' points')+' après retour théorique. Erreur absolue moyenne de '+mean(2)+' bar en idéal et '+mean(3)+' bar avec acier.';
+  el('note').textContent=select.value+' · '+after.length+(after.length===1?' point':' points')+' after the theoretical return. Mean absolute error is '+mean(2)+' bar for the ideal model and '+mean(3)+' bar with the steel wall.';
 }
 chart.onclick=event=>{
   const box=chart.getBoundingClientRect();

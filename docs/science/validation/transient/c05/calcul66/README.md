@@ -1,176 +1,75 @@
-# GasLib-4197, pas de temps, classes et coût du transport
+# GasLib-4197 time steps, composition bins and transport cost
 
-## Protocole
+## Protocol
 
-Le [plan](../../../../../plans/calculs-61-66.md) précède les essais.
-La [règle de sélection](../../../../model/raffinement61.md) utilise
-uniquement le permanent. La nomination chaude 1590 a servi à son choix.
-La 2476 est réservée au transfert de cette règle. Les deux nominations
-sont connues du projet et portent sur le même réseau public. Les commandes,
-les compositions de substitution et les rampes restent des hypothèses
-d'étude. Ces journées ne donnent pas accès aux pressions d'un réseau réel.
+The [plan](../../../../../plans/calculs-61-66.md) predates the tests. The [selection rule](../../../../model/raffinement61.md) uses only the steady state. Hot nomination 1590 was used to choose the rule. Nomination 2476 was held back to test whether the rule transfers. Both nominations were already known to the project and apply to the same public network. The controls, substitute gas compositions and ramps are study assumptions. These daily runs provide no field pressure measurements.
 
-Pour chaque nomination, garder le calendrier initial du lot 55. Comparer
-deux pas maximaux de 75 et 37,5 s en stockage à relaxation thermique,
-avec un plafond au quart sur les 300 premières secondes. Garder les
-classes à 0,001, affinées à 0,0001 sur les conduites retenues. Sur la
-grille de 75 s, refaire le calcul en imposant 0,0001 partout. Le nombre
-de parcelles par conduite reste limité à 8 192. Ces deux contrastes
-isolent respectivement la sensibilité au pas et à la largeur des classes.
+For each nomination, retain the original schedule from work package 55. Compare maximum time steps of 75 and 37.5 s using thermal relaxation storage. Cap the step at one quarter of its maximum for the first 300 seconds. Set the composition bin width to 0.001, refined to 0.0001 on selected pipes. Repeat the 75 s run with a width of 0.0001 everywhere. The cap remains 8,192 parcels per pipe. These comparisons isolate sensitivity to step size and bin width, respectively.
 
-Après la première paire 1590, le plan ajoute un second contrôle temporel
-avec un plafond au seizième pendant les mêmes 300 s. Les exécutions
-initiales restent dans le rapport. Le contrôle aux classes uniformes ne
-porte que sur le plafond au quart.
+After the first pair of runs for 1590, the plan adds a second time refinement check with the cap set to one sixteenth of the maximum for the same 300 s. The report retains the original runs. The uniform bin check covers only the quarter-step cap.
 
-Le [contrôle](campagne.py) relit les empreintes des données, du permanent
-et du calendrier, les 23 284 contrôles initiaux, les plafonds de pas, les
-pressions horaires de 4 197 nœuds, cinq débits à chaque pas et les compteurs
-du moteur. Il reconstruit le graphe orienté depuis le XML et les durées
-depuis le volume, les densités et le débit. Il vérifie le bilan sur tous
-les pas avec un seuil de 10⁻⁷ kg. L'écart entre les stocks initial et
-final inclut les flux aux frontières. La commande de ces journées reste
-fixe, sans recherche de consigne.
+The [verification script](campagne.py) checks fingerprints for the data, steady state and schedule. It reviews the 23,284 initial limit checks, step caps, hourly pressures at 4,197 nodes, five flows per step and the engine counters. It reconstructs the directed graph from the XML and transit times from volume, densities and flow. It checks the mass balance at every step against a threshold of 10⁻⁷ kg. The change from initial to final inventory includes boundary flows. Controls remain fixed throughout these days, with no setpoint search.
 
-Les [écarts de pression](sondes.py) doivent rester strictement sous 5 Pa
-sur les 100 728 couples nœud-heure et sur les huit sondes aux dates
-exactement communes. Les pas sans correspondant sont comptés et le plus
-long intervalle entre observations est publié. Aucune interpolation.
-Sur la sonde 1758, on relève aussi l'excursion signée la plus forte en
-300 s et le premier dépassement observé de la demi-amplitude du calcul de
-droite. La différence des intervalles de franchissement estime la résolution
-temporelle disponible, sous hypothèse de passage unique. Un pic plus bref
-que le pas peut échapper aux deux grilles.
+[Pressure differences](sondes.py) must remain strictly below 5 Pa across the 100,728 node-hour pairs and at the eight probes at exactly matching times. The report counts unmatched steps and gives the longest interval between observations. There is no interpolation. For probe 1758, it also records the signed excursion of greatest magnitude over 300 s and the first observed crossing of half the peak amplitude of the right-hand run. Subtracting the crossing intervals estimates the available time resolution, assuming a single crossing. Both grids can miss a peak shorter than a time step.
 
-## Journées à commandes fixes
+## Daily runs with fixed controls
 
-Les [résultats complets](journees.json) distinguent trois expériences.
-Chaque ligne indique les maxima absolus sur les nœuds aux heures rondes,
-puis sur les sondes aux dates communes. La dernière colonne indique la
-durée maximale entre deux dates communes aux sondes.
+The [full results](journees.json) distinguish three experiments. Each row gives the maximum absolute difference across nodes on the hour, then across probes at common times. The last column gives the longest gap between common probe times.
 
-| Cas | Paramètre comparé | Réseau horaire, Pa | Sondes, Pa | Dates | Intervalle, s |
+| Case | Parameter compared | Network on the hour, Pa | Probes, Pa | Common times | Longest gap, s |
 |---|---|---:|---:|---:|---:|
-| 1590 | Largeur des classes à 75 s | 2,156 | 0,457 | 1 173 | 1 575 |
-| 2476 | Largeur des classes à 75 s | 1,064 | 1,983 | 1 137 | 1 950 |
-| 1590 | Temps, plafond au quart au départ | 3,384 | 11,007 | 337 | 3 600 |
-| 2476 | Temps, plafond au quart au départ | 7,757 | 11,663 | 472 | 3 600 |
-| 1590 | Temps, départ partagé et fenêtre de 2 h | 3,426 | 3,093 | 455 | 3 600 |
-| 2476 | Temps, départ partagé et fenêtre de 2 h | 1,280 | 3,434 | 670 | 3 600 |
+| 1590 | Bin width at 75 s | 2.156 | 0.457 | 1 173 | 1 575 |
+| 2476 | Bin width at 75 s | 1.064 | 1.983 | 1 137 | 1 950 |
+| 1590 | Time step, quarter-step cap at startup | 3.384 | 11.007 | 337 | 3 600 |
+| 2476 | Time step, quarter-step cap at startup | 7.757 | 11.663 | 472 | 3 600 |
+| 1590 | Time step, shared start and 2 h window | 3.426 | 3.093 | 455 | 3 600 |
+| 2476 | Time step, shared start and 2 h window | 1.280 | 3.434 | 670 | 3 600 |
 
-Sur 1590, les 270 conduites choisies donnent une durée de 1 109 s et
-un pic de 528 856 Kio contre 3 592 s et 927 812 Kio à classes fines
-partout. Sur 2476, les 268 conduites donnent 1 064 s et 541 184 Kio
-contre 2 845 s et 955 872 Kio. Les temps proviennent de passages isolés
-à un fil sur des CPU distincts. Aucune journée ne satisfait la cible
-de 300 s. Les classes locales tiennent le seuil de 5 Pa sur ces deux
-comparaisons. Le test temporel initial échoue dans les deux cas.
+On 1590, refining the 270 selected pipes takes 1 109 s and peaks at 528 856 KiB, versus 3 592 s and 927 812 KiB with fine bins everywhere. On 2476, refining the 268 selected pipes takes 1 064 s and peaks at 541 184 KiB, versus 2 845 s and 955 872 KiB. Timings come from individual single-threaded runs on different CPUs. No daily run meets the 300 s target. Local bin refinement meets the 5 Pa criterion in both comparisons. The initial time refinement test fails in both cases.
 
-Sur 2476, le seul dépassement horaire du critère temporel se produit
-à 2 h, avec un maximum au nœud 633. L'essai complémentaire à 2 km
-fixe un même pas de 9,375 s sur les 300 premières secondes, puis impose
-un plafond de 37,5 ou 18,75 s jusqu'à 2 h. Les plafonds globaux de
-75 et 37,5 s s'appliquent ensuite. Les 32 premiers pas sont identiques
-par construction. Les maxima aux sondes surviennent à 21 675 s et
-18 075 s. Les journées durent 1 190 et 1 864 s sur 1590, 1 177 et
-1 794 s sur 2476. La fenêtre répond à une observation de 2476 et exige
-une validation sur d'autres cas. Elle ne démontre ni la convergence des
-premiers pas ni l'accord aux classes fines dans cette nouvelle configuration.
+On 2476, the only hourly violation of the time refinement criterion occurs at 2 h, with the largest difference at node 633. The additional test on the 2 km mesh uses the same 9.375 s step for the first 300 seconds, then caps it at 37.5 or 18.75 s until 2 h. The overall caps of 75 s and 37.5 s apply thereafter. The first 32 steps are identical by construction. The largest probe discrepancies occur at 21,675 s and 18,075 s. The daily runs take 1,190 and 1,864 s on 1590 and 1,177 and 1,794 s on 2476. The window was chosen in response to an observation on 2476 and requires validation on other cases. This test establishes neither convergence during the first steps nor agreement with fine bins under the new settings.
 
-Les quatre premiers calculs à classes automatiques utilisaient le sélecteur
-de transport initial, avant le déplacement du budget CPU dans le lanceur.
-Ils ont employé le même chemin indexé série. Les [mesures de performance](performance.json)
-utilisent toutes la configuration explicite, à l'exception du profil historique.
+The first four runs with automatic bin selection used the original transport selector, before CPU budget handling moved into the launcher. All four followed the same indexed serial path. All [performance measurements](performance.json) except the historical profile use explicit configuration.
 
-## Les 300 premières secondes
+## The first 300 seconds
 
-Sur le témoin du lot 60, la sonde 1758 donne 51,033 Pa à 75 s,
-contre 3,793 Pa au maximum horaire du réseau. Les deux programmes
-initiaux avec plafond au quart laissent respectivement 11,007 et
-11,663 Pa à 18,75 s sur cette même sonde. Les quatre départs à
-4,6875 et 2,34375 s échouent à 2 km. La conduite 1002 impose environ
-2,532 s par étage implicite, soit environ 8,646 s pour le pas TR-BDF2.
-Le premier pas Euler à 4,6875 s est admissible et le suivant est
-refusé. À 2,34375 s, le premier pas lui-même échoue. Le processus du
-lanceur peut se terminer normalement en publiant un refus dans la trace.
+In the reference case from work package 60, the pressure difference at probe 1758 reaches 51.033 Pa at 75 s, compared with a maximum of 3.793 Pa across the network at hourly output times. The two initial schedules with a quarter-step cap leave differences of 11.007 and 11.663 Pa respectively at 18.75 s at the same probe. All four starts with steps of 4.6875 and 2.34375 s fail on the 2 km mesh. Pipe 1002 imposes a minimum of approximately 2.532 s per implicit stage, equivalent to about 8.646 s for a TR-BDF2 step. The first Euler step of 4.6875 s is admissible, but the next step is rejected. At 2.34375 s, even the first step fails. The launcher process can exit normally while recording a rejection in the trace.
 
-Le [banc à 500 m](maillage.json) recalcule le permanent sur 10 493
-mailles et vérifie l'équation de quantité de mouvement sur chacune.
-Les deux grilles temporelles atteignent 300 s en 64 et 128 pas,
-sans rejet. Le [contrôle](maillage.py) compare les 4 197 pressions
-à 64 dates communes, soit 268 608 couples par nomination.
+The [500 m benchmark](maillage.json) recomputes steady state over 10,493 cells and checks the momentum equation in each. Both time grids reach 300 s in 64 and 128 steps respectively, with no rejections. The [check](maillage.py) compares all 4,197 pressures at 64 common times, giving 268,608 pressure pairs per nomination.
 
-| Nomination | Écart maximal du réseau | Écart maximal aux huit sondes | Différence des excursions maximales sur 1758 |
+| Nomination | Maximum network difference | Maximum difference across the eight probes | Difference in peak excursions at probe 1758 |
 |---|---:|---:|---:|
-| 1590 | 2,786 Pa | 1,597 Pa | 0,00475 Pa |
-| 2476 | 2,793 Pa | 1,689 Pa | 0,00454 Pa |
+| 1590 | 2.786 Pa | 1.597 Pa | 0.00475 Pa |
+| 2476 | 2.793 Pa | 1.689 Pa | 0.00454 Pa |
 
-Le maximum du réseau apparaît dans les deux cas au puits 98 à 84,375 s.
-La différence des dates de demi-amplitude sur 1758 est encadrée par
-−2,344 et +4,688 s. Cette précision ne se transpose pas directement
-aux mailles de 2 km. Sur les huit sondes, en comparant les exécutions
-les plus fines en temps de chaque maillage, les écarts atteignent
-4,811 et 84,467 Pa en pression absolue, 5,198 et 37,483 Pa en excursion
-depuis le permanent propre à chaque maillage. Le permanent, la sélection
-locale, le pas et la maille changent ensemble dans ce dernier contrôle.
+In both cases the largest network difference occurs at sink 98 at 84.375 s. The difference in half-amplitude crossing times at probe 1758 lies between −2.344 and +4.688 s. This precision does not transfer directly to 2 km cells. Across the eight probes, comparing the runs with the finest time resolution on each mesh gives differences of up to 4.811 and 84.467 Pa in absolute pressure and 5.198 and 37.483 Pa in excursion from each mesh's own steady state. The steady state, local pipe selection, time step and mesh all vary together in this last check.
 
-## Sensibilité spatiale et pression de la poche
+## Spatial sensitivity and pocket pressure
 
-Sur les 300 premières secondes, imposer 32 pas de 9,375 s et la même
-sélection de conduites que sur la maille de 500 m. Chaque permanent est
-recalculé à sa propre résolution, de 4 292 à 35 307 mailles. Comparer les
-4 197 nœuds à chaque pas. La première série utilise les [départs issus
-du permanent](espace.json). Dans la seconde, le [lanceur](poche.patch)
-reprend aux deux nœuds 4 et 3133 la [pression initiale de la poche](poche.json)
-obtenue sur les mailles de 2 km, soit 5 522 808,490 Pa pour 1590 et
-5 533 612,772 Pa pour 2476. Les autres pressions initiales restent
-celles de chaque maillage.
+Over the first 300 seconds, impose 32 steps of 9.375 s with the same pipe selection as on the 500 m mesh. Recompute the steady state on each mesh, ranging from 4,292 to 35,307 cells. Compare all 4,197 nodes at each step. The first series uses [initial conditions from each steady state](espace.json). In the second, the [launcher](poche.patch) sets nodes 4 and 3133 to the [initial pocket pressure](poche.json) obtained on the 2 km mesh, namely 5,522,808.490 Pa for nomination 1590 and 5,533,612.772 Pa for nomination 2476. All other initial pressures retain their mesh-specific values.
 
-Le [contrôle](espace.py) vérifie que le permanent avant cette modification
-et la masse initiale sont inchangés à chaque résolution. La [poche](../convergence58/README.md)
-ne porte aucun stock. Ses deux nœuds sont reliés par une résistance et
-alimentent deux régulateurs à débit nul. La pression initiale commune
-reste sous les deux seuils d'ouverture et dans les bornes nodales.
-À chaque pas, vérifier les débits nuls, l'égalité des deux pressions,
-l'absence de remontée et la borne issue des pressions aval. La colonne
-`modes_changed` compare les régimes des permanents avant intervention.
+The [check](espace.py) verifies that the steady state before this change and the initial mass remain unchanged at each resolution. The [pocket](../convergence58/README.md) has no storage. Its two nodes are connected by a resistance and supply two regulators at zero flow. Their common initial pressure lies below both opening thresholds and within nodal bounds. At each step, verify zero flow, equal pressures, no pressure increase and compliance with the bound derived from downstream pressures. The `modes_changed` column compares the steady-state operating modes before intervention.
 
-| Cas | Mailles comparées, m | Écart absolu initialement observé, Pa | Écart absolu à poche commune, Pa | Écart d'excursion à poche commune, Pa |
+| Case | Cell lengths compared, m | Original absolute pressure difference, Pa | Absolute pressure difference with common pocket pressure, Pa | Excursion difference with common pocket pressure, Pa |
 |---|---|---:|---:|---:|
-| 1590 | 2 000 et 1 000 | 57,419 | 57,419 | 2,840 |
-| 1590 | 1 000 et 500 | 6,369 | 6,369 | 0,764 |
-| 1590 | 500 et 250 | 12,733 | 4,854 | 0,664 |
-| 1590 | 250 et 125 | 10,980 | 2,592 | 0,165 |
-| 2476 | 2 000 et 1 000 | 84,670 | 46,292 | 2,983 |
-| 2476 | 1 000 et 500 | 6,510 | 6,510 | 0,822 |
-| 2476 | 500 et 250 | 100,418 | 4,993 | 0,610 |
-| 2476 | 250 et 125 | 2,525 | 0,911 | 0,152 |
+| 1590 | 2 000 and 1 000 | 57.419 | 57.419 | 2.840 |
+| 1590 | 1 000 and 500 | 6.369 | 6.369 | 0.764 |
+| 1590 | 500 and 250 | 12.733 | 4.854 | 0.664 |
+| 1590 | 250 and 125 | 10.980 | 2.592 | 0.165 |
+| 2476 | 2 000 and 1 000 | 84.670 | 46.292 | 2.983 |
+| 2476 | 1 000 and 500 | 6.510 | 6.510 | 0.822 |
+| 2476 | 500 and 250 | 100.418 | 4.993 | 0.610 |
+| 2476 | 250 and 125 | 2.525 | 0.911 | 0.152 |
 
-Fixer la mémoire de pression de la poche rend les maxima décroissants
-sur ces cinq grilles sans exclure de nœuds. À 500 contre 250 m, la marge
-du second cas demeure inférieure à 0,01 Pa. Le choix du départ constitue
-une expérience de sensibilité. La pression réelle d'une telle poche
-dépend de son histoire et reste inconnue ici. Ce réglage n'est pas
-activé dans les études ordinaires.
+With the same initial pressure retained in the pocket, the maxima decrease across these five grids without excluding any nodes. For 500 versus 250 m, the second case still has a margin below 0.01 Pa. This choice of initial condition is a sensitivity experiment. The actual pressure in such a pocket depends on its history and remains unknown here. Ordinary studies do not use this setting.
 
-## Témoin de performance
+## Performance reference case
 
-Le programme de cette épreuve est différent. Reprendre la pression finale
-réglée au lot 60, sa sélection explicite de 120 conduites et le pas maximal
-de 75 s sans plafond de départ. Le [contrôle](performance.py) exige la
-même empreinte de journée que l'archive, sauf durée et mémoire. Le profil
-détaillé porte sur le moteur `3c6fa3e8`. Les autres passages emploient un
-même exécutable avec trois choix de [transport](../../../../model/transport63.md).
-Les temps de phases englobent leurs sous-appels. Par exemple `mix`
-inclut `forward`, et `advance` couvre des appels extérieurs à `transport`.
-Les temps du profil incluent le coût de son instrumentation.
+This test uses a different control schedule. Reuse the final pressure tuned in work package 60, the explicit selection of 120 pipes and the maximum step of 75 s without a startup cap. The [check](performance.py) requires the daily fingerprint to match the archive, excluding run time and memory. The detailed profile covers engine revision `3c6fa3e8`. The other runs use the same executable with three [transport](../../../../model/transport63.md) options. Phase timings include nested calls. For example, `mix` includes `forward`, and `advance` covers calls outside `transport`. Profiling times include instrumentation overhead.
 
-## Reproduire les essais
+## Reproduce the tests
 
-Dans deux copies de travail jetables, préparer `front60.rs` selon la
-[recette précédente](../pilotage60/README.md#reproduire). Utiliser
-`3c6fa3e8` pour le profil détaillé. Depuis la racine de cette copie,
-appliquer le correctif historique, puis renommer le lanceur si nécessaire.
+In two disposable working copies, prepare `front60.rs` following the [previous acceptance test](../pilotage60/README.md#reproduce). Use `3c6fa3e8` for the detailed profile. From the root of that copy, apply the historical patch, then rename the launcher if necessary.
 
 ```bash
 d=docs/science/validation/transient/c05
@@ -179,7 +78,7 @@ patch --fuzz=0 -p1 < "$recettes/calcul66/profil.patch"
 test -f "$e/profil63.rs" || mv "$e/front60.rs" "$e/profil63.rs"
 ```
 
-Dans la copie courante, préparer le lanceur des trois modes.
+In the current copy, prepare the launchers for the three modes.
 
 ```bash
 d=docs/science/validation/transient/c05
@@ -192,15 +91,7 @@ patch --fuzz=0 --output="$e/poche66.rs" "$e/maille66.rs" < "$d/calcul66/poche.pa
 chmod 644 "$e/poche66.rs"
 ```
 
-Le chemin `recettes` désigne le répertoire `c05` courant contenant les
-deux correctifs. Depuis `/app/back` dans chaque conteneur de validation,
-compiler en choisissant `nom=profil63`, `nom=calcul66`, `nom=maille66`
-ou `nom=poche66`. Préserver le
-[budget CPU](../../../../../testing/cpu-budget.md) et monter les données
-GasLib dans `dat`. Le dossier `/evidence/historique` contient les journées
-du lot 60, les témoins `milieu75` et `fines75`, `amont.json` et
-`act-retenu.json`. Les entrées et amorces des deux nominations sont
-celles du [manifeste](../relaxation57/entrees.json).
+The path `recettes` denotes the current `c05` directory containing the two patches. From `/app/back` in each validation container, build with `nom=profil63`, `nom=calcul66`, `nom=maille66` or `nom=poche66`. Respect the [CPU budget](../../../../../testing/cpu-budget.md) and mount the GasLib data in `dat`. The directory `/evidence/historique` contains the daily runs from work package 60, the reference cases `milieu75` and `fines75`, `amont.json` and `act-retenu.json`. The inputs and initial guesses for both nominations come from the [manifest](../relaxation57/entrees.json).
 
 ```bash
 RUSTFLAGS="-C target-cpu=native" cargo build --release --locked -j 1 \
@@ -208,9 +99,7 @@ RUSTFLAGS="-C target-cpu=native" cargo build --release --locked -j 1 \
 cp "target/release/examples/$nom" /evidence/
 ```
 
-Dans le conteneur courant, exécuter les journées depuis `/app/back`.
-La fonction reçoit le nom de sortie, le lanceur, le pas, les classes,
-la sélection et le fichier de commandes.
+In the current container, run the daily simulations from `/app/back`. The function takes the output name, launcher, step size, bin settings, pipe selection and control file.
 
 ```bash
 set -eu
@@ -256,10 +145,7 @@ python3 -B "$d/calcul66/espace.py" dat "$out" > "$out/espace.json"
 python3 -B "$d/calcul66/espace.py" dat "$out" --poche > "$out/poche.json"
 ```
 
-Pour la performance, dans un conteneur autorisé à deux CPU, conserver
-la fonction `jour` et les chemins précédents. Déclarer la capacité réelle
-de l'hôte via le lanceur du projet. Les compteurs de blocs attestent du
-chemin réellement utilisé.
+For performance measurements, use a container allocated two CPUs and retain the `jour` function and paths above. Declare actual host capacity through the project launcher. Block counters identify the code path used.
 
 ```bash
 code=1590
@@ -276,9 +162,7 @@ mesure reference calcul66 reference
 python3 -B "$d/calcul66/performance.py" dat "$out" > "$out/performance.json"
 ```
 
-Le second contrôle s'exécute avec une affinité unique et constante
-sur un CPU autorisé pendant les quatre journées. Fixer l'affinité du
-shell du conteneur avant d'exécuter ces commandes.
+For the second check, pin all four daily runs to the same permitted CPU. Set the container shell's CPU affinity before running these commands.
 
 ```bash
 export RAYON_NUM_THREADS=1 GAZFLOW_MAX_THREADS=1

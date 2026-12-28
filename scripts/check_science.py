@@ -1,4 +1,4 @@
-"""Contrôle hors ligne des renvois et des tableaux et graphiques scientifiques versionnés."""
+"""Check local links, tables and figures in the versioned scientific documentation offline."""
 
 import argparse
 import hashlib
@@ -31,7 +31,6 @@ def read(path):
 def number(value, digits, sign=False):
     return (
         format(value, ("+" if sign else "") + f".{digits}f")
-        .replace(".", ",")
         .replace("-", "−")
     )
 
@@ -43,16 +42,16 @@ def pressure_table():
         report["all"]["gazflow"]["n"] + omitted + len(report["failed"])
         != report["total"]
     ):
-        raise ValueError("Nombre de conduites incohérent dans le bilan de pression")
+        raise ValueError("Inconsistent pipe count in the pressure report")
     lines = [
-        "| Calcul | Conduites | Médiane (Pa) | 95e centile (Pa) | Maximum (Pa) |",
+        "| Calculation | Pipes | Median (Pa) | 95th percentile (Pa) | Maximum (Pa) |",
         "|---|---:|---:|---:|---:|",
     ]
     for subset, label in [
-        ("all", "Toutes les conduites retenues"),
-        ("changed", "Variation du débit ≥ 10 %"),
+        ("all", "All included pipes"),
+        ("changed", "Flow change ≥ 10%"),
     ]:
-        for model, title in [("gazflow", "GazFlow"), ("same_drop", "Chute conservée")]:
+        for model, title in [("gazflow", "GazFlow"), ("same_drop", "Unchanged pressure drop")]:
             row = report[subset][model]
             errors = (row["median_pa"], row["p95_pa"], row["worst"][1])
             lines.append(
@@ -61,30 +60,30 @@ def pressure_table():
                 + " |"
             )
     status = (
-        "Toutes les résolutions retenues aboutissent."
+        "All attempted solves succeeded."
         if not report["failed"]
-        else f"{len(report['failed'])} résolutions échouent."
+        else f"{len(report['failed'])} solves failed."
     )
     lines.append(
-        f"\nSur {report['total']} conduites, {omitted} sont écartées avant résolution. {status} Le débit change de sens sur {report['all']['reversed_flow']} conduites."
+        f"\nOf {report['total']} pipes, {omitted} were excluded before solving. {status} Flow reversed in {report['all']['reversed_flow']} pipes."
     )
     return "\n".join(lines)
 
 
 def stock_table():
     lines = [
-        "| Loi et cas de référence | Cas évalué | Conduites | Maximum relatif (%) | Maximum absolu (Nm³) |",
+        "| Reference model and case | Test case | Pipes | Maximum relative error (%) | Maximum absolute error (Nm³) |",
         "|---|---:|---:|---:|---:|",
     ]
     for file, label, cases in [
-        ("ports", "GERG-2008, cas 3", [2, 5]),
-        ("papay", "Papay, cas 1", [4]),
+        ("ports", "GERG-2008, case 3", [2, 5]),
+        ("papay", "Papay, case 1", [4]),
     ]:
         rows = read(HYDROGEN / f"comparaison-{file}.json")
         if sorted((r["case"], r["law"]) for r in rows) != [
             (c, m) for c in cases for m in ("ports", "uniform")
         ]:
-            raise ValueError(f"Séries de stock absentes ou redondantes dans {file}")
+            raise ValueError(f"Missing or duplicate linepack series in {file}")
         for row in rows:
             if row["law"] == "ports":
                 rel = abs(row["worst"][0]["error_pct"])
@@ -100,7 +99,7 @@ def nitrogen_table():
     models = {r["law"]: r["rows"] for r in reports if r["initial_pa"] == 5130000}
     samples = read(NITROGEN / "confrontation.json")["cases"]
     lines = [
-        "| Baisse depuis le repos (bar) | Délai mesuré (µs) | Écart gaz parfait (µs) | Écart Peng-Robinson (µs) | Écart HEOS (µs) |",
+        "| Drop from initial pressure (bar) | Measured delay (µs) | Ideal gas error (µs) | Peng-Robinson error (µs) | HEOS error (µs) |",
         "|---:|---:|---:|---:|---:|",
     ]
     for obs, *variants in zip(
@@ -112,7 +111,7 @@ def nitrogen_table():
             v["drop_bar"] != drop or abs(v["delay_us"] - delay - v["error_us"]) > 1e-6
             for v in variants
         ):
-            raise ValueError(f"Seuil ou délai d’azote incohérent à {drop} bar")
+            raise ValueError(f"Inconsistent nitrogen threshold or delay at {drop} bar")
         errors = " | ".join(number(v["error_us"], 1, True) for v in variants)
         lines.append(f"| {drop} | {number(delay, 1)} | {errors} |")
     return "\n".join(lines)
@@ -127,15 +126,15 @@ def triangle_deviations():
 def triangle_table():
     deviations = triangle_deviations()
     lines = [
-        "| Mesure | Erreur absolue moyenne | Maximum | Biais | Dans la précision de lecture |",
+        "| Quantity | Mean absolute error | Maximum | Bias | Within reading precision |",
         "|---|---:|---:|---:|---:|",
     ]
     for field, title in [
-        ("p2_bar_abs", "Pression 2 en bar"),
-        ("p3_bar_abs", "Pression 3 en bar"),
-        ("entry_1_sm3_s", "Entrée en Sm³/s"),
-        *((f"pipe_{i}_sm3_s", f"Conduite {i} en Sm³/s") for i in range(1, 4)),
-        ("linepack_msm3", "Stock en millions de Sm³"),
+        ("p2_bar_abs", "Pressure at node 2 (bar)"),
+        ("p3_bar_abs", "Pressure at node 3 (bar)"),
+        ("entry_1_sm3_s", "Inlet flow (Sm³/s)"),
+        *((f"pipe_{i}_sm3_s", f"Pipe {i} flow (Sm³/s)") for i in range(1, 4)),
+        ("linepack_msm3", "Linepack (million Sm³)"),
     ]:
         row = deviations[field]
         lines.append(
@@ -151,7 +150,7 @@ def update_block(text, key, table):
         or text.count(stop) != 1
         or text.index(start) > text.index(stop)
     ):
-        raise ValueError(f"Délimiteurs absents ou ambigus pour {key}")
+        raise ValueError(f"Missing or ambiguous delimiters for {key}")
     return (
         text[: text.index(start) + len(start)]
         + "\n"
@@ -161,24 +160,24 @@ def update_block(text, key, table):
     )
 
 
-LAWS = {"ideal": "Gaz parfait", "PR": "Peng-Robinson", "HEOS": "HEOS"}
+LAWS = {"ideal": "Ideal gas", "PR": "Peng-Robinson", "HEOS": "HEOS"}
 
 
 def eng2s_table():
     report = read(VALIDATION / "series/eng2s-d02/resultats.json")
     lines = [
-        "| Modèle | Erreur absolue moyenne | 95e centile | Erreur maximale | Couverture | Largeur |",
+        "| Model | Mean absolute error | 95th percentile | Maximum error | Coverage | Width |",
         "| --- | ---: | ---: | ---: | ---: | ---: |",
     ]
     for key, label in [
-        ("persistence", "Maintien de la dernière lecture"),
-        ("static", "Débits au même rang"),
-        ("dynamic", "Débits et leurs variations"),
+        ("persistence", "Last reading carried forward"),
+        ("static", "Flows at the same sample index"),
+        ("dynamic", "Flows and changes in flow"),
     ]:
         model = report["persistence"] if key == "persistence" else report["models"][key]
         row = model["all"]
         if row["count"] != 867 or model["peak"] is not None:
-            raise ValueError("Changement de la réserve EnG2S")
+            raise ValueError("EnG2S holdout set changed")
         metrics = " | ".join(number(row[field], 5) for field in ("mae", "p95", "max"))
         end = " | |" if key == "persistence" else (
             f" {row['covered']}/{row['count']} | {number(row['width'], 5)} |"
@@ -194,7 +193,7 @@ def missing_passages():
         if case["law"] == "HEOS" and case["initial_pa"] == 5130000
     )
     lines = [
-        "| Capteur | Position (m) | Baisse (bar) | Délai HEOS à 5,13 MPa (ms) | Avance minimale du calcul (ms) |",
+        "| Sensor | Position (m) | Pressure drop (bar) | HEOS delay at 5.13 MPa (ms) | Minimum lead of prediction (ms) |",
         "|---|---:|---:|---:|---:|",
     ]
     positions = report["positions_m"]
@@ -204,7 +203,7 @@ def missing_passages():
         for ref, obs, model in zip(origin, levels, speeds, strict=True):
             drop = obs["drop_bar"]
             if ref["drop_bar"] != drop or model["drop_bar"] != drop:
-                raise ValueError("Seuil de pression incohérent")
+                raise ValueError("Inconsistent pressure threshold")
             window = (report["source"]["window_us"][1] - ref["time_us"]) / 1000
             delay = 1000 * (pos - positions["PT201"]) / model["speed_m_s"]
             if obs["time_us"] is None and delay <= window:
@@ -216,12 +215,12 @@ def missing_passages():
 
 def delay_table():
     lines = [
-        "| Pression absolue supposée (MPa) | Loi | EAM plafonnée sur 55 (ms) | EAM sur 42 (ms) | Biais sur 42 (ms) | Avant la borne basse | Après la borne haute |",
+        "| Assumed absolute pressure (MPa) | Model | Clipped MAE over 55 (ms) | MAE over 42 (ms) | Bias over 42 (ms) | Before lower bound | After upper bound |",
         "|---:|---|---:|---:|---:|---:|---:|",
     ]
     for row in read(NITROGEN / "trajet/delais.json")["summary"]:
         if row["counts"] != {"paired": 42, "both_censored": 9, "observation_censored": 4}:
-            raise ValueError("Nombre de passages observables modifié")
+            raise ValueError("Number of observable crossings changed")
         metrics = " | ".join(
             number(row[key] / 1000, 3)
             for key in ("clipped_mae_us", "paired_mae_us", "paired_bias_us")
@@ -234,7 +233,7 @@ def delay_table():
 
 def sonic_table():
     lines = [
-        "| Loi à 5,13 MPa | Pression sonique (MPa) | Premier contact (ms) | Débit (kg/s) | Masse sortie (kg) | Travail de pression sortant (kJ) |",
+        "| Model at 5.13 MPa | Sonic pressure (MPa) | First contact (ms) | Mass flow (kg/s) | Mass released (kg) | Outgoing pressure work (kJ) |",
         "|---|---:|---:|---:|---:|---:|",
     ]
     for model in read(NITROGEN / "trajet/bilans.json"):
@@ -255,9 +254,9 @@ def wall_table():
     if [(r["darcy"], r["cells"]) for r in cases] != [
         (f, n) for f in (0., 0.01) for n in (512, 1024, 2048)
     ]:
-        raise ValueError("Grilles de frottement incomplètes")
+        raise ValueError("Incomplete friction test grids")
     lines = [
-        "| MPa absolus | Darcy | EAM sur 55 plafonnée | EAM sur 42 | Biais sur 42 | Prédits seuls | Doubles censures | Avant / après les bornes |",
+        "| Absolute pressure (MPa) | Darcy | Clipped MAE over 55 | MAE over 42 | Bias over 42 | Predicted only | Both censored | Before / after bounds |",
         "|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for pressure in (5130000, 5230000):
@@ -268,7 +267,7 @@ def wall_table():
             if (counts["paired"] != 42 or sum(counts.values()) != 55
                     or missing + counts["both_censored"] != 13
                     or sum(r["counts"]["paired"] for r in row["levels"]) != 42):
-                raise ValueError("Passages de la détente avec frottement incohérents")
+                raise ValueError("Inconsistent threshold crossings during expansion with friction")
             factor = number(case["darcy"], 3) if case["darcy"] else "0"
             lines.append(
                 f"| {number(pressure / 1e6, 2)} | {factor} | {number(row['clipped_mae_us'] / 1000, 3)} | "
@@ -281,18 +280,18 @@ def wall_table():
 def dew_table():
     report = read(VALIDATION / "hydrates-e08/rosee/confrontation.json")
     lines = [
-        "| Série | Paires | Biais (K) | Erreur absolue moyenne (K) | Maximum absolu (K) | Températures dans la plage de sensibilité |",
+        "| Series | Pairs | Bias (K) | Mean absolute error (K) | Maximum absolute error (K) | Temperatures in sensitivity range |",
         "|---|---:|---:|---:|---:|---:|",
     ]
     for key, label in [
-        ("frost", "Frost, ensemble"),
-        ("frost_up_to_284_01_k", "dont à 283,89 K"),
-        ("frost_above_284_01_k", "dont au-dessus de 284,01 K"),
-        ("fonseca", "Fonseca et von Solms"),
+        ("frost", "Frost, all points"),
+        ("frost_up_to_284_01_k", "Subset at 283.89 K"),
+        ("frost_above_284_01_k", "Subset above 284.01 K"),
+        ("fonseca", "Fonseca and von Solms"),
     ]:
         row = report[key]
         if row["incomplete"] or not 0 <= row["in_sensitivity"] <= row["count"]:
-            raise ValueError(f"Sensibilité de rosée à revoir pour {label}")
+            raise ValueError(f"Check dew point sensitivity for {label}")
         metrics = " | ".join(
             number(row[key], 3) for key in ("bias_k", "mae_k", "maximum_abs_k")
         )
@@ -307,26 +306,26 @@ def scaling_table():
     order = [(pair, n) for pair in range(21) for n in ((2, 1) if pair % 2 else (1, 2))]
     if ([(r["pair"], r["threads"]) for r in rows] != order
             or report["cpu_quota"] != 2 or report["max_step_s"] != 300):
-        raise ValueError("Ordre ou réglages de la campagne parallèle incorrects")
+        raise ValueError("Incorrect parallel benchmark order or settings")
     gaps = read(root / "ecarts-288.json")
     previous = read(root / "mesures-600bb6e.json")
     if (gaps["steps"] != 288 or gaps["input_hashes"] != report["input_sha256"]
             or gaps["candidate"]["binary"] != report["binary_sha256"]
             or gaps["base"]["binary"] != previous["build_sha256"]["base"]):
-        raise ValueError("Rattachement incorrect des deux campagnes à 288 pas")
+        raise ValueError("Incorrect provenance for the two 288-step benchmarks")
     for n in (300, 3600):
         timing = read(root / f"horaire-{n}.json")
         if (timing["binary"] != report["binary_sha256"] or timing["adaptive_max_s"] != n
                 or timing["input_hashes"] != report["input_sha256"]
                 or not timing["passed"] or not timing["reference_adequate"]):
-            raise ValueError("Changement des résultats du contrôle horaire")
+            raise ValueError("Hourly check results changed")
     for row in rows:
         if (not all(type(row[k]) in (int, float) and isfinite(row[k]) and row[k] > 0
                     for k in ("simulate_ms", "elapsed_s", "cpu_s", "rss_kib"))
                 or row["simulate_ms"] > row["elapsed_s"] * 1000):
-            raise ValueError("Mesure de durée ou mémoire incorrecte")
+            raise ValueError("Invalid runtime or memory measurement")
     lines = [
-        "| Fils | Simulation médiane (s) | 95e centile (s) | Processus médian (s) | CPU médian (s) | Pic résident médian (Mio) | Sous 2 s |",
+        "| Threads | Median simulation time (s) | 95th percentile (s) | Median process time (s) | Median CPU time (s) | Median peak RSS (MiB) | Under 2 s |",
         "|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for n in (1, 2):
@@ -342,21 +341,21 @@ def scaling_table():
 def gerg_table():
     report = read(VALIDATION / "cases/gerg-nist-grid/precision.json")
     lines = [
-        "| Gaz | Densité avant | Après | Incréments avant | Après | Variations de signe opposé avant et après |",
+        "| Gas | Density before | After | Increments before | After | Wrong-sign changes before and after |",
         "|---|---:|---:|---:|---:|---:|",
     ]
-    for key, name in [("methane_pur", "Méthane pur"), ("gaz_h", "Gaz H")]:
+    for key, name in [("methane_pur", "Pure methane"), ("gaz_h", "H-gas")]:
         gas = report["results"][key]
         for field, count in (("centers", 50), ("increments", 100)):
             row = gas[field]
             if row["count"] != count or row["improved"] + row["worse"] + row["unchanged"] != count:
-                raise ValueError(f"Grille de précision incomplète pour {name}")
+                raise ValueError(f"Incomplete precision grid for {name}")
         values = " | ".join(
             number(gas[metric][arm + "_mean_ulp"], 3)
             for metric in ("centers", "increments") for arm in ("before", "after")
         )
         lines.append(
-            f"| {name} | {values} | {gas['negative_steps_before']} puis {gas['negative_steps_after']} |"
+            f"| {name} | {values} | {gas['negative_steps_before']} then {gas['negative_steps_after']} |"
         )
     return "\n".join(lines)
 
@@ -368,7 +367,7 @@ def energy_table():
     arms = [data["hold"], data["redistribute"]]
     if (data["pricing"] != {"gas_eur_per_kg": 0.5, "hypothetical": True, "electrical_input_mwh": 0}
             or (data["steps"], data["step_s"]) != (288, 300)):
-        raise ValueError("Hypothèses économiques du 582 modifiées")
+        raise ValueError("GasLib-582 economic assumptions changed")
     for day, arm in zip(days, arms, strict=True):
         if (not day["accepted"] or day["journal_sha256"] != arm["journal_sha256"]
                 or day["protocol_sha256"] != data["protocol_sha256"]
@@ -377,15 +376,15 @@ def energy_table():
                 or arm["gas_purchase_eur"] != arm["supply_kg"] * 0.5
                 or arm["fuel_part_eur"] != arm["fuel_kg"] * 0.5
                 or arm["gas_net_of_stock_eur"] != (arm["supply_kg"] - arm["change_kg"]) * 0.5):
-            raise ValueError("Valorisation incompatible avec les bilans du 582")
-    lines = ["| Mesure sur 24 h | Maintien | Redistribution |", "|---|---:|---:|"]
+            raise ValueError("Costs inconsistent with GasLib-582 balances")
+    lines = ["| 24 h quantity | Hold | Redistribution |", "|---|---:|---:|"]
     for field, label in [
-        ("delivery_kg", "Livraison (kg)"), ("fuel_kg", "Combustible (kg)"),
-        ("shaft_mwh", "Énergie à l’arbre (MWh)"), ("drive_input_mwh", "Énergie d’entrée sur PCI (MWh)"),
+        ("delivery_kg", "Delivery (kg)"), ("fuel_kg", "Fuel (kg)"),
+        ("shaft_mwh", "Shaft energy (MWh)"), ("drive_input_mwh", "Energy input on an LHV basis (MWh)"),
     ]:
         if data["redistribute_minus_hold"][field] != arms[1][field] - arms[0][field]:
-            raise ValueError(f"Écart du 582 incorrect pour {field}")
-        values = " | ".join(f"{r[field]:,.3f}".replace(",", " ").replace(".", ",") for r in arms)
+            raise ValueError(f"Incorrect GasLib-582 difference for {field}")
+        values = " | ".join(f"{r[field]:,.3f}".replace(",", " ") for r in arms)
         lines.append(f"| {label} | {values} |")
     return "\n".join(lines)
 
@@ -394,12 +393,12 @@ def mass_table():
     directory = VALIDATION / "nominations/c12-day582"
     data = read(directory / "bilans.json")
     lines = [
-        "| Journée | Défaut cumulé du solveur (kg) | Bilan externe (kg) | Somme des écarts absolus locaux (kg) | Verdict |",
+        "| Day | Cumulative solver residual (kg) | External balance (kg) | Sum of absolute local residuals (kg) | Verdict |",
         "|---|---:|---:|---:|---|",
     ]
     expected = [(old, trial) for old in (True, False) for trial in ("hold", "redistribute")]
     if [(r["historical"], r["trial"]) for r in data] != expected:
-        raise ValueError("Ordre des campagnes de bilan incorrect")
+        raise ValueError("Balance runs in the wrong order")
     for row in data:
         if (row["count"] != 278 * 288 or row["steps"] != 288
                 or row["protocol_sha256"] != data[0]["protocol_sha256"]
@@ -409,12 +408,12 @@ def mass_table():
                 or row["min_nomination_margin_pa"] < 0
                 or abs(row["balance_kg"]) > 1e-4 or abs(row["change_kg"]) > 1
                 or row["accepted"] != (abs(row["solver_balance_kg"]) <= 1e-7)):
-            raise ValueError("Bilan du 582 incohérent")
-        trial = "Maintien" if row["trial"] == "hold" else "Redistribution"
-        arm = "historique" if row["historical"] else "après correction"
-        verdict = "Conforme" if row["accepted"] else "Refus"
+            raise ValueError("Inconsistent GasLib-582 balance")
+        trial = "Hold" if row["trial"] == "hold" else "Redistribution"
+        arm = "historical" if row["historical"] else "after correction"
+        verdict = "Accepted" if row["accepted"] else "Rejected"
         metrics = " | ".join(
-            f"{row[key]:.4e}".replace(".", ",").replace("-", "−")
+            f"{row[key]:.4e}".replace("-", "−")
             for key in ("solver_balance_kg", "balance_kg", "absolute_cells_kg")
         )
         lines.append(f"| {trial}, {arm} | {metrics} | {verdict} |")
@@ -425,24 +424,24 @@ def service_grid_table():
     base = VALIDATION / "transient/b14"
     report = read(base / "maillage11.json")
     if report["protocol_sha256"] != hashlib.sha256((base / "protocole-maillage11.md").read_bytes()).hexdigest():
-        raise ValueError("Protocole des trois journées modifié")
-    variants = {"nominal": "Nominal", "peak": "Pointe", "outage": "Indisponibilité"}
+        raise ValueError("Three-day protocol changed")
+    variants = {"nominal": "Nominal", "peak": "Peak", "outage": "Outage"}
     grids = [(300, 28), (150, 28), (75, 28), (150, 56), (75, 56), (75, 112)]
     if set(report["studies"]) != set(variants):
-        raise ValueError("Variantes manquantes ou inattendues")
-    rows = ["| Journée | Pas (s) | Cellules par conduite | Marge minimale (Pa) | Bilan signé (kg) | Décision |",
+        raise ValueError("Missing or unexpected variants")
+    rows = ["| Day | Step (s) | Cells per pipe | Minimum margin (Pa) | Signed balance (kg) | Decision |",
             "|---|---:|---:|---:|---:|---|"]
     for variant, name in variants.items():
         cases = report["studies"][variant]["cases"]
         if [(c["step_s"], c["cells"]) for c in cases] != grids:
-            raise ValueError("Grilles de service différentes du protocole")
+            raise ValueError("Service grids differ from the protocol")
         for c in cases:
             residual, margin = c["residual_kg"], c["margin_pa"]
             if not (isfinite(margin) and isfinite(residual)) or (
                     not c["issues"] and (abs(residual) > 1e-7 or margin < -1)):
-                raise ValueError("Décision incohérente sur le 11")
-            verdict = "Refus" if c["issues"] else "Acceptée"
-            mass = f"{residual:+.3e}".replace(".", ",")
+                raise ValueError("Inconsistent decision for GasLib-11")
+            verdict = "Rejected" if c["issues"] else "Accepted"
+            mass = f"{residual:+.3e}"
             rows.append(f"| {name} | {c['step_s']} | {c['cells']} | {number(margin, 2)} | {mass} | {verdict} |")
     return "\n".join(rows)
 
@@ -452,31 +451,31 @@ def service_grid_delta_table():
     fields = ("pressure_pa", "flow_kg_s", "fuel_kg_s", "stock_kg", "change_kg")
     grids = [(300, 28), (150, 28), (75, 28), (150, 56), (75, 56), (75, 112)]
     comparisons = [(0, 1), (1, 2), (2, 4), (4, 5), (3, 4), (0, 5)]
-    rows = ["| Journée | Pression (Pa) | Débit (kg/s) | Combustible (kg/s) | Stock (kg) | Variation depuis 0 (kg) |",
+    rows = ["| Day | Pressure (Pa) | Mass flow (kg/s) | Fuel (kg/s) | Linepack (kg) | Change since t = 0 (kg) |",
             "|---|---:|---:|---:|---:|---:|"]
-    for variant, name in (("nominal", "Nominal"), ("peak", "Pointe"), ("outage", "Indisponibilité")):
+    for variant, name in (("nominal", "Nominal"), ("peak", "Peak"), ("outage", "Outage")):
         data = report["studies"][variant]
         pairs = data["pairs"]
         for pair, (i, j) in zip(pairs, comparisons, strict=True):
             if tuple(pair["left"]) != grids[i] or tuple(pair["right"]) != grids[j]:
-                raise ValueError("Paire de maillages incorrecte")
+                raise ValueError("Incorrect grid pair")
             if pair["stride_s"] != grids[i][0]:
-                raise ValueError("Pas de comparaison incompatible")
+                raise ValueError("Incompatible comparison interval")
         fine = data["fine_time_at_300s"]
         if fine["stride_s"] != 300:
-            raise ValueError("Le raffinement temporel exige des dates communes à 300 s")
+            raise ValueError("Time refinement requires common timestamps every 300 s")
         for pair in [*pairs, fine]:
             for field in fields:
                 peak = pair["maxima"][field]
                 if (not isfinite(peak["abs"]) or peak["abs"] < 0
                         or not 0 < peak["time_s"] <= 86400 or peak["time_s"] % pair["stride_s"]):
-                    raise ValueError("Maximum ou date hors grille")
+                    raise ValueError("Invalid maximum or off-grid timestamp")
         for axis, coarse, refined in (("time", pairs[0], fine), ("space", pairs[2], pairs[3])):
             flags = {k: coarse["maxima"][k]["abs"] > refined["maxima"][k]["abs"] for k in fields}
             if flags != data[f"decreasing_{axis}"] or not all(flags.values()):
-                raise ValueError("Revoir la conclusion sur les écarts décroissants")
+                raise ValueError("Recheck the conclusion that differences decrease")
         pressure, flow, fuel, stock, change = [pairs[-1]["maxima"][f]["abs"] for f in fields]
-        fuel_text = f"{fuel:.2e}".replace(".", ",")
+        fuel_text = f"{fuel:.2e}"
         rows.append(f"| {name} | {number(pressure, 3)} | {number(flow, 7)} | {fuel_text} | "
                     f"{number(stock, 3)} | {number(change, 3)} |")
     return "\n".join(rows)
@@ -486,19 +485,19 @@ def hydrogen_jt_table():
     report = read(VALIDATION / "h2-binary-thermophysics/detente-h2/resultats.json")
     points = report["isotherms"]
     if set(points) != {str(298.15 + 25 * i) for i in range(6)}:
-        raise ValueError("Isothermes de détente inattendues")
-    lines = ["| T (K) | Mesures | Biais | Écart absolu moyen | Maximum absolu | Au-delà de u | Au-delà de 2u + 0,005 |",
+        raise ValueError("Unexpected expansion isotherms")
+    lines = ["| T (K) | Measurements | Bias | Mean absolute deviation | Maximum absolute deviation | Beyond u | Beyond 2u + 0.005 |",
              "|---|---:|---:|---:|---:|---:|---:|"]
     for key in ("count", "negative", "beyond_u", "beyond_2u_rounding"):
         if report["overall"][key] != sum(x[key] for x in points.values()):
-            raise ValueError("Décompte de détente incohérent")
+            raise ValueError("Inconsistent expansion counts")
     for t, r in [*sorted(points.items()), ("Total", report["overall"])]:
         n = r["count"]
         if (n != (84 if t == "Total" else 14) or not 0 <= r["beyond_2u_rounding"] <= r["beyond_u"] <= n
                 or not 0 <= r["negative"] <= n or not isfinite(r["max_abs"])
                 or not abs(r["mean_signed"]) <= r["mean_abs"] <= r["max_abs"]):
-            raise ValueError("Écarts de détente incohérents")
-        lines.append(f"| {t.replace('.', ',')} | {n} | {number(r['mean_signed'], 5, True)} | "
+            raise ValueError("Inconsistent expansion deviations")
+        lines.append(f"| {t} | {n} | {number(r['mean_signed'], 5, True)} | "
                      f"{number(r['mean_abs'], 5)} | {number(r['max_abs'], 5)} | "
                      f"{r['beyond_u']} | {r['beyond_2u_rounding']} |")
     return "\n".join(lines)
@@ -506,24 +505,24 @@ def hydrogen_jt_table():
 
 def bukacek_tables():
     data = read(VALIDATION / "hydrates-e08/rosee/bukacek/resultats.json")
-    contents = ["| Teneur à T et P mesurées | Hors domaine | Comparaisons | Biais relatif | Erreur absolue relative moyenne | Maximum absolu relatif |",
+    contents = ["| Water content at measured T and P | Out of range | Comparisons | Relative bias | Mean absolute relative error | Maximum absolute relative error |",
                 "|---|---:|---:|---:|---:|---:|"]
-    temperatures = ["| Température à y et P mesurées | Racines encadrées | Biais (K) | Erreur absolue moyenne (K) | Maximum absolu (K) | Effet maximal de la base sèche (K) |",
+    temperatures = ["| Temperature at measured y and P | Bracketed roots | Bias (K) | Mean absolute error (K) | Maximum absolute error (K) | Maximum dry-basis effect (K) |",
                     "|---|---:|---:|---:|---:|---:|"]
-    for key, name, total, outside in [("frost", "Frost et al.", 22, 6), ("fonseca", "Fonseca et von Solms", 6, 0)]:
+    for key, name, total, outside in [("frost", "Frost et al.", 22, 6), ("fonseca", "Fonseca and von Solms", 6, 0)]:
         row = data[key]
         water, temp = row["content_percent"], row["temperature_k"]
         n, m = water["count"], temp["count"]
         if (row["total"] != total or row["outside"] != outside or n + outside != total
                 or m + row["unbracketed"] != n or m != row["dry_pairs"] or not 0 < m <= n
                 or not 0 <= row["max_dry_shift_k"] < float("inf")):
-            raise ValueError("Couverture de Bukacek différente de celle des archives")
+            raise ValueError("Bukacek coverage differs from archived results")
         for errors in (water, temp):
             if not abs(errors["bias"]) <= errors["mae"] <= errors["maximum_abs"] < float("inf"):
-                raise ValueError("Écarts de Bukacek incompatibles")
+                raise ValueError("Inconsistent Bukacek errors")
         contents.append(f"| {name} | {outside} | {n} | {number(water['bias'], 2, True)} % | "
                         f"{number(water['mae'], 2)} % | {number(water['maximum_abs'], 2)} % |")
-        temperatures.append(f"| {name} | {m} sur {n} | {number(temp['bias'], 3, True)} | "
+        temperatures.append(f"| {name} | {m} of {n} | {number(temp['bias'], 3, True)} | "
                             f"{number(temp['mae'], 3)} | {number(temp['maximum_abs'], 3)} | "
                             f"{number(row['max_dry_shift_k'], 3)} |")
     return "\n".join(contents), "\n".join(temperatures)
@@ -533,9 +532,9 @@ def paired_dew_table():
     base = VALIDATION / "hydrates-e08/rosee/bukacek"
     original = read(base / "resultats.json")
     data = read(base / "apparie.json")
-    rows = ["| Publication | Paires | Écart moyen absolu Bukacek (K) | HEOS (K) | Plus proche avec Bukacek | Plus proche avec HEOS | Égalités |",
+    rows = ["| Publication | Pairs | Bukacek mean absolute deviation (K) | HEOS (K) | Bukacek closer | HEOS closer | Ties |",
             "|---|---:|---:|---:|---:|---:|---:|"]
-    for key, name in (("frost", "Frost et al."), ("fonseca", "Fonseca et von Solms")):
+    for key, name in (("frost", "Frost et al."), ("fonseca", "Fonseca and von Solms")):
         r, ref = data[key], original[key]
         a, b = r["bukacek"], r["heos"]
         n = a["count"]
@@ -545,7 +544,7 @@ def paired_dew_table():
                                          heos_only_missing=0, both_missing=0)
                 or sum(wins) != n or not all(type(v) is int and v >= 0 for v in wins)
                 or not abs(b["bias"]) <= b["mae"] <= b["maximum_abs"] < float("inf")):
-            raise ValueError("Échantillon de rosée non apparié")
+            raise ValueError("Unpaired dew point sample")
         rows.append(f"| {name} | {n} | {number(a['mae'], 3)} | {number(b['mae'], 3)} | "
                     f"{wins[0]} | {wins[1]} | {wins[2]} |")
     return "\n".join(rows)
@@ -567,33 +566,33 @@ def replication_table():
     for row in report:
         key = (row["relative_tolerance"], row["hours"], row["copies"], row["hourly"])
         if type(row["hourly"]) is not bool or key not in expected or key in cases:
-            raise ValueError(f"R08, configuration inattendue ou dupliquée {key}")
+            raise ValueError(f"R08, unexpected or duplicate configuration {key}")
         errors = row["max_abs"]
         if errors.keys() != limits.keys() or not all(
             0 <= errors[name] <= limit for name, limit in limits.items()
         ) or row["pass"] is not True:
-            raise ValueError(f"R08, verdict ou seuil non respecté {key}")
+            raise ValueError(f"R08, verdict or threshold violated {key}")
         stock = key[2] * 900 * (3145728 - 16384 * key[1] - 0.5) / 131072
         if not abs(row["final_kg"] - stock) <= limits["stock_kg"] or not all(
             0 < row[name] and isfinite(row[name]) for name in ("elapsed_s", "peak_kib")
         ):
-            raise ValueError(f"R08, stock ou mesure invalide {key}")
+            raise ValueError(f"R08, invalid linepack or measurement {key}")
         cases[key] = row
     if cases.keys() != expected:
-        raise ValueError("R08, campagne incomplète")
+        raise ValueError("R08, incomplete test series")
     for (tol, h, n, _), row in cases.items():
         other = cases[tol, h, n, True]
         if any(other[k] != row[k] for k in ("final_kg", "max_abs")):
-            raise ValueError("R08, les deux modes divergent")
+            raise ValueError("R08, output modes disagree")
     lines = [
-        "| Tolérance | Sortie | Durée (s) | Pic (Kio) | Pas (kg) | Cumul (kg) |",
+        "| Tolerance | Output | Runtime (s) | Peak (KiB) | Per step (kg) | Cumulative (kg) |",
         "|---|---|---:|---:|---:|---:|",
     ]
     for tol, label in precisions.items():
-        for hourly, mode in [(False, "Finale"), (True, "Horaire")]:
+        for hourly, mode in [(False, "Final"), (True, "Hourly")]:
             row = cases[tol, 24, 2112, hourly]
             errors = row["max_abs"]
-            step, total = [f"{errors[k]:.4e}".replace(".", ",").replace("-", "−")
+            step, total = [f"{errors[k]:.4e}".replace("-", "−")
                            for k in ("step_kg", "cumulative_kg")]
             lines.append(
                 f"| {label} | {mode} | {number(row['elapsed_s'], 6)} | {row['peak_kib']} | {step} | {total} |"
@@ -608,16 +607,16 @@ def coupled_table():
     limits = protocol["decision"]
     digest = hashlib.sha256((folder / "coupled.json").read_bytes()).hexdigest()
     if report["manifest"]["sources"]["coupled.json"] != digest or report["passed"] is not True:
-        raise ValueError("D02, protocole ou verdict divergent")
+        raise ValueError("D02, protocol or verdict mismatch")
     lines = [
-        "| Grandeur | Méthode | Erreur moyenne absolue (282 dates communes) | Maintien | Maximum | Couverture |",
+        "| Quantity | Method | Mean absolute error (282 shared timestamps) | Persistence | Maximum | Coverage |",
         "|---|---|---:|---:|---:|---:|",
     ]
     for key, label, decimals, bound in [
-        ("pressure_pa_abs", "Pression (Pa)", 2, limits["pressure_max_abs_error_pa"]),
-        ("flow_kg_s", "Débit (kg/s)", 5, limits["flow_max_abs_error_kg_s"]),
+        ("pressure_pa_abs", "Pressure (Pa)", 2, limits["pressure_max_abs_error_pa"]),
+        ("flow_kg_s", "Mass flow (kg/s)", 5, limits["flow_max_abs_error_kg_s"]),
     ]:
-        for mode, name in [("snapshot", "Instantané"), ("window", "Fenêtre")]:
+        for mode, name in [("snapshot", "Snapshot"), ("window", "Window")]:
             result = report["reports"][mode]
             row = result[key]
             refusals = protocol["estimator"][mode + "_refusals"]
@@ -629,7 +628,7 @@ def coupled_table():
                 and 0 <= row["common_mae"] <= row["max_abs"] <= bound
                 and row["common_mae"] < row["previous_snapshot_mae"] and isfinite(row["previous_snapshot_mae"])
             ):
-                raise ValueError(f"D02, résultat incohérent pour {mode} et {key}")
+                raise ValueError(f"D02, inconsistent result for {mode} and {key}")
             values = [number(row[k], decimals) for k in ("common_mae", "previous_snapshot_mae", "max_abs")]
             lines.append(f"| {label} | {name} | " + " | ".join(values) + f" | {row['covered']}/{n} |")
     return "\n".join(lines)
@@ -638,15 +637,15 @@ def coupled_table():
 def vessel_table():
     report = read(VESSEL / "comparaison.json")
     lines = [
-        "| Décharge | Hypothèse | Biais | Erreur absolue moyenne | Maximum absolu | Intersections | Avec marge de lecture |",
+        "| Blowdown | Assumption | Bias | Mean absolute error | Maximum absolute error | Intersections | With reading allowance |",
         "|---|---|---:|---:|---:|---:|---:|",
     ]
-    for key, name in [("fast", "Rapide"), ("slow", "Lente")]:
-        for model, label in [("adiabatic", "Adiabatique"), ("isothermal", "Isotherme")]:
+    for key, name in [("fast", "Fast"), ("slow", "Slow")]:
+        for model, label in [("adiabatic", "Adiabatic"), ("isothermal", "Isothermal")]:
             row = report[key][model]
             if not (0 <= row["compatible"] <= row["expanded"] <= row["count"] == 48
                     and all(isfinite(row[k]) for k in ("bias", "mae", "max_abs"))):
-                raise ValueError("Résultats de décharge incohérents")
+                raise ValueError("Inconsistent blowdown results")
             lines.append(f"| {name} | {label} | {number(row['bias'], 5, True)} | {number(row['mae'], 5)} "
                          f"| {number(row['max_abs'], 5)} | {row['compatible']}/48 | {row['expanded']}/48 |")
     return "\n".join(lines)
@@ -657,9 +656,9 @@ def vessel_passage_table():
     checks = report["numerique"]
     if not (checks["passages"] == 36 and 0 <= checks["ecart_max"] < 1e-7
             and 0 <= checks["variation_simpson"] < 1e-9):
-        raise ValueError("Échec du contrôle des temps de passage")
+        raise ValueError("Threshold crossing time check failed")
     lines = [
-        "| p/p₀ | Plage rapide | Adiabatique | Isotherme | Plage lente | Adiabatique | Isotherme |",
+        "| p/p₀ | Fast test range | Adiabatic | Isothermal | Slow test range | Adiabatic | Isothermal |",
         "|---:|---:|---:|---:|---:|---:|---:|",
     ]
     targets = [0.8, 0.6, 0.4, 0.25, 0.15]
@@ -668,12 +667,12 @@ def vessel_passage_table():
         for row in (fast, slow):
             lo, hi = row["debut"], row["fin"]
             if not (row["exploitable"] is True and row["cible"] == target and 0 <= lo <= hi <= 6):
-                raise ValueError("Lecture de pression incohérente")
-            cells.append(f"{number(lo, 3)} à {number(hi, 3)}")
+                raise ValueError("Inconsistent pressure reading")
+            cells.append(f"{number(lo, 3)} to {number(hi, 3)}")
             for key in ("adiabatic", "isothermal"):
                 t = row[key]["tau"]
                 if not 0 < t <= 6 or row[key]["compatible"] is not (lo <= t <= hi):
-                    raise ValueError("Passage et verdict incompatibles")
+                    raise ValueError("Crossing and verdict disagree")
                 cells.append(number(t, 3))
         lines.append("| " + " | ".join(cells) + " |")
     return "\n".join(lines)
@@ -683,7 +682,7 @@ def reserve_table():
     report = read(ROOT / "docs/testing/observation-prevision-r12-reserves.json")
     rows = report["runs"]
     lines = [
-        "| Tirage | Phase (min) | Maximum initial | Maximum protégé | Erreur moyenne absolue protégée | Persistance |",
+        "| Draw | Phase (min) | Original maximum | Guarded maximum | Guarded mean absolute error | Persistence |",
         "|---|---:|---:|---:|---:|---:|",
     ]
     keys = []
@@ -694,7 +693,7 @@ def reserve_table():
         if not (inputs == guarded["fixture"] and base["snapshot"] == guarded["snapshot"]
                 and base["policy"] == "original" and guarded["policy"] == "conflict_guard"
                 and base["common"][2] == guarded["common"][2]):
-            raise ValueError("R12, comparaison non appariée")
+            raise ValueError("R12, unpaired comparison")
         for r in (base, guarded):
             common = r["common"]
             if not (len(common) == 3 and all(c["samples"] == 4191 for c in common)
@@ -704,36 +703,36 @@ def reserve_table():
                     and 0 <= r["snapshot"]["max_abs_pa"] <= 175
                     and r["window"]["max_abs_pa"] == abs(r["worst_window"]["estimate_pa"] - r["worst_window"]["truth_pa"])
                     and r["window_gate_passes"] == (r["window"]["max_abs_pa"] <= 300)):
-                raise ValueError("R12, données ou seuils incohérents")
+                raise ValueError("R12, inconsistent data or thresholds")
         if not guarded["window_gate_passes"] or len(guarded["switched_minutes"]) != 6:
-            raise ValueError("R12, échec de la fenêtre protégée")
+            raise ValueError("R12, guarded window failed")
         values = [base["window"]["max_abs_pa"], guarded["window"]["max_abs_pa"],
                   guarded["common"][1]["mae_pa"], guarded["common"][2]["mae_pa"]]
         lines.append(f"| {i} | {phase} | " + " | ".join(number(v, 2) for v in values) + " |")
     if len(set(keys)) != 5 or len(keys) != 5 or hashlib.sha256("".join(keys).encode()).hexdigest() != report["sha256_keys"]:
-        raise ValueError("R12, tirages différents du scellement")
+        raise ValueError("R12, draws differ from the sealed set")
     return "\n".join(lines)
 
 
 def demand_table():
     report = read(ROOT / "docs/testing/forecast-d03/variation-odre.json")
-    series = {"distribution-natran": "Distribution hors Teréga", "distribution-terega": "Distribution Teréga",
+    series = {"distribution-natran": "Distribution excluding Teréga", "distribution-terega": "Teréga distribution",
               "distribution-idf": "Île-de-France", "distribution-occitanie": "Occitanie",
-              "centrales-natran": "Centrales"}
-    lines = ["| Réception | Série | Pointes | MAE réf. | MAE variante | En pointe réf. | En pointe variante |",
+              "centrales-natran": "Power plants"}
+    lines = ["| Receipt | Series | Peaks | Baseline MAE | Variant MAE | Baseline peak MAE | Variant peak MAE |",
              "|---|---|---:|---:|---:|---:|---:|"]
-    for mode, delay in (("main", "Rapide"), ("sensitivity", "Tardive")):
+    for mode, delay in (("main", "Fast"), ("sensitivity", "Late")):
         if set(report[mode]) != set(series):
-            raise ValueError("Séries ODRÉ différentes du plan")
+            raise ValueError("ODRÉ series differ from the plan")
         for key, name in series.items():
             case = report[mode][key]
             n = case["peaks"]["pairs"]
             if case["grid"] != 7296 or case["all"]["pairs"] != 7248 or not 0 < n <= 7248:
-                raise ValueError("Dénominateurs ODRÉ incohérents")
+                raise ValueError("Inconsistent ODRÉ denominators")
             values = [case[group][model]["mae_mwh"] for group in ("all", "peaks")
                       for model in ("baseline", "variation")]
             if any(not isfinite(x) or x < 0 for x in values):
-                raise ValueError("Erreur absolue ODRÉ invalide")
+                raise ValueError("Invalid ODRÉ absolute error")
             lines.append(f"| {delay} | {name} | {n} | " + " | ".join(number(x, 2) for x in values) + " |")
     return "\n".join(lines)
 
@@ -748,29 +747,29 @@ def sonic_refinement_table(real):
         rows = [{"cells": r["cells"], "modes": {m: data[m][i] for m in modes}}
                 for i, r in enumerate(data["uniform"])]
     if [r["cells"] for r in rows] != [256, 512, 1024, 2048]:
-        raise ValueError("Grilles de détente inattendues")
-    lines = ["| Cellules | Traversées | Relais (ms) | Max. accepté (Pa) | Max. prédicteur (Pa) | Max. accepté dès 10 ms (Pa) |",
+        raise ValueError("Unexpected expansion grids")
+    lines = ["| Cells | Cell transits | Handover (ms) | Accepted maximum (Pa) | Predictor maximum (Pa) | Accepted maximum from 10 ms (Pa) |",
              "|---:|---:|---:|---:|---:|---:|"]
     for row, count in zip(rows, (16, 23, 32, 46), strict=True):
         n = row["cells"]
         if real and row["excluded"] != (["PT216"] if n == 256 else []):
-            raise ValueError("Positions exclues inattendues")
+            raise ValueError("Unexpected excluded positions")
         for key, width in zip(modes, (0, 32, count), strict=True):
             r = row["modes"][key]
             errors = r["relative_residuals"]
             if (r.get("cells", n) != n or r["widths"] != width or not 0 <= r["start_ms"] < 10
                     or set(errors) != {"kg", "kg_m_s", "j"}
                     or not all(0 <= x < 1e-10 for x in errors.values())):
-                raise ValueError("Démarrage ou bilan de détente incohérent")
+                raise ValueError("Inconsistent expansion startup or balance")
             values = [r[k] for k in ("max_accepted_pa", "max_predictor_pa", "max_late_pa")]
             if not all(isfinite(x) and x >= 0 for x in values) or values[2] > values[0]:
-                raise ValueError("Écart de pression incohérent")
+                raise ValueError("Inconsistent pressure deviation")
             if real and (r["changes"] or [a["bar"] for a in r["errors"]] != [2, 5, 10, 15, 20]
                          or sum(a["pairs"] for a in r["errors"]) != (43 if n == 256 else 46)):
-                raise ValueError("Passages de détente incomparables")
+                raise ValueError("Expansion crossings cannot be compared")
             if n == 1024 and key == "growing":
                 if r != row["modes"]["fixed"]:
-                    raise ValueError("Relais identiques mais résultats différents")
+                    raise ValueError("Identical handovers produced different results")
                 continue
             lines.append(f"| {n} | {width} | {number(r['start_ms'], 3)} | "
                          + " | ".join(number(v, 2) for v in values) + " |")
@@ -779,13 +778,13 @@ def sonic_refinement_table(real):
 
 def sonic_arrivals_table():
     report = read(NITROGEN / "amorcage/raffinement-heos.json")[-1]["modes"]
-    lines = ["| Baisse (bar) | Passages | Immédiat (µs) | 32 traversées (µs) | 46 traversées (µs) |",
+    lines = ["| Pressure drop (bar) | Crossings | Immediate (µs) | 32 cell transits (µs) | 46 cell transits (µs) |",
              "|---:|---:|---:|---:|---:|"]
     for idx, (level, n) in enumerate(zip((2, 5, 10, 15, 20), (10, 10, 9, 9, 8), strict=True)):
         samples = [report[m]["errors"][idx] for m in ("uniform", "fixed", "growing")]
         if not all(s["bar"] == level and s["pairs"] == n
                    and 0 <= s["mae_us"] <= s["max_us"] < float("inf") for s in samples):
-            raise ValueError("Temps ou effectifs de passage incohérents")
+            raise ValueError("Inconsistent crossing times or counts")
         lines.append(f"| {level} | {n} | " + " | ".join(number(s["mae_us"], 3) for s in samples) + " |")
     return "\n".join(lines)
 
@@ -798,11 +797,11 @@ def inventory_table():
     records = report["records"]
     trials, repeats = records[:4], records[4:]
     if [r["step_s"] for r in trials] != [300, 360, 450, 600] or len(repeats) != 3:
-        raise ValueError("Grilles de stock incomplètes")
+        raise ValueError("Incomplete linepack grids")
     if report["engine_sha256"] != read(INVENTORY / "resultats.json")["provenance"]["engine_sha256"]:
-        raise ValueError("Moteur de recharge différent")
+        raise ValueError("Refill engine differs")
     lines = [
-        "| Pas (s) | Durée CLI (s) | Pression (Pa) | Débit amont (kg/s) | Débit aval (kg/s) | Stock (kg) |",
+        "| Step (s) | CLI runtime (s) | Pressure (Pa) | Inlet flow (kg/s) | Outlet flow (kg/s) | Linepack (kg) |",
         "|---:|---:|---:|---:|---:|---:|",
     ]
     limits = {"pressure_pa_abs": (100, 3), "inlet_mass_flow_kg_s": (.01, 6),
@@ -812,12 +811,12 @@ def inventory_table():
         if not (row["ok"] and not row["code"] and row["b13"]["passed"]
                 and check["admissible"] and check["complete"] and check["steps"] * row["step_s"] == 86400
                 and abs(check["delta_stock_kg"]) <= 2619 and isfinite(row["cli_seconds"]) and row["cli_seconds"] > 0):
-            raise ValueError("Contrôle de recharge refusé")
+            raise ValueError("Refill check failed")
         values = [str(row["step_s"]), number(row["cli_seconds"], 3)]
         for field, (threshold, precision) in limits.items():
             gap = row["b13"]["gaps"][field]
             if gap["threshold"] != threshold or not 0 <= gap["absolute"] <= threshold:
-                raise ValueError("Seuil horaire de recharge dépassé")
+                raise ValueError("Hourly refill threshold exceeded")
             values.append(number(gap["absolute"], precision))
         if row in trials:
             lines.append("| " + " | ".join(values) + " |")
@@ -825,8 +824,8 @@ def inventory_table():
     if (report["selected_s"] != 600 or typical != report["median_cli_s"]
             or any(r[k] != trials[-1][k] for r in repeats
                    for k in ("input_sha256", "controls", "step_s", "b13"))):
-        raise ValueError("Confirmation de la recharge incohérente")
-    lines.extend(["", f"Sur trois confirmations à 600 s, la médiane CLI vaut **{number(typical, 3)} s**."])
+        raise ValueError("Inconsistent refill confirmation")
+    lines.extend(["", f"The median CLI runtime over three confirmation runs at 600 s was **{number(typical, 3)} s**."])
     return "\n".join(lines)
 
 
@@ -877,7 +876,7 @@ def check_tables(write):
                     unified_diff(old.splitlines(True), new.splitlines(True), n=1)
                 )
                 raise ValueError(
-                    f"Tableau différent du rapport dans {path.relative_to(ROOT)}\n{diff}"
+                    f"Table differs from the report in {path.relative_to(ROOT)}\n{diff}"
                 )
             path.write_text(new, encoding="utf-8")
     return count
@@ -933,7 +932,7 @@ def check_links(root, paths):
                 ):
                     errors.append(f"{path.relative_to(root)}:{line_num} → {raw}")
     if errors:
-        raise ValueError("Liens locaux non résolus\n" + "\n".join(errors))
+        raise ValueError("Unresolved local links\n" + "\n".join(errors))
     return count
 
 
@@ -946,32 +945,32 @@ def check_coverage(root):
     families = re.findall(r"^\| \*\*(R\d\d)\*\* · (F[1-4]) · ",
                           register.read_text(encoding="utf-8"), re.MULTILINE)
     if [code for code, _ in families] != expected:
-        raise ValueError("Le registre des usages doit être complet et ordonné")
+        raise ValueError("The use case register must be complete and ordered")
     rows = []
     family = None
     for line in public.read_text(encoding="utf-8").splitlines():
         if heading := re.match(r"^### (F[1-4]) · ", line):
             family = heading[1]
         if re.match(r"^\| R\d\d ", line):
-            match = re.match(r"^\| (R\d\d) [^|]+ · (témoin|ouvert) \|", line)
+            match = re.match(r"^\| (R\d\d) [^|]+ · (reference case|open) \|", line)
             if not match:
-                raise ValueError(f"Statut d’usage absent ou inconnu dans {line[:30]}")
-            rows.append((match[1], family, match[2] == "témoin"))
+                raise ValueError(f"Missing or unknown use case status in {line[:30]}")
+            rows.append((match[1], family, match[2] == "reference case"))
     if [(code, group) for code, group, _ in rows] != families:
-        raise ValueError("Usages ou familles différents entre le plan public et le registre")
-    summary = f"**{sum(covered for _, _, covered in rows)} parcours reproductibles sur {len(rows)} usages**"
+        raise ValueError("Use cases or families differ between the public plan and the register")
+    summary = f"**{sum(covered for _, _, covered in rows)} reproducible workflows across {len(rows)} use cases**"
     readme = root / "README.md"
     for path in (readme, register, public, plans / "essais-reprise.md", root / "docs/science/README.md"):
         if path.read_text(encoding="utf-8").count(summary) != 1:
-            raise ValueError(f"Décompte à mettre à jour dans {path} (attendu {summary})")
-    counts = re.findall(r"^\| (F[1-4]) · [^|]+ \| (\d+) sur (\d+) \|",
+            raise ValueError(f"Update the count in {path} (expected {summary})")
+    counts = re.findall(r"^\| (F[1-4]) · [^|]+ \| (\d+) of (\d+) \|",
                         readme.read_text(encoding="utf-8"), re.MULTILINE)
     expected_counts = []
     for group in ("F1", "F2", "F3", "F4"):
         covered = [ok for _, family, ok in rows if family == group]
         expected_counts.append((group, str(sum(covered)), str(len(covered))))
     if counts != expected_counts:
-        raise ValueError("Décompte par famille incohérent dans le README")
+        raise ValueError("Inconsistent family counts in the README")
 
 
 def main():
@@ -979,7 +978,7 @@ def main():
     parser.add_argument(
         "--write-tables",
         action="store_true",
-        help="Actualiser les tableaux et les graphiques depuis les rapports déjà vérifiés.",
+        help="Regenerate tables and figures from previously verified reports.",
     )
     args = parser.parse_args()
     for script in ("verifier_mesures.py", "verifier_bilan.py", "verifier_courant.py"):
@@ -1043,10 +1042,17 @@ def main():
         *sorted(SCIENCE.rglob("*.md")),
         ROOT / "docs/plans/plan-implementation-simone.md",
     ]
+    # Keep the required paths above and also check navigation from the guides,
+    # English evidence copies and historical originals. Skip local docs/temp drafts.
+    for folder in (".", "docs", "scripts/nova", "back/oracles/pandapipes", "deployment"):
+        files.extend((ROOT / folder).glob("*.md"))
+    for folder in ("architecture", "archive", "contracts", "personas", "plans", "testing"):
+        files.extend((ROOT / "docs" / folder).rglob("*.md"))
+    files = sorted(set(files))
     check_coverage(ROOT)
     count = check_links(ROOT, files)
     print(
-        f"{count} liens locaux vérifiés dans {len(files)} documents, {tables} tableaux et {len(figures)} figures conformes."
+        f"{count} local links checked in {len(files)} documents, {tables} tables and {len(figures)} figures verified."
     )
 
 
@@ -1054,4 +1060,4 @@ if __name__ == "__main__":
     try:
         main()
     except (OSError, ValueError, TypeError, KeyError, IndexError) as exc:
-        sys.exit(f"Contrôle de la documentation scientifique en échec. {exc}")
+        sys.exit(f"Scientific documentation check failed. {exc}")

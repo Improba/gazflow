@@ -1,10 +1,10 @@
-# E01 · Formation sur scénario isolé
+# E01 · Training on isolated scenario
 
-L’exercice R16 utilise la sortie `exit01` du réseau public GasLib-11. L’instructeur conduit le scénario et le stagiaire surveille la pression, acquitte une alerte visible et peut régler la limite de soutirage simulée. La pression suit une chronique synthétique prescrite. L’empreinte GasLib identifie la topologie de référence de l’exercice.
+Exercise R16 uses the `exit01` output from the public GasLib-11 network. The instructor conducts the scenario and the trainee monitors pressure, acknowledges a visible alert, and can set the simulated withdrawal limit. Pressure follows a prescribed synthetic time series. The GasLib fingerprint identifies the reference topology of the exercise.
 
-## Conduire la séance à deux sur un poste
+## Conduct the session with two users on one workstation
 
-Utiliser Python 3 et le pont Rust de [rejeu D01](replay-d01.md), déjà compilé, avec le fichier GasLib local. La commande démarre la console et le lecteur d’archives, sans serveur ni accès réseau. Donner un chemin d’archive neuf.
+Use Python 3 and the Rust bridge of [rejeu D01](replay-d01.md), already compiled, with the local GasLib file. The command starts the console and the archive reader, without a server or network access. Provide a new archive path.
 
 ```bash
 e01_archive=$(mktemp -d)/seance.json
@@ -13,16 +13,16 @@ python3 -B scripts/formation-e01/formation.py guider \
   --archive "$e01_archive"
 ```
 
-1. Sélectionner **Instructeur (I01)** ou **Stagiaire (S01)**. Le poste affiche le rôle qui agit, le temps virtuel, la pression reçue, l’alerte, l’acquittement et la limite simulée.
-2. L’instructeur avance l’horloge par impulsions en secondes, avec un point ou une virgule et jusqu’à trois décimales. Une seconde d’impulsion représente 2,5 s virtuelles. Il peut mettre en pause et reprendre. Pendant la pause, les impulsions laissent l’horloge fixe et les décisions du stagiaire sont refusées.
-3. Pour passer le poste, choisir **0**, puis sélectionner le rôle de la personne qui prend la main. Le stagiaire peut acquitter l’alerte visible puis saisir une limite simulée en kg/s entiers. Le menu le laisse choisir sa réponse.
-4. À la fin de la fenêtre, l’instructeur clôture la séance active. Le débriefing affiche les décisions effectivement prises et leurs points, le total et le nombre d’actions acceptées et refusées. L’archive est alors écrite. **q** quitte la séance sans archive.
+1. Select **Instructor (I01)** or **Trainee (S01)**. The workstation displays the role that acts, the virtual time, the received pressure, the alert, the acknowledgment, and the simulated limit.
+2. The instructor advances the clock by impulses in seconds, with a point or comma and up to three decimal places. One impulse second represents 2.5 virtual seconds. It can pause and resume. During pause, impulses freeze the clock and the trainee's decisions are rejected.
+3. To pass the workstation, select **0**, then choose the role of the person taking control. The trainee can acknowledge the visible alert and enter a simulated withdrawal limit in whole kg/s. The menu allows the trainee to select their response.
+4. At the end of the window, the instructor closes the active session. The debriefing displays the actual decisions taken and their points, the total and the number of accepted and rejected actions. The archive is then written. **q** exits the session without writing an archive.
 
-Une saisie qui ne correspond pas au menu ou au type demandé est redemandée. Une action comprise mais refusée par le scénario est journalisée avec son motif. Une fin de saisie avant clôture quitte en erreur sans archive. L’interface montre la mesure connue à l’instant courant et garde la chronique future et le barème hors de l’écran. Les identités sont déclarées pour l’exercice et le passage du poste repose sur les deux participants présents.
+A input that does not match the menu or the required type is re-prompted. An action included in the scenario but rejected by it is logged with its reason. Ending input before closure exits with an error and no archive is saved. The interface displays the known measurement at the current instant and retains the future chronology and the outside schedule off-screen. Identities are declared for the exercise, and the handover between participants is based on the two present individuals.
 
-L’archive conserve le scénario, les identités, les dates virtuelles, les refus et les états. Elle contient aussi la chronique complète et les critères pour permettre le rejeu indépendant. L’instructeur conserve les archives et exemples de correction à part pendant la séance.
+The archive preserves the scenario, identities, virtual dates, rejections, and states. It also contains the complete chronology and the criteria enabling independent replay. The instructor keeps separate archives and correction examples during the session.
 
-## Rejouer et vérifier l’archive
+## Replay and verify the archive
 
 ```bash
 python3 -B scripts/formation-e01/formation.py rejouer \
@@ -30,13 +30,13 @@ python3 -B scripts/formation-e01/formation.py rejouer \
   --archive "$e01_archive"
 ```
 
-Le rejeu reconstruit toute la séance et exige une égalité octet pour octet. Le mode `jouer --actions` reste disponible pour fournir des commandes JSON ligne par ligne dans une recette automatisée. Les modes `guider` et `jouer` utilisent le même moteur de séance, la même horloge rationnelle et la même archive v1.
+Replay reconstructs the entire session and requires byte-for-byte equality. The `jouer --actions` mode remains available to provide JSON commands line by line in an automated recipe. The `guider` and `jouer` modes use the same session engine, the same rational clock, and the same archive v1.
 
-Pour lire le journal après la séance, ajouter `--lisible` à la commande `rejouer`. Après vérification, la console affiche l’heure UTC de départ, chaque action dans l’ordre et son état résultant. L’acquittement, la limite simulée, la pression, les refus et les points sont lisibles sur le poste. La commande sans option restitue le débriefing JSON pour les recettes automatisées.
+To read the journal after the session, append `--lisible` to the `rejouer` command. After verification, the console displays the UTC start time, each action in order, and its resulting state. Acquittal, simulated limit, pressure, rejections, and points are visible on the terminal. The command without options returns the JSON debriefing for automated recipes.
 
-## Recette R16 pour l’instructeur
+## Recipe R16 for the instructor
 
-Dans un conteneur backend sans réseau, sans port publié et avec le dépôt et le corpus GasLib montés en lecture seule, construire le pont du [rejeu D07](connecteurs-d07.md) depuis `/app/back`. Utiliser une cible Cargo et un répertoire temporaire inscriptibles, sous le budget CPU partagé du poste.
+In a backend container with no network, no published port, and with the GasLib repository and corpus mounted read-only, build the [replay D07](connecteurs-d07.md) from `/app/back`. Use a Cargo target and an injectable temporary directory, within the shared CPU budget of the host.
 
 ```bash
 cargo build --offline --locked --jobs 2 -p gazflow-study --example replay_d07
@@ -46,12 +46,11 @@ cd /app
 python3 -B -m unittest discover -s scripts/formation-e01 -v
 ```
 
-Les tests intégrés comparent le parcours guidé au fichier témoin, rejouent les archives et refusent un score modifié. Ils vérifient les dates, les pauses, les refus et les mesures disponibles. Sans les variables de la recette, les tests unitaires couvrent la console et le moteur avec des doubles D01.
+Integrated tests compare the guided path against the reference file, replay archives, and reject any modified score. They verify dates, pauses, rejections, and available measurements. Without recipe variables, unit tests cover the console and engine using dummy D01.
 
-<details>
-<summary>Séquence de contrôle reproductible et résultat attendu</summary>
+<details> <summary>Reproducible control sequence and expected result</summary>
 
-Le témoin fait tenter un acquittement prématuré, vérifie la pause et la reprise, puis acquitte à 40 s, règle la limite à 50 s et clôture à 90 s. Le score attendu est de 2 sur 2. Le fichier `scripts/formation-e01/attendus.json` fixe les états de référence.
+The reference case attempts an early acceptance, checks the pause and restart, then accepts at 40 s, sets the limit to 50 s, and closes at 90 s. The expected score is 2 out of 2. The file `scripts/formation-e01/attendus.json` fixes the reference states.
 
 ```bash
 e01_dir=$(mktemp -d)
@@ -74,6 +73,6 @@ python3 -B scripts/formation-e01/formation.py rejouer \
 
 </details>
 
-La limite de soutirage évolue dans l’état pédagogique. La séance évalue ce scénario simulé et son rejeu. L’évaluation d’une compétence d’exploitation et le pilotage d’installations restent hors périmètre.
+The withdrawal limit evolves within the pedagogical state. The session evaluates this simulated scenario and its replay. The assessment of an operational competence and the control of installations remain out of scope.
 
-La pause conserve l’état de la séance en cours. Après fermeture du programme, le rejeu repart de l’état initial avec les actions de l’archive clôturée. Il requiert le pont local et le fichier de topologie dont l’empreinte est déclarée. La vérification établit la reproductibilité du contenu et les rôles restent déclaratifs sur le poste partagé.
+The pause preserves the current session state. After closing the program, the replay starts from the initial state with the actions of the closed archive. It requires the local bridge and the topology file whose fingerprint is declared. The verification establishes content reproducibility and roles remain declarative on the shared workstation.

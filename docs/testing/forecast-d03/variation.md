@@ -1,41 +1,41 @@
-# D03 · Correction horaire d’un changement de niveau
+# D03 · Correction of a level change for a time shift
 
-**Résultat de développement sur le profil synthétique R12.** Un décalage de ±2 kg/s pendant 24 h laisse trois heures d’erreur à son apparition et trois à sa disparition. Pour une pointe de trois heures, la correction arrive après la pointe et double l’erreur journalière du calendrier D03. Ces cas examinés ne qualifient ni la méthode ni ses intervalles. La sélection D03, ses protocoles et ses valeurs par défaut restent inchangés.
+**Development result on the synthetic profile R12.** A ±2 kg/s shift over 24 hours leaves three hours for error onset and three for error disappearance. For a three-hour peak, the correction arrives after the peak and doubles the daily error from calendar D03. These cases neither validate the method nor its intervals. Selection D03, its protocols, and default values remain unchanged.
 
-[Résultats sur 15 scénarios réservés](variation-reserve/resultats.md) · [Confrontation aux séries ODRÉ](variation-odre.md)
+[Results on 15 reserved scenarios](variation-reserve/resultats.md) · [Comparison with ODRÉ series](variation-odre.md)
 
-## Calcul à chaque émission
+## Calculation at each emission
 
-Le [module isolé](../../../scripts/forecast-d03/variation.py) produit une `Prediction` pour l’heure qui commence à l’émission UTC. Il accepte des mesures horaires non négatives, finies, uniques, reçues au plus tôt à la fin de leur créneau. Une heure civile répétée dans les mesures est refusée comme dans D03. Les dates civiles suivent Europe/Paris pour cet essai.
+The [isolated module](../../../scripts/forecast-d03/variation.py) generates a `Prediction` for the time period starting at UTC emission. It accepts non-negative, finite, unique hourly measurements received no later than the end of their respective time slot. Repeated civil hours in the measurements are rejected as in D03. Civil dates follow Europe/Paris for this test.
 
-1. À l’instant t, seules les réceptions au plus tard à t sont jointes. Le profil brut est la médiane des mesures à la même heure civile sur les 56 jours précédents, tous types de jours réunis. En dessous de six mesures, la prévision est absente.
-2. Pour une cible antérieure s, l’écart est la mesure reçue moins le profil brut conservé lors de l’émission s. Une cible sans profil émis ne fournit aucun écart. Parmi les huit heures UTC précédant t, on retient les trois écarts disponibles les plus récents par heure de cible. Leur médiane s’ajoute au profil de t, avec plancher à zéro. Avec moins de trois écarts, on garde le profil brut. Une ancienne mesure reçue tard ne rajeunit donc pas la correction.
-3. Le rayon D03 est recalculé sur les erreurs absolues de la variante corrigée, après réception effective de chaque cible. Sur les 60 derniers jours, il faut au moins 48 erreurs, avec rang ⌈0,90 × (n + 1)⌉. La borne basse est limitée à zéro. Le dernier horodatage d’entrée du point et celui de calibration sont conservés séparément.
+1. At time t, only receptions at latest by t are included. The raw profile is the median of measurements at the same civil hour over the 56 preceding days, all day types combined. Below six measurements, the forecast is absent.
+2. For an earlier target s, the error is the received measurement minus the preserved raw profile at emission s. A target without an emitted profile provides no error. Among the eight UTC hours preceding t, the three most recent available errors per target hour are retained. Their median is added to the t profile, with a floor at zero. With fewer than three errors, the raw profile is kept. Thus, an old measurement received late does not refresh the correction.
+3. The D03 radius is recalculated from the absolute errors of the corrected variant, after effective reception of each target. Over the last 60 days, at least 48 errors are required, with rank ⌈0.90 × (n + 1)⌉. The lower bound is capped at zero. The last entry timestamp of the point and the calibration timestamp are separately preserved.
 
-Les valeurs numériques des paramètres viennent du [plan D03](evaluation-plan.json). Le rôle des huit heures change. Elles bornent ici l’âge des écarts, alors que le calendrier D03 considère les huit dernières mesures connues. Le profil commun à tous les jours peut confondre passage en week-end et changement de niveau.
+Numerical values of parameters come from the [D03 plan](evaluation-plan.json). The role of the eight hours changes. They now bound the age of errors, whereas D03 considers the eight most recent known measurements. The common profile across all days may confuse weekend transitions and level changes.
 
-## Mesures sur les heures comparables
+## Measurements on comparable hours
 
-Le [banc R12](../observation-prevision-r12.md) commence le 1er décembre 2024. Les mesures horaires arrivent deux heures après le début du créneau. J désigne le 1er janvier 2025, première des sept journées comparées. Le profil périodique inchangé est retrouvé exactement par la variante sur les 168 heures. Le tableau donne l’erreur absolue moyenne en kg/s pour un décalage de +2 ou de −2 kg/s limité à J. Les deux signes donnent les mêmes erreurs absolues.
+The [benchmark R12](../observation-prevision-r12.md) starts on the 1th December 2024. Hourly measurements arrive two hours after the start of the time slot. I denote the 1th January 2025, the first of the seven comparison days. The unchanged periodic profile is exactly recovered by the variant over the 168 hours. The table shows the mean absolute error in kg/s for a shift of +2 or −2 kg/s limited to J. Both signs yield the same absolute errors.
 
-| Méthode | J, 24 h | J+1, 24 h | J+2 à J+6, 120 h | Couverture J puis J+1 |
+| Method | J, 24 h | J+1, 24 h | J+2 to J+6, 120 h | Coverage of day J then day J+1 |
 |---|---:|---:|---:|---:|
-| Même heure la veille, référence retenue sur R12 | 2 | 2 | 0 | 0/24 puis 0/24 |
-| Même heure la semaine précédente | 2 | 0 | 0 | 0/24 puis 24/24 |
-| Calendrier D03 avec résidus | 0,4583 | 0,4583 | 0 | 18/24 puis 18/24 |
-| Variante | 0,25 | 0,25 | 0 | 21/24 puis 21/24 |
+| Same hour the previous day, reference retained on R12 | 2 | 2 | 0 | 0/24 then 0/24 |
+| Same hour from the previous week | 2 | 0 | 0 | 0/24 then 24/24 |
+| Calendar D03 with residuals | 0.4583 | 0.4583 | 0 | 18/24 then 18/24 |
+| Variant | 0.25 | 0.25 | 0 | 21/24 then 21/24 |
 
-Pour la hausse, le biais de la variante, prévision moins mesure, vaut −0,25 kg/s à J et +0,25 à J+1. Les signes s’inversent pour la baisse. La première mesure décalée arrive à 02 h. À 03 h, deux des trois derniers écarts ont changé de niveau, ce qui déplace la médiane. La même inertie subsiste au retour. La largeur des intervalles est nulle sur ce signal déterministe. Une couverture de 87,5 % aux deux transitions reste sous la cible de 90 %. Le suivi s’arrête avant un éventuel écho à J+7.
+For the increase, the variant bias-forecast minus measurement-equals −0.25 kg/s on day J and +0.25 kg/s on day J+1. The sign reverses for the decrease. The first delayed measurement arrives at 02 h. At 03 h, two of the last three deviations change level, shifting the median. The same inertia persists during the return. The width of the intervals is zero on this deterministic signal. An 87.5% coverage at both transitions remains below the 90% target. Tracking stops before any potential echo at day J+7.
 
-## Limites maintenues dans les tests
+## Limits maintained in the tests
 
-- **Pointe de +2 kg/s de minuit à 03 h.** Sur J, la variante manque les trois premières heures et surestime les trois suivantes. Sa MAE atteint 0,50 kg/s contre 0,25 pour le calendrier. Le biais nul masque ces deux erreurs. Les deux méthodes retrouvent une MAE nulle à J+1 et sur les cinq jours suivants.
-- **Réception 24 h après la fin de la journée civile.** Pour une hausse limitée à J, aucune mesure du choc n’arrive avant J+2. Variante et calendrier manquent les 24 heures de J, avec une MAE de 2 kg/s, puis retrouvent une MAE nulle à J+1. De J+2 à J+6, la MAE vaut zéro pour la variante et 0,40 pour le calendrier. La référence de la veille ne dispose d’aucune cible comparable avec ce délai.
-- **Causalité.** Une mesure de J est retardée au-delà de 03 h. Supprimer toutes les mesures encore indisponibles ou modifier leurs valeurs et inverser l’ordre des lignes laisse le préfixe complet jusqu’à 03 h inclus inchangé, bornes et horodatages compris. Un essai distinct à fenêtre courte vérifie le rang du rayon sur les erreurs corrigées déjà reçues.
+- **+2 kg/s peak from midnight to 03 h.** On day J, the variant misses the first three hours and overestimates the following three. Its MAE reaches 0.50 kg/s compared to 0.25 kg/s for the calendar. The zero bias masks these two errors. Both methods recover a zero MAE on day J+1 and for the following five days.
+- **Receipt 24 hours after the end of the civil day.** For a rise limited to day J, no shock measurement arrives before day J+2. Both the variant and the calendar miss the full 24 hours of day J, with a MAE of 2 kg/s, then recover a zero MAE on day J+1. From day J+2 to day J+6, the variant has a zero MAE and the calendar has a MAE of 0.40 kg/s. The previous day’s reference has no comparable target at this delay.
+- **Causality.** A J measurement is delayed beyond 03 h. Remove all unavailable measurements or modify their values and reverse the order of the lines, leaving the complete prefix up to and including 03 h unchanged, including bounds and timestamps. A separate test with a short window verifies the rank of the radius on already corrected errors.
 
-## Reproduction légère
+## Light reproduction
 
-Depuis la racine du projet, exécuter les huit tests puis afficher les métriques par fenêtre. Les séries sont générées en mémoire. Aucun fichier ODRÉ ni réglage de sélection n’est lu.
+Starting from the project root, run the eight tests and display metrics by window. The series are generated in memory. No ODRÉ files or selection settings are read.
 
 ```sh
 python3 -B -m unittest discover -s scripts/forecast-d03 -p test_variation.py

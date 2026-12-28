@@ -1,66 +1,28 @@
-# Calcul et validation du 27 décembre 2026
+# Calculation and validation on December 27, 2026
 
-Ce lot reprend les limites du [26 décembre](calcul-validation-26.md). Les essais
-utilisent les mêmes critères que les témoins. Les nominations de GasLib sont
-publiques. Les manœuvres, les conditions de sol et la demande horaire sont
-construites. Ces essais ne mesurent aucun écart à des observations de terrain.
+This work package adopts the boundaries from [December 26](calcul-validation-26.md). The tests use the same criteria as the reference cases. GasLib nominations are publicly available. The maneuvers, soil conditions, and hourly demand are constructed. These tests measure no discrepancy against field observations.
 
-## Bilan
+## Balance
 
-| Chantier | Preuve obtenue | Limite restante |
+| Site | Evidence obtained | Remaining limit |
 |---|---|---|
-| [Pression de poche et raffinement](../science/validation/transient/c05/convergence58/README.md) | Les quatre séries respectent les deux critères et la poche ne présente plus de remontée à débit nul. | Le maximum de la dernière paire sur 1590 en relaxation atteint encore 20,731 Pa. |
-| [Transport](../science/model/transport58.md) | Les quatre témoins à 300 s terminent en 279,90 à 296,52 s. | La compilation native et la charge du poste interviennent dans la mesure. |
-| [Restitution](../science/validation/transient/c05/stock58/README.md) | Les quatre réglages à 300 s restituent le stock à moins de 25 g, avec préfixes inchangés. | Les programmes initiaux échouent à ce critère et le réglage ne couvre pas les autres grilles. |
-| [C4](../science/validation/transient/b13/README.md#reprise-des-bascules-le-27-décembre-2026) | Les quatre variantes respectent le budget de quatre rejets. | L'écart de datation observé atteint 60,84 s. |
-| [Newton](../science/model/newton58.md) | Le noyau expose la politique de prédiction et garde le repli de référence. | Le gain de cette option concerne le domaine hydraulique testé. |
-| [Thermique](../science/model/radial58.md) | Le réseau conserve et restitue les profils multicouches et vérifie les bilans. | Le démarrage adaptatif en écoulement reste refusé sur le contre-exemple et la qualification terrain reste ouverte. |
+| [Linepack pressure and refinement](../science/validation/transient/c05/convergence58/README.md) | The four series meet both criteria and the linepack no longer shows a backflow at zero flow. | The maximum of the last pair on 1590 during relaxation still reaches 20.731 Pa. |
+| [Transport](../science/model/transport58.md) | The four reference cases at 300 s end between 279.90 and 296.52 s. | Native compilation and system loading occur within the measurement. |
+| [Restitution](../science/validation/transient/c05/stock58/README.md) | The four settings at 300 s restore the linepack to less than 25 g, with unchanged prefixes. | The initial programs fail to meet this criterion and the setting does not cover the other grids. |
+| [C4](../science/validation/transient/b13/README.md#switching-replay-on-27-december-2026) | The four variants respect the budget of four rejections. | The observed dating discrepancy reaches 60.84 s. |
+| [Newton](../science/model/newton58.md) | The core exposes the prediction policy and retains the reference rollback. | The benefit of this option pertains to the hydraulic domain tested. |
+| [Thermal](../science/model/radial58.md) | The network preserves and restores multi-layer profiles and verifies balances. | Adaptive startup in flow remains rejected on the counterexample and field qualification remains open. |
 
-## Ordre et critères de décision
+## Order and decision criteria
 
-1. **Régulation et pas de temps.** Distinguer la pression de départ d'un
-   étage de l'amorce de Newton après correction du gaz. Reproduire sur une
-   poche sans stockage les deux côtés du seuil et l'égalité à débit nul.
-   Relever pressions et débits de part et d'autre des régulateurs sur le
-   pilote 2476. Revoir la décision d'isoler une zone uniquement lorsque les
-   équations complètes restent satisfaites.
-2. **Coût du transport.** Profiler le premier intervalle horaire, conserver
-   les fronts et les bilans par constituant. Exploiter l'ordre des liaisons
-   sans stockage quand il existe. Comparer à un mélange prédéterminé et
-   garder la résolution générale sur recyclage. Relever durée, mémoire,
-   rejets et parcelles. Les mesures d'un profil instrumenté servent au
-   diagnostic. Le délai s'évalue sur la journée entière sans ces sondes.
-3. **Raffinement à commandes fixes.** Rejouer 2476 et 1590 en isotherme et
-   relaxation à 300, 150, 75 et 37,5 s. Contrôler 86 400 s, limites et bilan
-   de chaque pas à 10⁻⁷ kg. Comparer aux heures communes les quatre grilles.
-   Exiger la décroissance stricte du maximum sur tous les nœuds, y compris
-   les nœuds figés, et de la moyenne quadratique sur les nœuds mobiles.
-4. **Restitution à 300 s.** Fixer les commandes jusqu'à 23 h et modifier
-   uniquement la dernière pression de la source 11. Rejouer chaque essai
-   depuis le départ du témoin avec le même exécutable. Vérifier tout le
-   préfixe, les bornes initiales, les bilans et un écart de stock final
-   strictement inférieur à 1 kg. Mesurer séparément le délai de 300 s.
-   Conserver les échecs et les consignes. Aucune de ces commandes ajustées
-   n'entre dans l'étude à commandes fixes.
-5. **C4 et C5.** Vérifier les deux estimateurs sous les deux lois sur C4,
-   puis la rampe C5. Conserver le plafond de quatre rejets, contrôler les
-   changements de mode, la couverture de l'estimation, les étages et les
-   trajectoires sur pas et maillages distincts.
-6. **Newton.** Rendre le choix explicite dans la bibliothèque. Vérifier la
-   compatibilité des facteurs, les cas exclus et la remise à zéro. Comparer
-   les séries avec la référence sans instrumentation. Les paires D14 sur
-   poste partagé ont valeur exploratoire.
-7. **Sol multicouche.** Coupler le profil radial fixe aux parcelles mobiles
-   avec un échange commun. Vérifier l'énergie du gaz et des couches, les
-   deux sens d'écoulement, les matériaux et conditions initiales, l'erreur
-   locale et la reprise. Séparer cas analytique, bilan interne et essai de
-   réseau avec compression et mélange.
+1. **Regulation and time step.** Distinguish the initial pressure of a stage from the Newton correction after gas adjustment. Reproduce on a pocket without storage both sides of the threshold and the equality to zero flow. Record pressures and flows on both sides of the regulators on pilot 2476. Re-evaluate the decision to isolate a zone only when the complete equations remain satisfied.
+2. **Transport cost.** Profile the first hourly interval, preserving fronts and constituent balances. Exploit the order of connections without storage when it exists. Compare against a predetermined mixture and retain general resolution during recycling. Record duration, memory, rejections, and parcels. Instrumented profile measurements serve for diagnosis. The delay is evaluated over the entire day without these probes.
+3. **Fixed-control mesh refinement.** Replay 2476 and 1590 in isothermal conditions with relaxation at 300, 150, 75, and 37.5 s. Check 86 400 s, limits, and balance of each step at 10⁻⁷ kg. Compare against common time periods the four meshes. Enforce strict decrease of the maximum value at all nodes, including fixed nodes, and of the root-mean-square value at movable nodes.
+4. **Restoration at 300 s.** Fix controls up to 23 h and modify only the last source pressure at 11. Replay each trial from the reference case using the same executable. Verify the entire prefix, initial bounds, balances, and ensure a final inventory deviation strictly below 1 kg. Measure separately the delay at 300 s. Preserve failures and setpoints. None of these adjusted controls enter the fixed-control study.
+5. **C4 and C5.** Verify both estimators under both laws for C4, then the C5 ramp. Maintain a ceiling of four rejections, monitor mode changes, estimation coverage, stages, and trajectories on distinct steps and meshes.
+6. **Newton.** Make the choice explicit in the library. Verify factor compatibility, excluded cases, and reset procedures. Compare series with the reference without instrumentation. The D14 pairs on shared posts have exploratory value.
+7. **Multilayer soil.** Couple the fixed radial profile to mobile parcels via a common exchange. Verify gas and layer energy, both flow directions, materials and initial conditions, local error, and restart capability. Separate analytical cases, internal balance, and network test cases with compression and mixing.
 
-## Exécution et publication
+## Execution and publication
 
-Le [budget CPU](../testing/cpu-budget.md) limite la campagne à deux parts de
-deux CPU, deux fils Rayon par part et un fil pour les bibliothèques natives.
-Les tests compilés utilisent Docker. Les traces volumineuses restent hors
-du dépôt. Les rapports portent les empreintes des données et de l'exécutable.
-La [matrice](../science/validation/README.md) et les
-[limites](../science/limitations.md) distinguent couverture et qualification.
+The [CPU budget](../testing/cpu-budget.md) limits the campaign to two parts of two CPUs, two Rayon threads per part, and one native library thread. Compiled tests use Docker. Large traces remain outside the repository. Reports include data and executable fingerprints. The [matrix](../science/validation/README.md) and [limits](../science/limitations.md) distinguish coverage and qualification.

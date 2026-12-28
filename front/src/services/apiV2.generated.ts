@@ -13,7 +13,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Résoudre un réseau en régime stationnaire */
+        /** Solve a network at steady state */
         post: operations["simulateSteady"];
         delete?: never;
         options?: never;
@@ -30,7 +30,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Intégrer le réseau en temps ou démarrer une exécution suivie par WebSocket */
+        /** Integrate the network over time or start a run monitored via WebSocket */
         post: operations["simulateTransient"];
         delete?: never;
         options?: never;
@@ -47,7 +47,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Mettre en file une étude transitoire figée et réutiliser son identifiant sur nouvelle soumission identique */
+        /** Queue a frozen transient study and reuse its ID on identical resubmission */
         post: operations["enqueueStudy"];
         delete?: never;
         options?: never;
@@ -64,7 +64,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Suivre le calcul et lire le bilan terminal */
+        /** Track the calculation and retrieve the final summary */
         get: operations["readStudyJob"];
         put?: never;
         post?: never;
@@ -85,7 +85,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Annuler une étude ou relire son état terminal */
+        /** Cancel a study or retrieve its final state */
         post: operations["cancelStudyJob"];
         delete?: never;
         options?: never;
@@ -102,7 +102,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Lire une page de blocs ordonnés après le dernier numéro reçu */
+        /** Retrieve a page of ordered blocks after the last number received */
         get: operations["readStudyBlocks"];
         put?: never;
         post?: never;
@@ -119,7 +119,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Suivre les sorties du calcul transitoire */
+        /** Monitor transient calculation outputs */
         get: operations["streamTransient"];
         put?: never;
         post?: never;
@@ -137,8 +137,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Télécharger le dossier rejouable d’une étude transitoire
-         * @description Le dossier gazflow-study/v1 contient à la racine manifest.json, network.json, scenario.json, engine.json, calendar.json et publication.json.
+         * Download a replayable transient study package
+         * @description The gazflow-study/v1 package contains manifest.json, network.json, scenario.json, engine.json, calendar.json and publication.json at its root.
          */
         get: operations["exportTransientStudy"];
         put?: never;
@@ -159,8 +159,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Comparer des requêtes portables aux entrées effectives d’un dossier archivé
-         * @description Prépare au plus trois candidats sur le réseau du dossier après vérification de sa révision. Chaque candidat est limité à 289 instants hydrauliques distincts, origine comprise. Les profils de pression et de débit, les événements programmés et les sorties demandées partagent cette limite. Les instants simultanés ne comptent qu’une fois. Renvoie leurs indices de position correspondant exactement aux entrées normalisées et aux réglages de publication archivés. La route n’intègre aucun pas et n’écrit aucun calcul. Le dossier et le résultat de référence restent attachés à l’identifiant d’exécution.
+         * Compare portable requests with the effective inputs in an archived package
+         * @description Prepares up to three candidates on the packaged network after verifying its revision. Each candidate allows at most 289 distinct hydraulic time points including the origin. Pressure and flow profiles, scheduled events and requested outputs share this limit. Simultaneous events count only once. Returns the indices of candidates that exactly match the archived normalized inputs and publication settings. The route performs no integration steps and saves no calculations. The package and reference result remain linked to the run ID.
          */
         post: operations["matchTransientStudy"];
         delete?: never;
@@ -178,7 +178,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Rejouer un dossier d’étude transitoire */
+        /** Replay a transient study package */
         post: operations["replayTransientStudy"];
         delete?: never;
         options?: never;
@@ -195,7 +195,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Chercher et vérifier une solution pour une nomination */
+        /** Find and verify a solution for a nomination */
         post: operations["validateNomination"];
         delete?: never;
         options?: never;
@@ -212,7 +212,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Évaluer la capacité honorée à une sortie */
+        /** Assess deliverable capacity at an exit */
         post: operations["estimateCapacity"];
         delete?: never;
         options?: never;
@@ -229,7 +229,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Comparer deux nominations sur le même réseau */
+        /** Compare two nominations on the same network */
         post: operations["compareNominations"];
         delete?: never;
         options?: never;
@@ -247,8 +247,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Calculer l’inventaire et le temps de tenue d’un réservoir isotherme idéal indépendant
-         * @description Calcul autonome sans couplage aux conduites. Les débits demandés sont positifs ou nuls. Le premier contact peut précéder un manque de livraison.
+         * Compute inventory and endurance for an independent ideal isothermal reservoir
+         * @description Standalone calculation with no pipe coupling. Requested flow rates are nonnegative. First contact may precede a delivery shortfall.
          */
         post: operations["simulateReservoir"];
         delete?: never;
@@ -267,12 +267,12 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Comparer les hypothèses thermiques de décharge de cuve
-         * @description Cuve isolée du réseau, gaz parfait, section effective constante.
-         *     Pressions absolues en Pa. Contre-pression < cible < pression initiale.
-         *     Durée au plus égale à 64 V/(A a₀) avec a₀ la célérité initiale.
-         *     Comparaison adiabatique et isotherme, avec échange thermique fini si une conductance est fournie.
-         *     Aucun archivage ni simulation de rupture en conduite.
+         * Compare thermal assumptions for vessel blowdown
+         * @description Vessel isolated from the network, ideal gas, constant effective area.
+         *     Absolute pressures in Pa. Back pressure < target < initial pressure.
+         *     Duration at most 64 V/(A a₀) where a₀ is the initial speed of sound.
+         *     Compares adiabatic and isothermal cases, adding finite heat transfer if conductance is supplied.
+         *     No archiving or pipe rupture simulation.
          */
         post: operations["simulateVessel"];
         delete?: never;
@@ -291,11 +291,11 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Étudier la détente d’azote dans un tube isolé
-         * @description Calcul analytique expérimental pour deux tronçons d’un même tube,
-         *     avec extrémités fermées et deux lèvres en régime sonique. Les résultats
-         *     couvrent la fenêtre jusqu’au premier retour d’onde à une lèvre.
-         *     Étude indépendante, sans archivage, pour un exercice de banc.
+         * Study nitrogen expansion in an isolated tube
+         * @description Experimental analytical calculation for two sections of the same tube,
+         *     with closed ends and sonic flow at both rupture openings. Results
+         *     cover the interval up to the first wave return to either opening.
+         *     Standalone benchmark study without archiving.
          */
         post: operations["simulateTube"];
         delete?: never;
@@ -314,12 +314,12 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Simuler les ondes et la fermeture amont dans une conduite isolée
-         * @description Calcul expérimental en volumes finis caractéristiques, indépendant du réseau.
-         *     Gaz idéal isotherme au repos initial, aval fermé. Aucun archivage.
-         *     Corps limité à 256 Kio. Plafonds de 10 000 pas, 2 000 000 de mailles
-         *     cumulées sur les pas et 65 536 mailles cumulées sur les profils.
-         *     Un dépassement refuse toute la trajectoire.
+         * Simulate waves and upstream closure in an isolated pipe
+         * @description Experimental characteristic finite volume calculation independent of the network.
+         *     Initially stationary isothermal ideal gas with the downstream end closed. No archiving.
+         *     Body limited to 256 KiB. Limits of 10,000 steps, 2,000,000 cells
+         *     summed over steps and 65,536 cells summed over profiles.
+         *     Exceeding any limit rejects the entire trajectory.
          */
         post: operations["simulateCharacteristicPipe"];
         delete?: never;
@@ -337,7 +337,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Évaluer les indisponibilités avec commandes figées ou réajustables */
+        /** Assess outages with fixed or adjustable controls */
         post: operations["runContingencies"];
         delete?: never;
         options?: never;
@@ -354,7 +354,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Ajuster des paramètres bornés à des mesures horodatées */
+        /** Fit bounded parameters to timestamped measurements */
         post: operations["calibrateNetwork"];
         delete?: never;
         options?: never;
@@ -369,7 +369,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lister les réseaux disponibles pour les calculs v2 */
+        /** List networks available for v2 calculations */
         get: operations["listNetworks"];
         put?: never;
         post?: never;
@@ -389,7 +389,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["readNetwork"];
-        /** Enregistrer atomiquement une révision validée */
+        /** Save a validated revision atomically */
         put: operations["replaceNetwork"];
         post?: never;
         delete?: never;
@@ -405,7 +405,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lire l’historique des révisions conservées pour un réseau */
+        /** Retrieve the network revision history */
         get: operations["listNetworkRevisions"];
         put?: never;
         post?: never;
@@ -422,7 +422,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Rouvrir la topologie exacte d’une révision enregistrée */
+        /** Reopen the exact topology of a saved revision */
         get: operations["readNetworkRevision"];
         put?: never;
         post?: never;
@@ -441,7 +441,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Exporter une révision et ses conditions stationnaires facultatives en tables CSV */
+        /** Export a revision and its optional steady-state conditions as CSV tables */
         post: operations["exportTables"];
         delete?: never;
         options?: never;
@@ -458,7 +458,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Importer un réseau GasLib, des tables CSV ou deux couches cartographiques */
+        /** Import a GasLib network, CSV tables or two map layers */
         post: operations["importNetwork"];
         delete?: never;
         options?: never;
@@ -473,7 +473,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lister les cent dernières exécutions archivées */
+        /** List the last one hundred archived runs */
         get: operations["listRuns"];
         put?: never;
         post?: never;
@@ -492,7 +492,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Exporter une exécution et son contexte physique */
+        /** Export a run and its physical context */
         get: operations["exportRun"];
         put?: never;
         post?: never;
@@ -512,8 +512,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Lire un export JSON ou un résultat transitoire local
-         * @description Les résultats transitoires de la CLI sont lus comme des exports v2 sans enregistrement. Taille maximale de 64 Mio.
+         * Read a JSON export or local transient result
+         * @description Reads transient CLI results as v2 exports without saving them. Maximum size of 64 MiB.
          */
         post: operations["readSavedExport"];
         delete?: never;
@@ -529,7 +529,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Identifier le mode du service et le rôle du client */
+        /** Identify the service mode and client role */
         get: operations["readIdentity"];
         put?: never;
         post?: never;
@@ -549,8 +549,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Autoriser la lecture sur le banc des connecteurs
-         * @description Journalise la décision de droit. Le connecteur réalise ensuite l'opération locale.
+         * Authorize a read on the connector test bench
+         * @description Logs the authorization decision. The connector then performs the local operation.
          */
         post: operations["authorizeConnectorIngest"];
         delete?: never;
@@ -569,8 +569,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Autoriser la publication vers le collecteur simulé
-         * @description Journalise la décision de droit. Le connecteur réalise ensuite l'opération locale.
+         * Authorize publication to the simulated collector
+         * @description Logs the authorization decision. The connector then performs the local operation.
          */
         post: operations["authorizeConnectorPublish"];
         delete?: never;
@@ -588,7 +588,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Attester le manifeste du rejeu local après autorisation d’ingestion */
+        /** Attest the local replay manifest after ingestion authorization */
         post: operations["attestConnectorIngest"];
         delete?: never;
         options?: never;
@@ -605,7 +605,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Attester le manifeste du collecteur simulé après vérification de l’ingestion */
+        /** Attest the simulated collector manifest after verifying ingestion */
         post: operations["attestConnectorPublish"];
         delete?: never;
         options?: never;
@@ -622,7 +622,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Examiner ensemble le résultat et la décision sur cette révision */
+        /** Review the result and decision for this revision together */
         get: operations["readReviewedRun"];
         put?: never;
         post?: never;
@@ -641,10 +641,10 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Lire l'empreinte du résultat archivé et son approbation */
+        /** Retrieve the archived result fingerprint and approval */
         get: operations["readRunApproval"];
         put?: never;
-        /** Approuver explicitement une version de résultat archivé */
+        /** Explicitly approve an archived result version */
         post: operations["approveRun"];
         delete?: never;
         options?: never;
@@ -659,7 +659,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lire une page du journal des accès */
+        /** Retrieve a page of the access log */
         get: operations["listAccessAudit"];
         put?: never;
         post?: never;
@@ -676,7 +676,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lire les versions du service et du schéma de stockage */
+        /** Retrieve the service and storage schema versions */
         get: operations["readServiceVersions"];
         put?: never;
         post?: never;
@@ -783,7 +783,7 @@ export interface components {
         };
         ReferenceConditions: {
             temperature_k: components["schemas"]["Positive"];
-            /** @description Pression absolue de référence du débit volumique. */
+            /** @description Absolute reference pressure for volumetric flow. */
             pressure_pa: components["schemas"]["Positive"];
         };
         ModelOptions: {
@@ -791,13 +791,13 @@ export interface components {
             eos: "gerg2008" | "ideal_gas" | "pseudo_critical_papay" | "pseudo_critical_aga_linear";
             /** @enum {unknown} */
             friction: "colebrook_white" | "hofer" | "nikuradse";
-            /** @description Active l’inertie convective dans la loi de conduite stationnaire et dans le flux de quantité de mouvement transitoire. */
+            /** @description Enables convective inertia in the steady-state pipe law and transient momentum flux. */
             convective_term: boolean;
             thermal: boolean;
             quality: boolean;
             reference_conditions: components["schemas"]["ReferenceConditions"];
             /**
-             * @description Loi de stockage des conduites en transitoire. `thermal_relaxation` (défaut) fait relaxer l’écart de température du gaz vers la paroi avec un temps d’échange calculé (convection forcée, libre, conduction) : célérité adiabatique c_s pour une variation rapide devant ce temps, isotherme c_T pour une variation lente, sans réglage. `isothermal` donne la célérité isotherme c_T. `isentropic` place chaque point de conduite sur l’isentrope de son état de départ, sans échange : limite adiabatique, sur quelques minutes au plus. Avec `thermal`, `thermal_relaxation` suit l’échange du modèle thermique de l’étude (coefficient global vers le sol ou film radial vers la paroi) à partir de la température des lots, et `isentropic` est refusé. Sans effet en régime permanent.
+             * @description Transient pipe storage law. With `thermal_relaxation` (default), the gas temperature relaxes toward the wall temperature over a calculated heat transfer time (forced convection, free convection, conduction). Changes fast relative to this time yield the adiabatic sound speed c_s and slow changes yield the isothermal speed c_T, without tuning. `isothermal` gives the isothermal speed c_T. `isentropic` keeps each pipe point on the isentrope of its starting state without heat transfer, an adiabatic limit for at most a few minutes. With `thermal`, `thermal_relaxation` uses parcel temperatures and the study heat transfer model (overall coefficient to the soil or radial film to the wall), and `isentropic` is rejected. No effect at steady state.
              * @enum {unknown}
              */
             pipe_storage?: "isothermal" | "isentropic" | "thermal_relaxation";
@@ -813,7 +813,7 @@ export interface components {
             /** @default 0.001 */
             absolute_temperature_k: number;
             /**
-             * @description Estimateur de l'erreur locale du contrôle de pas TR-BDF2 adaptatif. `embedded` n'utilise que deux étages implicites par pas ; le défaut `step_doubling` en utilise six.
+             * @description Local error estimator for adaptive TR-BDF2 step control. `embedded` uses only two implicit stages per step. The default `step_doubling` uses six.
              * @default step_doubling
              * @enum {unknown}
              */
@@ -828,7 +828,7 @@ export interface components {
             integrator: "implicit_euler" | "tr_bdf2";
             step_control: components["schemas"]["StepControl"];
             /**
-             * @description Couplage de la composition du gaz avec les débits du calcul transitoire. `predicted`, le défaut, prédit la composition à l'instant de chaque étage puis la corrige avec les débits obtenus. `lagged` garde la composition du début du pas. Tout résultat publie la valeur employée ; un résultat qui ne la porte pas est antérieur à la prédiction.
+             * @description Coupling between gas composition and transient flow rates. The default `predicted` mode predicts composition at each stage time and then corrects it using the computed flows. `lagged` retains the composition at the start of the step. Every result reports the setting used. Results without it predate composition prediction.
              * @enum {unknown}
              */
             composition_coupling?: "predicted" | "lagged";
@@ -887,7 +887,7 @@ export interface components {
             machine_id: components["schemas"]["Id"];
             value: components["schemas"]["Positive"];
         };
-        /** @description Modèle de préétude sans entraînement ni soutirage de combustible. Le modèle libre donne le travail réversible. L’enveloppe générique interpole les limites en fonction du rapport des pressions internes absolues. */
+        /** @description Preliminary study model without a drive or fuel withdrawal. The free model gives reversible work. The generic envelope interpolates limits as a function of the internal absolute pressure ratio. */
         SimplifiedStationModel: {
             /** @constant */
             kind: "free";
@@ -895,7 +895,7 @@ export interface components {
             /** @constant */
             kind: "generic";
             adiabatic_efficiency: number;
-            /** @description Rapports strictement croissants à partir de 1. Le débit maximal doit dépasser le minimum en chaque point. */
+            /** @description Strictly increasing ratios starting at 1. Maximum flow must exceed minimum flow at every point. */
             envelope: {
                 ratio: number;
                 min_kg_s: number;
@@ -920,10 +920,10 @@ export interface components {
             setpoint: components["schemas"]["StationSetpoint"];
             ambient_temperature_k?: components["schemas"]["Positive"];
             cooler_setpoint_k?: components["schemas"]["Positive"];
-            /** @description Fraction de marche ou d'arrêt par rampe, qui module la marge de consigne (absent vaut un). Refusée avec une consigne de vitesse. */
+            /** @description Ramp fraction during startup or shutdown that scales the setpoint margin (defaults to one). Rejected with a speed setpoint. */
             ramp_fraction?: number;
             fuel_lhv_j_kg?: components["schemas"]["Positive"];
-            /** @description Poids de partage de débit avec les stations en parallèle qui portent la même consigne de pression. Le poids implicite vaut un. */
+            /** @description Flow-sharing weight for parallel stations with the same pressure setpoint. Defaults to one. */
             load_sharing?: components["schemas"]["Positive"];
             fixed_machine_speed_per_s?: components["schemas"]["PositiveMap"];
             electric_efficiency?: {
@@ -932,9 +932,9 @@ export interface components {
         };
         BoundaryData: {
             pressure_pa_abs?: components["schemas"]["PositiveMap"];
-            /** @description Valeurs positives pour une injection et négatives pour un soutirage. */
+            /** @description Positive values for injection and negative values for withdrawal. */
             mass_injection_kg_s?: components["schemas"]["NumericMap"];
-            /** @description Débits aux nœuds de sortie en stationnaire avec qualité, en m³/s aux conditions de référence déclarées. Une valeur négative est un soutirage et une valeur positive une injection inverse. Ce nœud ne peut recevoir ni débit massique ni pression imposée. */
+            /** @description Exit node flow rates in steady-state calculations with gas quality, in m³/s at the declared reference conditions. A negative value denotes withdrawal and a positive value reverse injection. This node cannot also have a prescribed mass flow or pressure. */
             normal_volume_flow?: {
                 [key: string]: {
                     value: number;
@@ -953,7 +953,7 @@ export interface components {
             };
         };
         Boundaries: components["schemas"]["BoundaryData"] & {
-            /** @description Une pression de référence au moins dans chaque composante hydraulique du stationnaire. */
+            /** @description At least one reference pressure in each steady-state hydraulic component. */
             pressure_pa_abs: components["schemas"]["PositiveMap"];
         };
         SteadyEos: {
@@ -974,7 +974,7 @@ export interface components {
             /** @enum {unknown} */
             form: "papay" | "aga_linear";
         };
-        /** @description Fractions molaires dans l’ordre des 21 constituants GERG-2008. */
+        /** @description Mole fractions in the order of the 21 GERG-2008 constituents. */
         CompositionVector: number[];
         RadialPipe: {
             wall_thickness_m: components["schemas"]["Positive"];
@@ -1001,7 +1001,7 @@ export interface components {
             };
         };
         ThermalInput: {
-            /** @description Accumulation radiale sur les conduites désignées et conditionnement des injections externes. */
+            /** @description Radial heat storage in designated pipes and conditioning of external injections. */
             dynamic?: components["schemas"]["DynamicThermalInput"];
             ground_temperature_k?: number | null;
             pipe_ground_temperature_k?: components["schemas"]["PositiveMap"];
@@ -1019,7 +1019,7 @@ export interface components {
             injection_composition?: {
                 [key: string]: components["schemas"]["CompositionVector"];
             };
-            /** @description Hypothèse d’étude (jamais une donnée publiée) ; nœud qui injecte sans être une source vers l’identifiant de la source dont il reprend le gaz. Obligatoire pour tout nœud non source qui injecte. */
+            /** @description Study assumption (never published data) mapping each injecting non-source node to the ID of the source whose gas it uses. Required for every injecting non-source node. */
             injection_gas?: {
                 [key: string]: components["schemas"]["Id"];
             };
@@ -1035,7 +1035,7 @@ export interface components {
             mole_fraction_tolerance: number;
         };
         NodeQuality: {
-            /** @description Fractions molaires des constituants GERG. Lorsque `global_gas` est présent (gaz décrit par grandeurs globales), ce ne sont pas des constituants GERG mais les fractions molaires des sources, dans l’ordre de `global_gas.source_ids`. */
+            /** @description Mole fractions of GERG constituents. When `global_gas` is present (gas described by bulk properties), these are source mole fractions in `global_gas.source_ids` order instead of GERG constituent fractions. */
             composition: components["schemas"]["CompositionVector"];
             temperature_k: components["schemas"]["Positive"];
             hydrogen_mole_fraction: number;
@@ -1049,17 +1049,17 @@ export interface components {
             node_properties: {
                 [key: string]: components["schemas"]["NodeQuality"];
             };
-            /** @description Présent lorsque le gaz est décrit par grandeurs globales de sources. Publié par le résultat stationnaire ; le résultat transitoire du serveur ne le publie pas encore. */
+            /** @description Present when gas is described by bulk source properties. The steady-state result reports this field. The server's transient result does not yet include it. */
             global_gas?: components["schemas"]["GlobalGasResult"];
         };
         GlobalGasResult: {
-            /** @description Source que représente chaque emplacement des vecteurs `composition` ; l’ordre est celui des fractions molaires. */
+            /** @description Source represented by each entry in the `composition` vectors, in mole fraction order. */
             source_ids: components["schemas"]["Id"][];
             node_mixtures: {
                 [key: string]: components["schemas"]["GlobalMixture"];
             };
         };
-        /** @description Grandeurs d’un mélange de sources, en unités SI. */
+        /** @description Properties of a mixture of source gases in SI units. */
         GlobalMixture: {
             molar_mass_kg_mol: number;
             molar_normal_volume_m3_mol: number;
@@ -1069,12 +1069,12 @@ export interface components {
             gross_j_m3: number;
             pseudocritical_pressure_pa: number;
             pseudocritical_temperature_k: number;
-            /** @description Coefficients A, B, C de la chaleur molaire idéale A + B·T + C·T² (T en kelvins), en J/(mol·K), J/(mol·K²) et J/(mol·K³). */
+            /** @description Coefficients A, B, C of the ideal molar heat capacity A + B·T + C·T² (T in kelvins), in J/(mol·K), J/(mol·K²) and J/(mol·K³). */
             heat_capacity_coefficients: number[];
         };
         IsothermalInput: {
             temperature_k: components["schemas"]["Positive"];
-            /** @description Fractions molaires des constituants GERG identifiés par leurs symboles. Le noyau vérifie leur somme. */
+            /** @description Mole fractions of GERG constituents identified by symbol. The core checks their sum. */
             mole_fractions: {
                 [key: string]: number;
             };
@@ -1088,7 +1088,7 @@ export interface components {
             network_id: components["schemas"]["Id"];
             closure?: components["schemas"]["IsothermalInput"];
             conditions: components["schemas"]["Boundaries"];
-            /** @description Préréglages g20_nominal, pure_ch4, methane_pur, g25, gaz_h, gaz_b et h2_10, h2_20, h2_50, h2_100. Ils utilisent GERG-2008, 288,15 K et les options par défaut. */
+            /** @description Presets g20_nominal, pure_ch4, methane_pur, g25, gaz_h, gaz_b and h2_10, h2_20, h2_50, h2_100 use GERG-2008, 288.15 K and default options. */
             preset?: components["schemas"]["Id"];
             model_options?: components["schemas"]["ModelOptions"];
             solver_options?: components["schemas"]["SolverOptions"];
@@ -1198,11 +1198,11 @@ export interface components {
             pressure_pa_abs: components["schemas"]["PositiveMap"];
             mass_flow_kg_s: components["schemas"]["NumericMap"];
             normal_flow_m3_s: components["schemas"]["NumericMap"];
-            /** @description Masse volumique du mélange à chaque sortie dont le débit a été déclaré en volume normal. */
+            /** @description Mixture density at each exit where flow was specified as a normal volumetric flow rate. */
             normal_density_kg_m3?: components["schemas"]["PositiveMap"];
             net_injection_kg_s: components["schemas"]["NumericMap"];
             energy_flow_w?: components["schemas"]["NumericMap"];
-            /** @description Températures absolues en kelvins. */
+            /** @description Absolute temperatures in kelvins. */
             temperature_k?: components["schemas"]["PositiveMap"];
             compressor_stations?: {
                 [key: string]: components["schemas"]["StationReport"];
@@ -1224,7 +1224,7 @@ export interface components {
         SteadyClosure: {
             eos: components["schemas"]["SteadyEos"];
             temperature_k: components["schemas"]["Positive"];
-            /** @description Fractions molaires dans l’ordre des 21 constituants GERG-2008. */
+            /** @description Mole fractions in the order of the 21 GERG-2008 constituents. */
             composition: number[];
             friction: "pandapipes_nikuradse" | {
                 /** @enum {unknown} */
@@ -1277,18 +1277,18 @@ export interface components {
         TimeSeries: {
             /** @enum {unknown} */
             interpolation: "step" | "linear";
-            /** @description Instants en secondes depuis le début de la simulation, strictement croissants. */
+            /** @description Strictly increasing times in seconds from the start of the simulation. */
             points: {
                 time_s: number;
                 value: number;
             }[];
         };
         ParcelReduction: {
-            /** @description Plafond de lots dans chaque conduite. Le calcul signale un arrêt s’il faut préserver des lots supplémentaires. */
+            /** @description Maximum number of parcels per pipe. The calculation reports a stop if additional parcels must be retained. */
             max_parcels_per_pipe: number;
-            /** @description Largeur des classes fixes de fraction molaire dans lesquelles une fusion est autorisée. */
+            /** @description Width of fixed mole fraction bins within which merging is allowed. */
             mole_fraction_bin_width: number;
-            /** @description Seuils inférieurs inclusifs par constituant GERG. Une fusion n’assemble jamais deux lots de part et d’autre d’un seuil. */
+            /** @description Inclusive lower thresholds per GERG constituent. Parcels on opposite sides of a threshold never merge. */
             protected_mole_fractions?: {
                 [key: string]: number[];
             };
@@ -1296,7 +1296,7 @@ export interface components {
         JobId: string;
         JobSubmission: {
             id: components["schemas"]["JobId"];
-            /** @description Révision du réseau attendue par le scénario. L’API refuse de figer une autre révision. */
+            /** @description Network revision expected by the scenario. The API refuses to freeze a different revision. */
             expected_network_sha256?: components["schemas"]["Fingerprint"];
             request: components["schemas"]["TransientRequest"] & {
                 /** @constant */
@@ -1311,11 +1311,11 @@ export interface components {
             status: "queued" | "running" | "completed" | "cancelled" | "failed";
             attempts: number;
             block_count: number;
-            /** @description Secondes Unix */
+            /** @description Unix time in seconds */
             queued_at: number;
-            /** @description Secondes Unix du premier départ */
+            /** @description First start time in Unix seconds */
             started_at: number | null;
-            /** @description Secondes Unix de clôture */
+            /** @description End time in Unix seconds */
             finished_at: number | null;
             result: null | components["schemas"]["TransientReport"] | {
                 reason: string;
@@ -1329,13 +1329,13 @@ export interface components {
                 block: {
                     times_s: components["schemas"]["Positive"][];
                     checkpoint_sha256: string;
-                    /** @description Une empreinte par sortie, dans l’ordre de outputs, du premier pas de ce bloc au pas publié inclus, même hors grille entre deux sorties. Champ absent des anciens blocs. */
+                    /** @description One fingerprint per output in outputs order, covering the first step of this block through the published step inclusive, including off-grid steps between outputs. Absent from older blocks. */
                     output_prefix_sha256?: string[];
                     outputs: components["schemas"]["TransientStep"][];
                 };
             }[];
         };
-        /** @description Bornes inclusives en fraction molaire. */
+        /** @description Inclusive mole fraction bounds. */
         HydrogenLimits: {
             minimum_hydrogen_mole_fraction?: number | null;
             maximum_hydrogen_mole_fraction?: number | null;
@@ -1388,7 +1388,7 @@ export interface components {
         };
         DeliveryMeasurement: {
             mass_kg: number;
-            /** @description Quantités en mol dans l’ordre GERG de CompositionVector. */
+            /** @description Amounts in mol in the GERG order of CompositionVector. */
             component_moles: number[];
             gross_energy_j: number;
             gross_calorific_value_j_kg: number;
@@ -1418,7 +1418,7 @@ export interface components {
                 delivery_audit?: components["schemas"]["DeliveryAudit"];
             };
         };
-        /** @description Origine déclarée des temps relatifs conservée dans le dossier d’étude. Sans effet sur le calcul. */
+        /** @description Declared origin for relative times stored in the study package. No effect on the calculation. */
         CalendarOrigin: {
             /** Format: date-time */
             start_utc: string;
@@ -1428,7 +1428,7 @@ export interface components {
             expected_network_sha256: components["schemas"]["Fingerprint"];
             candidates: components["schemas"]["StudyMatchCandidate"][];
         };
-        /** @description Requête transitoire portable à départ stationnaire sur la révision archivée. */
+        /** @description Portable transient request starting from steady state on the archived revision. */
         StudyMatchCandidate: {
             duration_s: number;
             initial: {
@@ -1458,7 +1458,7 @@ export interface components {
         };
         TransientRequest: {
             network_id: components["schemas"]["Id"];
-            /** @description Désactivée par défaut. Table GERG-2008 isotherme de 121 pressions entre 1 et 250 bar abs, à composition fixe. Incompatible avec le transport de composition ou thermique. Empreinte du modèle pressure_table. */
+            /** @description Disabled by default. Isothermal GERG-2008 table at 121 pressures between 1 and 250 bar absolute with fixed composition. Incompatible with composition or thermal transport. Model fingerprint pressure_table. */
             gerg_isothermal_table?: boolean;
             duration_s: components["schemas"]["Positive"];
             /** @enum {unknown} */
@@ -1486,9 +1486,9 @@ export interface components {
                 };
             };
             delivery_audit?: components["schemas"]["DeliveryAuditInput"];
-            /** @description Active explicitement la fusion conservative de lots d’entrée pour le suivi des constituants ou de l’enthalpie. Sans ce champ, les règles historiques s’appliquent. */
+            /** @description Explicitly enables conservative merging of incoming parcels for constituent or enthalpy tracking. Legacy rules apply when this field is absent. */
             parcel_reduction?: components["schemas"]["ParcelReduction"];
-            /** @description Valorisation analytique facultative des retraits et du stock à l’horizon complet, avec suivi des livraisons. */
+            /** @description Optional analytical valuation of withdrawals and inventory over the full horizon, with delivery tracking. */
             transport_cost?: components["schemas"]["TransportCostInput"];
             boundary_profiles: {
                 pressure_pa_abs?: {
@@ -1497,7 +1497,7 @@ export interface components {
                 mass_injection_kg_s?: {
                     [key: string]: components["schemas"]["TimeSeries"];
                 };
-                /** @description Profil linéaire en tours par seconde par identifiant de station ouverte en service. La machine et sa configuration sont celles de la consigne initiale speed_per_s. Le profil débute à zéro seconde à la vitesse initiale et reste dans les limites de la machine. La dernière vitesse est maintenue. Aucun événement programmé ou conditionnel ne peut commander la même station. */
+                /** @description Linear profile in revolutions per second by ID of each open, in-service station. The machine and configuration come from the initial speed_per_s setpoint. The profile starts at zero seconds at the initial speed, stays within machine limits and holds the last speed. No scheduled or conditional event may control the same station. */
                 station_speed_per_s?: {
                     [key: string]: components["schemas"]["TimeSeries"] & {
                         /** @constant */
@@ -1516,26 +1516,26 @@ export interface components {
                 regulation?: components["schemas"]["RegulationControl"];
                 control?: components["schemas"]["StationControl"];
             } & (unknown & unknown))[];
-            /** @description Événements conditionnels : une grandeur calculée franchit un seuil et déclenche une commande existante sur un organe. Le franchissement est encadré dans le pas par bissection du pas, à `time_tolerance_s` près (borne basse : plancher d'inverse CFL du pas), puis la commande s'applique comme une discontinuité déclarée. Les instants sont publiés dans `events`. */
+            /** @description A conditional event occurs when a computed quantity crosses a threshold and triggers an existing device command. Step bisection brackets the crossing within the step to within `time_tolerance_s`, subject to the inverse CFL lower limit on step size. The command then takes effect as a declared discontinuity. Times are reported in `events`. */
             conditional_events?: components["schemas"]["ConditionalEvent"][];
-            /** @description Recettes d’injection en qualité transitoire, maintenues depuis l’instant déclaré. */
+            /** @description Injection compositions for transient gas quality, held from the specified time onward. */
             injection_composition_knots?: {
                 time_s: number;
                 injection_composition: {
                     [key: string]: components["schemas"]["CompositionVector"];
                 };
             }[];
-            /** @description Températures d’injection absolues en kelvins, maintenues depuis l’instant déclaré. */
+            /** @description Absolute injection temperatures in kelvins, held from the specified time onward. */
             injection_temperature_knots?: {
                 time_s: number;
                 injection_temperature_k: components["schemas"]["PositiveMap"];
             }[];
             /**
-             * @description Par défaut, all_steps publie chaque pas accepté. Le mode requested publie uniquement les instants demandés dans output_times_s et l’instant final si le calcul l’atteint. Sans liste, ce mode demande uniquement l’état final.
+             * @description By default, all_steps publishes each accepted step. The requested mode publishes only the times specified in output_times_s and the final time if reached. Without a list, this mode requests only the final state.
              * @enum {unknown}
              */
             output_mode?: "all_steps" | "requested";
-            /** @description Fins de pas imposées dans les deux modes. L’état initial à 0 s ne fait pas partie des pas acceptés. */
+            /** @description Required step endpoints in both modes. The initial state at 0 s is excluded from accepted steps. */
             output_times_s?: number[];
         } & (unknown | unknown);
         ConditionalEvent: {
@@ -1551,9 +1551,9 @@ export interface components {
             };
             /** @enum {unknown} */
             direction: "above" | "below";
-            /** @description Pa pour `node_pressure` */
+            /** @description Pa for `node_pressure`, kg/s for `element_flow` (positive from `from` to `to`). */
             threshold: number;
-            /** @description Seuil de réarmement, du côté sûr du seuil (hystérésis). Absent, il vaut `threshold`. */
+            /** @description Reset threshold on the safe side of the trigger threshold (hysteresis). Defaults to `threshold`. */
             rearm_threshold?: number;
             time_tolerance_s: number;
             /** @default 0 */
@@ -1576,13 +1576,13 @@ export interface components {
         };
         ConditionalEventRecord: {
             event_id: components["schemas"]["Id"];
-            /** @description Fin du premier pas accepté du côté déclenché du seuil. */
+            /** @description End of the first accepted step on the triggering side of the threshold. */
             trigger_time_s: number;
-            /** @description Dernier instant accepté de l'autre côté ; le franchissement est dans cet intervalle. */
+            /** @description Last accepted time on the other side. The crossing lies within this interval. */
             bracket_start_s: number;
-            /** @description Faux si le pas n'a pu être réduit jusqu'à la tolérance déclarée. */
+            /** @description False if the step could not be reduced to the specified tolerance. */
             tolerance_met: boolean;
-            /** @description Instant du déclenchement plus le délai. */
+            /** @description Trigger time plus delay. */
             action_time_s: number;
             trigger_value: number;
         };
@@ -1650,16 +1650,16 @@ export interface components {
             /** Format: uri-reference */
             stream_path: string;
         };
-        /** @description Comptes par grandeur sur les pas acceptés, ou sur le seul état initial pour initial. La couverture est indisponible si complete et partial valent zéro, partielle si des valeurs manquent, complète sinon. */
+        /** @description Counts per quantity over accepted steps, or over the initial state alone for initial. Coverage is unavailable if complete and partial are both zero, partial if any values are missing, and complete otherwise. */
         TransientBalanceCoverage: {
-            /** @description Observations avec toutes les valeurs attendues. */
+            /** @description Observations with all expected values. */
             complete: number;
-            /** @description Observations avec une partie des valeurs attendues. */
+            /** @description Observations with some of the expected values. */
             partial: number;
-            /** @description Observations sans valeur exploitable. */
+            /** @description Observations with no usable values. */
             missing: number;
         };
-        /** @description Objet de l’extremum. Les points sont numérotés à partir de zéro dans l’orientation enregistrée de la conduite. */
+        /** @description Object at which the extremum occurs. Point numbering starts at zero and follows the recorded pipe orientation. */
         TransientBalanceLocation: {
             node: components["schemas"]["Id"];
         } | {
@@ -1681,12 +1681,12 @@ export interface components {
             };
         } | "network";
         TransientBalanceExtremum: {
-            /** @description Valeur dans l’unité de la série. */
+            /** @description Value in the units of the series. */
             value: number;
             time_s: number;
             location: components["schemas"]["TransientBalanceLocation"];
         };
-        /** @description À valeur égale, le premier instant puis l’identifiant et l’indice stables l’emportent. Les extrema valent `null` quand la grandeur est indisponible. */
+        /** @description Ties favor the earliest time, then the stable ID and index. Extrema are `null` when the quantity is unavailable. */
         TransientBalanceExtrema: {
             min: components["schemas"]["TransientBalanceExtremum"] | null;
             max: components["schemas"]["TransientBalanceExtremum"] | null;
@@ -1700,13 +1700,13 @@ export interface components {
             pipe_outlet_flow_kg_s: components["schemas"]["TransientBalanceExtrema"];
             linepack_kg: components["schemas"]["TransientBalanceExtrema"];
         };
-        /** @description Somme signée et somme des valeurs absolues des résidus par pas, en kg. Les deux valeurs sont à `null` si aucun résidu n’est disponible. */
+        /** @description Signed sum and sum of absolute values of per-step residuals in kg. Both are `null` if no residual is available. */
         TransientMassResidualSummary: {
             signed_kg: number | null;
             absolute_kg: number | null;
             coverage: components["schemas"]["TransientBalanceCoverage"];
         };
-        /** @description Marge physique minimale observée pour une configuration et un sujet donnés. Les compteurs reprennent les décisions du modèle de station, avec sa tolérance et sa règle de fermeture. */
+        /** @description Minimum physical margin observed for a given configuration and subject. Counts follow the station model decisions, including its tolerance and closure rule. */
         StationLimitSummary: {
             configuration_id: string | null;
             equation: components["schemas"]["StationEquation"];
@@ -1734,23 +1734,23 @@ export interface components {
             bound: "min" | "max";
             boundary_pa_abs: number;
             pressure_pa_abs: components["schemas"]["Positive"];
-            /** @description Marge signée à la borne. Une valeur strictement négative signale un dépassement brut. */
+            /** @description Signed margin to the bound. A strictly negative value indicates a raw violation. */
             margin_pa: number;
             time_s: number;
         };
         NodePressureLimits: {
             node_count: number;
             bounded_nodes: number;
-            /** @description Couverture des nœuds avec au moins une borne de pression. Sans borne disponible le pas est compté comme manquant. */
+            /** @description Coverage of nodes with at least one pressure bound. A step with no available bounds counts as missing. */
             coverage: components["schemas"]["TransientBalanceCoverage"];
-            /** @description Nombre de fins de pas avec au moins une marge négative observée. */
+            /** @description Number of step endpoints with at least one observed negative margin. */
             violated_steps: number;
-            /** @description Pire marge signée parmi les fins de pas acceptées. Nulle au sens JSON si aucune borne observée. */
+            /** @description Worst signed margin across accepted step endpoints. JSON null if no bound was observed. */
             minimum: components["schemas"]["PressureLimitObservation"] | null;
-            /** @description Pire marge au premier pas accepté avec dépassement observé. Aucune interpolation. */
+            /** @description Worst margin on the first accepted step with an observed violation. No interpolation. */
             first_violation: components["schemas"]["PressureLimitObservation"] | null;
         };
-        /** @description Bilan des pas acceptés avant réduction des sorties. Les extrema portent sur les instants observés. L’état initial est séparé et la couverture par grandeur est indépendante de l’achèvement de l’horizon demandé. */
+        /** @description Summary of accepted steps before output reduction. Extrema cover observed times. The initial state is separate and coverage per quantity is independent of whether the calculation reached the requested horizon. */
         BalanceSummary: {
             initial_time_s: number;
             requested_end_s: number;
@@ -1759,13 +1759,13 @@ export interface components {
             initial: components["schemas"]["TransientHydraulicExtrema"];
             accepted: components["schemas"]["TransientHydraulicExtrema"];
             residual: components["schemas"]["TransientMassResidualSummary"];
-            /** @description Bornes du réseau à chaque fin de pas acceptée avant réduction. État initial exclu. Absent des anciennes archives. */
+            /** @description Network bounds at each accepted step endpoint before reduction. Excludes the initial state. Absent from older archives. */
             node_pressure_limits?: components["schemas"]["NodePressureLimits"];
-            /** @description Débit réel à la sortie des stations, en kg/s. */
+            /** @description Actual station discharge flow in kg/s. */
             station_outlet_flow_kg_s: components["schemas"]["TransientBalanceExtrema"];
-            /** @description Extrema des marges divisées par leur échelle de solveur, sans dimension. Une station sans contrainte évaluée ne contribue aucune valeur. */
+            /** @description Dimensionless extrema of margins divided by their solver scales. A station with no evaluated constraints contributes no value. */
             station_margin: components["schemas"]["TransientBalanceExtrema"];
-            /** @description Par identifiant de station sur tous les pas acceptés. Absent sans station et dans les anciennes études. */
+            /** @description By station ID over all accepted steps. Absent if there are no stations and in older studies. */
             stations?: {
                 [key: string]: components["schemas"]["StationSummary"];
             };
@@ -1775,12 +1775,12 @@ export interface components {
             start_time_s: number;
             end_time_s: number;
             /**
-             * @description Encadrement accepté trop large (time_tolerance), témoin d’étage sans confirmation (interior_witness), ou observation manquante à une extrémité acceptée (missing_observation).
+             * @description Accepted bracket too wide (time_tolerance), unconfirmed stage observation (interior_witness), or missing observation at an accepted endpoint (missing_observation).
              * @enum {unknown}
              */
             reason: "time_tolerance" | "interior_witness" | "missing_observation";
         };
-        /** @description Évidence aux observations numériques pour les événements déclarés. Le statut sampled ne garantit pas le respect des limites entre les observations. */
+        /** @description Evidence from numerical observations for declared events. The sampled status does not guarantee compliance with limits between observations. */
         ConditionalMonitoring: {
             /** @enum {unknown} */
             status: "sampled" | "unresolved";
@@ -1790,11 +1790,11 @@ export interface components {
             /** @constant */
             rule: "source_mass_v1";
             opening_stock_eur_per_kg: number;
-            /** @description Prix d’achat massique en EUR/kg pour chaque source suivie, sans exception. */
+            /** @description Purchase price per unit mass in EUR/kg for every tracked source without exception. */
             purchase_eur_per_kg: {
                 [key: string]: number;
             };
-            /** @description Points de retrait suivis déclarés comme pertes physiques. Fournir un tableau vide s’il n’y en a pas. */
+            /** @description Tracked withdrawal points declared as physical losses. Supply an empty array if there are none. */
             loss_nodes: components["schemas"]["Id"][];
             electricity_energy_j: number;
             electricity_eur_per_mwh: number;
@@ -1855,7 +1855,7 @@ export interface components {
         TransientResponse: components["schemas"]["TransientReport"] & {
             accepted_steps: components["schemas"]["TransientStep"][];
         };
-        /** @description Contrôle du départ sur les équations à dérivées temporelles nulles. Les quatre écarts sont sans dimension. Le verdict du moteur tient également compte des données de station. Absent des calculs interrompus et des archives antérieures. L’absence ne vaut ni accord ni échec. */
+        /** @description Checks the initial state against the equations with time derivatives set to zero. All four discrepancies are dimensionless. The engine verdict also accounts for station data. Absent from interrupted calculations and earlier archives. Absence implies neither agreement nor failure. */
         InitialEquilibrium: {
             is_equilibrium: boolean;
             scaled_residual: number;
@@ -1869,33 +1869,33 @@ export interface components {
             calendar_origin?: components["schemas"]["CalendarOrigin"];
             /** @enum {unknown} */
             output_mode?: "all_steps" | "requested";
-            /** @description Nombre total de pas acceptés, y compris les pas non publiés. */
+            /** @description Total number of accepted steps, including unpublished steps. */
             accepted_step_count?: number;
-            /** @description Instant du dernier pas accepté, même hors des sorties demandées. Nul si aucun pas accepté. */
+            /** @description Time of the last accepted step, even outside the requested outputs. Null if no step was accepted. */
             last_accepted_time_s?: number | null;
-            /** @description Pas publiés en ordre chronologique selon output_mode. */
+            /** @description Steps published in chronological order according to output_mode. */
             accepted_steps?: components["schemas"]["TransientStep"][];
             delivery_audit?: components["schemas"]["DeliveryAudit"];
             initial_equilibrium?: components["schemas"]["InitialEquilibrium"];
-            /** @description Bilan intégral, lorsqu’il existe. Absent des archives antérieures à ce bilan. */
+            /** @description Full summary when available. Absent from archives predating this summary. */
             summary?: components["schemas"]["BalanceSummary"];
-            /** @description Coût demandé et calculé sur l’horizon complet, ou raison typée d’indisponibilité. */
+            /** @description Requested cost computed over the full horizon, or a typed reason for its unavailability. */
             transport_cost?: components["schemas"]["TransportCost"];
-            /** @description Maillage retenu ; `default` si la longueur a été déduite faute de `max_cell_length_m`. */
+            /** @description Selected mesh, with `default` if the length was inferred in the absence of `max_cell_length_m`. */
             mesh?: {
                 max_cell_length_m: number;
                 /** @enum {unknown} */
                 source: "declared" | "default";
             };
-            /** @description Mode à pas imposé (`step_control.adaptive` faux) seulement ; chaque échec de Newton répondu par un pas divisé par deux. */
+            /** @description Fixed-step mode only (`step_control.adaptive` false). Each Newton failure leads to step halving. */
             step_reductions?: {
                 time_s: number;
                 failed_seconds: number;
                 retried_seconds: number;
             }[];
-            /** @description Déclenchements des événements conditionnels, par instant puis par ordre de déclaration à instant égal. */
+            /** @description Conditional event triggers in chronological order, with ties in declaration order. */
             events?: components["schemas"]["ConditionalEventRecord"][];
-            /** @description Diagnostic disponible lorsque des événements conditionnels étaient déclarés et surveillés. */
+            /** @description Diagnostic available when conditional events were declared and monitored. */
             conditional_monitoring?: components["schemas"]["ConditionalMonitoring"];
             failed_time_s?: number;
             reason?: string;
@@ -1931,7 +1931,7 @@ export interface components {
             min_mass_injection_kg_s?: number;
             max_mass_injection_kg_s?: number;
         } & (unknown | (unknown | unknown));
-        /** @description Densités normales explicites pour convertir les débits GasLib en kg/s. */
+        /** @description Explicit normal densities for converting GasLib flows to kg/s. */
         FlowDensities: {
             common_kg_m3?: components["schemas"]["Positive"];
             by_id_kg_m3?: components["schemas"]["PositiveMap"];
@@ -1940,21 +1940,21 @@ export interface components {
             boundaries?: {
                 [key: string]: components["schemas"]["NominatedBoundary"];
             };
-            /** @description Identifiant interne .scn d’une nomination enregistrée ou installée sur ce réseau. */
+            /** @description Internal .scn ID of a nomination saved or installed on this network. */
             nomination_id?: components["schemas"]["Id"];
             gaslib_scn?: {
                 xml: string;
                 atmosphere_pa_abs: components["schemas"]["Positive"];
                 flow_densities?: components["schemas"]["FlowDensities"];
             };
-            /** @description Nœud nominé dont le rejeu fixe la pression du candidat calculé. */
+            /** @description Nominated node at which replay fixes the pressure to that of the computed candidate. */
             verification_pressure_node?: components["schemas"]["Id"];
-            /** @description Pression absolue initiale de recherche. La pression peut varier dans l’enveloppe. Le profil de la nomination GasLib_11_scenario commence à 6 MPa à entry01 si la requête omet la référence. */
+            /** @description Initial absolute pressure for the search. Pressure may vary within the envelope. The GasLib_11_scenario nomination profile starts at 6 MPa at entry01 if the request omits the reference. */
             verification_initial_pressure_pa_abs?: components["schemas"]["Positive"];
-            /** @description Pression contractuelle imposée au nœud de référence, dans les autres bornes déclarées. */
+            /** @description Contractual pressure prescribed at the reference node within the other declared bounds. */
             verification_fixed_pressure_pa_abs?: components["schemas"]["Positive"];
             /**
-             * @description Multiplie uniquement les valeurs négatives des bornes d’injection aux sorties. Les injections et les bornes de pression restent identiques.
+             * @description Scales only negative injection bounds at exits. Injections and pressure bounds remain unchanged.
              * @default 1
              */
             outlet_flow_multiplier: number;
@@ -1996,7 +1996,7 @@ export interface components {
             };
         };
         /**
-         * @description Avec anchor_covers_fuel, seule l’entrée de référence peut dépasser sa borne haute et au plus du gaz effectivement consommé par les stations.
+         * @description With anchor_covers_fuel, only the reference entry may exceed its upper bound, by at most the gas actually consumed by the stations.
          * @enum {unknown}
          */
         FuelAllowance: "fixed" | "anchor_covers_fuel";
@@ -2005,14 +2005,14 @@ export interface components {
             max_starts: number;
             max_configurations: number;
             mass_tolerance_kg_s: components["schemas"]["Positive"];
-            /** @description La politique par défaut est fixed. */
+            /** @description The default policy is fixed. */
             fuel?: components["schemas"]["FuelAllowance"];
             alternatives?: {
                 [key: string]: components["schemas"]["DecisionAlternative"][];
             };
-            /** @description Domaine de recherche de l’interpolant non idéal, bornes croissantes. Par défaut de 100 000 à 25 000 000 Pa. */
+            /** @description Search range for the nonideal interpolant, with increasing bounds. Defaults to 100,000 to 25,000,000 Pa. */
             table_pressure_pa_abs?: components["schemas"]["Positive"][];
-            /** @description Domaine thermique de l’interpolant non idéal, optionnel, bornes croissantes. */
+            /** @description Optional temperature range for the nonideal interpolant, with increasing bounds. */
             table_temperature_k?: components["schemas"]["Positive"][];
         };
         NovaRequest: components["schemas"]["StudySetup"] & {
@@ -2060,13 +2060,13 @@ export interface components {
             object: components["schemas"]["Id"];
             quantity: components["schemas"]["Id"];
             margin: number;
-            /** @description Tolérance de vérification dans la même unité que la marge. Une marge inférieure à son opposé enfreint la borne. */
+            /** @description Verification tolerance in the same unit as the margin. A margin below the negative of this tolerance violates the bound. */
             tolerance_si?: number;
             unit: components["schemas"]["Id"];
             /** @enum {unknown} */
             bound: "min" | "max";
         };
-        /** @description Composantes isolées sans débit nominé, identifiées par les nœuds de chaque zone. */
+        /** @description Isolated components without nominated flow, identified by the nodes in each zone. */
         IsolatedZones: components["schemas"]["Id"][][];
         FuelAccount: {
             allowance: components["schemas"]["FuelAllowance"];
@@ -2082,7 +2082,7 @@ export interface components {
             replay_run_id: components["schemas"]["Id"];
             pressure_anchor: components["schemas"]["Id"];
             fuel?: components["schemas"]["FuelAccount"];
-            /** @description Toutes les références de pression absolue utilisées pour le rejeu, en Pa. */
+            /** @description All absolute pressure references used for replay, in Pa. */
             replay_references?: components["schemas"]["PositiveMap"];
             out_of_service?: components["schemas"]["IsolatedZones"];
             boundaries: {
@@ -2117,37 +2117,37 @@ export interface components {
             /** @enum {unknown} */
             initial_controls_source?: "request" | "gaslib11_service_profile";
             outlet_flow_multiplier: number;
-            /** @description Compte rendu de la recherche de configurations d’ouvrages. */
+            /** @description Equipment configuration search report. */
             search?: {
                 configuration_budget?: number;
                 examined?: number;
                 discovery_budget?: number;
                 discovery_truncated?: boolean;
-                /** @description Nombre de configurations confiées à la recherche non linéaire, refus de préparation compris. */
+                /** @description Number of configurations submitted to the nonlinear search, including those rejected during preparation. */
                 nonlinear_attempts?: number;
                 untested_ranked_configurations?: number;
                 conflicting_combinations?: number;
                 configurations_remaining?: boolean;
                 replay_references?: components["schemas"]["PositiveMap"];
                 out_of_service?: components["schemas"]["IsolatedZones"];
-                /** @description Rejets avant optimisation, puis essais non linéaires effectivement lancés, dans leur ordre d’exécution. */
+                /** @description Rejections before optimization, followed by nonlinear trials actually started, in execution order. */
                 attempts: components["schemas"]["ConfigurationAttempt"][];
             };
         };
         ConfigurationAttempt: {
-            /** @description Commandes de station de la configuration, par exemple `entry01-exit01=stopped`, ou `base configuration`. */
+            /** @description Station controls for this configuration, for example `entry01-exit01=stopped` or `base configuration`. */
             label: string;
-            /** @description Alternative retenue dans chaque groupe de décision de la configuration (identifiant de groupe, puis identifiant d’alternative ; par exemple un groupe et une décision d’un fichier `.cdf` GasLib). */
+            /** @description Alternative selected in each configuration decision group (group ID followed by alternative ID, for example a group and decision from a GasLib `.cdf` file). */
             choices: {
                 [key: string]: string;
             };
             verified: boolean;
-            /** @description Premier diagnostic d’une tentative écartée (assemblage, recherche locale ou rejet du rejeu). */
+            /** @description First diagnostic for a discarded attempt (assembly, local search or replay rejection). */
             reason: string | null;
-            /** @description Somme normalisée des violations du meilleur point de la phase 1, lorsqu’il existe. */
+            /** @description Normalized sum of violations at the best phase 1 point, if any. */
             scaled_violation_sum: number | null;
             out_of_service?: components["schemas"]["IsolatedZones"];
-            /** @description Score de pression indicatif pour l’ordre d’exploration. */
+            /** @description Indicative pressure score for exploration order. */
             relaxation_score?: number | null;
         };
         CapacityTrial: {
@@ -2196,7 +2196,7 @@ export interface components {
             normal_reference?: components["schemas"]["ReferenceConditions"];
         } & (unknown & unknown & unknown & unknown);
         CalibrationParameter: {
-            /** @description Identifiant de groupe. Par défaut parameter-N avec le rang de la déclaration à partir de 1. */
+            /** @description Group ID. Defaults to parameter-N, where N is the declaration position starting at 1. */
             id?: components["schemas"]["Id"];
             pipe_ids: components["schemas"]["Id"][];
             /** @enum {unknown} */
@@ -2217,7 +2217,7 @@ export interface components {
         CalibrationResponse: components["schemas"]["RunHeader"] & {
             /** @enum {unknown} */
             status?: "completed" | "not_converged" | "ill_posed";
-            /** @description Présent seulement si le statut est completed. */
+            /** @description Present only when status is completed. */
             estimates?: {
                 object_id: components["schemas"]["Id"];
                 quantity: components["schemas"]["Id"];
@@ -2227,7 +2227,7 @@ export interface components {
                 active_bound?: "lower" | "upper" | null;
                 confidence_interval?: number[] | null;
             }[];
-            /** @description Dernier itéré d'un calage non abouti, pour diagnostic seulement ; ce n'est jamais un résultat. Présent seulement si le statut n'est pas completed. */
+            /** @description Last iterate of an unsuccessful calibration, for diagnostics only. Never a result. Present only when status differs from completed. */
             last_iterate?: {
                 object_id: components["schemas"]["Id"];
                 quantity: components["schemas"]["Id"];
@@ -2250,7 +2250,7 @@ export interface components {
                 };
             };
             rejected_rows: {
-                /** @description Position dans measurements à partir de zéro. */
+                /** @description Zero-based position in measurements. */
                 index: number;
                 object_id?: components["schemas"]["Id"];
                 time?: string | null;
@@ -2506,7 +2506,7 @@ export interface components {
             parent_revision_id: components["schemas"]["NetworkRevisionId"] | null;
             network_sha256: components["schemas"]["Fingerprint"];
             /**
-             * @description État initial d’un réseau installé ou rejoué, import ou édition.
+             * @description Initial state of an installed or replayed network, import or edit.
              * @enum {unknown}
              */
             source: "baseline" | "import" | "edit";
@@ -2515,7 +2515,7 @@ export interface components {
         };
         NetworkRevisionHistory: {
             network_id: components["schemas"]["Id"];
-            /** @description Valeur nulle pour un réseau installé ou rejoué avant sa première édition. */
+            /** @description Null for an installed or replayed network before its first edit. */
             current_revision_id: components["schemas"]["NetworkRevisionId"] | null;
             revisions: components["schemas"]["NetworkRevision"][];
             next_before_revision_id: components["schemas"]["NetworkRevisionId"] | null;
@@ -2523,7 +2523,7 @@ export interface components {
         NetworkRevisionView: {
             document: components["schemas"]["NetworkDocument"];
             revision: components["schemas"]["NetworkRevision"];
-            /** @description Conversions appliquées, conditions et nomination GasLib déclarées à l’import. */
+            /** @description Conversions applied, conditions and GasLib nomination declared at import. */
             import_metadata?: {
                 /** @enum {unknown} */
                 format: "gaslib" | "tables" | "cartography";
@@ -2609,7 +2609,7 @@ export interface components {
         };
         VesselStudy: {
             volume_m3: components["schemas"]["Positive"];
-            /** @description Section effective de la tuyère. */
+            /** @description Effective nozzle area. */
             area_m2: components["schemas"]["Positive"];
             gas_constant_j_kg_k: components["schemas"]["Positive"];
             gamma: number;
@@ -2618,25 +2618,25 @@ export interface components {
             back_pressure_pa_abs: components["schemas"]["Positive"];
             target_pa_abs: components["schemas"]["Positive"];
             duration_s: components["schemas"]["Positive"];
-            /** @description Conductance thermique totale UA en W/K. La paroi reste à la température initiale du gaz T₀ et le flux de chaleur entrant vaut UA × (T₀ − T). */
+            /** @description Total thermal conductance UA in W/K. The wall remains at the initial gas temperature T₀ and the incoming heat flow is UA × (T₀ − T). */
             wall_conductance_w_k?: components["schemas"]["Positive"];
         };
         VesselSample: {
             time_s: number;
             pressure_pa_abs: components["schemas"]["Positive"];
             temperature_k: components["schemas"]["Positive"];
-            /** @description Masse cumulée depuis le début. */
+            /** @description Cumulative mass since the start. */
             discharged_mass_kg: number;
             mass_flow_kg_s: number;
-            /** @description Chaleur cumulée reçue depuis le début. */
+            /** @description Cumulative heat received since the start. */
             wall_heat_j: number;
         };
         VesselSeries: {
-            /** @description Première atteinte de la cible dans la durée demandée. */
+            /** @description First time the target is reached within the requested duration. */
             target_s: number | null;
-            /** @description Fin du régime sonique si présente dans la fenêtre. */
+            /** @description End of sonic flow if within the time window. */
             sonic_end_s: number | null;
-            /** @description Premier équilibre avec la contre-pression dans la fenêtre. */
+            /** @description First equilibrium with back pressure within the time window. */
             equalization_s: number | null;
             samples: components["schemas"]["VesselSample"][];
         };
@@ -2646,66 +2646,66 @@ export interface components {
             initial_mass_kg: components["schemas"]["Positive"];
             adiabatic: components["schemas"]["VesselSeries"];
             isothermal: components["schemas"]["VesselSeries"];
-            /** @description Présente uniquement si wall_conductance_w_k est fourni. L’équilibre est asymptotique et equalization_s vaut toujours null, même si le débit est nul à la précision du calcul. */
+            /** @description Present only if wall_conductance_w_k is supplied. Equilibrium is asymptotic and equalization_s is always null, even when flow is zero to numerical precision. */
             finite_exchange?: components["schemas"]["VesselSeries"];
         };
         TubeStudy: {
             length_m: components["schemas"]["Positive"];
-            /** @description Position de l’ouverture depuis l’extrémité gauche, strictement inférieure à length_m. */
+            /** @description Opening position measured from the left end, strictly less than length_m. */
             opening_m: components["schemas"]["Positive"];
             diameter_m: components["schemas"]["Positive"];
-            /** @description Pression absolue initiale uniforme. */
+            /** @description Uniform initial absolute pressure. */
             pressure_pa_abs: components["schemas"]["Positive"];
-            /** @description Température initiale uniforme. */
+            /** @description Uniform initial temperature. */
             temperature_k: components["schemas"]["Positive"];
-            /** @description Contre-pression absolue, strictement inférieure à pressure_pa_abs multipliée par (5/6)⁷. */
+            /** @description Absolute back pressure, strictly less than pressure_pa_abs multiplied by (5/6)⁷. */
             back_pressure_pa_abs: components["schemas"]["Positive"];
-            /** @description Positions depuis l’extrémité gauche de 0 à length_m inclus, hors ouverture. L’ordre saisi est conservé. */
+            /** @description Positions measured from the left end from 0 to length_m inclusive, excluding the opening. Input order is preserved. */
             sensors_m: number[];
         };
         TubeSensor: {
             position_m: number;
-            /** @description Arrivée théorique du front de détente au capteur. */
+            /** @description Theoretical arrival time of the expansion front at the sensor. */
             arrival_s: components["schemas"]["Positive"];
-            /** @description Date théorique du passage du front réfléchi au capteur. Elle peut dépasser horizon_s. */
+            /** @description Theoretical passage time of the reflected front at the sensor. May exceed horizon_s. */
             reflection_s: components["schemas"]["Positive"];
         };
         TubeSample: {
             time_s: number;
-            /** @description Masse cumulée évacuée par les deux lèvres. */
+            /** @description Cumulative mass discharged through both rupture openings. */
             discharged_mass_kg: number;
-            /** @description Pressions absolues en Pa dans l’ordre des capteurs. */
+            /** @description Absolute pressures in Pa in sensor order. */
             pressures_pa_abs: components["schemas"]["Positive"][];
         };
         TubeReport: {
             /** @constant */
             method: "isolated_tube_first_return/v1";
-            /** @description Célérité initiale de l’onde. */
+            /** @description Initial wave speed. */
             sound_speed_m_s: components["schemas"]["Positive"];
-            /** @description Premier retour d’onde à une lèvre. Les chroniques de pression s’arrêtent à cet instant. */
+            /** @description First wave return to either rupture opening. Pressure time series end at this time. */
             horizon_s: components["schemas"]["Positive"];
-            /** @description Pression absolue à chacune des deux lèvres. */
+            /** @description Absolute pressure at each of the two rupture openings. */
             lip_pressure_pa_abs: components["schemas"]["Positive"];
-            /** @description Débit massique évacué par une seule lèvre. */
+            /** @description Mass flow rate discharged through one rupture opening. */
             mass_flow_per_lip_kg_s: components["schemas"]["Positive"];
             initial_mass_kg: components["schemas"]["Positive"];
             sensors: components["schemas"]["TubeSensor"][];
-            /** @description Instants équidistants de 0 à horizon_s, bornes incluses. */
+            /** @description Equally spaced times from 0 to horizon_s inclusive. */
             samples: components["schemas"]["TubeSample"][];
         };
         CharacteristicPipeConfig: {
             length_m: components["schemas"]["Positive"];
             diameter_m: components["schemas"]["Positive"];
-            /** @description Strictement inférieure au diamètre. */
+            /** @description Strictly less than the diameter. */
             roughness_m: components["schemas"]["Positive"];
-            /** @description Pression absolue initiale uniforme. */
+            /** @description Uniform initial absolute pressure. */
             p0_pa: components["schemas"]["Positive"];
             temperature_k: components["schemas"]["Positive"];
             specific_gas_constant_j_kg_k: components["schemas"]["Positive"];
             /**
-             * @description Couples temps en s et pression amont absolue en Pa, interpolés linéairement.
-             *     Début à [0, p0_pa], temps strictement croissants jusqu’à la fermeture
-             *     programmée ou la fin de l’étude pour les autres modes.
+             * @description Linearly interpolated pairs of time in s and absolute upstream pressure in Pa.
+             *     Starts at [0, p0_pa] with strictly increasing times until scheduled closure
+             *     or the end of the study for other modes.
              */
             source_pa: [
                 number,
@@ -2713,9 +2713,9 @@ export interface components {
             ][];
         };
         /**
-         * @description La fermeture suit la publication de la trace ouverte à la date prescrite
-         *     ou au premier échantillon aval strictement inférieur au seuil absolu.
-         *     Le seuil doit être inférieur à la pression initiale.
+         * @description Closure follows publication of the open-state trace at the prescribed time
+         *     or at the first downstream sample strictly below the absolute threshold.
+         *     The threshold must be below the initial pressure.
          */
         CharacteristicPipeClosure: {
             /** @constant */
@@ -2732,38 +2732,38 @@ export interface components {
         CharacteristicPipeStudy: {
             pipe: components["schemas"]["CharacteristicPipeConfig"];
             cells: number;
-            /** @description Frottement de Darcy avec viscosité du méthane. */
+            /** @description Darcy friction with methane viscosity. */
             friction: boolean;
             duration_s: components["schemas"]["Positive"];
-            /** @description Chaque pas effectif doit être strictement inférieur à la durée de traversée. */
+            /** @description Each actual step must be strictly shorter than the transit time. */
             max_step_s: components["schemas"]["Positive"];
             closure: components["schemas"]["CharacteristicPipeClosure"];
-            /** @description Dates strictement croissantes dans la durée simulée, imposant des fins de pas. */
+            /** @description Strictly increasing times within the simulation duration that force step endpoints. */
             profile_times_s?: components["schemas"]["Positive"][];
         };
         CharacteristicPipeStep: {
-            /** @description Fin de pas en secondes. */
+            /** @description Step end time in seconds. */
             t: components["schemas"]["Positive"];
-            /** @description Pression amont absolue. */
+            /** @description Absolute upstream pressure. */
             inlet_pa: components["schemas"]["Positive"];
-            /** @description Pression aval absolue. */
+            /** @description Absolute downstream pressure. */
             outlet_pa: components["schemas"]["Positive"];
-            /** @description Débit instantané amont en kg/s orienté vers l’aval. */
+            /** @description Instantaneous upstream flow in kg/s (positive downstream). */
             flow: number;
-            /** @description Stock en kg. */
+            /** @description Inventory in kg. */
             mass: components["schemas"]["Positive"];
-            /** @description Transfert amont intégré sur le pas. */
+            /** @description Upstream transfer integrated over the step. */
             inlet_kg: number;
-            /** @description Résidu signé du bilan global du pas. */
+            /** @description Signed residual of the overall step balance. */
             defect_kg: number;
-            /** @description Plus grand résidu absolu par maille. */
+            /** @description Largest absolute cell residual. */
             local_defect_kg: number;
-            /** @description Transfert aval intégré sur le pas. */
+            /** @description Downstream transfer integrated over the step. */
             outlet_kg: number;
         };
         CharacteristicPipeProfile: {
             time_s: components["schemas"]["Positive"];
-            /** @description Couples pression moyenne relative à p0_pa et débit moyen par maille, de l’amont à l’aval. */
+            /** @description Pairs of mean pressure relative to p0_pa and mean flow per cell, from upstream to downstream. */
             relative_pressure_pa_and_flow_kg_s: [
                 number,
                 number
@@ -2773,11 +2773,11 @@ export interface components {
             /** @constant */
             method: "isolated_characteristic_pipe/v1";
             initial_mass_kg: components["schemas"]["Positive"];
-            /** @description Date de la fermeture ou null en son absence. */
+            /** @description Closure time or null if no closure occurred. */
             action_s: components["schemas"]["Positive"] | null;
             samples: components["schemas"]["CharacteristicPipeStep"][];
             profiles: components["schemas"]["CharacteristicPipeProfile"][];
-            /** @description Minimum et maximum des deux invariants relatifs, état initial inclus. */
+            /** @description Minimum and maximum of both relative invariants, including the initial state. */
             invariant_range_pa: [
                 number,
                 number
@@ -2788,7 +2788,7 @@ export interface components {
             temperature_k: components["schemas"]["Positive"];
             specific_gas_constant_j_kg_k: components["schemas"]["Positive"];
             initial_inventory_kg: components["schemas"]["Positive"];
-            /** @description Résolution de restitution du premier contact. */
+            /** @description Time resolution for reporting first contact. */
             time_resolution_s: components["schemas"]["Positive"];
             envelope: {
                 inventory_kg: components["schemas"]["Positive"];
@@ -2826,7 +2826,7 @@ export interface components {
             base_sha256: components["schemas"]["Fingerprint"];
             conditions?: components["schemas"]["BoundaryData"];
         };
-        /** @description Une partie par table. Les champs désignent les CSV de gazflow-tables/1 et, le cas échéant, la déclaration externe des minima déjà convertis. */
+        /** @description One part per table. Fields identify the gazflow-tables/1 CSV files and, where applicable, the external declaration of previously converted minima. */
         TablesImport: {
             /** @constant */
             format: "tables";
@@ -2901,7 +2901,7 @@ export interface components {
         ImportReceipt: {
             table_report?: components["schemas"]["TableReport"];
             document: components["schemas"]["NetworkDocument"];
-            /** @description Conditions initiales déclarées dans les tables ou les couches cartographiques. */
+            /** @description Initial conditions declared in the tables or map layers. */
             conditions?: components["schemas"]["BoundaryData"];
             applied: {
                 object: components["schemas"]["Id"];
@@ -2986,7 +2986,7 @@ export interface components {
         };
     };
     responses: {
-        /** @description Identité Bearer absente ou inconnue en mode protégé */
+        /** @description Missing or unknown Bearer identity in protected mode */
         AccessUnauthorized: {
             headers: {
                 "WWW-Authenticate"?: "Bearer";
@@ -2997,7 +2997,7 @@ export interface components {
                 "application/json": components["schemas"]["InputError"];
             };
         };
-        /** @description Identité authentifiée et rôle non habilité en mode protégé */
+        /** @description Authenticated identity with an unauthorized role in protected mode */
         AccessForbidden: {
             headers: {
                 "X-Gazflow-Audit-Id": components["headers"]["AccessAuditId"];
@@ -3007,7 +3007,7 @@ export interface components {
                 "application/json": components["schemas"]["InputError"];
             };
         };
-        /** @description Journal ou transaction d'approbation indisponible en mode protégé */
+        /** @description Log or approval transaction unavailable in protected mode */
         AccessAuditUnavailable: {
             headers: {
                 [name: string]: unknown;
@@ -3016,7 +3016,7 @@ export interface components {
                 "application/json": components["schemas"]["InputError"];
             };
         };
-        /** @description Manifeste attesté et journalisé dans la même transaction */
+        /** @description Manifest attested and logged in the same transaction */
         ConnectorAttested: {
             headers: {
                 "X-Gazflow-Audit-Id": components["headers"]["AccessAuditId"];
@@ -3026,7 +3026,7 @@ export interface components {
                 "application/json": components["schemas"]["ConnectorAttestation"];
             };
         };
-        /** @description Identifiant ou empreinte mal formés */
+        /** @description Malformed ID or fingerprint */
         ConnectorBadRequest: {
             headers: {
                 "X-Gazflow-Audit-Id": components["headers"]["AccessAuditId"];
@@ -3036,7 +3036,7 @@ export interface components {
                 "application/json": components["schemas"]["InputError"];
             };
         };
-        /** @description Autorisation absente, déjà utilisée ou preuve d’ingestion non concordante */
+        /** @description Authorization missing or already used, or ingestion evidence does not match */
         ConnectorConflict: {
             headers: {
                 "X-Gazflow-Audit-Id": components["headers"]["AccessAuditId"];
@@ -3050,7 +3050,7 @@ export interface components {
     parameters: never;
     requestBodies: never;
     headers: {
-        /** @description Identifiant de journal durable renvoyé en mode protégé pour une mutation ou un refus */
+        /** @description Persistent log ID returned in protected mode for a mutation or denial */
         AccessAuditId: number;
     };
     pathItems: never;
@@ -3070,7 +3070,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Résultat du calcul ou diagnostic du noyau */
+            /** @description Calculation result or core diagnostic */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3079,7 +3079,7 @@ export interface operations {
                     "application/json": components["schemas"]["SteadyResponse"];
                 };
             };
-            /** @description Requête mal formée ou données physiques non valides */
+            /** @description Malformed request or invalid physical data */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3090,7 +3090,7 @@ export interface operations {
             };
             401: components["responses"]["AccessUnauthorized"];
             403: components["responses"]["AccessForbidden"];
-            /** @description Réseau ou préréglage inconnu */
+            /** @description Unknown network or preset */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -3115,7 +3115,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Trajectoire et statut final */
+            /** @description Trajectory and final status */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3124,7 +3124,7 @@ export interface operations {
                     "application/json": components["schemas"]["TransientResponse"];
                 };
             };
-            /** @description Exécution créée pour le mode de livraison stream */
+            /** @description Run created for stream delivery */
             202: {
                 headers: {
                     [name: string]: unknown;
@@ -3133,7 +3133,7 @@ export interface operations {
                     "application/json": components["schemas"]["StreamTicket"];
                 };
             };
-            /** @description Profil, état initial ou options invalides */
+            /** @description Invalid profile, initial state or options */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3144,7 +3144,7 @@ export interface operations {
             };
             401: components["responses"]["AccessUnauthorized"];
             403: components["responses"]["AccessForbidden"];
-            /** @description Réseau ou préréglage inconnu */
+            /** @description Unknown network or preset */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -3169,7 +3169,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Étude acceptée ou déjà présente */
+            /** @description Study accepted or already present */
             202: {
                 headers: {
                     [name: string]: unknown;
@@ -3178,7 +3178,7 @@ export interface operations {
                     "application/json": components["schemas"]["StudyJob"];
                 };
             };
-            /** @description Entrées incompatibles */
+            /** @description Incompatible inputs */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3187,14 +3187,14 @@ export interface operations {
             };
             401: components["responses"]["AccessUnauthorized"];
             403: components["responses"]["AccessForbidden"];
-            /** @description Réseau ou modèle inconnu */
+            /** @description Unknown network or model */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Autres entrées sous cet identifiant ou révision du réseau différente */
+            /** @description Different inputs under this ID or a different network revision */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -3215,7 +3215,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description État de la file et, à la fin, résultat sans les trames */
+            /** @description Queue status and, on completion, the result without frames */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3226,7 +3226,7 @@ export interface operations {
             };
             401: components["responses"]["AccessUnauthorized"];
             403: components["responses"]["AccessForbidden"];
-            /** @description Étude absente */
+            /** @description Study not found */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -3247,7 +3247,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description État définitif, même après une nouvelle annulation */
+            /** @description Final state, even after repeated cancellation */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3258,7 +3258,7 @@ export interface operations {
             };
             401: components["responses"]["AccessUnauthorized"];
             403: components["responses"]["AccessForbidden"];
-            /** @description Étude absente */
+            /** @description Study not found */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -3282,7 +3282,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Page de blocs à la date de lecture */
+            /** @description Page of blocks as of the read time */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3291,7 +3291,7 @@ export interface operations {
                     "application/json": components["schemas"]["StudyBlockPage"];
                 };
             };
-            /** @description Page invalide */
+            /** @description Invalid page */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3300,7 +3300,7 @@ export interface operations {
             };
             401: components["responses"]["AccessUnauthorized"];
             403: components["responses"]["AccessForbidden"];
-            /** @description Étude absente */
+            /** @description Study not found */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -3321,7 +3321,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Connexion WebSocket établie. Une trame par résultat publié selon output_mode, puis un message terminal, même si aucun résultat n’a été publié. Le message terminal contient le même bilan que le résultat batch ou archivé, lorsqu’il est disponible. */
+            /** @description WebSocket connection established. Each result published according to output_mode produces one frame. A final message follows even if no results were published. It contains the same summary as the batch or archived result when available. */
             101: {
                 headers: {
                     [name: string]: unknown;
@@ -3330,7 +3330,7 @@ export interface operations {
             };
             401: components["responses"]["AccessUnauthorized"];
             403: components["responses"]["AccessForbidden"];
-            /** @description Exécution inconnue */
+            /** @description Unknown run */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -3353,7 +3353,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Dossier d’étude au format gazflow-study/v1 dans une archive ZIP. */
+            /** @description Study package in gazflow-study/v1 format in a ZIP archive. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3364,7 +3364,7 @@ export interface operations {
             };
             401: components["responses"]["AccessUnauthorized"];
             403: components["responses"]["AccessForbidden"];
-            /** @description Exécution inconnue ou sans dossier rejouable, notamment pour une ancienne archive v2. */
+            /** @description Unknown run or no replayable package, as may occur with an older v2 archive. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -3373,7 +3373,7 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
-            /** @description Erreur interne lors de la lecture ou de la production du dossier. */
+            /** @description Internal error reading or creating the package. */
             500: {
                 headers: {
                     [name: string]: unknown;
@@ -3400,7 +3400,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Indices à partir de zéro, dans l’ordre des candidats. Plusieurs indices signalent une ambiguïté. */
+            /** @description Zero-based indices in candidate order. Multiple indices indicate ambiguity. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3409,7 +3409,7 @@ export interface operations {
                     "application/json": components["schemas"]["StudyMatchReport"];
                 };
             };
-            /** @description Candidats invalides, dossier incompatible ou périmètre de comparaison dépassé. */
+            /** @description Invalid candidates, incompatible package or comparison scope exceeded. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3420,7 +3420,7 @@ export interface operations {
             };
             401: components["responses"]["AccessUnauthorized"];
             403: components["responses"]["AccessForbidden"];
-            /** @description Exécution inconnue ou sans dossier rejouable. */
+            /** @description Unknown run or no replayable package. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -3429,7 +3429,7 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
-            /** @description Révision du réseau différente de celle attendue. */
+            /** @description Network revision differs from the expected revision. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -3438,14 +3438,14 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
-            /** @description Corps supérieur à 2 Mio, dossier supérieur à 8 Mio sous forme ZIP ou après décompression, ou résultat archivé supérieur à 64 Mio. */
+            /** @description Body exceeds 2 MiB, package exceeds 8 MiB as a ZIP or after decompression, or archived result exceeds 64 MiB. */
             413: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Erreur interne lors de la lecture du dossier. */
+            /** @description Internal error reading the package. */
             500: {
                 headers: {
                     [name: string]: unknown;
@@ -3454,7 +3454,7 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
-            /** @description Créneau de préparation ou audit de l’accès indisponible. */
+            /** @description Preparation slot or access audit unavailable. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -3478,10 +3478,10 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Résultat du rejeu au même format qu’un calcul transitoire batch. */
+            /** @description Replay result in the same format as a batch transient calculation. */
             200: {
                 headers: {
-                    /** @description Chemin de l’export du calcul rejoué. */
+                    /** @description Export path for the replayed calculation. */
                     Location?: string;
                     [name: string]: unknown;
                 };
@@ -3489,7 +3489,7 @@ export interface operations {
                     "application/json": components["schemas"]["TransientResponse"];
                 };
             };
-            /** @description Archive, manifeste ou données d’étude invalides. */
+            /** @description Invalid archive, manifest or study data. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3500,7 +3500,7 @@ export interface operations {
             };
             401: components["responses"]["AccessUnauthorized"];
             403: components["responses"]["AccessForbidden"];
-            /** @description Le ZIP ou la somme des tailles décompressées dépasse 64 Mio. */
+            /** @description ZIP size or combined uncompressed size exceeds 64 MiB. */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -3509,7 +3509,7 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
-            /** @description Le type de contenu doit être application/zip. */
+            /** @description Content type must be application/zip. */
             415: {
                 headers: {
                     [name: string]: unknown;
@@ -3518,7 +3518,7 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
-            /** @description Erreur interne lors du rejeu ou de la publication. */
+            /** @description Internal error during replay or publication. */
             500: {
                 headers: {
                     [name: string]: unknown;
@@ -3543,7 +3543,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Rapport de l’étude avec le statut et les références du calcul. */
+            /** @description Study report with calculation status and references. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3552,7 +3552,7 @@ export interface operations {
                     "application/json": components["schemas"]["NovaResponse"];
                 };
             };
-            /** @description Options ou données invalides */
+            /** @description Invalid options or data */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3563,7 +3563,7 @@ export interface operations {
             };
             401: components["responses"]["AccessUnauthorized"];
             403: components["responses"]["AccessForbidden"];
-            /** @description Réseau, nomination enregistrée ou préréglage inconnu. */
+            /** @description Unknown network, stored nomination or preset. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -3572,7 +3572,7 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
-            /** @description Serveur compilé sans le solveur natif IPOPT. */
+            /** @description Server built without the native IPOPT solver. */
             501: {
                 headers: {
                     [name: string]: unknown;
@@ -3597,7 +3597,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Rapport de l’étude avec le statut et les références du calcul. */
+            /** @description Study report with calculation status and references. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3606,7 +3606,7 @@ export interface operations {
                     "application/json": components["schemas"]["CapacityResponse"];
                 };
             };
-            /** @description Options ou données invalides */
+            /** @description Invalid options or data */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3617,7 +3617,7 @@ export interface operations {
             };
             401: components["responses"]["AccessUnauthorized"];
             403: components["responses"]["AccessForbidden"];
-            /** @description Réseau, nomination enregistrée ou préréglage inconnu. */
+            /** @description Unknown network, stored nomination or preset. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -3626,7 +3626,7 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
-            /** @description Serveur compilé sans le solveur natif IPOPT. */
+            /** @description Server built without the native IPOPT solver. */
             501: {
                 headers: {
                     [name: string]: unknown;
@@ -3651,7 +3651,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Rapport de l’étude avec le statut et les références du calcul. */
+            /** @description Study report with calculation status and references. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3660,7 +3660,7 @@ export interface operations {
                     "application/json": components["schemas"]["ComparisonResponse"];
                 };
             };
-            /** @description Options ou données invalides */
+            /** @description Invalid options or data */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3671,7 +3671,7 @@ export interface operations {
             };
             401: components["responses"]["AccessUnauthorized"];
             403: components["responses"]["AccessForbidden"];
-            /** @description Réseau, nomination enregistrée ou préréglage inconnu. */
+            /** @description Unknown network, stored nomination or preset. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -3680,7 +3680,7 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
-            /** @description Serveur compilé sans le solveur natif IPOPT. */
+            /** @description Server built without the native IPOPT solver. */
             501: {
                 headers: {
                     [name: string]: unknown;
@@ -3705,7 +3705,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description État initial, transferts intégrés par phase et premier contact éventuel. */
+            /** @description Initial state, integrated transfers by phase and first contact, if any. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3714,7 +3714,7 @@ export interface operations {
                     "application/json": components["schemas"]["ReservoirRun"];
                 };
             };
-            /** @description Enveloppe ou demande invalide. */
+            /** @description Invalid envelope or demand. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3741,7 +3741,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Chroniques adiabatique et isotherme avec temps de franchissement, et chronique à échange fini si demandée. */
+            /** @description Adiabatic and isothermal time series with crossing times, plus the finite heat transfer series if requested. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3750,7 +3750,7 @@ export interface operations {
                     "application/json": components["schemas"]["VesselRun"];
                 };
             };
-            /** @description Entrée, calendrier ou état invalide, ou budget de calcul dépassé. */
+            /** @description Invalid input, schedule or state, or computational budget exceeded. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3761,7 +3761,7 @@ export interface operations {
             };
             401: components["responses"]["AccessUnauthorized"];
             403: components["responses"]["AccessForbidden"];
-            /** @description Corps supérieur à 16 Kio. */
+            /** @description Body exceeds 16 KiB. */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -3770,7 +3770,7 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
-            /** @description Réservation CPU ou journal d’accès indisponible. */
+            /** @description CPU reservation or access log unavailable. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -3794,7 +3794,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Dates de passage, pressions aux capteurs et masse cumulée évacuée. */
+            /** @description Passage times, sensor pressures and cumulative mass discharged. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3803,7 +3803,7 @@ export interface operations {
                     "application/json": components["schemas"]["TubeReport"];
                 };
             };
-            /** @description Entrée illisible ou paramètres hors du domaine de l’étude. */
+            /** @description Unreadable input or parameters outside the study domain. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3814,7 +3814,7 @@ export interface operations {
             };
             401: components["responses"]["AccessUnauthorized"];
             403: components["responses"]["AccessForbidden"];
-            /** @description Corps supérieur à 16 Kio. */
+            /** @description Body exceeds 16 KiB. */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -3823,7 +3823,7 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
-            /** @description Réservation CPU ou journal d’accès indisponible. */
+            /** @description CPU reservation or access log unavailable. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -3847,7 +3847,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Traces aux extrémités, bilans et profils demandés. */
+            /** @description Endpoint traces, balances and requested profiles. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3856,7 +3856,7 @@ export interface operations {
                     "application/json": components["schemas"]["CharacteristicPipeRun"];
                 };
             };
-            /** @description Entrée, calendrier ou état invalide, ou budget de calcul dépassé. */
+            /** @description Invalid input, schedule or state, or computational budget exceeded. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3867,7 +3867,7 @@ export interface operations {
             };
             401: components["responses"]["AccessUnauthorized"];
             403: components["responses"]["AccessForbidden"];
-            /** @description Corps supérieur à 256 Kio. */
+            /** @description Body exceeds 256 KiB. */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -3876,7 +3876,7 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
-            /** @description Réservation CPU ou journal d’accès indisponible. */
+            /** @description CPU reservation or access log unavailable. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -3900,7 +3900,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Rapport de l’étude avec le statut et les références du calcul. */
+            /** @description Study report with calculation status and references. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3909,7 +3909,7 @@ export interface operations {
                     "application/json": components["schemas"]["ContingencyResponse"];
                 };
             };
-            /** @description Options ou données invalides */
+            /** @description Invalid options or data */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3920,7 +3920,7 @@ export interface operations {
             };
             401: components["responses"]["AccessUnauthorized"];
             403: components["responses"]["AccessForbidden"];
-            /** @description Réseau, nomination enregistrée ou préréglage inconnu. */
+            /** @description Unknown network, stored nomination or preset. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -3929,7 +3929,7 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
-            /** @description Serveur compilé sans le solveur natif IPOPT. */
+            /** @description Server built without the native IPOPT solver. */
             501: {
                 headers: {
                     [name: string]: unknown;
@@ -3954,7 +3954,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Rapport de l’étude avec le statut et les références du calcul. */
+            /** @description Study report with calculation status and references. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3963,7 +3963,7 @@ export interface operations {
                     "application/json": components["schemas"]["CalibrationResponse"];
                 };
             };
-            /** @description Options ou données invalides */
+            /** @description Invalid options or data */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3974,7 +3974,7 @@ export interface operations {
             };
             401: components["responses"]["AccessUnauthorized"];
             403: components["responses"]["AccessForbidden"];
-            /** @description Réseau ou préréglage inconnu */
+            /** @description Unknown network or preset */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -3995,7 +3995,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Catalogue de réseaux sans notion de sélection active. */
+            /** @description Network catalog with no active selection. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4020,7 +4020,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Topologie typée et empreinte de révision. */
+            /** @description Typed topology and revision fingerprint. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4029,7 +4029,7 @@ export interface operations {
                     "application/json": components["schemas"]["NetworkDocument"];
                 };
             };
-            /** @description Le réseau installé ne peut être converti en SI avec ses données déclarées. */
+            /** @description The declared data cannot be used to convert the installed network to SI. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -4040,7 +4040,7 @@ export interface operations {
             };
             401: components["responses"]["AccessUnauthorized"];
             403: components["responses"]["AccessForbidden"];
-            /** @description Réseau inconnu. */
+            /** @description Unknown network. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -4070,7 +4070,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Révision enregistrée durablement avec sa topologie. */
+            /** @description Revision and topology saved to persistent storage. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4079,7 +4079,7 @@ export interface operations {
                     "application/json": components["schemas"]["NetworkDocument"];
                 };
             };
-            /** @description Topologie ou équipement invalide. */
+            /** @description Invalid topology or equipment. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -4090,7 +4090,7 @@ export interface operations {
             };
             401: components["responses"]["AccessUnauthorized"];
             403: components["responses"]["AccessForbidden"];
-            /** @description Réseau inconnu. */
+            /** @description Unknown network. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -4099,7 +4099,7 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
-            /** @description La révision du réseau a changé. */
+            /** @description Network revision has changed. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4114,7 +4114,7 @@ export interface operations {
     listNetworkRevisions: {
         parameters: {
             query?: {
-                /** @description Curseur exclusif fourni par la page précédente. */
+                /** @description Exclusive cursor from the previous page. */
                 before_revision_id?: components["schemas"]["NetworkRevisionId"];
             };
             header?: never;
@@ -4125,7 +4125,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Révision courante et jusqu’à cent révisions, de la plus récente à la plus ancienne. */
+            /** @description Current revision and up to one hundred revisions, newest first. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4134,7 +4134,7 @@ export interface operations {
                     "application/json": components["schemas"]["NetworkRevisionHistory"];
                 };
             };
-            /** @description Curseur invalide ou réseau installé illisible. */
+            /** @description Invalid cursor or unreadable installed network. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -4145,7 +4145,7 @@ export interface operations {
             };
             401: components["responses"]["AccessUnauthorized"];
             403: components["responses"]["AccessForbidden"];
-            /** @description Réseau inconnu. */
+            /** @description Unknown network. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -4169,7 +4169,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Topologie, provenance et métadonnées éventuelles de l’import. */
+            /** @description Topology, provenance and any import metadata. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4178,7 +4178,7 @@ export interface operations {
                     "application/json": components["schemas"]["NetworkRevisionView"];
                 };
             };
-            /** @description Identifiant de révision invalide. */
+            /** @description Invalid revision ID. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -4189,7 +4189,7 @@ export interface operations {
             };
             401: components["responses"]["AccessUnauthorized"];
             403: components["responses"]["AccessForbidden"];
-            /** @description Révision inconnue dans ce réseau. */
+            /** @description Unknown revision for this network. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -4216,7 +4216,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Archive des fichiers CSV en unités explicites. */
+            /** @description Archive of CSV files with explicit units. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4225,7 +4225,7 @@ export interface operations {
                     "application/zip": string;
                 };
             };
-            /** @description Conditions invalides ou données non représentables. */
+            /** @description Invalid conditions or data that cannot be represented. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -4236,14 +4236,14 @@ export interface operations {
             };
             401: components["responses"]["AccessUnauthorized"];
             403: components["responses"]["AccessForbidden"];
-            /** @description Réseau inconnu. */
+            /** @description Unknown network. */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description La révision du réseau a changé. */
+            /** @description Network revision has changed. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4266,7 +4266,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Réseau validé et hypothèses appliquées. */
+            /** @description Validated network and assumptions applied. */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -4275,7 +4275,7 @@ export interface operations {
                     "application/json": components["schemas"]["ImportReceipt"];
                 };
             };
-            /** @description Fichier, unité ou référence invalide. */
+            /** @description Invalid file, unit or reference. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -4298,7 +4298,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Exécutions classées par ordre inverse de publication. */
+            /** @description Runs in reverse publication order. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4323,7 +4323,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Représentation sélectionnée par le champ HTTP Accept. */
+            /** @description Representation selected by the HTTP Accept header. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4336,7 +4336,7 @@ export interface operations {
             };
             401: components["responses"]["AccessUnauthorized"];
             403: components["responses"]["AccessForbidden"];
-            /** @description Exécution inconnue. */
+            /** @description Unknown run. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -4345,7 +4345,7 @@ export interface operations {
                     "application/json": components["schemas"]["InputError"];
                 };
             };
-            /** @description Représentation non disponible pour ce type de résultat. */
+            /** @description Representation unavailable for this result type. */
             406: {
                 headers: {
                     [name: string]: unknown;
@@ -4370,7 +4370,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Export v2 ou archive historique étiquetée. */
+            /** @description v2 export or labeled legacy archive. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4379,7 +4379,7 @@ export interface operations {
                     "application/json": components["schemas"]["LegacyExportView"] | components["schemas"]["ExportV2"];
                 };
             };
-            /** @description Version ou contenu invalide. */
+            /** @description Invalid version or content. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -4390,7 +4390,7 @@ export interface operations {
             };
             401: components["responses"]["AccessUnauthorized"];
             403: components["responses"]["AccessForbidden"];
-            /** @description Le corps JSON dépasse la limite de 64 Mio. */
+            /** @description JSON body exceeds the 64 MiB limit. */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -4411,7 +4411,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Identité reconnue ou mode local anonyme */
+            /** @description Recognized identity or anonymous local mode */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4434,7 +4434,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Identité habilitée et référence de la décision */
+            /** @description Authorized identity and decision reference */
             200: {
                 headers: {
                     "X-Gazflow-Audit-Id": components["headers"]["AccessAuditId"];
@@ -4446,7 +4446,7 @@ export interface operations {
             };
             401: components["responses"]["AccessUnauthorized"];
             403: components["responses"]["AccessForbidden"];
-            /** @description Service en mode local */
+            /** @description Service in local mode */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -4465,7 +4465,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Identité habilitée et référence de la décision */
+            /** @description Authorized identity and decision reference */
             200: {
                 headers: {
                     "X-Gazflow-Audit-Id": components["headers"]["AccessAuditId"];
@@ -4477,7 +4477,7 @@ export interface operations {
             };
             401: components["responses"]["AccessUnauthorized"];
             403: components["responses"]["AccessForbidden"];
-            /** @description Service en mode local */
+            /** @description Service in local mode */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -4504,7 +4504,7 @@ export interface operations {
             400: components["responses"]["ConnectorBadRequest"];
             401: components["responses"]["AccessUnauthorized"];
             403: components["responses"]["AccessForbidden"];
-            /** @description Service en mode local */
+            /** @description Service in local mode */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -4532,7 +4532,7 @@ export interface operations {
             400: components["responses"]["ConnectorBadRequest"];
             401: components["responses"]["AccessUnauthorized"];
             403: components["responses"]["AccessForbidden"];
-            /** @description Service en mode local */
+            /** @description Service in local mode */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -4554,7 +4554,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Export JSON et approbation éventuelle issus de la même lecture SQLite */
+            /** @description JSON export and any approval from the same SQLite read */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4565,7 +4565,7 @@ export interface operations {
             };
             401: components["responses"]["AccessUnauthorized"];
             403: components["responses"]["AccessForbidden"];
-            /** @description Résultat absent ou service en mode local */
+            /** @description Result missing or service in local mode */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -4586,7 +4586,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Version de résultat et approbation éventuelle */
+            /** @description Result version and any approval */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4597,7 +4597,7 @@ export interface operations {
             };
             401: components["responses"]["AccessUnauthorized"];
             403: components["responses"]["AccessForbidden"];
-            /** @description Résultat absent ou service en mode local */
+            /** @description Result missing or service in local mode */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -4622,7 +4622,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Approbation enregistrée ou déjà présente pour cette version */
+            /** @description Approval recorded or already present for this version */
             200: {
                 headers: {
                     "X-Gazflow-Audit-Id": components["headers"]["AccessAuditId"];
@@ -4632,7 +4632,7 @@ export interface operations {
                     "application/json": components["schemas"]["RunReview"];
                 };
             };
-            /** @description Corps ou empreinte mal formés */
+            /** @description Malformed body or fingerprint */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -4641,14 +4641,14 @@ export interface operations {
             };
             401: components["responses"]["AccessUnauthorized"];
             403: components["responses"]["AccessForbidden"];
-            /** @description Résultat absent ou service en mode local */
+            /** @description Result missing or service in local mode */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Empreinte de résultat différente */
+            /** @description Result fingerprint mismatch */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4669,7 +4669,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Jusqu'à 100 événements, du plus récent au plus ancien */
+            /** @description Up to 100 events, newest first */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4678,7 +4678,7 @@ export interface operations {
                     "application/json": components["schemas"]["AccessAuditPage"];
                 };
             };
-            /** @description Curseur invalide */
+            /** @description Invalid cursor */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -4687,7 +4687,7 @@ export interface operations {
             };
             401: components["responses"]["AccessUnauthorized"];
             403: components["responses"]["AccessForbidden"];
-            /** @description Service en mode local */
+            /** @description Service in local mode */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -4706,7 +4706,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Versions du service, du code et du schéma SQLite */
+            /** @description Service, code and SQLite schema versions */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4717,7 +4717,7 @@ export interface operations {
             };
             401: components["responses"]["AccessUnauthorized"];
             403: components["responses"]["AccessForbidden"];
-            /** @description Service en mode local */
+            /** @description Service in local mode */
             404: {
                 headers: {
                     [name: string]: unknown;

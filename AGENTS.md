@@ -1,10 +1,10 @@
-# AGENTS.md — GazFlow
+# AGENTS.md - GazFlow
 
 This file defines contribution rules for agents/assistants only. Detailed execution procedures (setup, scripts, tests) are in the READMEs.
 
 ## Sources of truth
 
-- Setup, scripts, and current UI (study-first / demo jour–pointe): `README.md`
+- Setup, scripts, and current UI (study-first / day and peak demo): `README.md`
 - Web deployment, desktop application, thread limit: `deployment/README.md`
 - Test execution: `docs/testing/README.md`
 - Operational test corpus (P6–P13): `docs/testing/corpus/README.md`
@@ -19,6 +19,8 @@ This file defines contribution rules for agents/assistants only. Detailed execut
 
 ## Contribution rules
 
+**Documentation language**. All project documentation must be written and maintained in English. This includes the public README, guides, architecture notes, scientific documentation, validation reports, plans, generated documentation and API descriptions. Preserve executable examples, machine-readable data, identifiers and sealed historical source artifacts in their original form.
+
 1. **Docker required**: do not run `cargo`/`npm`/`npx` on the host.
 2. **Before modifying**: read the affected files and the corresponding phase of the plan.
 3. **After modifying**: run at least the targeted tests for the modified scope.
@@ -26,7 +28,7 @@ This file defines contribution rules for agents/assistants only. Detailed execut
 5. **If plan tasks are impacted**: update the status in `docs/plans/plan-noyau-v2-lots.md`.
 6. **Never version GasLib data** in `back/dat/`.
 7. **Temporary plan files**: use `docs/temp/` (ignored by git; create it if absent).
-8. **If the study UI or demo path changes**: update `README.md` (Études et interface), `docs/quickstart.md`, `docs/personas/ingenieur-reseau.md` §8, and `docs/science/limitations.md` §2.2.
+8. **If the study UI or demo path changes**: update `README.md` (Studies and user interface), `docs/quickstart.md`, `docs/personas/ingenieur-reseau.md` §8, and `docs/science/limitations.md` §2.2.
 
 ### Docker checks for the Cargo workspace
 
@@ -64,7 +66,7 @@ sleep 3
 
 ### Starting development services
 
-See `README.md` § Installation et vérification and `docs/quickstart.md`. Summary:
+See [Installation and verification](README.md#installation-and-verification) and `docs/quickstart.md`. Summary:
 
 1. **GasLib data** (one-time): `./scripts/fetch_gaslib.sh GasLib-11` — downloads XML topology into `back/dat/`.
 2. **Services**: `sudo docker compose up -d --build` (backend on `:3001`, frontend on `:9000`).

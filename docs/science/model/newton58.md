@@ -1,10 +1,6 @@
-# S3. Prédiction de la dernière correction de Newton
+# S3. Prediction of the last Newton correction
 
-Le [noyau Rust](../../../back/crates/gazflow-core/src/transient/mod.rs)
-propose la prédiction sans activer `d14-timings`. La référence était le
-réglage par défaut de ce lot, avant [Newton Auto](newton60.md). Pour comparer les deux exécutions, partir de la même
-configuration hydraulique et du même état initial, puis créer un intégrateur
-par configuration.
+The [Rust kernel](../../../back/crates/gazflow-core/src/transient/mod.rs) provides the prediction without activating `d14-timings`. The reference was the default setting of this lot prior to [Newton Auto](newton60.md). To compare the two runs, start from the same hydraulic configuration and the same initial state, then create an integrator per configuration.
 
 ```rust
 use gazflow_core::transient::{NewtonPolicy, TransientConfig};
@@ -15,96 +11,36 @@ let mut predicted = reference.clone();
 predicted.newton_policy = NewtonPolicy::Predict;
 ```
 
-Le choix porte sur l'ordre des assemblages. Le modèle, les tolérances, le
-contrôleur de pas et l'estampille sérialisée sont communs. Pour reproduire
-une mesure de coût, enregistrer le choix en plus de l'estampille. Les études HTTP
-et le rejeu standard utilisent le [réglage courant du moteur](newton60.md).
+The choice concerns the order of assemblies. The model, tolerances, time step controller, and serial stamp are common. To reproduce a cost measurement, record the choice in addition to the stamp. The HTTP studies and standard replay use the [current engine setting](newton60.md).
 
-## Conditions et repli
+## Conditions and rollback
 
-La [politique](../../../back/crates/gazflow-core/src/steady/newton/policy.rs)
-s'applique aux étages TR-BDF2 avec relaxation thermique développée par
-étage, facteur de temps d'échange fini et strictement positif, GERG-2008
-tabulé, gaz fixe, frottement de Colebrook-White sans surcharge et sans convection. Les
-équations conservées doivent être exclusivement des mailles de conduite.
-Une station en dérivation forcée peut être contractée. Une loi active
-conservée, le transport de composition ou d'énergie, une table absente,
-Euler et les autres lois de stockage restent sur la référence.
+The [policy](../../../back/crates/gazflow-core/src/steady/newton/policy.rs) applies to TR-BDF2 stages with stage-wise thermal relaxation, finite and strictly positive time exchange factor, GERG-2008 tabulated, fixed gas, Colebrook-White friction without overload and without convection. The conserved equations must exclusively involve pipe cells. A forced bypass station may be contracted. An active conservation law, composition or energy transport, an absent table, Euler and other storage laws remain on the reference.
 
-Chaque intégrateur dispose de son propre historique. Les étages trapézoïdal
-et BDF ainsi que les essais au pas entier et au demi-pas sont séparés.
-Un redémarrage explicite vide les historiques et garde la politique de
-l'étude. Un étage sans facteurs compatibles utilise la référence et peut
-initialiser une nouvelle prédiction après convergence. La compatibilité
-dépend de la structure creuse, des dérivations, du modèle, du rapport des
-durées implicites (au plus 1,5) et du rapport des échelles de pression et
-de débit (au plus 1,25). Euler efface la prédiction du trapèze avec lequel
-il partage un emplacement de facteurs.
+Each integrator maintains its own history. Trapezoidal and BDF stages, as well as full-step and half-step tests, are separated. An explicit restart clears the history but retains the study policy. A stage without compatible factors uses the reference and may initiate a new prediction after convergence. Compatibility depends on the sparse structure, derivations, model, implicit time ratio (at most 1.5), and pressure and flow rate scaling ratio (at most 1.25). Euler clears the trapezoidal prediction it shares a factor location with.
 
-Le [solveur](../../../back/crates/gazflow-core/src/steady/newton.rs)
-mémorise le nombre de corrections du dernier étage de même type. À ce
-rang, pour une direction calculée avec les facteurs en cache et une
-longueur de recherche égale à un, il calcule le résidu et la jacobienne
-ensemble. Si la dérivation échoue, il réévalue le résidu seul au même
-point. Une réduction de la longueur d'essai revient au calcul scalaire.
-Si la prédiction est précoce, la jacobienne peut coûter un travail inutile.
-Si elle est tardive, la vérification habituelle a déjà lieu. La recherche
-d'Armijo, les critères sur le résidu, le bilan et la correction, puis la
-vérification de la jacobienne au point accepté restent en vigueur. La
-perte de contraction invalide les facteurs selon les mêmes règles.
+The [solver](../../../back/crates/gazflow-core/src/steady/newton.rs) stores the number of corrections from the last stage of the same type. At this stage, for a computed direction using cached factors and a search length equal to one, it computes the residual and the Jacobian together. If differentiation fails, it reevaluates the residual alone at the same point. A reduction of the search length corresponds to a scalar calculation. If the prediction is premature, the Jacobian may incur unnecessary work. If it is late, the usual verification has already occurred. The Armijo line search, the residual, balance, and correction criteria, and the Jacobian verification at the accepted point remain in effect. The loss of contraction invalidates the factors according to the same rules.
 
-## Preuves et limites
+## Proofs and limits
 
-* **Comparaison interne**. Le [test du solveur](../../../back/crates/gazflow-core/src/steady/newton/policy/tests.rs)
-  intercale deux caches sur une conduite de 2 km en quatre mailles.
-  Il compare états, rapports, factorisations et jacobiennes aux deux
-  étages, compte les essais scalaires et force des prédictions de rang 1
-  et de rang maximal. Le passage de 30 à 60 s impose une nouvelle
-  factorisation. Le test vérifie aussi la reprise de l'intégrateur et
-  les exclusions de modèle.
-* **Bilan analytique et comparaison interne**. Le [cas court de 48 s](../../../back/crates/gazflow-core/tests/transient_newton57.rs)
-  conserve le contrôle de masse à 10⁻⁷ kg et le saut à 40 s. Il compare
-  les séries sérialisées à l'octet pour les deux estimateurs, aux plafonds
-  de 4 et 1 s et avec des temps d'échange initiaux visés de 40 et 0,4 s.
-  L'accord des séries ne borne pas l'erreur de pression.
-* **Mesure antérieure sur un réseau public**. Les [vingt paires par
-  estimateur](newton57.md#vingt-paires-par-estimateur) sur GasLib-135
-  concernent une rampe de 0,01 % et 29 dérivations. Les médianes des
-  réductions de durée appariées étaient de 12,92 % en doublement et
-  13,47 % en embarqué. Le poste était partagé. Ces valeurs ne
-  caractérisent ni les régulations actives, ni les conditions de terrain,
-  ni le temps d'exécution de la version actuelle. La cible de 5 s puis
-  de 2 s et le bénéfice sur d'autres régimes restent à démontrer.
+* **Internal comparison**. The [solver test](../../../back/crates/gazflow-core/src/steady/newton/policy/tests.rs) interpolates two caches on a 2 km pipe divided into four cells. It compares states, ratios, factorizations, and Jacobians between the two stages, counts scalar trials and prediction forces for stage 1 and maximum stage. Transition from 30 to 60 seconds triggers a new factorization. The test also verifies the integrator restart and model exclusions.
+* **Analytical balance and internal comparison**. The [48-second short case](../../../back/crates/gazflow-core/tests/transient_newton57.rs) maintains mass conservation at 10⁻⁷ kg and a step of 40 seconds. It compares serialized series at the byte level for both estimators, against ceilings of 4 and 1 seconds, and with initial exchange times targeted at 40 and 0.4 seconds. Agreement between series does not bound pressure error.
+* **Prior measurement on a public network**. The [twenty pairs per estimator](newton57.md#twenty-pairs-per-estimator) on GasLib-135 relate to a ramp of 0.01% and 29 derivations. The median reductions in paired durations were 12.92% in double mode and 13.47% in embedded mode. The site was shared. These values do not characterize active regulation, terrain conditions, or the execution time of the current version. A target of 5 seconds, then 2 seconds, and benefits over other operating regimes remain to be demonstrated.
 
-## Mesures du 27 décembre 2026
+## Measurements from December 27, 2026
 
-Le [nouveau banc apparié](../validation/benchmarks/d14-full-networks/paires58.json)
-utilise la révision `d2e6ba1a` sur GasLib-135, deux CPU, deux fils Rayon,
-une rampe de 0,01 % et 29 dérivations. Il mesure le temps du calcul
-transitoire rapporté par D14. Pour chaque estimateur, une paire de chauffe
-précède vingt paires dont l'ordre alterne. Le binaire instrumenté est
-commun aux deux choix. Le poste est partagé.
+The [new paired benchmark](../validation/benchmarks/d14-full-networks/paires58.json) uses revision `d2e6ba1a` on GasLib-135, two CPU cores, two Rayon threads, a ramp of 0.01%, and 29 derivations. It measures the transient calculation time reported by D14. For each estimator, a heating pair precedes twenty pairs whose order alternates. The instrumented binary is shared between the two options. The node is shared.
 
-| Estimateur | Référence, médiane (s) | Prédiction, médiane (s) | Prédiction, p95 (s) | Variation médiane par paire |
+| Estimator | Reference, median (s) | Prediction, median (s) | Prediction, p95 (s) | Median variation per pair |
 |---|---:|---:|---:|---:|
-| Doublement | 12,010 | 10,460 | 10,584 | −13,37 % |
-| Embarqué | 3,978 | 3,441 | 3,599 | −13,03 % |
+| Doubling | 12.010 | 10.460 | 10.584 | −13.37 % |
+| Onboard | 3.978 | 3.441 | 3.599 | −13.03 % |
 
-Pour un estimateur donné, les 42 passages concordent sur les empreintes des
-échantillons et de l'état terminal, les bilans, les pas, les étages, les
-factorisations, les résolutions et les évaluations GERG directes. Les
-deux bras donnent 288 pas acceptés, sans rejet. Les deux estimateurs ne
-produisent pas la même trajectoire. Les 40 différences de durée appariées
-sont favorables à la prédiction. Seul l'embarqué reste ici sous 5 s en
-médiane et au 95e centile. Aucun bras n'atteint 2 s en médiane. Le verdict
-`performance_qualified: false` reste en vigueur, faute de mesures sur
-hôte dédié. La prédiction est optionnelle et l'activation par défaut
-reste à instruire sur d'autres régimes.
+For a given estimator, the 42 iterations agree on the fingerprints of the samples and terminal state, the balances, the steps, the stages, the factorizations, the resolutions, and the direct GERG evaluations. The two branches yield 288 steps accepted, with no rejection. The two estimators do not produce the same trajectory. The 40 paired duration differences are favorable for prediction. Only the on-board version remains here below 5s in median and at 95th percentile. No branch reaches 2s in median. The verdict `performance_qualified: false` remains valid, due to the absence of measurements on a dedicated host. Prediction is optional, and activation by default remains to be instructed for other operating modes.
 
 ## Reproduction
 
-Dans le conteneur depuis `back`, avec le [budget CPU](../../testing/cpu-budget.md),
-exécuter les contrôles sans instrumentation.
+In the container since `back`, with the [CPU budget](../../testing/cpu-budget.md), run the checks without instrumentation.
 
 ```bash
 cargo test --locked --profile validation -j 1 -p gazflow-core --lib -- \
@@ -115,10 +51,7 @@ cargo test --locked --profile validation -j 1 -p gazflow-core \
 cargo check --locked -j 1 -p gazflow-io --bench d14_full_networks --features nlp-ipopt
 ```
 
-Pour les mesures, construire avec les sondes puis exécuter le
-[lanceur apparié](../validation/benchmarks/d14-full-networks/paires57.py)
-avec un répertoire de résultats neuf. Le fichier `paires57.json` produit
-par le lanceur est publié ici sous le nom `paires58.json`.
+For the measurements, build with probes, then execute the [paired launcher](../validation/benchmarks/d14-full-networks/paires57.py) with a new results directory. The file `paires57.json` produced by the launcher is published here under the name `paires58.json`.
 
 ```bash
 cargo build --locked --release -j 1 -p gazflow-io --bench d14_full_networks \
@@ -128,13 +61,4 @@ mkdir -p /results/d14
 python3 -B ../docs/science/validation/benchmarks/d14-full-networks/paires57.py "$b" /results/d14
 ```
 
-Le [banc D14](../../../back/crates/gazflow-io/benches/d14_full_networks.rs)
-lit `GAZFLOW_D14_NEWTON`. Les valeurs `reference` et `base` sélectionnent
-la référence. Sans variable, le banc hérite du constructeur, actuellement
-équivalent à une demande `auto`. `predict` et l'ancien nom `candidate`
-demandent la prédiction. Le champ `detail.requested_newton_policy` indique
-la demande. Pour vérifier le travail effectivement anticipé, suivre la
-[procédure instrumentée](newton57.md#reproduction) et le compteur
-`newton_predicted_trial`. Le renouvellement `refresh`, qui peut modifier les
-directions, reste réservé au banc compilé avec `d14-timings`. Le banc refuse
-toute autre valeur.
+The [benchmark D14](../../../back/crates/gazflow-io/benches/d14_full_networks.rs) reads `GAZFLOW_D14_NEWTON`. The values `reference` and `base` select the reference. Without a variable, the benchmark inherits the constructor, currently equivalent to a demand `auto`. `predict` and the old name `candidate` request the prediction. The field `detail.requested_newton_policy` indicates the demand. To verify the actually anticipated work, follow the [instrumented procedure](newton57.md#reproduction) and the counter `newton_predicted_trial`. The renewal `refresh`, which may modify directions, remains reserved to the compiled benchmark with `d14-timings`. The benchmark rejects any other value.

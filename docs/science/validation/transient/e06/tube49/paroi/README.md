@@ -1,170 +1,83 @@
-# Comment le frottement et l’acier changent-ils les pressions après réflexion ?
+# How do friction and steel affect the pressures after reflection?
 
-Sur les **189 couples capteur et date après le retour théorique idéal**,
-l’erreur absolue moyenne de baisse passe de **11,089 bar** en azote réel
-sans frottement à **2,625 bar** avec frottement, puis **0,464 bar** en
-ajoutant les échanges avec l’acier. Le calcul reste un banc autonome.
-La [CLI du tube idéal](../mesures/README.md) conserve ses hypothèses
-et son erreur de 10,129 bar sur les mêmes couples.
+On the **189 sensor-pair and date after the theoretical ideal return**, the mean absolute error decrease goes from **11.089 bar** in real nitrogen without friction to **2.625 bar** with friction, then to **0.464 bar** when adding steel interactions. The calculation remains a standalone benchmark. The [CLI of the ideal tube](../mesures/README.md) retains its assumptions and its error of 10.129 bar on the same sensor pairs.
 
-À PT215, à 49,970 m de la lèvre, le calcul idéal prévoit une baisse de
-35,56 bar à 310,60 ms, pour 20,13 bar mesurés. Les trois calculs HEOS
-donnent successivement 36,25, 23,90 et 20,82 bar. Changer la seule loi
-de gaz ne résout donc pas le désaccord. La comparaison HEOS sans source
-au témoin idéal inclut aussi le changement de méthode numérique.
+At PT215, 49.970 m from the lip, the ideal calculation predicts a pressure drop of 35.56 bar at 310.60 ms, measured as 20.13 bar. The three HEOS calculations successively yield 36.25, 23.90, and 20.82 bar. Changing the only gas law therefore does not resolve the discrepancy. The HEOS comparison without source against the ideal reference includes also the change in numerical method.
 
-[Erreurs par capteur](../mesures/README.md#influence-du-nombre-de-points-par-capteur) · [Résultats et bilans](resultats.json) · [Plan de comparaison](protocole.md) · [Mesures](../mesures/README.md)
+[Sensor errors](../mesures/README.md#influence-of-the-number-of-points-per-sensor) · [Results and balances](resultats.json) · [Comparison plan](protocole.en.md) · [Measurements](../mesures/README.md)
 
-## Une seule moitié, trois variantes
+## One half, three variants
 
-Le [témoin analytique](../README.md) comporte deux moitiés identiques.
-La campagne ci-dessous simule uniquement celle de l’essai 11 du SINTEF,
-longue de 61,654 m et de diamètre intérieur 40,8 mm. La lèvre gauche
-s’ouvre instantanément sur une contre-pression de 1 bar absolu, le fond
-droit reste fermé. L’azote initialement au repos est à 51,3 bar absolus
-et 283,15 K. Le [protocole](protocole.md) fixe le calcul sans ajustement
-aux écarts de cette fenêtre.
+The [analytical reference](../README.md) consists of two identical halves. The campaign below simulates only the test 11 from SINTEF, 61.654 m long and with an internal diameter of 40.8 mm. The left lip opens instantaneously under a backpressure of 1 bar absolute, while the right end remains closed. The initially at-rest nitrogen is at 51.3 bar absolute and 283.15 K. The [protocol](protocole.en.md) sets the calculation without adjustment to the deviations within this window.
 
-Les trois variantes résolvent les [équations conservatives d’Euler](../../detente/paroi_reelle/README.md)
-avec la même loi d’azote réel HEOS. Cette précaution permet de comparer
-des changements de paroi à loi de gaz identique.
+The three variants solve the [conservative Euler equations](../../detente/paroi_reelle/README.md) using the same real nitrogen HEOS law. This precaution allows comparing wall changes under identical gas laws.
 
-1. `libre` conserve une paroi sans frottement et adiabatique.
-2. `rugueux` ajoute le frottement de Darcy avec la loi de Haaland en
-   régime turbulent. La rugosité équivalente de 0,25 µm est supposée.
-   Le freinage transforme l’énergie cinétique perdue en énergie interne.
-3. `acier` conserve ce frottement et reprend la [paroi de thermique40](../../detente/thermique40/README.md).
-   La convection de Colburn avec température de récupération s’applique
-   pour Re > 10 000. Le flux vers le gaz refroidit la première couche
-   des 3,75 mm d’acier. La conduction radiale conserve l’énergie entre
-   couches, la face externe est isolée.
+1. `libre` retains a frictionless and adiabatic wall.
+2. `rugueux` adds Darcy friction with the Haaland law in turbulent regime. An equivalent roughness of 0.25 µm is assumed. The braking converts the lost kinetic energy into internal energy.
+3. `acier` retains this friction and reuses the [thermal wall40](../../detente/thermique40/README.md). The Colburn convection with recovery temperature applies for Re > 10 000. The flow toward the gas cools the first 3.75 mm layer of steel. Radial conduction conserves energy between layers, the external face is insulated.
 
-Le [script](simuler.py) vérifie les empreintes des sources historiques.
-Dans une copie temporaire, il remplace la borne de durée avant réflexion
-par celle de l’étude et reprend les deux demi-pas de source de thermique40.
-Le flux miroir du fond faisait déjà partie du solveur. Les flux de
-Rusanov, les pentes minmod, les deux étages de Heun, l’intégration de
-l’isentrope locale jusqu’à la sortie sonique et le contrôle de stabilité
-radiale restent inchangés. Le maillage est resserré à la sortie.
-Le pas de temps décroît avec le pas d’espace. L’évaluation des pressions
-est linéaire entre centres puis entre instants successifs.
+The [script](simuler.py) checks the fingerprints of historical sources. In a temporary copy, it replaces the reflection duration bound with that of the study and restarts the two thermal source half-steps 40. The mirror flow at the base was already part of the solver. The Rusanov fluxes, minmod slopes, two-stage Heun, local isentropic integration up to sonic outlet, and radial stability control remain unchanged. The mesh is refined at the outlet. The time step decreases with the spatial step. Pressure evaluation is linear between centers and then between successive instants.
 
-## Mesures et portée
+## Measurements and scope
 
-Les [observations scellées](../mesures/mesures.json) sont les baisses
-par rapport à la médiane locale précédant l’ouverture, sur 16 voies
-et 51 dates de 181,18 à 310,60 ms. Les [règles d’extraction](../mesures/protocole.md)
-précisent la médiane à ±100 µs et les translations de ±1 ms. Les données
-proviennent de [Munkejord et al., SINTEF, essai 11](https://doi.org/10.5281/zenodo.3928227),
-sous licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The [sealed observations](../mesures/mesures.json) are the drops relative to the preceding local median before opening, over 16 channels and 51 dates from 181.18 to 310.60 ms. The [extraction rules](../mesures/protocole.en.md) specify the median within ±100 µs and translations of ±1 ms. The data come from [Munkejord et al., SINTEF, test 11](https://doi.org/10.5281/zenodo.3928227), under license [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
-L’[analyse](analyse.py) définit l’écart signé comme la baisse calculée
-depuis 51,3 bar moins la baisse mesurée. Un écart positif indique une
-baisse surestimée. Les 816 couples ont le même poids. Pour comparer le
-même sous-ensemble dans les trois calculs, on garde les 189 couples où
-le front réfléchi du **témoin idéal** a atteint le capteur. Ils incluent
-51 dates à PT216 contre une seule à chacune des voies PT201 à PT205.
-Le retour physique en gaz réel peut différer de ce repère. La fenêtre
-commune ne préjuge pas du régime qui suivrait.
+The [analysis](analyse.py) defines the signed deviation as the calculated drop from 51.3 bar minus the measured drop. A positive deviation indicates an overestimated drop. The 816 pairs have equal weight. To compare the same subset across the three calculations, we retain the 189 pairs where the reflected front of the **ideal reference case** reached the sensor. These include 51 dates at PT216 versus one date each at the channels PT201 to PT205. The physical return in real gas may differ from this reference. The common window does not pre-judge the subsequent operating regime.
 
-## Accord et désaccord aux capteurs
+## Agreement and disagreement at sensors
 
-Résultats à 2 048 cellules, avec 32 couches pour le métal. Toutes les
-colonnes sont en bar. EAM désigne l’erreur absolue moyenne. Le pic est
-l’écart signé dont la valeur absolue est maximale.
+Results at 2,048 cells, with 32 layers for the metal. All columns are in bar. EAM denotes the mean absolute error. The peak is the signed deviation whose absolute value is maximal.
 
-| Variante HEOS | EAM sur 816 | Biais sur 816 | Pic sur 816 | EAM sur 189 | Biais sur 189 | Pic sur 189 |
+| Variant HEOS | EAM on 816 | Bias on 816 | Peak on 816 | EAM on 189 | Bias on 189 | Peak on 189 |
 |---|---:|---:|---:|---:|---:|---:|
-| Sans frottement | 6,273 | +4,836 | +16,117 | 11,089 | +10,956 | +16,117 |
-| Frottement | 1,516 | +1,516 | +3,770 | 2,625 | +2,625 | +3,770 |
-| Frottement et acier | 0,332 | −0,011 | −0,834 | 0,464 | +0,421 | +0,738 |
+| Without friction | 6.273 | +4.836 | +16.117 | 11.089 | +10.956 | +16.117 |
+| Friction | 1.516 | +1.516 | +3.770 | 2.625 | +2.625 | +3.770 |
+| Friction and steel | 0.332 | −0.011 | −0.834 | 0.464 | +0.421 | +0.738 |
 
-Le frottement réduit 777 erreurs absolues sur 816. L’échange avec l’acier
-en réduit ensuite 671 et en augmente 145 par rapport au frottement seul.
-Sur les 189 couples après le retour idéal, chaque ajout en améliore 187
-et en dégrade deux. Le biais de +0,421 bar révèle une surestimation
-persistante de la baisse dans ce sous-ensemble. Le plus grand écart
-avec l’acier y atteint +0,738 bar à PT214 au dernier instant.
+Friction reduces 777 absolute errors out of 816. Interactions with steel further reduce 671 errors and increase 145 errors compared to friction alone. Among the 189 pairs after ideal return, each addition improves 187 and degrades two. A bias of +0.421 bar reveals a persistent overestimation of the drop in this subset. The largest deviation with steel reaches +0.738 bar at PT214 at the final time step.
 
-Sur les 51 dates par capteur, le transfert thermique dégrade aussi trois
-moyennes proches de la sortie. À PT201, PT202 et PT204, l’erreur absolue
-moyenne passe respectivement de 0,271 à 0,468, de 0,096 à 0,702 et de
-0,431 à 0,476 bar. Le plus grand écart de l’ensemble avec l’acier se
-situe à PT202 dès le premier instant comparé.
+Among the 51 dates per sensor, thermal transfer degrades three means close to the outlet. At PT201, PT202, and PT204, the mean absolute error increases respectively from 0.271 to 0.468, from 0.096 to 0.702, and from 0.431 to 0.476 bar. The largest deviation in the entire set with steel occurs at PT202 from the very first time step.
 
-| Translation des mesures | EAM sur 189 sans frottement (bar) | Frottement (bar) | Frottement et acier (bar) |
+| Measurement translation | EAM over 189 without friction (bar) | Friction (bar) | Friction and steel (bar) |
 |---|---:|---:|---:|
-| −1 ms | 11,181 | 2,715 | 0,553 |
-| 0 ms | 11,089 | 2,625 | 0,464 |
-| +1 ms | 11,000 | 2,539 | 0,394 |
+| −1 ms | 11.181 | 2.715 | 0.553 |
+| 0 ms | 11.089 | 2.625 | 0.464 |
+| +1 ms | 11.000 | 2.539 | 0.394 |
 
-Le classement persiste pour ces deux translations. Elles décrivent une
-sensibilité à l’horloge. Les observations sont corrélées et proviennent
-du même essai que les comparaisons antérieures. L’accord sur les pressions
-ne valide ni le débit de fuite, ni les températures, ni les lois de
-transfert. Il ne qualifie pas un accident en réseau.
+The ranking persists for these two translations. They reveal sensitivity to clock. Observations are correlated and originate from the same test as the previous comparisons. Agreement on pressures neither validates leakage flow rates, nor temperatures, nor heat transfer laws. It does not qualify a network incident.
 
-## Raffinement et conservation
+## Refinement and conservation
 
-Les écarts ci-dessous comparent les baisses **entre grilles** sur les
-816 couples, sans utiliser les mesures. Chaque paire indique la moyenne
-des écarts absolus et leur maximum en bar.
+The errors below compare drops **between grids** over 816 pairs, without using measurements. Each pair indicates the mean of absolute errors and their maximum in bar.
 
-| Variable raffinée | Variante | Premier doublement | Second doublement |
+| Refined variable | Variant | First doubling | Second doubling |
 |---|---|---:|---:|
-| Cellules, 512 → 1 024 → 2 048 | Sans frottement | 0,01753 / 0,16686 | 0,00715 / 0,05968 |
-| Cellules, 512 → 1 024 → 2 048 | Frottement | 0,01121 / 0,13945 | 0,00247 / 0,05117 |
-| Cellules, 512 → 1 024 → 2 048 | Acier, 32 couches | 0,01142 / 0,12661 | 0,00252 / 0,05392 |
-| Couches, 8 → 16 → 32 | Acier, 2 048 cellules | 0,00241 / 0,02128 | 0,00061 / 0,00557 |
+| Cells, 512 → 1 024 → 2 048 | Without friction | 0.01753 / 0.16686 | 0.00715 / 0.05968 |
+| Cells, 512 → 1 024 → 2 048 | Friction | 0.01121 / 0.13945 | 0.00247 / 0.05117 |
+| Cells, 512 → 1 024 → 2 048 | Steel, 32 layers | 0.01142 / 0.12661 | 0.00252 / 0.05392 |
+| Layers, 8 → 16 → 32 | Steel, 2 048 cells | 0.00241 / 0.02128 | 0.00061 / 0.00557 |
 
-Les écarts diminuent dans ces quatre séries. Le raffinement axial
-inclut le raffinement en temps. Le dernier doublement radial change
-encore le refroidissement maximal de la couche interne de 6,79 à 7,20 K.
-Les écarts entre grilles ne bornent pas l’erreur du modèle.
+Errors decrease across these four series. Axial refinement includes temporal refinement. The last radial doubling still changes the maximum internal layer cooling from 6.79 to 7.20 K. Grid-to-grid errors do not bound the model error.
 
-Chaque calcul commence avec 4,97265 kg dans le tube expérimental. Les
-vecteurs du rapport sont dans l’ordre masse (kg), quantité de mouvement
-(kg·m/s, positive vers le fond) et énergie (J). Le résidu du gaz vaut
-`final − initial − boundary − wall`. Le terme `boundary` intègre le
-flux à la sortie moins celui du fond, avec le signe de l’axe local.
-Le terme `wall` intègre le freinage et le chauffage par la paroi.
+Each calculation starts with 4.97265 kg in the experimental pipe. The ratio vectors are ordered as mass (kg), momentum (kg·m/s, positive toward the bottom), and energy (J). The gas residual equals `final − initial − boundary − wall`. The term `boundary` integrates outlet flow minus bottom flow, with the local axis sign. The term `wall` integrates wall braking and heating.
 
-| À 2 048 cellules | Masse évacuée (kg) | Impulsion de la paroi (N·s) | Énergie exportée (kJ) | Chaleur reçue (kJ) |
+| At 2 048 cells | Mass evacuated (kg) | Wall impulse (N·s) | Exported energy (kJ) | Received heat (kJ) |
 |---|---:|---:|---:|---:|
-| Sans frottement | 2,87537 | 0 | 668,653 | 0 |
-| Frottement | 2,04797 | 618,325 | 490,318 | 0 |
-| Acier, 32 couches | 2,03967 | 603,518 | 543,837 | 101,186 |
+| Without friction | 2.87537 | 0 | 668.653 | 0 |
+| Friction | 2.04797 | 618.325 | 490.318 | 0 |
+| Steel, 32 layers | 2.03967 | 603.518 | 543.837 | 101.186 |
 
-Sur les onze calculs, le résidu maximal rapporté à la composante
-correspondante de `boundary` reste inférieur à 9 × 10⁻¹⁴. Pour l’acier,
-on somme séparément les variations d’énergie des couronnes métalliques.
-Le défaut de bilan gaz et métal reste inférieur à 5 × 10⁻⁸ J. Le CFL
-maximal reste inférieur à 0,392 et la pression sonique minimale dépasse
-8,32 bar absolus. Ces contrôles portent sur le calcul discret.
+Among the eleven calculations, the maximum residual reported with respect to the corresponding component of `boundary` remains below 9 × 10⁻¹⁴. For steel, the energy variations of the metallic crowns are summed separately. The gas and metal balance defect remains below 5 × 10⁻⁸ J. The maximum CFL remains below 0.392 and the minimum sound pressure exceeds 8.32 bar absolute. These checks pertain to the discrete calculation.
 
-## Relire les baisses précalculées
+## Recheck the precomputed drops
 
-À la racine de [resultats.json](resultats.json), `steel_drops_bar`
-associe à chaque capteur de PT201 à PT216 une série de 51 baisses
-calculées en bar, avec frottement et acier à 2 048 cellules et 32
-couches. Les valeurs sont arrondies à neuf décimales pour permettre
-le rejeu numérique. Cette précision d’écriture ne décrit pas une
-incertitude physique.
+At the root of [resultats.json](resultats.json), `steel_drops_bar` associates to each PT201 to PT216 sensor a series of 51 pressure drops calculated in bar, with friction and steel at 2 048 cells and 32 layers. The values are rounded to nine decimals to allow numerical replay. This writing precision does not describe a physical uncertainty.
 
-L’élément d’indice j, de 0 à 50 inclus, correspond au rang i = 70 + j
-et à l’instant i × `horizon_s` / 120 du témoin idéal. Par exemple,
-`steel_drops_bar.PT215[50]` donne environ 20,82 bar à 310,60 ms.
-Les translations de ±1 ms concernent seulement les mesures. Un test
-recalcule à partir de ces séries et des mesures scellées les moyennes,
-biais et pics publiés sur les 816 et 189 couples pour les trois
-translations, ainsi que par capteur à l’origine nominale.
+The element with index j, from 0 to 50 inclusive, corresponds to rank i = 70 + j and to time instant i × `horizon_s` / 120 of the ideal reference. For example, `steel_drops_bar.PT215[50]` gives approximately 20.82 bar at 310.60 ms. Time shifts of ±1 ms concern only measurements. A test recalculates from these series and sealed measurements the means, biases, and peaks published for the 816 and 189 couples across the three translations, as well as per sensor at the nominal origin.
 
-## Reproduire
+## Reproduce
 
-Depuis ce dossier, avec Python 3.12, CoolProp 8.1.0, NumPy et g++ C++17.
-Les [tests rapides](test_paroi.py) ne demandent que la bibliothèque
-standard de Python et les résultats enregistrés. La simulation complète
-utilise au plus deux processus de calcul Euler simultanés.
+Since this directory, using Python 3.12, CoolProp 8.1.0, NumPy and g++ C++17. The [quick tests](test_paroi.py) require only Python's standard library and previously recorded results. The full simulation uses at most two concurrent Euler calculation processes.
 
 ```sh
 set -eu
@@ -177,8 +90,4 @@ python3 -B analyse.py "$out/simulation.json" > "$out/resultats.json"
 cmp resultats.json "$out/resultats.json"
 ```
 
-La [préparation des tables](tables.py) utilise la grille HEOS historique
-de 64 × 128 rectangles. Les tableaux binaires de doubles natifs doivent
-être produits et lus sur des architectures compatibles. Le contrôle
-octet par octet suppose le même environnement numérique. Les derniers
-chiffres, surtout ceux des résidus, peuvent varier avec la plateforme.
+The [table preparation](tables.py) uses the historical HEOS grid of 64 × 128 rectangles. Native double-precision binary tables must be produced and read on compatible architectures. Byte-by-byte checking assumes the same numerical environment. The last digits, especially residuals, may vary with the platform.

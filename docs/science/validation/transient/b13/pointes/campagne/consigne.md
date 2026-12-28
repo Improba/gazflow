@@ -1,105 +1,56 @@
-# Une autre pression de référence suffit-elle à tenir les bornes du 135 ?
+# Is another reference pressure sufficient to maintain the bounds of 135?
 
-[Étape suivante, rétablir le stock à 24 h puis sur sept jours](stock/README.md)
+[Next step: restore the inventory to 24 h, then over seven days](stock/README.md)
 
-Sur **GasLib-135**, les quatre rampes à 53 bar absolus sur `source_1`
-atteignent 24 h sans dépassement de pression nodale observé aux fins de pas.
-La plus petite marge reste voisine de **0,248 bar**. La pointe de 10 %
-consomme toutefois **2 619 tonnes de stock**. Cette journée ne démontre
-ni un service répétable à stock constant, ni un optimum, ni un réglage
-transposable à un réseau exploité.
+On **GasLib-135**, the four ramps at 53 bar absolute on `source_1` reach 24 hours without any nodal pressure overshoot observed at the end of each time step. The smallest margin remains close to **0.248 bar**. However, the 10% peak load consumes nonetheless **2,619 tonnes of linepack**. This day does not demonstrate a repeatable service with constant inventory, nor an optimal solution, nor a controllable setting applicable to an operational network.
 
-[Étude initiale à 60 bar](cli.md) · [Données des huit variantes](consigne.json) · [Recalcul et contrôle indépendant aux nœuds](consigne.py)
+[Initial study at 60 bar](cli.md) · [Data for the eight variants](consigne.json) · [Independent recalculation and node-level check](consigne.py)
 
-## Hypothèses et contrôle
+## Assumptions and checks
 
-L’essai est exploratoire. La [première campagne](README.md) conserve ses
-résultats. Sur la CLI, la pression de 60 bar abs choisie comme référence
-conduit à environ 85,30 bar abs à `source_3` dès l’état initial, au-dessus
-des 81,01325 bar abs du réseau. On essaie ensuite 52 puis 53 bar abs à
-`source_1`, à l’initialisation et sur les trois points du profil. Les 104
-débits prescrits, les rampes, les 29 stations en dérivation forcée, les
-arrêts horaires, la table GERG, les 3 533 cellules et le contrôle adaptatif
-à 1 800/15 s sont conservés. Le débit à la source de pression est libre.
-Chaque variante démarre sur son propre état stationnaire. Les stocks
-initiaux changent donc avec la consigne.
+The test is exploratory. The [first campaign](README.md) retains its results. On the CLI, the initial pressure of 60 bar absolute chosen as reference leads to approximately 85.30 bar absolute at `source_3` at the initial state, above the 81.01325 bar absolute of the network. We then try 52 and then 53 bar absolute at `source_1`, both at initialization and across the three profile points. The 104 prescribed flows, the ramps, the 29 forced branch stations, the hourly shutdowns, the GERG table, the 3,533 cells, and the adaptive control at 1,800/15 s are preserved. The inlet flow rate is free. Each variant starts from its own steady-state condition. Initial inventories thus vary with the setpoint.
 
-La sortie détaillée conserve chaque fin de pas. Pour chaque nœud autre que
-`source_1`, le lecteur somme les débits amont des ouvrages sortants et
-soustrait les débits aval des ouvrages entrants. Il compare le débit
-résultant aux profils linéaires, ou à zéro aux nœuds internes. L’écart
-maximal observé reste sous 8 × 10⁻¹⁴ kg/s sur les huit trajectoires,
-y compris la portion calculée du cas interrompu. Il recalcule aussi les
-deux marges de chaque nœud et retrouve le minimum du moteur à 10⁻⁶ Pa près.
-Il s’agit d’un contrôle indépendant des sorties du même solveur.
+The detailed output retains the end of each time step. For each node other than `source_1`, the reader sums the upstream flows from outgoing structures and subtracts the downstream flows from incoming structures. It compares the resulting flow to linear profiles or to zero at internal nodes. The maximum observed deviation remains below 8 × 10⁻¹⁴ kg/s across the eight trajectories, including the computed portion of the interrupted case. It also recalculates the two margins at each node and retrieves the solver's minimum to within 10⁻⁶ Pa. This constitutes an independent check of the solver's output.
 
-| Pression de référence (bar abs) | Hausse | Dernier instant | Pas acceptés | Pire marge nodale (bar) | Variation de stock au dernier instant (t) |
+| Reference pressure (bar absolute) | Rise | Final time instant | Accepted steps | Worst nodal margin (bar) | Inventory variation at final instant (t) |
 |---:|---:|---:|---:|---:|---:|
-| 52 | 0,01 % | 24 h | 131 | +0,8680 | −2,615 |
-| 52 | 1 % | 24 h | 131 | +0,8680 | −261,614 |
-| 52 | 5 % | 24 h | 137 | +0,8680 | −1 311,173 |
-| 52 | 10 % | **12 h, arrêt** | 72 | +0,8680 | −1 516,480 |
-| 53 | 0,01 % | 24 h | 48 | +0,2484 | −2,604 |
-| 53 | 1 % | 24 h | 60 | +0,2485 | −260,520 |
-| 53 | 5 % | 24 h | 67 | +0,2485 | −1 305,766 |
-| 53 | 10 % | 24 h | 95 | +0,2484 | −2 619,046 |
+| 52 | 0.01 % | 24 h | 131 | +0.8680 | −2.615 |
+| 52 | 1 % | 24 h | 131 | +0.8680 | −261.614 |
+| 52 | 5 % | 24 h | 137 | +0.8680 | −1 311.173 |
+| 52 | 10 % | **12 h, shutdown** | 72 | +0.8680 | −1 516.480 |
+| 53 | 0.01 % | 24 h | 48 | +0.2484 | −2.604 |
+| 53 | 1 % | 24 h | 60 | +0.2485 | −260.520 |
+| 53 | 5 % | 24 h | 67 | +0.2485 | −1 305.766 |
+| 53 | 10 % | 24 h | 95 | +0.2484 | −2 619.046 |
 
-À 52 bar et 10 %, le solveur refuse le redémarrage après midi. L’erreur
-locale normalisée atteint 9,825 pour un seuil de 1 au minimum demandé de
-15 s. Le refus reste visible. Une marge positive sur les 72 pas précédents
-ne renseigne pas sur les 12 h restantes. La variation de stock ne doit pas
-être confondue avec le résidu de conservation de masse, qui rapporte
-l’écart après comptabilisation des échanges.
+At 52 bar and 10%, the solver rejects restart after noon. The normalized local error reaches 9.825 for a threshold of 1, with a minimum required duration of 15 s. The rejection remains visible. A positive margin over the previous 72 steps does not provide insight into the remaining 12 hours. The variation of inventory must not be confused with the mass conservation residual, which reports the discrepancy after accounting for exchanges.
 
-La vérification ne traite pas la capacité des stations actives, les limites
-de tous les ouvrages, les extrema continus, la reconstitution du stock le
-lendemain ni la validité physique des hypothèses sur le terrain.
+The verification does not address the capacity of active stations, limits of all components, continuous extrema, inventory reconstruction the next day, or the physical validity of field assumptions.
 
-## Reproduire les variantes
+## Reproduce the variants
 
-Depuis le conteneur du [protocole CLI](cli.md#reproduire-sur-une-installation-locale),
-placer le document réseau `net135.json` dans le répertoire `out` de la série.
-Le programme garde les sorties et accepte un arrêt déclaré par le moteur.
-Pour relire les calculs existants, omettre le dernier argument.
+From the container of the [CLI protocol](cli.md#reproduce-on-a-local-installation), place the network file `net135.json` into the `out` directory of the series. The program retains outputs and accepts a shutdown declared by the engine. To reload previous calculations, omit the last argument.
 
 ```sh
 python3 -B "$support/consigne.py" "$out" target/release/gazflow-back > "$out/consigne.json"
 ```
 
-## Contrôle temporel à 53 bar et 10 %
+## Time control at 53 bar and 10%
 
-La CLI optimisée enregistre tous les pas. Après une chauffe, les trois
-exécutions prennent 9,685 s, 10,188 s et 11,392 s, soit **10,188 s en
-médiane**. Les réponses coïncident hors identifiant. Le seuil de 10 s
-est dépassé deux fois sur trois. Les délais de ces variantes ne permettent
-pas d’attribuer un gain au changement de pression. Le poste est partagé
-et la grille adaptative change.
+The optimized CLI records all steps. After a warm-up, the three runs take 9.685 s, 10.188 s, and 11.392 s, for a median of **10.188 s**. The responses match outside of identifiers. The 10 s threshold is exceeded in two out of three cases. The execution times of these variants do not allow attributing a gain to pressure change. The post is shared and the adaptive grid changes.
 
-[Relevé et empreintes](raffinement53.json) · [Programme de vérification](raffiner53.py)
+[Log and fingerprints](raffinement53.json) · [Verification program](raffiner53.py)
 
-| Calcul à comparer au pas fixe de 75 s | Pas acceptés | Pression (Pa) | Débit amont (kg/s) | Débit aval (kg/s) | Stock (kg) | Écart des minima de stock (kg) |
+| Calculation to be compared against a fixed step of 75 s | Accepted steps | Pressure (Pa) | Upstream flow rate (kg/s) | Downstream flow rate (kg/s) | Inventory (kg) | Difference of inventory minima (kg) |
 |---|---:|---:|---:|---:|---:|---:|
-| Fixe 150 s | 576 | 0,3435 | 0,00004555 | 0,00004555 | 0,1813 | +2,06 |
-| Adaptatif 1 800/15 s | 95 | 1,7604 | 0,00006555 | 0,00006591 | 4,5210 | +104,53 |
+| Fixed at 150 s | 576 | 0.3435 | 0.00004555 | 0.00004555 | 0.1813 | +2.06 |
+| Adaptive 1 800/15 s | 95 | 1.7604 | 0.00006555 | 0.00006591 | 4.5210 | +104.53 |
 
-Les erreurs absolues maximales aux 24 heures communes respectent les
-critères B13. Les trois bilans signés restent sous 0,012 g en valeur
-absolue. Le minimum de marge de pression reste supérieur à 24 844 Pa
-sur les trois grilles. La dernière colonne compare séparément les minima
-aux dates propres à chaque calcul, y compris les 1 152 pas de la référence.
-L’écart de 104,53 kg appelle donc un contrôle au voisinage du creux.
+The maximum absolute errors over the common 24-hour periods meet criteria B13. The three signed balances remain below 0.012 g in absolute value. The minimum pressure margin remains above 24,844 Pa across all three grids. The last column separately compares minima at the specific dates of each calculation, including the 1,152 steps of the reference. The discrepancy of 104.53 kg therefore calls for a check near the low point.
 
-Le [sélecteur de date](../minima.md) appliqué au résultat local complet
-propose 78 846 s. On ajoute cet instant à `output_times_s` sans modifier
-les profils. Le [rejeu ciblé](creux53.json) donne son minimum à cet
-instant contre 78 825 s à 75 s fixes. L’écart passe de +104,53 kg à
-**−1,59 kg**, pour 9,885 s supplémentaires lors de cet essai. Les 95
-fins de pas du rejeu gardent une marge de pression positive. Ce contrôle
-est un second calcul, à compter séparément dans le délai d’une étude.
+The [date selector](../minima.md) applied to the complete local result yields 78 846 s. This instant is added to `output_times_s` without modifying the profiles. The [targeted replay](creux53.json) achieves its minimum at this instant, compared to 78 825 s at fixed 75 s. The difference changes from +104.53 kg to **−1.59 kg**, for an additional 9.885 s during this test. The 95 end-of-step replays maintain a positive pressure margin. This check is a separate calculation, counted independently within the study duration.
 
-Après la création des variantes, lancer le [programme de contrôle ciblé](creux53.py)
-après celui du raffinement. Le premier appel enregistre les trajectoires,
-le deuxième les compare. Les fichiers d’entrée doivent rester inchangés.
+After creating the variants, launch the [targeted control program](creux53.py) following the refinement program. The first call records the trajectories; the second compares them. The input files must remain unchanged.
 
 ```sh
 python3 -B "$support/raffiner53.py" "$out" target/release/gazflow-back

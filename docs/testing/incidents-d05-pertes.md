@@ -1,34 +1,34 @@
-# Pertes manquées et localisations ambiguës sur le banc réservé R14
+# Missing losses and ambiguous locations on the reserved benchmark R14
 
-Sur 10 trajectoires et 627 créneaux, 5 pertes sur 7 sont détectées, toutes à 60 s. Une perte observable reste sous le seuil et une perte est exclue des bilans par l’indisponibilité du cycle nominal. Le recalcul ne trouve aucun désaccord entre la règle figée et la décision archivée sur les 627 créneaux. L’alarme de perte ne produit aucun faux déclenchement dans ce corpus, dont 516 créneaux hors période de perte. Le rappel officiel reste **5/7** et la précision **5/5**. Les six pertes dont la section dispose d’au moins un bilan admis sont présentées à titre descriptif, avec cinq détections parmi elles.
+On 10 trajectories and 627 time steps, 5 losses out of 7 are detected, all at 60 s. One observable loss remains below the threshold and one loss is excluded from the balances due to the nominal cycle unavailability. The recalculation finds no discrepancy between the fixed rule and the archived decision across the 627 time steps. The loss alarm produces no false triggering in this corpus, comprising 516 time steps outside the loss period. The official report remains **5/7** with precision **5/5**. The six losses for which at least one accepted balance is available are presented descriptively, with five detections among them.
 
-## Les deux pertes manquées
+## The two missed losses
 
-| Trajectoire | Perte prescrite et fenêtre inclusive | Observabilité selon le protocole | Constat chiffré |
+| Trajectory | Prescribed loss and inclusive window | Observability according to the protocol | Quantified finding |
 |---|---|---|---|
-| `eval-07`, stable | Aval, 0,13 kg/s, de 1 560 à 2 280 s | 13 bilans admis sur 13 | La borne inférieure va de 0,0300 à 0,0879 kg/s. Même le maximum de la borne supérieure, 0,2213 kg/s, reste sous 0,30 kg/s. Aucun dépassement susceptible de commencer une confirmation. |
-| `eval-08`, transition | Amont, 0,93 kg/s, de 1 200 à 1 620 s | 0 bilan admis sur 8. Référence nominale absente sur les huit créneaux, tous couverts par l’alarme d’indisponibilité | Le calcul algébrique rétrospectif sur les seuls débits et inventaires présents donne des bornes inférieures de 0,8377 à 0,8824 kg/s. La règle exige la référence courante et précédente et n’admet aucun de ces bilans. La référence revient à 1 920 s, le premier bilan admis à 1 980 s, après la perte. |
+| `eval-07`, stable | Downstream, 0.13 kg/s, from 1,560 to 2,280 s | 13 accepted balances out of 13 | The lower bound ranges from 0.0300 to 0.0879 kg/s. Even the upper bound maximum, 0.2213 kg/s, remains below 0.30 kg/s. No overstep is likely to initiate confirmation. |
+| `eval-08`, transition | Upstream, 0.93 kg/s, from 1,200 to 1,620 s | 0 accepted balances out of 8. The nominal reference is absent on the eight time steps, all covered by the unavailability alarm | The retrospective algebraic calculation based only on present flow rates and inventories yields lower bounds of 0.8377 to 0.8824 kg/s. The rule requires the current and previous references and admits none of these balances. The reference returns to 1,920 s, the first accepted balance at 1,980 s, after the loss. |
 
-Le premier cas a bien un résidu positif malgré ses bornes d’erreur. Le seuil de décision le laisse sous le niveau d’alarme. Le second met en évidence l’effet de la règle d’admission, distinct d’une absence de débits ou d’inventaires physiques sur le banc. Le calcul algébrique rétrospectif documente cette distinction. Le score reste celui de la règle appliquée pendant le rejeu, et la perte intégralement masquée reste au dénominateur.
+The first case has a positive residual despite its error bounds. The decision threshold leaves it below the alarm level. The second case highlights the effect of the admission rule, distinct from the absence of physical flow rates or inventories on the benchmark. The retrospective algebraic calculation documents this distinction. The score remains that of the rule applied during the replay, and the loss is fully masked in the denominator.
 
-## Les deux localisations ambiguës
+## The two ambiguous localizations
 
-| Trajectoire | Première alarme et candidats | Motif du deuxième candidat | Première localisation unique |
+| Trajectory | First alarm and candidates | Reason for the second candidate | First unique localization |
 |---|---|---|---|
-| `eval-06`, pointe | 1 980 s. Aval et amont. L’aval, section annotée, a une borne inférieure de 0,4437 kg/s. | Bilan amont indisponible à l’émission. La borne supérieure du milieu est de 0,0408 kg/s. | Aval à 2 700 s, soit 720 s après l’alarme. Premier bilan amont revenu, avec une borne supérieure de 0,0722 kg/s. |
-| `eval-10`, stable | 1 500 s. Aval et milieu. L’aval, section annotée, a une borne inférieure de 0,5301 kg/s. | Bilan milieu indisponible à l’émission. La borne supérieure de l’amont est de 0,0437 kg/s. | Aval à 1 800 s, soit 300 s après l’alarme. Premier bilan milieu revenu, avec une borne supérieure de 0,0569 kg/s. |
+| `eval-06`, peak | 1 980 s. Downstream and upstream. The downstream section, annotated, has a lower bound of 0.4437 kg/s. | Upstream balance unavailable at emission. The upper bound of the middle section is 0.0408 kg/s. | Downstream at 2 700 s, i.e. 720 s after alarm. First upstream balance returned, with an upper bound of 0.0722 kg/s. |
+| `eval-10`, stable | 1 500 s. Downstream and middle. The downstream section, annotated, has a lower bound of 0.5301 kg/s. | Middle balance unavailable at emission. The upper bound of the upstream section is 0.0437 kg/s. | Downstream at 1 800 s, i.e. 300 s after alarm. First middle balance returned, with an upper bound of 0.0569 kg/s. |
 
-Les deux ambiguïtés viennent d’un bilan absent parmi les sections concurrentes. Aucune section concurrente observable ne dépasse le seuil avec sa borne supérieure à ces deux premières émissions. La localisation d’une alarme se note à la première émission, ce qui donne **3 localisations uniques exactes et 2 ensembles ambigus contenant la section annotée**. La levée ultérieure apparaît pendant le même épisode et s’ajoute comme information de suivi. Elle est distincte du score initial.
+The two ambiguities arise from a missing balance among the competing sections. No observable competing section exceeds the threshold with its upper bound at these two first emissions. The alarm location is noted at the first emission, yielding **3 exact unique locations and 2 ambiguous sets containing the annotated section**. The subsequent lifting appears during the same episode and is added as a follow-up information. It is distinct from the initial score.
 
-## Méthode reproductible
+## Reproducible method
 
-La [vérification D05](incidents-d05.md) applique le [lecteur](../../scripts/incidents-d05/audit_losses.py) aux deux rejeux et au score recalculés avant la suppression des fichiers temporaires. Pour des archives privées existantes, lancer depuis la racine du dépôt.
+The [D05 verification](incidents-d05.md) applies the [reader](../../scripts/incidents-d05/audit_losses.py) to both rejections and to the recalculated score before temporary file deletion. For existing private archives, launch from the root of the repository.
 
 ```sh
 python3 -B scripts/incidents-d05/audit_losses.py "$DOSSIER_PREUVES_D05"
 python3 -B -m unittest discover -s scripts/incidents-d05
 ```
 
-Le répertoire contient les deux diagnostics et le score, ainsi que les observations, annotations et seuils scellés dans `entrees`. Le protocole et le manifeste de référence sont ceux du dépôt. Il compare le bilan recalculé aux valeurs publiées sur toute la grille avec une tolérance de lecture de 2 × 10⁻¹⁰ kg/s. Le seuil de décision reste strictement supérieur à 0,30 kg/s sur la borne inférieure, deux pas de 60 s consécutifs sur la même section. La localisation conserve les sections sans bilan et celles dont la borne supérieure dépasse strictement le seuil. La comparaison des décisions et des candidats est exacte. Le lecteur imprime les comptes, les désaccords éventuels et le détail des sept pertes. Les instants des diagnostics JSON sont exprimés en millisecondes.
+The directory contains both diagnostics and the score, along with observations, annotations, and thresholds sealed in `entrees`. The reference protocol and manifest are those of the repository. It compares the recalculated balance against published values across the entire mesh with a reading tolerance of 2 × 10⁻¹⁰ kg/s. The decision threshold remains strictly above 0.30 kg/s on the lower bound, over two consecutive 60 s steps on the same section. The location retains sections without balance and those with an upper bound strictly exceeding the threshold. The comparison of decisions and candidates is exact. The reader prints the accounts, potential discrepancies, and details of the seven losses. The JSON diagnostic timestamps are expressed in milliseconds.
 
-Le contrôle évalue une chaîne de trois volumes synthétiques, avec erreurs bornées et pertes injectées. Il établit la conformité de la décision à sa règle sur ces entrées et l’effet des lacunes prescrites. Il ne chiffre ni un seuil de détection physique, ni une probabilité de localisation, ni un taux de faux positifs attendu sur un réseau réel. Le contournement de la règle d’admission, un changement de seuil ou une politique de traitement des pertes simultanées demanderaient un protocole et des essais indépendants. Les sept événements réservés restent dans leur partition initiale.
+The check evaluates a chain of three synthetic volumes, with bounded errors and injected losses. It establishes compliance of the decision with its rule on these inputs and the effect of prescribed gaps. It neither specifies a physical detection threshold, nor a localization probability, nor an expected false positive rate on a real network. Bypassing the admission rule, changing a threshold, or simultaneously altering loss handling policies would require independent protocols and tests. The seven reserved events remain in their initial partition.

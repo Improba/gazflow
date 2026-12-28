@@ -1,25 +1,25 @@
-# R12 · Provenance de deux scénarios perturbés `down`
+# R12 · Origin from two perturbed scenarios `down`
 
-**Les deux cas restent exclus de la qualification indépendante de R12.** Conserver `constant_segment/leakG3` sous réserve pour un essai de transfert si la commande effectivement exécutée est documentée. Pour `constant_segment/startdelayC1`, le modèle déposé ne montre aucun retard de C1. Un modèle ou un journal de lancement spécifique est nécessaire pour réexaminer ce cas. [Point de départ R12](../README.md) · [Périmètre du scénario `down`](../../../h2-simnet/README.md)
+**The two cases remain excluded from the independent qualification of R12.** Retain `constant_segment/leakG3` on hold for a transfer test if the actually executed control action is documented. For `constant_segment/startdelayC1`, the submitted model shows no C1 delay. A specific model or launch log is required to re-examine this case. [Starting point R12](../README.md) · [Scenario scope `down`](../../../h2-simnet/README.md)
 
-## Éléments traçables
+## Traceable elements
 
-| Cas | Description générale dans le ReadME | Commande inscrite dans le modèle perturbé `down` | Lien entre commande et membre de données |
+| Case | General description in the ReadME | Command embedded in the perturbed model `down` | Link between command and data member |
 | --- | --- | --- | --- |
-| `constant_segment/leakG3` | Fuite forte G3, indication `4000s`, régime établi | Restriction 213 passée de fixe à variable, alimentée par le bloc 541. Ce bloc passe de 10⁻¹⁰ à 0,001 m² à **1 s**. L’aire finale correspond à l’aire fixe nominale. | Le mécanisme est identifiable dans le schéma générique. L’horodatage et les valeurs effectivement appliqués au cas restent à établir. |
-| `constant_segment/startdelayC1` | Retard du démarrage C1, indication `1000s`, phase de démarrage | La rampe 241 pilote toujours la source 239, avec un départ à **10 s** et les mêmes paramètres dans les deux modèles. La rampe aval 439 du sous-système 12 est également inchangée. | Le ReadME décrit une famille d’essais. La commande correspondant à ce membre `constant_segment` reste à établir. |
+| `constant_segment/leakG3` | Strong leak G3, indication `4000s`, steady state operation | Constraint 213 changed from fixed to variable, driven by block 541. This block increases from 10⁻¹⁰ to 0.001 m² at **1 s**. The final area matches the nominal fixed area. | The mechanism is identifiable in the generic schema. The timestamp and actual values applied to the case remain to be established. |
+| `constant_segment/startdelayC1` | Delay in startup C1, indication `1000s`, startup phase | Ramp 241 continues to control source 239, with a start at **10 s** and identical parameters in both models. Ramp downstream 439 of subsystem 12 is also unchanged. | The ReadME describes a family of tests. The command corresponding to member `constant_segment` remains to be established. |
 
-Le [certificat](provenance.json) conserve les empreintes des modèles `down` et des scripts lus. Les connexions de PS2 et PS7 de part et d’autre de la source 239 et celles de MFS4 à l’entrée de P6 aboutissent aux mêmes variables simulées dans les deux modèles. L’exporteur MATLAB fourni relie ces variables au CSV nominal. L’inventaire contient sept scripts `.m` ou `.asv`, avec un lanceur pour les variantes nominales. Les deux noms cibles sont absents de ces scripts et aucun manifeste structuré d’exécution par cas n’a été repéré. Les paramètres de solveur enregistrés dans les SLX diffèrent. Le lanceur nominal impose `ode14x` et un pas de 0,9 s à l’exécution, cohérents avec ceux enregistrés dans le SLX perturbé. La configuration réellement utilisée pour les deux membres demeure inconnue.
+The [certificate](provenance.json) preserves the fingerprints of models `down` and of scripts loaded. The connections of PS2 and PS7 on either side of source 239 and those of MFS4 to the inlet of P6 lead to the same simulated variables in both models. The provided MATLAB exporter links these variables to the nominal CSV. The inventory contains seven scripts `.m` or `.asv`, with a launcher for nominal variants. The two target names are absent from these scripts, and no structured execution manifest per case has been identified. The solver parameters recorded in the SLX differ. The nominal launcher imposes `ode14x` and a step size of 0.9 s during execution, consistent with those recorded in the perturbed SLX. The actual configuration used for both members remains unknown.
 
-Le catalogue central confirme pour chaque cas les versions bruitée et propre en CSV et Parquet. Il contient également un autre `leakG3` sous `start_transient`. Les deux formats et les deux niveaux de bruit sont des variantes à garder groupées. L’identité de préparation ou de réalisation reste une hypothèse tant qu’un identifiant de simulation documenté ne les relie. Les CRC relevés sont ceux du catalogue, sans vérification de la charge utile. La taille de l’archive est vérifiée et l’empreinte globale déclarée par D01 est citée. Le lecteur ouvre seulement le ReadME, les scripts autorisés, les modèles et les XML nécessaires. [Dépôt H₂-SimNet, Senese et al., CC BY 4.0](https://doi.org/10.5281/zenodo.17871393)
+The central catalog confirms for each case the noisy and clean versions in CSV and Parquet formats. It also contains another `leakG3` under `start_transient`. Both formats and both noise levels are variants to be grouped together. The identity of preparation or execution remains a hypothesis until a documented simulation identifier links them. The CRCs reported are those from the catalog, without payload verification. The archive size is verified and the global fingerprint declared by D01 is cited. The reader opens only the ReadME, authorized scripts, required models, and XML files. [H₂-SimNet repository, Senese et al., CC BY 4.0](https://doi.org/10.5281/zenodo.17871393)
 
-## Conditions de réservation
+## Reservation conditions
 
-Un manifeste fourni par les auteurs doit relier le chemin exact et l’empreinte du membre à une exécution reproductible. Il doit identifier la version du modèle et du solveur, les conditions initiales, les commandes réellement appliquées avec leur origine temporelle, ainsi que l’export, le rééchantillonnage et l’ajout de bruit. La période effectivement perturbée doit être fixée par ces commandes. Les faits nouveaux permettraient de réserver un essai de transfert sur un même banc simulé, avec les cibles scellées avant développement, un comptage par réalisation et des résultats distincts sur les segments communs et perturbés.
+A manifest providing authors must link the exact path and fingerprint of the member to a reproducible execution. It must identify the model and solver versions, initial conditions, the actual commands applied with their temporal origin, as well as export, resampling, and noise addition. The actually perturbed period must be defined by these commands. New facts would allow reserving a transfer test on the same simulated bench, with targets locked prior to development, counting by realization, and distinct results on common and perturbed segments.
 
-## Rejeu local
+## Local replay
 
-Le lecteur utilise Python 3.10+ et sa bibliothèque standard. Depuis ce dossier, définir `SIMNET_ZIP` avec le chemin de l’archive publiée.
+The reader uses Python 3.10+ and its standard library. From this directory, define `SIMNET_ZIP` with the path to the published archive.
 
 ```sh
 nice -n 18 python3 -B audit.py "$SIMNET_ZIP" > provenance-rejouee.json

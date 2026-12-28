@@ -1,24 +1,22 @@
-# Solveur linéaire creux du noyau v2
+# Sparse linear solver from the core v2
 
-`gazflow_core::linalg::SparseSolver` sépare l’analyse d’un motif, la factorisation de ses coefficients et la résolution de (Ax=b). `CscPattern` représente une matrice carrée en stockage creux par colonne (CSC). Les indices de ligne sont strictement croissants dans chaque colonne. Une entrée peut passer par zéro en conservant sa position dans le motif.
+`gazflow_core::linalg::SparseSolver` separates motif analysis, factorization of its coefficients, and solution of (Ax=b). `CscPattern` represents a square storage matrix in column-wise compressed sparse (CSC) format. Row indices are strictly increasing within each column. An entry may pass through zero while preserving its position in the motif.
 
-`FaerSparseLu` utilise l’ordre de colonnes COLAMD puis la LU simpliciale de faer 0.22.6 avec pivotage partiel des lignes. L’analyse peut être recyclée avec de nouveaux coefficients tant que les indices sont les mêmes. Une modification du motif exige une nouvelle analyse. Le pivotage des lignes est recalculé à chaque factorisation. Les facteurs d’une matrice donnée peuvent aussi servir pour plusieurs seconds membres. L’implémentation utilise un fil pour ces opérations.
+`FaerSparseLu` uses the COLAMD column ordering followed by the LU sparse factorization from Faer 0.22.6 with partial row pivoting. The analysis can be reused with new coefficients as long as the indices remain the same. A change in the pattern requires a new analysis. Row pivoting is recalculated at each factorization. Factors from a given matrix can also be used for multiple right-hand sides. The implementation uses a thread for these operations.
 
-Une singularité détectée dans la structure, un échec numérique et des coefficients non finis remontent sous forme d’erreurs distinctes. Faer 0.22.6 déclenche un `panic` sur un pivot numérique exactement nul dans sa LU simpliciale. Le noyau intercepte ce cas avec le mode de dépilement standard de Rust et abandonne les facteurs locaux. Le mode `panic = "abort"` ne permet pas cette récupération.
+A singularity detected in the structure, a numerical failure, and finite coefficients trigger distinct error messages. Faer 0.22.6 triggers a `panic` when it encounters an exact zero numerical pivot in its LU sparse factorization. The core intercepts this case using Rust's standard backsubstitution mode and discards local factors. The `panic = "abort"` mode does not allow this recovery.
 
-## Banc Criterion
+## Benchmark Criterion
 
-Le banc assemble un arbre binaire de (m+1) sommets et (m) conduites, puis fixe la pression de la racine en supprimant sa ligne d’incidence. Dans l’ordre parent-enfant, la matrice d’incidence réduite (B) est triangulaire avec une diagonale unité. Le système de selle
+The benchmark assembles a binary tree with (m+1) nodes and (m) pipes, then fixes the root pressure by removing its incidence row. In the parent-child ordering, the reduced incidence matrix (B) is triangular with a unit diagonal. The saddle system
 
-\[
-A=\begin{pmatrix}0 & B\\ B^\mathsf{T} & -D\end{pmatrix}
-\]
+\[ A=\begin{pmatrix}0 & B\\ B^\mathsf{T} & -D\end{than} \]
 
-est donc de rang plein. (D) est diagonale et positive. Dans le système homogène, (Bq=0) impose (q=0), puis (B^\mathsf{T}p=0) impose (p=0). Le banc mesure 10 000 et 100 000 inconnues et vérifie la solution avec un second membre calculé par les équations d’incidence et de conduite à partir d’un vecteur attendu.
+is therefore full rank. (D) is diagonal and positive. In the homogeneous system, (Bq=0) implies (q=0), and (B^\mathsf{T}p=0) implies (p=0). The benchmark measures 10,000 and 100,000 unknowns and verifies the solution using a right-hand side computed from incidence and pipe equations based on an expected vector.
 
-L’assemblage est effectué avant chronométrage. Le banc mesure l’analyse COLAMD, une nouvelle factorisation avec l’analyse déjà disponible, puis une résolution avec des facteurs déjà disponibles. Les deux dernières mesures incluent les vérifications et allocations de leur appel public.
+Assembly is performed before timing. The benchmark measures the COLAMD analysis, a new factorization using previously available analysis, and a solution using previously available factors. The last two measurements include the checks and allocations of their public calls.
 
-Depuis `back/`, dans le conteneur `gazflow-noyau-ci:1.88` et avec les dépendances en cache, la commande suivante reproduit le banc sur le CPU logique 1. Choisir un CPU disponible sur la machine de mesure.
+From `back/`, within the `gazflow-noyau-ci:1.88` container and with cache dependencies, the following command reproduces the benchmark on logical CPU 1. Choose an available CPU on the measurement machine.
 
 ```sh
 export CARGO_PROFILE_BENCH_LTO=false
@@ -26,22 +24,22 @@ export CARGO_PROFILE_BENCH_CODEGEN_UNITS=16
 taskset -c 1 cargo bench --offline -p gazflow-core --bench sparse_saddle
 ```
 
-Le remplissage est le rapport entre le nombre de positions stockées dans (L) et (U), en comptant la diagonale une seule fois, et le nombre de positions stockées dans (A). Le volume CSC des facteurs inclut leurs deux diagonales, les valeurs, les indices de ligne et les pointeurs de colonnes. Le banc rapporte aussi la taille de l’espace de travail demandé par faer. Les capacités excédentaires de l’allocateur, les permutations et la mémoire du processus sont exclues de ce volume.
+The fill is the ratio between the number of stored positions in (L) and (U), counting the diagonal only once, and the number of stored positions in (A). The CSC volume of the factors includes both diagonals, the values, the row indices, and the column pointers. The benchmark also reports the working space size requested by faer. The excess capabilities of the allocator, permutations, and process memory are excluded from this volume.
 
-## Mesure initiale
+## Initial measurement
 
-Intel Core Ultra 7 155H, Linux x86-64, Rust 1.88.0, faer 0.22.6 et Criterion 0.5.1. Le conteneur est épinglé au CPU logique 1. Criterion utilise 20 échantillons par opération, avec 2 s d’échauffement et une cible de 4 s de mesure. Chaque temps donne l’estimation centrale et l’intervalle de confiance à 95 % affichés par Criterion.
+Intel Core Ultra 7 155H, Linux x86-64, Rust 1.88.0, faer 0.22.6 and Criterion 0.5.1. The container is pinned to logical CPU core 1. Criterion uses 20 samples per operation, with 2 seconds of warm-up and a target measurement duration of 4 seconds. Each measurement provides the central estimate and the 95% confidence interval displayed by Criterion.
 
-| Inconnues | Analyse COLAMD | Factorisation sur analyse réutilisée | Résolution sur facteurs réutilisés |
+| Unknowns | COLAMD analysis | Factorization on reused analysis | Solution on reused factors |
 | ---: | ---: | ---: | ---: |
-| 10 000 | 1,619 ms [1,486 à 1,770] | 0,957 ms [0,906 à 1,007] | 0,0886 ms [0,0869 à 0,0905] |
-| 100 000 | 17,202 ms [16,490 à 18,064] | 9,233 ms [8,926 à 9,529] | 1,130 ms [1,031 à 1,253] |
+| 10 000 | 1.619 ms [1.486 to 1.770] | 0.957 ms [0.906 to 1.007] | 0.0886 ms [0.0869 to 0.0905] |
+| 100 000 | 17.202 ms [16.490 to 18.064] | 9.233 ms [8.926 to 9.529] | 1.130 ms [1.031 to 1.253] |
 
-| Inconnues | Positions dans A | Positions dans L/U | Remplissage | Volume CSC des facteurs | Espace de travail de factorisation | Erreur absolue maximale sur la solution |
+| Unknowns | Positions in A | Positions in L/U | Fill | CSC volume of the factors | Working space for factorization | Maximum absolute error on the solution |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 10 000 | 24 996 | 25 034 | 1,001520 | 720 560 octets | 320 000 octets | 2,398 × 10⁻¹⁴ |
-| 100 000 | 249 996 | 250 048 | 1,000208 | 7 200 784 octets | 3 200 000 octets | 5,773 × 10⁻¹⁵ |
+| 10 000 | 24 996 | 25 034 | 1.001520 | 720,560 bytes | 320,000 bytes | 2.398 × 10⁻¹⁴ |
+| 100 000 | 249 996 | 250 048 | 1.000208 | 7,200,784 bytes | 3,200,000 bytes | 5.773 × 10⁻¹⁵ |
 
-Une exécution distincte du binaire Criterion avec le filtre `100000 --test` a atteint un pic RSS de 41 000 Kio (40,0 Mio). La mesure vient de `resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss` sous Linux, après lancement du binaire via `subprocess.run`. Elle inclut la construction des matrices et les allocations du banc.
+A separate execution of the Criterion binary with the `100000 --test` filter reached a peak RSS of 41,000 Kio (40.0 Mio). The measurement comes from `resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss` under Linux, after launching the binary via `subprocess.run`. It includes matrix construction and benchmark allocations.
 
-En multipliant le nombre d’inconnues par dix, le nombre de positions dans les facteurs est multiplié par 9,99 sur cette famille d’arbres. Le résultat établit un point de départ pour le noyau. L’effet des cycles, du maillage transitoire et des organes dépendra de leurs propres matrices.
+Multiplying the number of unknowns by ten increases the number of positions in the factors by a factor of 9.99 for this family of trees. This result establishes a baseline for the kernel. The effects of cycles, transient meshing, and components will depend on their own matrices.

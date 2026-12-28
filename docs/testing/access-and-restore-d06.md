@@ -1,15 +1,15 @@
-# Droits, audit et restauration D06
+# Permissions, audit, and restoration D06
 
-## Activer le mode protégé sur une base de banc
+## Enable protected mode on a benchmark base
 
-Une base neuve démarre par défaut en mode local. Toute personne ayant accès au port peut alors modifier les études. Réserver ce mode à un environnement isolé. Le service écoute sur toutes les interfaces du conteneur. Restreindre l’exposition réseau et les origines au niveau du proxy, terminer TLS au proxy et transmettre l’en-tête `Authorization`. Le serveur accepte les requêtes CORS et ne crée aucun cookie de session.
+A new instance starts by default in local mode. Any user with access to the port can then modify studies. Reserve this mode for isolated environments. The service listens on all interfaces of the container. Restrict network exposure and origins at the proxy level, terminate TLS at the proxy, and pass the header `Authorization` through. The server accepts CORS requests and does not create any session cookies.
 
-1. Sauvegarder la base avant migration, arrêter son éventuelle instance locale et réserver le fichier SQLite à une seule instance du service.
-2. Préparer un registre JSON de 128 Kio maximum, lisible par le compte de service et protégé contre les modifications non autorisées. Le monter en lecture seule et définir `GAZFLOW_ACCESS_FILE` avec son chemin dans le conteneur.
-3. Démarrer le service. Un registre renseigné mais absent, illisible ou invalide bloque le démarrage. Dès la construction du routeur protégé, la base mémorise ce mode. Elle le conserve après sauvegarde et restauration. Un redémarrage sans registre est alors refusé, avant de relancer la file des calculs.
-4. Appeler `GET /api/v2/identity`. En local, le serveur renvoie `{"protected":false,"actor":null,"role":null}`. En mode protégé, il répond HTTP 401 sans jeton valide et renvoie par exemple `{"protected":true,"actor":"operateur-de-bac","role":"editor"}` avec le jeton correspondant. Pour révoquer ou remplacer une identité, modifier le registre et redémarrer le service.
+1. Backup the database before migration, stop any existing local instance, and reserve the SQLite file for a single service instance.
+2. Prepare a JSON registry of maximum 128 KiB, readable by the service account and protected against unauthorized modifications. Mount it read-only and set `GAZFLOW_ACCESS_FILE` with its path within the container.
+3. Start the service. A populated but missing, unreadable, or invalid registry blocks startup. As soon as the protected router is constructed, the database records this mode. It retains this mode after backup and restoration. A restart without a registry is then rejected, before relaunching the calculation queue.
+4. Call `GET /api/v2/identity`. In local mode, the server returns `{"protected":false,"actor":null,"role":null}`. In protected mode, it responds with HTTP 401 due to an invalid token and returns, for example, `{"protected":true,"actor":"operateur-de-bac","role":"editor"}` with the corresponding token. To revoke or replace an identity, modify the registry and restart the service.
 
-Le registre contient de 1 à 256 identités. L’identifiant unique `id` accepte de 1 à 64 caractères parmi les lettres ASCII, les chiffres, `-`, `_`, `.` et `@`. Pour chaque identité, générer au moins 32 octets aléatoires, les encoder en base64url sans remplissage et conserver uniquement l’empreinte SHA-256 du texte exact, sans retour à la ligne. Le champ `token_sha256` est unique et comporte 64 chiffres hexadécimaux minuscules. Voici un exemple avec une empreinte factice à remplacer.
+The registry contains between 1 and 256 identities. The unique identifier `id` accepts between 1 and 64 characters composed of ASCII letters, digits, `-`, `_`, `.`, and `@`. For each identity, generate at least 32 random bytes, encode them in base64url without padding, and retain only the SHA-256 fingerprint of the exact text, without line breaks. The field `token_sha256` is unique and contains 64 lowercase hexadecimal digits. Here is an example with a fictitious fingerprint to be replaced.
 
 ```json
 {
@@ -23,34 +23,34 @@ Le registre contient de 1 à 256 identités. L’identifiant unique `id` accepte
 }
 ```
 
-Le client envoie un seul en-tête `Authorization: Bearer <jeton>`, avec 43 à 128 caractères base64url sans remplissage. Désactiver les traces contenant cet en-tête ou les corps des requêtes. Le serveur ignore les rôles et identifiants transmis par le client.
+The client sends a single header `Authorization: Bearer <jeton>`, with 43 to 128 characters in base64url without padding. Disable traces containing this header or the request bodies. The server ignores roles and identifiers sent by the client.
 
-| Rôle | Droits en mode protégé |
+| Role | Permissions in protected mode |
 | --- | --- |
-| `reader` | Consulter réseaux, révisions, études, exports et avancement, ouvrir un flux WebSocket, lire un export historique fourni et exporter les tables d’un réseau. |
-| `editor` | Lire, importer et modifier des réseaux, lancer, rejouer et annuler des études. |
-| `validator` | Lire, lancer la validation NOVA et approuver la révision précise d’un résultat archivé. |
-| `admin` | Effectuer toutes ces opérations, consulter l’audit et superviser les versions du service et du stockage. |
+| `reader` | Access networks, revisions, studies, exports, and progress, open a WebSocket stream, read a provided historical export, and export tables from a network. |
+| `editor` | Read, import, and modify networks; launch, replay, and cancel studies. |
+| `validator` | Read, launch NOVA validation, and approve the precise revision of an archived result. |
+| `admin` | Perform all these operations, consult the audit, and supervise the service and storage versions. |
 
-Dans l’interface, les pages de préparation restent accessibles après connexion. Le rôle Lecture peut examiner ou comparer les résultats, reprendre un brouillon local, consulter les révisions et exporter les tables du réseau. Les commandes de calcul, de rejeu ZIP, d’import et d’enregistrement serveur indiquent les rôles requis. Le rôle Validation peut lancer NoVa, y compris dans un lot composé uniquement de validations de nomination, et approuver une version dans les Archives. Le serveur vérifie les droits à chaque requête.
+In the interface, the preparation pages remain accessible after login. The "Read" role can examine or compare results, resume a local draft, consult revisions, and export network tables. The commands for calculation, ZIP replay, import, and server saving indicate the required roles. The "Validation" role can launch NoVa, including in a batch composed solely of nomination validations, and approve a version in the Archives. The server verifies permissions on each request.
 
-La sonde publique `GET /api/health` renvoie `ok`. Les autres opérations suivent le [contrat v2](../contracts/openapi-v2.yaml). Les anciennes routes non versionnées de modification ne sont pas montées. Les requêtes préliminaires CORS `OPTIONS` ne donnent accès à aucune donnée. Toute nouvelle route v2 doit recevoir une permission explicite.
+The public probe `GET /api/health` returns `ok`. All other operations follow the [v2 contract](../contracts/openapi-v2.yaml). Unversioned historical modification routes are not included. CORS preliminary requests `OPTIONS` provide no data access. Any new v2 route must receive explicit permission.
 
-Le WebSocket exige le même en-tête à l’ouverture. Aucun paramètre d’URL ne remplace le jeton. Pour les navigateurs qui ne peuvent pas ajouter cet en-tête à un WebSocket, utiliser les requêtes HTTP de suivi des jobs ou les résultats batch.
+The WebSocket requires the same header at connection establishment. No URL parameter replaces the token. For browsers that cannot add this header to a WebSocket, use HTTP job tracking or batch result requests.
 
-Sur le banc D07, `POST /api/v2/connectors/ingest/authorization` autorise tous les rôles à lire et `POST /api/v2/connectors/publish/authorization` réserve la publication simulée à `editor` et `admin`. Les deux appels sans corps renvoient `actor`, `role`, `audit_id` et `grant_id` après inscription durable de l’autorisation. Chaque `grant_id` ouvre une seule attestation liée au même acteur, au même rôle et à la même opération.
+On the D07 benchmark, `POST /api/v2/connectors/ingest/authorization` grants all roles read access, while `POST /api/v2/connectors/publish/authorization` reserves simulated publication to `editor` and `admin`. Both empty calls redirect to `actor`, `role`, `audit_id`, and `grant_id` after durable authorization registration. Each `grant_id` opens a single certificate linked to the same actor, role, and operation.
 
-`POST /api/v2/connectors/ingest/attestation` associe l’empreinte du manifeste d’ingestion à son autorisation d’origine. `POST /api/v2/connectors/publish/attestation` exige aussi un reçu et une empreinte correspondant à une ingestion attestée dans la même base. Le serveur inscrit chaque attestation et son statut d’audit dans une transaction. Il renvoie HTTP 409 si un lien ou une empreinte diffère, ou si cette autorisation a déjà été utilisée. Le connecteur écrit ensuite la sortie chez le seul collecteur simulé. [Recette D07](connecteurs-d07.md)
+`POST /api/v2/connectors/ingest/attestation` associates the ingestion manifest fingerprint with its original authorization. `POST /api/v2/connectors/publish/attestation` also requires a receipt and a matching fingerprint for an attested ingestion in the same database. The server records each attestation and its audit status in a transaction. It returns HTTP 409 if a link or fingerprint differs, or if this authorization has already been used. The connector then writes the output to the sole simulated collector. [Acceptance Test D07](connecteurs-d07.md)
 
-## Examiner un résultat et son journal
+## Examine a result and its log
 
-1. En mode protégé, lire `GET /api/v2/runs/{run_id}/review`. Les quatre rôles reçoivent ensemble `archive`, l’export JSON v2, et `review`, la décision sur cette version. Vérifier que `archive.result.run_id` et `review.run_id` correspondent à l’identifiant demandé. Examiner le résultat et conserver `review.revision_sha256`. L’empreinte couvre le JSON du résultat archivé et le ZIP d’étude quand il existe. Le ZIP reste sur le serveur.
-2. Après examen, un validateur ou administrateur peut envoyer `POST /api/v2/runs/{run_id}/approval` avec `{"revision_sha256":"<empreinte relevée>"}`. Un écart rend HTTP 409. Des demandes identiques, même concurrentes, retrouvent la première approbation avec son auteur, sa date et son identifiant d’audit. Cette décision humaine porte sur cette version précise. Elle ne constitue aucune qualification scientifique.
-3. En tant qu’administrateur, consulter `GET /api/v2/admin/versions` et `GET /api/v2/admin/audit`. Les pages contiennent jusqu’à cent événements en ordre décroissant. Passer `next_before_id` dans le paramètre `before_id` pour lire la page suivante.
+1. In protected mode, read `GET /api/v2/runs/{run_id}/review`. The four roles jointly receive `archive`, the JSON export v2, and `review`, the decision on this version. Verify that `archive.result.run_id` and `review.run_id` match the requested identifier. Examine the result and retain `review.revision_sha256`. The fingerprint covers the archived JSON result and the study ZIP when it exists. The ZIP remains on the server.
+2. After examination, a validator or administrator may send `POST /api/v2/runs/{run_id}/approval` with `{"revision_sha256":"<empreinte relevée>"}`. A discrepancy triggers HTTP 409. Identical requests, even concurrent ones, retrieve the first approval with its author, date, and audit identifier. This human decision applies to this specific version only. It does not constitute any scientific qualification.
+3. As an administrator, consult `GET /api/v2/admin/versions` and `GET /api/v2/admin/audit`. The pages contain up to one hundred events in descending order. Pass `next_before_id` into parameter `before_id` to load the next page.
 
-La page des archives protégées appelle une seule fois `/review` par ouverture. Les opérations `GET /runs/{run_id}/approval` et `GET /runs/{run_id}/export` restent disponibles séparément. La page en mode local continue à lire l’export seul. La lecture groupée ne crée aucune approbation.
+The protected archives page calls `/review` only once per opening. Operations `GET /runs/{run_id}/approval` and `GET /runs/{run_id}/export` remain available separately. The local mode page continues to read only the export. Grouped reading does not generate any approval.
 
-Pour examiner une étude du banc isolé, définir `RUN_ID` et fournir dans `AUTH_HEADER` le chemin d’un fichier privé contenant la ligne d’autorisation complète. Conserver la réponse brute, sans convertir ses nombres.
+To examine a standalone benchmark study, define `RUN_ID` and provide in `AUTH_HEADER` the path to a private file containing the full authorization line. Retain the raw response, without converting its numbers.
 
 ```sh
 umask 077
@@ -60,48 +60,48 @@ jq -e --arg id "$RUN_ID" \
   'select(.archive.result.run_id == $id and .review.run_id == $id) | .review' examen.json
 ```
 
-Le serveur lit le résultat, le ZIP éventuel et les décisions de cet identifiant dans une même transaction de lecture. Il libère le verrou de la connexion avant le calcul des empreintes, la sélection de la décision et la sérialisation JSON. La copie du résultat et du ZIP occupe temporairement de la mémoire proportionnelle à leur taille. Une consultation renvoie le résultat et la décision correspondante.
+The server reads the result, the optional ZIP, and the decisions for this identifier within a single read transaction. It releases the connection lock before computing fingerprints, selecting the decision, and serializing JSON. A copy of the result and ZIP temporarily occupies memory proportional to their sizes. A consultation returns the corresponding result and decision.
 
-Au moment de l’approbation, le serveur relit le contenu et calcule son empreinte hors du verrou. Il ouvre ensuite une transaction d’écriture immédiate, compare les octets du résultat et de l’éventuel ZIP à la copie vérifiée puis relit la décision avant d’enregistrer l’approbation et le statut d’audit. Une modification concurrente du contenu empêche l’écriture, même à taille identique. Un résultat supprimé entraîne HTTP 404. Après un conflit, rouvrir le résultat et reprendre l’examen.
+At the time of approval, the server re-reads the content and computes its fingerprint outside the lock. It then opens an immediate write transaction, compares the bytes of the result and optional ZIP against the verified copy, and re-reads the decision before saving the approval and audit status. A concurrent content modification prevents writing, even if the size is identical. A deleted result triggers HTTP 404. After a conflict, reopen the result and restart the examination.
 
-La migration SQLite 4 crée le journal, les approbations et l’indicateur de protection. La migration 5 ajoute les autorisations et les attestations des connecteurs en conservant les données antérieures. Le manifeste d’une sauvegarde v5 compte ces deux catégories. Un historique de migrations incomplet ou inconnu entraîne un refus. Le service enregistre les refus HTTP 401 et 403 sur les routes reconnues et inscrit une ligne durable avant chaque mutation autorisée ou requête D07. La réponse fournit `X-Gazflow-Audit-Id` quand une ligne a été créée.
+The SQLite 4 migration creates the journal, approvals, and protection indicators. The migration 5 adds connector permissions and attestations while preserving prior data. A backup v5 manifest includes these two categories. An incomplete or unknown migration history results in a rejection. The service logs HTTP 401 and 403 rejections on recognized routes and records a persistent entry before each authorized mutation or D07 request. The response returns `X-Gazflow-Audit-Id` when a line has been created.
 
-Le journal conserve les dates, l’identité et le rôle reconnus, la méthode, le modèle statique de la route, la version du serveur et le statut HTTP. Une authentification refusée laisse identité et rôle vides. Les jetons, empreintes de jetons, paramètres de chemin, chaînes de requête et corps sont exclus. Le journal ne permet donc pas de rattacher chaque modification réseau à son objet précis. Un job accepté reste à suivre via son identifiant.
+The journal preserves dates, recognized identity and role, the method, the static route model, the server version, and the HTTP status. A failed authentication leaves identity and role empty. Tokens, token fingerprints, path parameters, query strings, and request bodies are excluded. The journal therefore does not allow each network modification to be linked to its specific object. An accepted job remains to be tracked via its identifier.
 
-Si le journal est indisponible avant traitement, la requête concernée échoue avec HTTP 503. Le statut final d’une approbation et la décision sont enregistrés dans une seule transaction. Une autorisation D07 ne réussit qu’après finalisation du journal. Pour les autres mutations, une interruption ou une erreur après l’action peut laisser une ligne sans statut final. Vérifier l’état de la base avant de rejouer une telle action. Les lectures ordinaires autorisées restent possibles sans écriture au journal.
+If the log is unavailable before processing, the associated request fails with HTTP 503. The final status of an approval and the decision are recorded in a single transaction. An authorization D07 succeeds only after journal finalization. For other mutations, an interruption or error after the action may leave a row without a final status. Check the database state before replaying such an action. Ordinary read operations remain possible without journal writing.
 
-Surveiller les erreurs 503, les échecs de finalisation et le volume SQLite. La durée de conservation des événements est celle de la base. Définir séparément la durée de conservation des sauvegardes. La purge, l’export immuable, la rotation à chaud, les droits par étude et la coexistence de plusieurs instances restent à qualifier.
+Monitor errors 503, finalization failures, and SQLite volume. The retention duration of events is that of the database. Define separately the retention duration of backups. Backup purging, immutable export, hot rotation, study-level permissions, and coexistence of multiple instances remain to be qualified.
 
-## Sauvegarder et restaurer
+## Backup and restore
 
-La variable `GAZFLOW_DB_PATH` désigne la base active, par défaut `dat/scenarios.db`. Les deux commandes prennent des chemins explicites. Le répertoire de sauvegarde et le fichier de restauration doivent être nouveaux. Utiliser des répertoires parents existants, privés et réservés à l’opération.
+The variable `GAZFLOW_DB_PATH` designates the active database, defaulting to `dat/scenarios.db`. Both commands take explicit paths. The backup directory and restore file must be new. Use existing parent directories, private ones, and those reserved for the operation.
 
 ```sh
 gazflow-back backup dat/scenarios.db /sauvegardes/gazflow-2026-12-17
 gazflow-back restore /sauvegardes/gazflow-2026-12-17 /bac-d06/scenarios.db
 ```
 
-La commande de sauvegarde utilise l’API de copie cohérente de SQLite, y compris si la source utilise WAL. Elle publie `studies.sqlite` puis `manifest.json` avec l’instant de capture, l’empreinte SHA-256, le volume, la version du schéma, l’indicateur de protection et les comptages de résultats, archives, révisions, jobs, événements d’audit et approbations. Conserver les deux fichiers ensemble avec des droits restreints. Une sauvegarde incomplète doit être écartée. Le manifeste doit provenir d’un stockage de confiance.
+The backup control uses the SQLite consistent copy API, including if the source uses WAL. It publishes `studies.sqlite` then `manifest.json` together with the capture time, the SHA-256 fingerprint, the volume, the schema version, the protection flag, and the result, archive, revision, job, audit event, and approval counts. Store both files together with restricted permissions. An incomplete backup must be rejected. The manifest must originate from a trusted storage location.
 
-La restauration vérifie la taille, l’empreinte, l’intégrité SQLite, les clés étrangères et l’inventaire avant d’installer le nouveau fichier. Elle refuse toute cible existante ou accompagnée de fichiers annexes SQLite. Restaurer hors ligne. Les commandes de maintenance reposent sur les permissions locales des fichiers et ne passent pas par HTTP.
+Restoration verifies size, fingerprint, SQLite integrity, foreign keys, and inventory before installing the new file. It rejects any existing target or target accompanied by additional SQLite files. Restore offline. Maintenance commands rely on local file permissions and do not go through HTTP.
 
-Rouvrir le service de banc avec son registre sur la base isolée. Vérifier les derniers identifiants du journal, les refus et une approbation. Une attestation capturée se vérifie après restauration. Les écritures postérieures à la capture nécessitent une autre source si elles doivent être rejouées. Sauvegarder séparément le registre, les réseaux installés hors SQLite et l’environnement de calcul. Une ancienne sauvegarde déjà anonyme nécessite une activation explicite de la protection. Pour revenir à un binaire antérieur à la migration 5, conserver la sauvegarde réalisée avant migration.
+Restart the benchmark service with its registry on the isolated database. Verify the latest journal identifiers, rejections, and an approval. A captured attestation is validated after restoration. Any writes occurring after capture require a separate source if they are to be replayed. Save separately the registry, installed networks outside SQLite, and the computation environment. An older backup already anonymized requires explicit activation of protection. To return to a binary prior to migration 5, preserve the backup created before migration.
 
-## Recette isolée
+## Isolated acceptance test
 
-Le [parcours navigateur et campagne](../../scripts/test-d06-browser.cjs) utilise Chromium, le client Python et un serveur protégé sur une base vide. Fournir `GAZFLOW_FRONT_URL` sur `http://127.0.0.1` avec un port explicite, `PLAYWRIGHT_MODULE` et un `D06_TEST_DIRECTORY` privé et jetable. Préparer dans ce dernier trois jetons de test distincts, `reader.token`, `editor.token` et `validator.token`, associés aux rôles de même nom dans le registre du banc. Le script écrit `demande.json` dans ce répertoire. Il vérifie le refus anonyme, un mauvais jeton, la simulation et la collecte en mode batch, la confirmation humaine simulée et sa relecture. Il vérifie aussi les révisions et les actions désactivées en Lecture, la lecture JSON et les restrictions de lot en Validation, ainsi que l’écran de connexion au retour par l’historique. Exécuter uniquement sur le banc jetable, puis fermer celui-ci et retirer ses données temporaires.
+The [browser workflow and campaign](../../scripts/test-d06-browser.cjs) uses Chromium, the Python client, and a protected server on an empty database. Provide `GAZFLOW_FRONT_URL` on `http://127.0.0.1` with an explicit port, `PLAYWRIGHT_MODULE`, and a private, disposable `D06_TEST_DIRECTORY`. Prepare within that last three distinct test tokens, `reader.token`, `editor.token`, and `validator.token`, associated with matching roles in the benchmark registry. The script writes `demande.json` into that directory. It checks for anonymous rejection, a faulty token, batch simulation and collection, simulated human confirmation and its re-reading. It also verifies revisions and disabled actions in Read mode, JSON reading, lot restrictions in Validation mode, and the login screen via history. Execute only on the disposable benchmark, then close that instance and remove its temporary data.
 
-Dans un conteneur backend du projet sous le [plafond partagé](../plans/plan-implementation-simone.md#calcul-multicœur-et-vectorisation), avec les sources, contrats et fixtures montés, lancer séparément les commandes suivantes depuis `/app/back`.
+In a backend container of the project under the [shared ceiling](../plans/plan-implementation-simone.md#multi-core-computing-and-vectorization), with sources, contracts, and fixtures mounted, launch the following commands separately from `/app/back`.
 
 ```bash
 cargo test --locked -p gazflow-server --test study_access -- --nocapture
 cargo test --locked -p gazflow-server --features nlp-ipopt --test study_access -- --nocapture
 ```
 
-Les essais utilisent des jetons factices, des bases temporaires et une boucle réseau locale. Ils comparent le contrat OpenAPI aux décisions du routeur pour chaque rôle, vérifient le refus des en-têtes ambigus et ouvrent un flux WebSocket authentifié. Ils provoquent des écritures de journal refusées ou ignorées et deux approbations concurrentes. L’exercice de restauration mesure la copie, la restauration et le délai jusqu’à la première consultation vérifiée via le routeur isolé. Il attend six événements restaurés et un refus postérieur à la capture absent de la copie. Ce délai de laboratoire exclut le démarrage d’une infrastructure réelle et ne fixe aucun objectif de disponibilité sous charge.
+The tests use fake tokens, temporary databases, and a local network loop. They compare the OpenAPI contract against the router's decisions for each role, validate the rejection of ambiguous headers, and establish an authenticated WebSocket stream. They trigger rejected or ignored journal writes and two concurrent approvals. The recovery exercise measures copy, restoration, and the delay until the first verified consultation via the isolated router. It waits for six restored events and a post-capture rejection absent from the copy. This laboratory delay excludes the startup of a real infrastructure and sets no availability objective under load.
 
-### Navigateur partagé et client de campagnes
+### Shared browser and campaign client
 
-En mode protégé, les copies de révision, les identifiants de réseaux récents et les profils de demande restent en mémoire. Un changement de session ou la sortie du document efface ces copies. Un retour par l’historique depuis le cache de navigation recharge le document et demande une nouvelle identification. Seule une réponse explicite du service en mode local autorise le stockage persistant du navigateur. Les anciens fichiers téléchargés et les données de navigation antérieures restent sous la responsabilité du poste.
+In protected mode, revision copies, identifiers of recent networks, and demand profiles remain in memory. A session change or document exit deletes these copies. A navigation history return from the browser cache reloads the document and requests a new identification. Only an explicit response from the local service authorizes persistent browser storage. Previously downloaded files and prior navigation data remain under the responsibility of the workstation.
 
-Le client de campagnes ignore les mandataires fournis par l’environnement pour les URL locales. Le contrôle utilise une configuration de mandataire factice, sans appel externe.
+The campaign client ignores the mandates provided by the environment for local URLs. The control uses a fake mandate configuration, with no external call.

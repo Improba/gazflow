@@ -1,107 +1,42 @@
-# Décharge de cuve avec échange thermique fini
+# Tank discharge with finite thermal exchange
 
-Protocole exploratoire fixé avant exécution de la nouvelle série CLI. Les
-relevés et les résultats des deux limites thermiques sont déjà connus.
-Les scénarios et les métriques ci-dessous sont fixés avant de voir la
-nouvelle courbe. Aucun paramètre ni décalage d'horloge ne sera ajusté.
+The exploratory protocol is fixed prior to execution of the new CLI series. The measurements and results from the two thermal limits are already known. The scenarios and metrics below are fixed before viewing the new curve. No parameter or clock offset will be adjusted.
 
-## Données
+## Data
 
-Reprendre les 48 symboles hors origine de chaque panneau de la figure 4
-de J. C. Dutton et R. E. Coverdill, *International Journal of Engineering
-Education*, 13(2), 123–134, 1997. Les pressions sont des lectures
-graphiques. Les auteurs indiquent ±0,15 pour le temps réduit et ±0,0075
-pour la pression réduite à 95 %. [Article, figure 4 p. 129](https://www.ijee.ie/articles/Vol13-2/ijee924.pdf#page=7) · [Relevés du dépôt](../points.json) · [Protocole de lecture](../protocole.md)
+Reinitialize the 48 symbols from each panel of Figure 4 by J. C. Dutton and R. E. Coverdill, *International Journal of Engineering Education*, 13(2), 123–134, 1997. Pressures are graphical readings. The authors indicate ±0.15 for reduced time and ±0.0075 for reduced pressure at 95%. [Article, Figure 4 p. 129](https://www.ijee.ie/articles/Vol13-2/ijee924.pdf#page=7) · [Depot records](../points.json) · [Reading protocol](../protocole.md)
 
-| Cas | Volume (m³) | Tuyère | Diamètre du col (mm) | pᵦ/p₀ |
+| Case | Volume (m³) | Nozzle | Throat diameter (mm) | pᵦ/p₀ |
 |---|---:|---|---:|---:|
-| Rapide | 0,00492 | QN1.4 | 6,36 | 0,085 |
-| Lent | 0,0291 | QN1.1 | 1,63 | 0,093 |
+| Rapid | 0.00492 | QN1.4 | 6.36 | 0.085 |
+| Narrow | 0.0291 | QN1.1 | 1.63 | 0.093 |
 
-Reprendre la section géométrique du col dès l'origine et l'air parfait
-avec γ = 1,4, R = 287,053 J/(kg·K), T₀ = 298,15 K et p₀ = 1 MPa.
-T₀ et p₀ sont les normalisations conventionnelles du cas antérieur.
-L'article précise que l'air revient à la température ambiante après
-pressurisation et avant ouverture. Ses thermocouples servent surtout
-à relever la température de départ et renseignent qualitativement
-sur l'évolution thermique. La comparaison porte sur P = p/p₀ en
-fonction de τ = t/t꜀, où t꜀ = V/(A√(γ R T₀)).
-[Article, dispositif et tableau 1, p. 126–127](https://www.ijee.ie/articles/Vol13-2/ijee924.pdf#page=5) · [Comparaison des deux limites](../comparaison.json)
+Reinitialize the cross-sectional geometry of the throat from origin and assume perfect air with γ = 1.4, R = 287.053 J/(kg·K), T₀ = 298.15 K and p₀ = 1 MPa. T₀ and p₀ are the conventional normalizations of the previous case. The article specifies that air returns to ambient temperature after pressurization and before or during opening. Its thermocouples mainly record the initial temperature and provide qualitative insight into thermal evolution. The comparison is made between P = p/p₀ as a function of τ = t/t꜀, where t꜀ = V/(A√(γ R T₀)). [Article, device and Table 1, p. 126–127](https://www.ijee.ie/articles/Vol13-2/ijee924.pdf#page=5) · [Comparison of the two limits](../comparaison.json)
 
-## Hypothèses d'échange
+## Heat exchange assumptions
 
-La troisième série garde le gaz parfaitement mélangé et une paroi
-uniforme maintenue à T₀. Pour un débit massique sortant q ≥ 0, elle
-résout dm/dt = −q et d(m cᵥ T)/dt = −q cₚ T + UA(T₀ − T).
-UA est constant pour chaque trajectoire. Les témoins adiabatique et
-isotherme gardent la même loi de tuyère. [Modèle de cuve](../../../../../model/blowdown-e06.md)
+The third series maintains perfectly mixed gas and a uniform wall kept at T₀. For an outlet mass flow rate q ≥ 0, it solves dm/dt = −q and d(m cᵥ T)/dt = −q cₚ T + UA(T₀ − T). UA is constant for each trajectory. The adiabatic and isothermal benchmarks retain the same nozzle law. [Tank model](../../../../../model/blowdown-e06.md)
 
-Le dispositif publié donne les volumes et diamètres des cols. Il ne
-donne pas de UA ni de mesure quantitative du transfert. Poser
-Aₛ = (36πV²)^(1/3), aire d'une sphère de même volume, comme échelle
-géométrique pour chaque cuve. Cette aire sert uniquement à convertir
-un coefficient de transfert illustratif en W/K. La figure du dispositif
-représente une cuve cylindrique aux extrémités arrondies. Employer la
-même hypothèse d'échange surfacique pour les deux cuves. Retenir
-h = 1, 10 et 100 W/(m²·K), soit UA = h Aₛ pour chaque volume.
-Ces trois ordres de grandeur définissent le balayage et ne bornent pas
-la conductance physique. L'aire réelle, la convection interne et son
-évolution, ainsi que l'inertie thermique de la paroi restent inconnues.
-[Article, figure 2](https://www.ijee.ie/articles/Vol13-2/ijee924.pdf#page=4) · [Discussion de la figure 4](https://www.ijee.ie/articles/Vol13-2/ijee924.pdf#page=7)
+The published device provides throat volumes and diameters. It does not provide UA or quantitative measurement of heat transfer. Define Aₛ = (36πV²)^(1/3), the surface area of a sphere of equal volume, as a geometric scaling factor for each tank. This area is used solely to convert a illustrative heat transfer coefficient into W/K. The device figure depicts a cylindrical tank with rounded ends. Apply the same surface heat transfer assumption for both tanks. Retain h = 1, 10 and 100 W/(m²·K), corresponding to UA = h Aₛ for each volume. These three orders of magnitude define the sweep and do not bound the physical conductance. The actual area, internal convection, its evolution, and the thermal inertia of the wall remain unknown. [Article, Figure 2](https://www.ijee.ie/articles/Vol13-2/ijee924.pdf#page=4) · [Discussion of Figure 4](https://www.ijee.ie/articles/Vol13-2/ijee924.pdf#page=7)
 
-Rapporter aussi Λ = UA t꜀/(m₀ cᵥ), rapport entre le temps de décharge
-de référence et le temps thermique initial m₀ cᵥ/UA, avec
-m₀ = p₀V/(RT₀) et cᵥ = R/(γ−1). Le coefficient h identique donne
-des Λ différents du fait du volume et de la section de col.
-La comparaison illustre l'effet combiné de ces échelles sous les
-hypothèses choisies. Garder les trois scénarios et les deux témoins,
-y compris en cas de dégradation de l'accord. Les observations
-disponibles ne suffisent pas à identifier une conductance ou à
-qualifier le modèle de paroi.
+Also report Λ = UA t꜀ / (m₀ cᵥ), the ratio between the reference discharge time and the initial thermal time m₀ cᵥ / UA, with m₀ = p₀V / (RT₀) and cᵥ = R / (γ−1). The identical heat transfer coefficient h yields different Λ values due to the volume and cross-sectional area of the col. This comparison illustrates the combined effect of these scales under the chosen assumptions. Maintain the three scenarios and two reference cases, including in case of degradation of agreement. Available observations are insufficient to identify a conductance or to qualify the wall model.
 
-| h (W/(m²·K)) | UA rapide (W/K) | Λ rapide | UA lent (W/K) | Λ lent |
+| h (W/(m²·K)) | Fast UA (W/K) | Fast Λ | Slow UA (W- K) | Slow Λ |
 |---:|---:|---:|---:|---:|
-| 1 | 0,1399 | 0,00152 | 0,4575 | 0,0755 |
-| 10 | 1,3989 | 0,0152 | 4,5752 | 0,755 |
-| 100 | 13,9892 | 0,152 | 45,7523 | 7,55 |
+| 1 | 0.1399 | 0.00152 | 0.4575 | 0.0755 |
+| 10 | 1.3989 | 0.0152 | 4.5752 | 0.755 |
+| 100 | 13.9892 | 0.152 | 45.7523 | 7.55 |
 
-Ces conversions donnent t꜀ ≈ 0,4474 s et 40,2870 s, respectivement.
-La conductance du scénario est constante, tandis que la capacité
-thermique du gaz m cᵥ décroît avec la masse.
+These conversions yield t꜀ ≈ 0.4474 s and 40.2870 s, respectively. The scenario conductance is constant, while the gas thermal capacity m cᵥ decreases with mass.
 
-## Rejeu et lecture
+## Replay and read
 
-1. Appeler `gazflow-back vessel -` avec une cible de 0,15 p₀ et une
-   durée de 6 t꜀. Rejouer chaque cas sans conductance, puis avec chacune
-   des trois valeurs. Vérifier les 121 dates, le bilan de masse à partir
-   de pV = mRT, les bornes de pression et de température, le débit positif
-   ou nul, la décroissance de la pression et les cumuls de masse sortie
-   et de chaleur. La série à échange fini doit laisser `equalization_s`
-   à `null`. Vérifier que les deux témoins sont identiques avec ou sans
-   la troisième série.
-2. Interpoler linéairement P aux centres des symboles. Rapporter biais
-   signé (calcul moins lecture), moyenne et maximum des écarts absolus.
-   Refaire la lecture sur une grille issue d'une durée de 5,25 t꜀.
-   Rapporter la variation maximale de P entre les deux grilles aux
-   centres et aux bords des rectangles. À trois centres par panneau
-   (premier, 25e et dernier), confronter les deux interpolations au
-   dernier point d'un appel dont la durée égale exactement la date
-   visée. Le contrôle reflète à la fois l'interpolation et la dépendance
-   éventuelle de l'intégration au découpage en sorties.
-3. Compter les intersections avec les rectangles publiés puis les
-   rectangles élargis à ±0,162 pour τ et ±0,0115 pour P, comme dans
-   la campagne initiale. À chaque bord temporel, la monotonie encadre
-   P par les deux sorties voisines. Si cet encadrement chevauche la
-   limite du rectangle, relire la pression par un appel dont la durée
-   égale celle du bord. Borner le bord gauche à zéro. Le comptage
-   est descriptif, avec des observations et des incertitudes corrélées.
-4. Comparer les pressions interpolées des deux témoins aux pressions
-   archivées à 10⁻³ près en P. Exiger les mêmes nombres de rectangles
-   rencontrés. Ces contrôles numériques ne constituent pas des seuils
-   de qualification expérimentale.
+1. Call `gazflow-back vessel -` with a target of 0.15 p₀ and a duration of 6 t꜀. Replay each case without conductance, then with each of the three values. Check the 121 dates, mass balance from pV = mRT, pressure and temperature bounds, positive or zero flow rate, pressure decay, and cumulative outlet mass and heat. The finite exchange series must leave `equalization_s` at `null`. Verify that the two reference cases are identical with or without the third series.
+2. Linearly interpolate P at symbol centers. Report signed bias (calculation minus reading), mean and maximum absolute deviations. Redo the reading on a grid derived from a duration of 5.25 t꜀. Report the maximum variation of P between the two grids at center and edge of rectangles. At three centers per panel (first, 25th, and last), compare the two interpolations at the end point of a call whose duration exactly matches the targeted date. The check reflects both interpolation and potential dependence of integration on output discretization.
+3. Count intersections with published rectangles and expanded rectangles to ±0.162 for τ and ±0.0115 for P, as in the initial campaign. At each temporal boundary, monotonicity bounds P between the two adjacent outputs. If this bounding interval overlaps the rectangle limit, re-read pressure via a call whose duration matches that boundary. Set the left boundary to zero. The counting is descriptive, with correlated observations and uncertainties.
+4. Compare the interpolated pressures from the two reference cases to the archived pressures within 10⁻³ Pa. Require the same number of rectangles encountered. These numerical checks do not constitute experimental qualification thresholds.
 
-Depuis la racine du dépôt, après compilation du binaire backend dans
-le volume partagé par Compose.
+From the root of the reservoir, after compiling the backend binary in the shared volume accessed by Compose.
 
 ```sh
 D=docs/science/validation/transient/e06/cuve/echange53
@@ -109,6 +44,4 @@ docker compose run --rm --no-deps -T back \
   python3 -B "/app/$D/verifier.py" target/debug/gazflow-back > /tmp/gazflow-cuve-echange53.json
 ```
 
-Pas de réglage par comparaison des passages soniques ou des cibles.
-Les émissions, les ruptures et la dynamique des conduites restent
-hors de ce cas de cuve.
+No adjustment is performed by comparing sonic passages or setpoints. Emissions, ruptures, and pipe dynamics remain outside the scope of this tank scenario.

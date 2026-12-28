@@ -13,9 +13,9 @@ def draw():
     base, pilot = "#90441d", "#006e67"
     lines = [
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 578" role="img" aria-labelledby="titre description">',
-        '<title id="titre">GasLib-4197, suivi du stock et des pressions</title>',
-        '<desc id="description">Les courbes relient les fins de pas de la référence et du pilotage. '
-        'Le décompte des nœuds en défaut utilise les limites modifiées de cette étude.</desc>',
+        '<title id="titre">GasLib-4197, monitoring linepack and pressure</title>',
+        '<desc id="description">The curves connect step ends for the reference and controlled runs. '
+        'Node violations are counted against the modified limits of this study.</desc>',
         '<rect width="920" height="578" fill="#f8fafc" rx="14"/>',
         '<g font-family="system-ui, sans-serif">',
     ]
@@ -27,15 +27,15 @@ def draw():
     def at(t):
         return 84 + 792 * t / 86400
 
-    text(32, 41, "GasLib-4197 · Deux commandes pour une même journée", 24, weight=700)
-    text(32, 70, "38 plafonds de pression et un minimum de débit modifiés au départ", 16, gray)
-    for x, hue, caption in [(34, base, "Référence"), (210, pilot, "Pilotage")]:
+    text(32, 41, "GasLib-4197 · Two control strategies for the same day", 24, weight=700)
+    text(32, 70, "38 pressure ceilings and one minimum flow changed at the outset", 16, gray)
+    for x, hue, caption in [(34, base, "Reference"), (210, pilot, "Controlled")]:
         lines.append(f'<path d="M{x},99 h34" stroke="{hue}" stroke-width="3"/>')
         text(x + 45, 104, caption, 16, hue, 700)
     for top, lo, hi, title, ordinate in [
-        (162, -600, 600, "Stock par rapport au départ (t)",
+        (162, -600, 600, "Change in linepack from initial value (t)",
          lambda s: (s["linepack_kg"] - mass) / 1000),
-        (368, 0, 20, "Nœuds hors pression selon les limites d’étude",
+        (368, 0, 20, "Nodes outside study pressure limits",
          lambda s: s["low_nodes"] + s["high_nodes"]),
     ]:
         text(32, top - 20, title, 17, weight=700)
@@ -55,7 +55,7 @@ def draw():
             lines.append(f'<polyline points="{points}" stroke="{hue}" stroke-width="2.6" fill="none"/>')
     for hour in range(0, 25, 3):
         text(at(hour * 3600), 528, f"{hour} h", 14, gray, align="middle")
-    text(32, 558, "Les courbes relient les fins de pas. Les dépassements des limites publiées sont détaillés dans le bilan.", 14, gray)
+    text(32, 558, "Lines connect step ends. The report details violations of the published limits.", 14, gray)
     lines.append('</g></svg>')
     return "\n".join(lines)
 

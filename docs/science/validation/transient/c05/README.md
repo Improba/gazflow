@@ -1,32 +1,24 @@
-# C05 · Une journée sur GasLib-4197
+# C05 · One day on GasLib-4197
 
-[Raffinement local et restitution automatique du stock sur la 1590 en relaxation](pilotage60/README.md)
+[Local mesh refinement and automatic inventory restitution on pipe 1590 during relaxation](pilotage60/README.md)
 
-**Note du 25 décembre 2026.** Les calculs transitoires de cette fiche ont été faits en stockage isotherme des conduites, la loi par défaut de l'époque. La loi par défaut est désormais la [relaxation thermique](../../../model/02-pipe.md#stockage-à-relaxation-thermique). La fiche n'a pas été recalculée et l'écart n'a pas été mesuré ; `pipe_storage: isothermal` rétablit la loi de stockage du calcul publié.
+**Note of December 25, 2026.** The transient calculations for this sheet were performed using isothermal pipe storage, the default law of the era. The default law is now the [thermal relaxation](../../../model/02-pipe.md#thermal-relaxation-storage). The sheet has not been recalculated and the deviation has not been measured; `pipe_storage: isothermal` restores the storage law from the published calculation.
 
-[Durée totale et reproductibilité à deux et quatre threads](stabilite46/README.md)
+[Total duration and reproducibility at two and four threads](stabilite46/README.md)
 
-[Temps par étape du solveur sur 4 197 nœuds](profil46/README.md) · Étude modifiée, 325 fins de pas.
+[Solver time per step on 4,197 nodes](profil46/README.md) · Modified study, 325 end steps.
 
-[Rejeu sur les 4 197 nœuds avec commandes et limites modifiées](echelle40/README.md). Le changement du point de départ sépare ce cas de la comparaison des deux politiques ci-dessous.
+[Replay on 4 197 nodes with modified controls and limits](echelle40/README.md). The change in starting point separates this case from the comparison of the two policies below.
 
-[Chemins minimaux pour réalimenter le secteur 110](repair/README.md), variantes conditionnelles sur 17 nominations.
+[Minimum paths to refill sector 110](repair/README.md), conditional variants on 17 nominations.
 
-**Critère de couverture.** Les deux politiques doivent atteindre 86 400 s depuis le même état initial, produire les 24 sorties horaires détaillées et satisfaire chacune le bilan de masse final en valeur absolue à 10⁻⁷ kg. L’audit exige le succès des processus, les mesures mémoire et la concordance entre les pas observés et le rapport final. Les dépassements de pression restent visibles même si l’intégration réussit.
+**Coverage criterion.** Both policies must reach 86,400 seconds from the same initial state, produce the 24 detailed hourly outputs, and satisfy the final mass balance in absolute value at 10⁻⁷ kg. The audit requires successful execution, memory measurements, and agreement between observed steps and the final report. Pressure oversteps remain visible even if integration succeeds.
 
-## R08 · Réplication de conduites indépendantes
+## R08 · Replication of independent pipes
 
-Le [test analytique](../../../../../back/crates/gazflow-core/tests/transient_r08_replication.rs)
-assemble dans une seule résolution N conduites avec chacune sa propre
-pression amont. Les N − 1 vannes qui les relient restent fermées.
-Chaque conduite horizontale de 3 000 m et de section 0,25 m² comprend
-deux cellules. Le gaz idéal à 300 K vérifie RT = 150 000 J/kg.
-L’inertie locale est conservée, sans frottement ni convection.
+The [analytical test](../../../../../back/crates/gazflow-core/tests/transient_r08_replication.rs) combines N pipes in a single resolution, each with its own upstream pressure. The N − 1 valves connecting them remain closed. Each horizontal pipe of 3,000 m and cross-section 0.25 m² consists of two cells. Ideal gas at 300 K verifies RT = 150,000 J/kg. Local inertia is preserved, with no friction or convection.
 
-Avec t en secondes et u = x/L, le profil initial lance un déstockage.
-La pression amont décroît de 5 Pa/s et la sortie prélève 5 kg/s.
-La solution exacte des équations de continuité et de quantité de
-mouvement est
+With t in seconds and u = x/L, the initial profile triggers a linepack discharge. The upstream pressure decreases at 5 Pa/s and the outlet draws 5 kg/s. The exact solution of the continuity and momentum equations is
 
 ```text
 p(x,t) = p₀ − 5t                         Pa absolus
@@ -34,81 +26,38 @@ q(x,t) = 4,975 + 0,025u                  kg/s
 M(t) = 750 p(x,t) / 150 000 = p(x,t)/200 kg
 ```
 
-Le débit ne varie pas dans le temps et la pression est uniforme en
-espace. La différence entre entrée et sortie vaut −0,025 kg/s, soit
-−90 kg par heure. Avec p₀ = 3 000 000 Pa, le stock passe de 15 000 à
-12 840 kg en 24 h par conduite. Les équations discrètes d’Euler
-implicite sur ce profil affine reproduisent cette référence à l’arrondi
-et à la précision de résolution près.
+Flow rate remains constant over time and pressure is uniform in space. The difference between inlet and outlet is −0.025 kg/s, or −90 kg per hour. With p₀ = 3,000,000 Pa, the inventory decreases from 15,000 to 12,840 kg per pipe over 24 hours. The discrete Euler implicit equations on this linear profile reproduce this reference to within rounding and solution precision.
 
-Le test fait croître N de 1 à 2 puis 8 sur 2 h et répète la série sur
-24 h. À chaque heure il vérifie toutes les pressions aux nœuds et aux
-points de maillage à 0,001 Pa près, les débits à 10⁻⁹ kg/s près et
-l’absence de transfert entre conduites. Le stock global doit retrouver
-à 10⁻⁶ kg près la somme analytique et N fois le résultat de la conduite
-seule. Le résidu de bilan est limité à 10⁻⁸ kg par pas et 10⁻⁷ kg en
-cumul. L’observateur exige un pas et un étage par heure sans réduction
-ni rejet, même si la série conserve uniquement le dernier état.
+The test increases N from 1 to 2, then to 8 over a 2-hour period, and repeats the sequence for 24 hours. At each hour, it checks all node and mesh point pressures to within 0.001 Pa, flow rates to within 10⁻⁹ kg/s, and the absence of transfer between pipes. The total inventory must recover to within 10⁻⁶ kg of the analytical sum and N times the result of the single pipe case. The balance residual is limited to 10⁻⁸ kg per time step and 10⁻⁷ kg in cumulative sum. The observer requires one time step and one stage per hour, without reduction or rejection, even if the sequence retains only the last state.
 
-La tolérance relative de résolution de ce test analytique vaut 10⁻¹⁴.
-La tolérance de continuité reste à 10⁻¹². Ces réglages sont propres
-au banc et ne changent pas ceux des études utilisateur. À 10⁻¹² de
-tolérance relative, le résidu du pas à 21 h pour deux conduites vaut
-1,032 × 10⁻⁸ kg, avec un cumul de 1,092 × 10⁻⁷ kg. Réduire la seule
-tolérance de continuité à 10⁻¹³ ne suffit pas. Avec les deux tolérances
-à 10⁻¹³, huit conduites dépassent la limite au pas de 6 h. Avec le
-réglage retenu, les maximums absolus sur les 80 relevés horaires du banc,
-contrôle dissymétrique inclus, valent 3,069 × 10⁻¹⁰ kg par pas et
-3,418 × 10⁻⁹ kg en cumul, arrondis par excès.
+The relative convergence tolerance for this analytical test is 10⁻¹⁴. The continuity tolerance remains at 10⁻¹². These settings are specific to the benchmark and do not affect user studies. At a relative tolerance of 10⁻¹², the time step residual at 21 h for two pipes is 1.032 × 10⁻⁸ kg, with a cumulative sum of 1.092 × 10⁻⁷ kg. Reducing the continuity tolerance alone to 10⁻¹³ is insufficient. With both tolerances set to 10⁻¹³, eight pipes exceed the limit at the 6 h time step. With the retained settings, the maximum absolute values over the 80 hourly readings of the benchmark, including asymmetric control, are 3.069 × 10⁻¹⁰ kg per time step and 3.418 × 10⁻⁹ kg in cumulative sum, rounded up.
 
-Le contrôle dissymétrique relève de 20 000 Pa une seule des trois
-pressions initiales et sa consigne. Seule la conduite centrale gagne
-100 kg. Omettre sa référence de pression doit faire échouer la
-validation stationnaire. Supprimer une liaison physique doit déclencher
-le refus de connexité de la topologie. Le cas de gaz piégé dans un
-calcul transitoire reste distinct.
+Asymmetric control raises one of the three initial pressures and its setpoint by 20,000 Pa. Only the central pipe gains 100 kg. Omitting its pressure reference must cause failure of the steady-state validation. Removing a physical connection must trigger rejection of topological connectivity. The case of gas trapped in a transient calculation remains distinct.
 
-Depuis `/app/back` dans le conteneur limité, lancer
-`cargo test --locked -p gazflow-core --test transient_r08_replication -- --test-threads=1`.
-Ces tests ordinaires ne requièrent pas le corpus. Leur similitude
-hydraulique ne préjuge ni du respect des pressions sur GasLib-4197,
-ni de la mémoire, du temps de calcul ou du transport de composition
-sur ce réseau.
+Starting from `/app/back` in the limited container, launch `cargo test --locked -p gazflow-core --test transient_r08_replication -- --test-threads=1`. These standard tests do not require the corpus. Their hydraulic similarity does not imply compliance with pressures on GasLib-4197, nor with memory, computation time, or composition transport on this network.
 
-## Pressions du scénario tout ouvert
+## Scenario pressures for the fully open case
 
-Le minimum de pression aux 808 pas du calcul sans réduction vaut
-91,12888 bar absolus. Or, dans le fichier de réseau contrôlé, 689 sorties,
-une source et un nœud interne ont tous un plafond de 71,01325 bar
-absolus ou moins. Ces 691 nœuds dépassent donc leur plafond de plus de
-20 bar à chaque pas. Pour les autres nœuds, le plafond est de
-101,01325 bar, et le maximum observé de 101,04224 bar. Tous les planchers
-restent sous les pressions calculées. Le nombre d’autres dépassements
-varie de 7 à 13. Leurs identifiants ne se déduisent pas du seul décompte.
+The minimum pressure at step 808 of the calculation without reduction is 91.12888 bar absolute. However, in the controlled network file, 689 outlets, one source, and one internal node all have a ceiling of 71.01325 bar absolute or less. These 691 nodes thus exceed their ceilings by more than 20 bar at each time step. For the other nodes, the ceiling is set at 101.01325 bar, and the maximum observed pressure is 101.04224 bar. All floor values remain below the calculated pressures. The number of other oversteps varies from 7 to 13. Their identifiers cannot be deduced solely from counting.
 
-Le plancher le plus haut et le plafond le plus bas imposent un écart
-d’au moins 50,39 bar. Le champ calculé s’étend sur moins de 10 bar à
-chaque pas. Une simple translation du champ ne suffit donc pas. Le
-[contrôle local de détente](../../../../../scripts/r08-4197/README.md)
-compare deux initialisations stationnaires avec les mêmes soutirages.
-Il ne s’agit pas d’une seconde journée ni d’une qualification terrain.
+The highest floor and the lowest ceiling impose a gap of at least 50.39 bar. The computed field extends by less than 10 bar at each time step. A simple translation of the field is therefore insufficient. The [local expansion control](../../../../../scripts/r08-4197/README.md) compares two steady-state initializations with identical withdrawals. It does not correspond to a second day nor to a field qualification.
 
-## Périmètre du calcul
+## Computation domain
 
-Le [test](../../../../../back/crates/gazflow-io/tests/transient_day_4197_global.rs) emploie la topologie, le catalogue et la nomination GasLib-4197 `hot_2476`. Le [cas tout ouvert](../../../../../back/crates/gazflow-io/src/v2/gaslib/study.rs) fixe les commandes, la pression de référence à la borne supérieure de la source au plus grand débit nommé et le gaz des 32 injections hors sources par proximité dans le graphe. Ce sont des hypothèses d’étude. Chaque source porte un pseudo-constituant décrit par des grandeurs globales avec la loi pseudo-critique de Papay. Aucune composition moléculaire détaillée n’est qualifiée ici.
+The [test](../../../../../back/crates/gazflow-io/tests/transient_day_4197_global.rs) uses the topology, catalog, and naming GasLib-4197 `hot_2476`. The [fully open case](../../../../../back/crates/gazflow-io/src/v2/gaslib/study.rs) fixes the controls, the reference pressure at the source upper bound, the maximum flow rate, and the gas from the 32 injections outside sources based on proximity in the graph. These are study assumptions. Each source carries a pseudo-component described by global properties using the pseudo-critical law of Papay. No detailed molecular composition is qualified here.
 
-Le [profil](../../../../../back/crates/gazflow-io/tests/support/day_profile.rs) module les soutirages de ±10 % par une sinusoïde échantillonnée chaque heure et interpolée linéairement. Le débit de la source de référence absorbe le bilan. Les conversions des volumes normaux utilisent le mélange local. TR-BDF2 avance par pas imposés de 300 s au plus avec réductions possibles et mailles de 2 km au plus. Les 3 537 longueurs de conduite du fichier XML donnent 4 292 cellules en arrondissant chaque longueur divisée par 2 km à l’entier supérieur. L’audit vérifie ce total. Chaque conduite est représentée par une colonne de transport non vide. Si le maximum par conduite vaut M, le nombre total de parcelles doit donc se situer entre 3 536 + M et 3 537 × M. Les états conservés sont les sorties horaires. L’observateur parcourt chaque pas accepté.
+The [profile](../../../../../back/crates/gazflow-io/tests/support/day_profile.rs) modulates withdrawals by ±10% through a sampled sinusoidal function, sampled hourly and linearly interpolated. The reference source flow absorbs the balance. Volume conversions use the local mixture. TR-BDF2 advances in time steps of up to 300 s with possible reductions and mesh sizes of up to 2 km. The 3,537 pipe lengths in the XML file yield 4,292 cells when each length divided by 2 km is rounded up to the nearest integer. The audit verifies this total. Each pipe is represented by a non-empty transport column. If the maximum per pipe is M, the total number of parcels must therefore lie between 3,536 + M and 3,537 × M. The preserved states are the hourly outputs. The observer traverses each accepted step.
 
-| Politique | Traitement des parcelles |
+| Policy | Parcel handling |
 |---|---|
-| `raw` | Transport usuel sans la réduction C02. La règle usuelle de fusion des compositions identiques à la tolérance du moteur reste active. |
-| `reduced` | [Réduction C02](../c02-quality-memory/README.md) avec classes de largeur 0,01 en fraction molaire et capacité de 256 parcelles par conduite. Aucun seuil d’espèce déclaré pour ce gaz global. |
+| `raw` | Normal transport without reduction C02. The usual rule for merging identical compositions within the engine tolerance remains active. |
+| `reduced` | [Reduction C02](../c02-quality-memory/README.md) with width classes 0.01 in molar fraction and capacity of 256 parcels per pipe. No species threshold declared for this gas group. |
 
-Une capacité atteinte ne prouve pas qu’une nouvelle insertion a été refusée. Consulter la cause d’arrêt émise par le solveur. Un code 137 seul ne distingue pas un arrêt externe d’un épuisement mémoire.
+A capacity reached does not prove that a new insertion has been rejected. Consult the termination cause issued by the solver. A code 137 alone does not distinguish between an external stop and memory exhaustion.
 
 ## Reproduction
 
-Depuis la racine, contrôler les trois SHA-256 avant de lancer un calcul. Le test Rust réémet les empreintes des fichiers lus dans le conteneur. L’absence d’un fichier fait échouer le test, y compris hors CI.
+Starting from the root, verify the three SHA-256 hashes before launching a computation. The Rust test re-emits the file fingerprints read within the container. The absence of a file causes the test to fail, including outside CI.
 
 ```sh
 A=docs/science/validation/transient/c05
@@ -116,7 +65,7 @@ python3 -B "$A/audit.py" back/dat
 python3 -B -m unittest discover -s "$A"
 ```
 
-Respecter le [budget CPU commun](../../../../plans/plan-implementation-simone.md#calcul-multicœur-et-vectorisation). Précompiler la cible en mode release dans Docker avec `--no-run`. Lancer ensuite séparément les deux commandes ci-dessous dans deux conteneurs Linux neufs, depuis `/app/back`, avec le même exécutable et le corpus en lecture seule. Fixer la mémoire à 12 Gio, `CI=1`, OpenMP et BLAS à un fil, Rayon et le quota Docker au même budget disponible, au plus quatre CPU. Vérifier l’affinité, les quotas et l’absence d’autre charge GazFlow avant chaque départ.
+Respect the [common CPU budget](../../../../plans/plan-implementation-simone.md#multi-core-computing-and-vectorization). Precompile the target in release mode within Docker using `--no-run`. Then launch the two commands below separately in two fresh Linux containers, from `/app/back`, using the same executable and the corpus in read-only mode. Set memory to 12 GiB, `CI=1`, and limit OpenMP and BLAS to one thread, Rayon and Docker quotas to the same available budget, up to four CPUs. Verify affinity, quotas, and the absence of other GazFlow loads before each launch.
 
 ```sh
 cargo test --locked --release -p gazflow-io --test transient_day_4197_global \
@@ -125,9 +74,9 @@ cargo test --locked --release -p gazflow-io --test transient_day_4197_global \
   gaslib4197_global_gas_day_with_parcel_reduction -- --ignored --exact --nocapture
 ```
 
-Conserver pour chaque lancement un journal neuf réunissant les deux flux sans préfixes, le code de sortie réel, la révision, l’empreinte du binaire et les limites effectives. Relever séparément le pic du conteneur (`memory.peak` en octets sous cgroup v2) et `memory.events` avant sa suppression. Le groupe inclut les autres processus du conteneur et le cache de fichiers. Le maximum de `VmHWM` lu dans `/proc/self/status` à chaque pas ne couvre que le processus de test jusqu’au dernier relevé. L’audit conserve son plus grand relevé en Kio, même en cas de baisse ultérieure. Le délai `elapsed_s` va du début de l’initialisation au relevé, hors import, compilation et démarrage du conteneur.
+For each run, preserve a new log file combining both streams without prefixes, the actual exit code, the revision, the binary fingerprint, and the effective limits. Independently record the container peak (`memory.peak` in bytes under cgroup v2) and `memory.events` before its deletion. The group includes other container processes and the file cache. The maximum of `VmHWM` read from `/proc/self/status` at each step covers only the test process up to the last recorded value. The audit retains its highest recorded value in KiB, even if subsequent values decrease. The duration `elapsed_s` spans from the start of initialization to the recording, excluding import, compilation, and container startup.
 
-Depuis la racine, avec les chemins et statuts réels dans les quatre variables ci-dessous, comparer les deux journaux. Pour un seul passage, omettre la seconde ligne d’options et choisir le mode correspondant.
+Starting from the root, with the actual paths and statuses in the four variables below, compare the two logs. For a single pass, omit the second line of options and select the corresponding mode.
 
 ```sh
 python3 -B "$A/audit.py" back/dat \
@@ -135,95 +84,45 @@ python3 -B "$A/audit.py" back/dat \
   --compare-reduced "$REDUCED_LOG" --reduced-exit-code "$REDUCED_STATUS"
 ```
 
-Le champ `numerical_pass` de la paire exige deux réussites. La section `common` limite les pics et les délais à la dernière heure détaillée commune. Elle compare à chaque heure commune le stock, le bilan, les extrema des pressions nodales et les violations par empreinte des couples (nœud, sens du dépassement). Les heures où les décisions diffèrent sont publiées, sans interpolation ni seuil d’équivalence ajouté. `outside_node_steps` additionne les dépassements sur tous les pas acceptés, indépendamment de leur durée. Il ne donne ni une durée ni un nombre de nœuds distincts. Deux réussites numériques ne démontrent ni la faisabilité du scénario ni l’équivalence physique des trajectoires.
+The `numerical_pass` field of the pair requires two numerical successes. The `common` section limits peaks and delays to the last common detailed hour. At each common hour, it compares the inventory, the balance, the nodal pressure extrema, and fingerprint-based violations of node-overrun pairs. Hours where decisions differ are published without interpolation or added equivalence threshold. `outside_node_steps` sums up all overruns across accepted time steps, regardless of their duration. It provides neither a duration nor a number of distinct nodes. Two numerical successes do not demonstrate either the feasibility of the scenario or the physical equivalence of the trajectories.
 
-## Traces historiques
+## Historical traces
 
-Le 7 décembre, la version qui conservait chaque état complet a été tuée après 3 h 25 de calcul et 45,8 Go résidents. Les décomptes de 8 591 parcelles à 1 h et 44 714 à 6 h illustraient le coût de la rétention. Le banc actuel ne conserve que les sorties horaires.
+On December 7, the version that retained each complete state was terminated after 3 h 25 of computation and 45.8 GB of resident memory. Counts of 8,591 parcels at 1 h and 44,714 at 6 h illustrated the cost of retention. The current benchmark now only preserves hourly outputs.
 
-Le 16 décembre, les deux processus ont été arrêtés sur demande, avec le code 137. Les préfixes ne sont pas des états de reprise et précèdent les contrôles d’identité et de séquence ajoutés à l’audit. Aucune journée complète n’est établie par ces traces.
+On December 16, both processes were terminated upon request with code 137. Prefixes are not restart states and precede the added identity and sequence checks included in the audit. No complete day is established by these traces.
 
-| Trace | Dernier instant (s) | Pas | Heures | Pic de parcelles | Maximum par conduite | Pic observé (Kio) | Maximum de nœuds hors pression |
+| Trace | Last instant (s) | Step | Hours | Parcel peak | Maximum per pipe | Observed peak (Kio) | Maximum nodes outside pressure bounds |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | `raw` | 12 850 | 60 | 3 | 24 299 | 298 | 146 448 | 701 |
-| `reduced` | 56 186,24675 | 238 | 15 | 7 409 | 175 | 255 204 | 702 |
+| `reduced` | 56 186.24675 | 238 | 15 | 7 409 | 175 | 255 204 | 702 |
 
-Au dernier horaire commun, 10 800 s, les maxima observés depuis le départ sont de 20 301 et 4 329 parcelles, 256 et 61 par conduite, 123 540 et 103 840 Kio, respectivement. Dans les deux cas, jusqu’à 701 nœuds sortent des bornes publiées et la pire marge atteint −9,1965 MPa. Les délais observés de 208,70 s et 56,35 s sur poste partagé ne constituent pas une mesure de performance isolée.
+At the last common hour, 10,800 s, the observed maxima since startup are 20,301 and 4,329 parcels, 256 and 61 per pipe, 123,540 and 103,840 Kio, respectively. In both cases, up to 701 nodes exceed published bounds, and the worst margin reaches −9.1965 MPa. The observed delays of 208.70 s and 56.35 s on a shared node do not constitute an isolated performance measure.
 
-## Refus à 256 parcelles du 17 décembre 2026
+## Rejection at 256 parcels on December 17, 2026
 
-Sur la base `4d975b4` avec le banc C05, le processus `reduced` s’est terminé
-avec le code 101 après 324 pas acceptés et 22 sorties horaires. La première
-observation à 256 parcelles dans une conduite date de 81 150 s. Le dernier
-état accepté, à 81 225 s (22 h 33 min 45 s), contient 8 635 parcelles.
-L’essai suivant sur [81 225,000000000 s, 81 236,309929367 s] échoue dans
-`pipe_1213` avec le motif
-`limit of 256 parcels reached without an admissible inlet merge`. Cette
-conduite relie `innode_1253` à `innode_1252` sur 2,10164899338 km, avec un
-diamètre de 150 mm. Le message établit que le lot entrant à cet instant
-ne peut rejoindre son voisin selon la règle C02. Il ne donne ni les
-fractions molaires ni le sens d’entrée qui ont provoqué ce refus.
+Based on `4d975b4` with the benchmark C05, process `reduced` ended with code 101 after 324 steps rejected and 22 hourly outputs. The first observation at 256 parcels in a pipe dates back to 81 150 s. The last accepted state, at 81 225 s (22 h 33 min 45 s), contains 8 635 parcels. The next test on [81 225,000000000 s, 81 236,309929367 s] fails in `pipe_1213` with reason `limit of 256 parcels reached without an admissible inlet merge`. This pipe connects `innode_1253` to `innode_1252` over 2,10164899338 km, with a diameter of 150 mm. The message states that the incoming lot at this instant cannot reach its neighbor according to rule C02. It neither provides the molar fractions nor the entry direction that caused this rejection.
 
-Le rapport de la tentative indique un résidu hydraulique normalisé de
-1,02 × 10⁻¹⁴ et un déséquilibre relatif de masse de 1,59 × 10⁻¹⁶.
-L’équation de quantité de mouvement de `pipe_2581[1]`, citée parce qu’elle
-porte le plus grand résidu, satisfait la tolérance. La limite atteinte
-concerne la représentation du gaz en parcelles. Le conteneur ne signale
-aucun événement OOM. Le pic du groupe vaut 388 620 288 octets, le maximum
-résident observé du processus 342 056 Kio, et le délai au dernier état
-accepté 177,944 s. Ces mesures portent sur un seul passage en profil
-optimisé avec quatre CPU autorisés, Rayon à quatre fils et 12 Gio de limite.
+The attempt report indicates a normalized hydraulic residual of 1.02 × 10⁻¹⁴ and a relative mass imbalance of 1.59 × 10⁻¹⁶. The momentum equation of `pipe_2581[1]`, cited because it has the largest residual, satisfies the tolerance. The limit reached concerns the representation of gas in parcels. The container reports no OOM event. The peak group size reaches 388,620,288 bytes, the maximum resident memory observed for the process is 342,056 Kio, and the delay at the last accepted state is 177.944 s. These measurements pertain to a single run with an optimized profile, four authorized CPUs, Rayon with four threads, and 12 Gio memory limit.
 
-Le défaut de bilan cumulé à cet instant vaut +8,408 × 10⁻⁹ kg et le plus
-grand défaut absolu d’un pas 1,859 × 10⁻⁹ kg. Il reste 5 175 s à calculer.
-**Le critère de journée est refusé.** Les pressions nodales mesurées vont
-de 9,112888 à 10,104224 MPa absolus. À chaque pas, entre 698 et 702 nœuds
-sortent des limites, avec une pire marge de −9,254691 MPa et 227 110
-dépassements cumulés sur les pas. Le scénario tout ouvert échoue donc aussi
-au contrôle des pressions, indépendamment de la capacité des files.
+The accumulated balance defect at this instant is +8.408 × 10⁻⁹ kg, and the largest absolute defect per step is 1.859 × 10⁻⁹ kg. There remain 5,175 s to compute. **The daily criterion is rejected.** The measured nodal pressures range from 9.112888 to 10.104224 MPa absolute. At each step, between 698 and 702 nodes exceed limits, with the worst margin of −9.254691 MPa and 227,110 cumulative overflows across steps. The open-scenario thus also fails the pressure control, independently of pipeline capacity.
 
-L’empreinte SHA-256 du binaire est
-`de902b3802f9993c93bf9697dd2bc78311166cb089ed55ad72234af7bb0fe3eb`,
-celle du journal complet
-`459ee445da5595ad2cef6df83e27b0c01fabd5989bc2fc06bc28848b72cf9706`.
+The SHA-256 fingerprint of the binary is `de902b3802f9993c93bf9697dd2bc78311166cb089ed55ad72234af7bb0fe3eb`, and that of the complete log is `459ee445da5595ad2cef6df83e27b0c01fabd5989bc2fc06bc28848b72cf9706`.
 
-## Journée sans réduction du 17 décembre 2026
+## Day without reduction on December 17, 2026
 
-Sur la même archive de `4d975b4` avec le test C05, le même exécutable et
-les trois mêmes fichiers GasLib que pour le témoin à 256, le calcul
-`raw` a atteint 86 400 s et produit les 24 sorties horaires détaillées.
-Il a accepté 808 pas, rejeté 629 tentatives et effectué 586 réductions de
-pas. Les 4 292 cellules ont requis 2 831 résolutions d’étage. Le défaut
-de masse final est de +3,646 × 10⁻⁸ kg, le plus grand défaut absolu sur
-un pas de 2,031 × 10⁻⁹ kg. Le contrôle individuel réussit. La paire reste
-refusée puisque le témoin à 256 s’arrête à 81 225 s.
+On the same archive of `4d975b4` with test C05, the same executable and the three identical GasLib files as for the reference case at 256, calculation `raw` reached 86 400 s and produced the 24 detailed hourly outputs. It accepted 808 steps, rejected 629 attempts, and performed 586 step reductions. The 4,292 cells required 2,831 stage resolutions. The final mass defect is +3.646 × 10⁻⁸ kg, the largest absolute defect per step being 2.031 × 10⁻⁹ kg. Individual checks passed. The pair remains rejected since the reference case at 256 stops at 81,225 s.
 
-Le dernier stock de conduite vaut 89 044 258,12 kg. Le maximum atteint
-806 433 parcelles sur le réseau et 13 511 dans une seule conduite. Le
-maximum résident relevé aux pas acceptés est de 2 400 044 Kio. Le groupe
-de processus atteint 2 980 433 920 octets, sans épuisement de mémoire.
-Les pressions vont de 9,112888 à 10,104224 MPa absolus. À chaque pas,
-entre 698 et 704 nœuds sont hors limites. On en compte 701 à la fin.
-Le scénario tout ouvert ne permet donc pas de conclure à un service
-admissible. Cette observation ne tranche pas la faisabilité d’autres
-commandes sur le réseau.
+The last linepack value is 89,044,258.12 kg. The maximum reached 806,433 parcels across the network and 13,511 in a single pipe. The highest resident value observed at accepted steps is 2,400,044 Kio. The process group reaches 2,980,433,920 bytes, with no memory exhaustion. Pressures range from 9.112888 to 10.104224 MPa absolute. At each step, between 698 and 704 nodes are out of bounds. A total of 701 nodes are out of bounds at the end. The open-all scenario therefore does not allow concluding to an acceptable service. This observation does not rule out the feasibility of other commands on the network.
 
-| Mesure à la dernière heure commune, 79 200 s | Sans réduction | À 256 |
+| Measurement at the last common hour, 79,200 s | No step reduction | At 256 |
 | --- | ---: | ---: |
-| Durée depuis le départ (s) | 21 701,44 | 172,77 |
-| Maximum résident observé aux pas (Kio) | 2 392 264 | 328 764 |
-| Maximum de parcelles | 665 860 | 8 573 |
+| Duration since start (s) | 21 701.44 | 172.77 |
+| Maximum resident value observed at steps (Kio) | 2 392 264 | 328 764 |
+| Maximum number of parcels | 665 860 | 8 573 |
 
-Les ensembles de dépassement par nœud et sens coïncident aux 22 sorties
-horaires communes. Les écarts absolus maximaux à ces dates atteignent
-74,064 kg pour le stock, 10,316 Pa pour la pression minimale et 5,469 Pa
-pour la pire marge. L’accord des ensembles ne garantit ni l’égalité des
-pressions ni l’absence d’écart entre deux relevés.
+The sets of node overflows and direction coincide at the 22 common hourly outputs. The maximum absolute differences at these times reach 74.064 kg for the inventory, 10.316 Pa for the minimum pressure, and 5.469 Pa for the worst margin. Agreement of the sets does not guarantee equality of pressures or absence of differences between two measurements.
 
-Le temps écoulé au dernier état sans réduction, 34 664,00 s, inclut une
-suspension de 423,66 s après le pas 668 et des périodes de partage CPU
-à partir du relevé 786. Seules les 22 h communes ci-dessus précèdent ces
-changements. Ce passage isolé ne mesure pas un gain de vitesse sur 24 h.
+The elapsed time at the last state without step reduction is 34,664.00 s, including a 423.66 s suspension after step 668 and CPU sharing periods starting from measurement 786. Only the 22 hours above precede these changes. This isolated passage does not represent a speed gain over 24 hours.
 
-Empreinte SHA-256 du binaire `de902b3802f9993c93bf9697dd2bc78311166cb089ed55ad72234af7bb0fe3eb`.
-Empreinte SHA-256 du journal `bff894c93d08e08eeae7b4dcbc98abfebd79f5bec91a6d2ab8106c836f75a936`.
+SHA-256 fingerprint of binary `de902b3802f9993c93bf9697dd2bc78311166cb089ed55ad72234af7bb0fe3eb`. SHA-256 fingerprint of log `bff894c93d08e08eeae7b4dcbc98abfebd79f5bec91a6d2ab8106c836f75a936`.

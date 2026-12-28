@@ -1,143 +1,138 @@
-# Que mesurent les temps de calcul de GazFlow ?
+# What do GazFlow runtimes measure?
 
-**Sur GasLib-135, aucune des cinq simulations de référence ne tient les 2 s.**
-Sur le triangle, une journée coûte quelques dizaines de millisecondes.
-La taille, les réglages et le périmètre du chronométrage diffèrent.
-La comparaison avec SIMONE porte sur des [courbes publiées](../../transient/osiadacz_triangle/simone.md).
-Il manque une mesure de SIMONE dans les mêmes conditions pour comparer les vitesses.
+**None of the five reference simulations on GasLib-135 meets the 2 s target.**
+On the triangle, a day takes a few tens of milliseconds. Size, settings
+and timing scope differ. The comparison with SIMONE uses [published curves](../../transient/osiadacz_triangle/simone.md).
+Comparing speeds requires a SIMONE measurement under the same conditions.
 
-[Relevés du 20 décembre 2026](mesures-20-decembre.json) · [Matrice de validation](../../README.md) · [Protocole D14](README.md)
+[Records from 20 December 2026](mesures-20-decembre.json) · [Validation matrix](../../README.md) · [D14 protocol](README.md)
 
-## Deux simulations de 24 h
+## Two 24 h simulations
 
-Les deux séries utilisent le moteur [f20088e](https://github.com/Improba/gazflow/commit/f20088ebd23ad72e844e9d8746efd49087753e98)
-dans Docker, sur un Core Ultra 7 155H partagé, avec un plafond de deux CPU sans affectation exclusive.
-Le premier passage est écarté de chaque série.
+Both series use engine revision [f20088e](https://github.com/Improba/gazflow/commit/f20088ebd23ad72e844e9d8746efd49087753e98)
+in Docker on a shared Core Ultra 7 155H with a two-CPU quota and no
+exclusive assignment. The first run of each series is excluded.
 
-| Cas | Périmètre | Fils Rayon | Mesures | Médiane | Minimum | Maximum |
+| Case | Scope | Rayon threads | Measurements | Median | Minimum | Maximum |
 |---|---|---:|---:|---:|---:|---:|
-| GasLib-135 | Simulation seule | 2 | 5 | 9,858 s | 9,787 s | 10,088 s |
-| Triangle | Processus complet | 1 | 20 | 30,287 ms | 27,246 ms | 39,259 ms |
+| GasLib-135 | Simulation only | 2 | 5 | 9.858 s | 9.787 s | 10.088 s |
+| Triangle | Full process | 1 | 20 | 30.287 ms | 27.246 ms | 39.259 ms |
 
-### GasLib-135, journée calme
+### GasLib-135, quiet day
 
-La demande augmente de 0,01 % jusqu’à midi puis revient à son niveau initial.
-Les 29 stations restent en dérivation forcée. TR-BDF2 avec doublement du pas
-couvre 3 533 cellules en 288 pas acceptés, sans rejet, avec un plafond de 300 s.
-La cible interne de 2 s concerne l’appel à `simulate`. Le premier état stationnaire
-et le contrôle des empreintes sont hors chronométrage. Les chronomètres par phase
-sont désactivés.
+Demand rises by 0.01% up to noon and then returns to its initial level.
+All 29 stations remain in forced bypass. TR-BDF2 with step doubling covers
+3 533 cells in 288 accepted steps without rejection, capped at 300 s.
+The internal 2 s target applies to the `simulate` call. Timing excludes
+the initial steady state and hash checks. Phase timers are off.
 
-Les six passages, chauffe comprise, reproduisent les empreintes des échantillons
-et de l’état terminal du [banc instrumenté](residus-compacts-mesures.json).
-Le pic de mémoire résidente médian du processus est de 202 068 Kio.
-La vérification écrit les échantillons en flux. L’ancien banc conservait un tampon
-JSON en mémoire. Les écarts de mémoire ne mesurent donc pas un gain du solveur.
-Pour estimer le gain des résidus compacts, utiliser la [comparaison appariée](residus-compacts-mesures.md)
-sur vingt paires, avec les mêmes instruments des deux côtés.
+All six runs, including warmup, reproduce the sample and terminal-state
+hashes of the [instrumented benchmark](residus-compacts-mesures.json). Median peak resident memory
+for the process is 202 068 KiB. Verification streams the samples.
+The old benchmark kept a JSON buffer in memory, so the memory difference
+cannot establish a solver improvement. To estimate the benefit of compact
+residuals, use the [paired comparison](residus-compacts-mesures.md) over twenty pairs with identical
+instrumentation on both sides.
 
-**Où chercher le temps restant ?** Sur les vingt essais instrumentés du candidat,
-on retranche le temps de Newton de chaque simulation, puis on calcule la médiane
-des différences. Il reste **4,109 s en médiane**. Le temps d’assemblage fait déjà
-partie de Newton. À coût identique pour les autres opérations, accélérer Newton seul
-ne suffirait donc pas à atteindre 2 s. Cette estimation utilise uniquement les
-[mesures instrumentées](residus-compacts-mesures.json).
+**Where does the remaining time go?** Subtract Newton time from each of
+the twenty instrumented candidate simulations and take the median of
+the differences. The remaining **4.109 s median** excludes assembly,
+which is already part of Newton time. If other operations cost the same,
+speeding up Newton alone would be insufficient to reach 2 s. This estimate
+uses only the [instrumented measurements](residus-compacts-mesures.json).
 
-### Triangle, trois conduites
+### Three-pipe triangle
 
-Le temps inclut le lancement, la lecture des données, l’état stationnaire,
-480 pas de 180 s et la restitution JSON de 49 instants. Le 95e centile
-est de 35,815 ms, dix-neuvième durée dans la série triée de vingt.
-Les 21 sorties reproduisent à l’octet près la ligne du cas principal du
-[programme complet](../../../../../back/crates/gazflow-core/examples/simone_triangle.rs).
-Les écarts aux 343 lectures des courbes sont reproduits. Le stock reste
-inférieur aux lectures de SIMONE à chaque instant. Une sortie reproductible
-peut conserver un biais physique ou un écart lié aux données d’entrée.
+Timing includes startup, input reading, steady-state solution, 480 steps
+of 180 s and JSON output for 49 timestamps. The 95th percentile is
+35.815 ms, the nineteenth of twenty sorted times. All 21 outputs reproduce
+the main case line from the [full program](../../../../../back/crates/gazflow-core/examples/simone_triangle.rs) byte for byte.
+Differences from the 343 curve readings are reproducible. Linepack stays
+below the SIMONE readings at every timestamp. Reproducible output may
+retain a physical bias or a discrepancy due to input data.
 
-## Que change le plafond de pas ?
+## How does the step cap affect results?
 
-Le [banc des trois pointes](../../transient/b13/pointes/README.md) échantillonne les frontières
-aux heures rondes et calcule les résultats à chaque pas accepté.
-Avec une pointe de 1 % et un plafond de 3 600 s, le doublement prend **2,280 s**
-en médiane et l’estimateur embarqué **1,567 s**. Ce dernier passe cinq fois sur cinq
-sous 2 s pour la simulation seule et trois fois pour le processus complet.
-La référence à 75 s révèle un creux de stock de 139,64 kg entre deux relevés horaires.
+The [three-peak benchmark](../../transient/b13/pointes/README.md) samples boundary conditions on the hour
+and computes results at each accepted step. With a 1% peak and a 3 600 s
+cap, median times are **2.280 s** for step doubling and **1.567 s** for
+the embedded estimator. The latter takes under 2 s in five of five runs
+for simulation alone and three for the full process. The 75 s reference
+reveals a 139.64 kg dip in linepack between hourly readings.
 
-Avec une pointe de 10 %, les deux méthodes s’arrêtent à midi au plancher de 60 s du banc.
-Avec un minimum demandé de 15 s, le doublement respecte les critères numériques
-au plafond de 300 s en **21,923 s** sur un passage. Au plafond de 3 600 s, il termine
-en 6,346 s mais dépasse le seuil de 10 kg sur le stock. L’embarqué échoue encore
-aux deux plafonds. Le doublement reste la méthode par défaut.
+With a 10% peak, both methods stop at noon at the benchmark’s 60 s floor.
+With a requested minimum of 15 s, doubling meets the numerical criteria
+at a 300 s cap in **21.923 s** on one run. At a 3 600 s cap, it finishes in
+6.346 s but exceeds the 10 kg linepack threshold. The embedded method still
+fails at both caps. Step doubling remains the default.
 
-## Contrôle de régression GitHub du 20 décembre
+## GitHub regression check on 20 December
 
-La [vérification n° 135](https://github.com/Improba/gazflow/actions/runs/50678457844)
-compare `f20088e` à `32c8b22`. Les tests Docker et les cas de validation passent.
-**Le contrôle de performance échoue aux deux tentatives.** Le [comparateur](../../../../../scripts/compare-bench.py)
-refuse toute hausse strictement supérieure à 20 % des médianes Criterion
-avant arrondi, sur chaque opération. Il s’agit d’un seuil relatif entre révisions.
-La cible de 2 s du transitoire est une durée absolue.
+[Check 135](https://github.com/Improba/gazflow/actions/runs/50678457844) compares `f20088e` with `32c8b22`. Docker tests and
+validation cases pass. **The performance check fails on both attempts.**
+The [comparison script](../../../../../scripts/compare-bench.py) rejects any increase strictly above 20% in
+unrounded Criterion medians for each operation. This is a relative
+threshold between revisions. The transient 2 s target is an absolute time.
 
-| Opération | [Premier passage](https://github.com/Improba/gazflow/actions/runs/50678457844/job/156378451279) | [Second passage](https://github.com/Improba/gazflow/actions/runs/50678457844/job/156395171238) |
+| Operation | [First run](https://github.com/Improba/gazflow/actions/runs/50678457844/job/156378451279) | [Second run](https://github.com/Improba/gazflow/actions/runs/50678457844/job/156395171238) |
 |---|---:|---:|
-| Factorisation à 100 000 inconnues | 3,039 à 4,909 ms (+61,6 %) | 5,897 à 5,385 ms (−8,7 %) |
-| Compressibilité et dérivées sur table de mélange | 649 à 686 ns (+5,7 %) | 769 à 947 ns (+23,1 %) |
-| Comparaisons au-dessus du seuil | 1 sur 54 | 1 sur 54 |
-| Cas stationnaires GasLib au-dessus du seuil | 0 sur 12 | 0 sur 12 |
+| Factorization with 100 000 unknowns | 3.039 to 4.909 ms (+61.6%) | 5.897 to 5.385 ms (−8.7%) |
+| Compressibility and derivatives on the mixture table | 649 to 686 ns (+5.7%) | 769 to 947 ns (+23.1%) |
+| Comparisons above threshold | 1 of 54 | 1 of 54 |
+| GasLib steady-state cases above threshold | 0 of 12 | 0 of 12 |
 
-Chaque colonne compare la révision de départ puis la révision proposée sur la même machine.
-Les deux révisions ont le même arbre Git pour `back` et les mêmes scripts de mesure.
-Aucune opération ne dépasse le seuil aux deux passages.
-On ne peut pas attribuer une cause à ces écarts à partir de ces observations.
+Each column compares the base revision followed by the proposed revision
+on the same machine. Both revisions share the same Git tree for `back` and
+the same measurement scripts. No operation exceeds the threshold on both
+runs. These observations cannot establish the cause of the differences.
 
-### Contrôle local à binaire constant
+### Local check using the same binary
 
-Une chauffe exclue puis dix exécutions consécutives du même binaire par opération
-donnent cinq paires. Entre le premier et le second passage de chaque paire,
-la variation va de −3,83 % à +5,89 % pour la factorisation et de −4,65 % à +9,21 %
-pour les dérivées de compressibilité. Les deux séries locales restent sous le seuil.
-Elles évaluent la répétabilité sur ce poste et laissent les deux verdicts GitHub inchangés.
+After one excluded warmup, ten consecutive runs of the same binary per
+operation give five pairs. From the first to the second run of each pair,
+changes range from −3.83% to +5.89% for factorization and −4.65% to +9.21%
+for compressibility derivatives. Both local series stay below the threshold.
+They assess repeatability on this machine and leave both GitHub verdicts unchanged.
 
-Pour mesurer une prochaine évolution du moteur, fixer le protocole et les seuils
-avant la campagne, alterner l’ordre des versions, vérifier les trajectoires et
-inclure un contrôle à binaire constant sur la machine de mesure.
+For the next engine change, set the protocol and thresholds in advance,
+alternate versions, verify trajectories and include a check using the same
+binary on the measurement machine.
 
-## Reproduire les contrôles
+## Reproducing the checks
 
-Le [relevé compact](mesures-20-decembre.json) sépare les secondes de simulation, les
-millisecondes du processus et les nanosecondes de Criterion. Les deux triplets
-de chaque comparaison GitHub contiennent les médianes entières affichées dans
-les journaux et la variation publiée à une décimale. Les variations avant arrondi
-restent celles du comparateur. Depuis la racine du dépôt, lancer
-`python3 -B scripts/check_science.py` pour contrôler les chiffres archivés sans solveur.
+The [condensed record](mesures-20-decembre.json) separates simulation seconds, process milliseconds
+and Criterion nanoseconds. Both triples for each GitHub comparison contain the
+integer medians shown in the logs and the published change to one decimal
+place. The comparison script retains the unrounded changes. Run
+`python3 -B scripts/check_science.py` from the repository root to verify
+archived figures without the solver.
 
-Pour refaire les mesures, utiliser une copie du moteur `f20088e` et les scripts de
-la présente fiche. Garder les sorties hors du dépôt. Les commandes Cargo se lancent
-dans le conteneur de développement depuis `back`.
+To repeat the measurements, use a copy of engine `f20088e` and the scripts
+from this report. Keep outputs outside the repository. Run Cargo commands
+from `back` in the development container.
 
-1. **GasLib-135.** Préparer le corpus selon le [protocole D14](README.md#reproduction).
-   Pour ajouter uniquement le calcul d’empreinte en flux au lanceur, appliquer le
-   dernier bloc du [correctif des pointes](../../transient/b13/pointes/lanceur.patch)
-   (à partir de la ligne 13, avec `tail -n +13 lanceur.patch | patch --fuzz=0 fichier.rs`)
-   au fichier `crates/gazflow-io/benches/d14_full_networks.rs`. Vérifier le SHA-256
-   `gaslib135.launcher_sha256`. Compiler avec
+1. **GasLib-135.** Prepare the corpus following the [D14 protocol](README.md#reproduction).
+   To add only streaming hashing to the launcher, apply the last block of
+   the [peak test patch](../../transient/b13/pointes/lanceur.patch) starting at line 13, with `tail -n +13 lanceur.patch | patch --fuzz=0 fichier.rs`,
+   to `crates/gazflow-io/benches/d14_full_networks.rs`. Verify the SHA-256
+   `gaslib135.launcher_sha256`. Build with
    `cargo bench --locked -p gazflow-io --features nlp-ipopt --bench d14_full_networks --no-run`.
-   Utiliser l’exécutable annoncé par Cargo avec `--bench`, les variables de
-   [measure_d14.py](measure_d14.py) pour le transitoire publié et deux fils
+   Use the executable reported by Cargo with `--bench`, the variables from
+   [measure_d14.py](measure_d14.py) for the published transient and two threads
    (`RAYON_NUM_THREADS=2`, `GAZFLOW_D14_WORKERS=2`).
-   Garder le calendrier d’origine sans imposer de dates de sortie supplémentaires.
-   Relever six fois `duration_ms`, convertir en secondes et écarter la chauffe.
-2. **Triangle.** Copier `simone_triangle.rs` sous le nom `triangle_seul.rs` dans le même
-   répertoire. Dans cette copie, conserver `const GRIDS: [(usize, u32); 1] = [(1, 180)];`
-   et `for fixed in [false]`. Vérifier `triangle.launcher_sha256`. Compiler avec
-   `cargo build --locked --release -p gazflow-core --example simone_triangle --example triangle_seul`.
-   Avec `RAYON_NUM_THREADS=1`, lancer 21 fois `target/release/examples/triangle_seul` sur
-   [reference-input.json](../../transient/osiadacz_triangle/reference-input.json).
-   Chronométrer sur horloge monotone jusqu’à la lecture complète de la sortie.
-   Comparer chaque sortie à la première ligne de `simone_triangle`, retour à la ligne compris.
-3. **Criterion.** Les [commandes GitHub](../../../../../scripts/bench-ci.sh) mesurent toute
-   la série. Pour le contrôle local sur `32c8b22`, compiler les bancs `sparse_saddle`
-   et `gas_eos` du noyau en profil bench sans option supplémentaire. Lancer chaque
-   exécutable avec `--bench --noplot --exact` suivi respectivement de
-   `sparse_saddle/factorize/100000` ou `gerg_simplex_table/compressibility_with_derivatives`.
-   Utiliser un dossier Criterion distinct par passage et conserver la médiane de chaque processus.
+   Keep the original schedule without adding output times. Record `duration_ms`
+   six times, convert to seconds and discard the warmup.
+2. **Triangle.** Copy `simone_triangle.rs` to `triangle_seul.rs` in the same
+   directory. Keep `const GRIDS: [(usize, u32); 1] = [(1, 180)];` and
+   `for fixed in [false]` in this copy. Verify `triangle.launcher_sha256`.
+   Build with `cargo build --locked --release -p gazflow-core --example simone_triangle --example triangle_seul`.
+   With `RAYON_NUM_THREADS=1`, run `target/release/examples/triangle_seul`
+   21 times on [reference-input.json](../../transient/osiadacz_triangle/reference-input.json). Use a monotonic clock and time
+   until all output has been read. Compare each output with the first line
+   from `simone_triangle`, including the newline.
+3. **Criterion.** The [GitHub commands](../../../../../scripts/bench-ci.sh) measure the full series. For the
+   local check on `32c8b22`, build the core `sparse_saddle` and `gas_eos`
+   benchmarks in the bench profile with no extra options. Run each executable
+   with `--bench --noplot --exact` followed by `sparse_saddle/factorize/100000`
+   or `gerg_simplex_table/compressibility_with_derivatives`, respectively.
+   Use a separate Criterion directory per run and retain each process median.

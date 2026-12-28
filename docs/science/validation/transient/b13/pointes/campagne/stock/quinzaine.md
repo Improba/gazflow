@@ -1,105 +1,46 @@
-# Que se passe-t-il après la première semaine ?
+# What happens after the first week?
 
-La [première semaine](grilles.md#une-semaine-continue) se termine avec un
-déficit de 342 kg. Répéter ses commandes le porte à **724 tonnes dès le
-lendemain**. Une même masse totale en fin de semaine peut correspondre à
-des répartitions du gaz et des pressions très différentes dans les conduites.
+The [first week](grilles.md#a-continuous-week) ends with a deficit of 342 kg. Repeating its commands brings the total to **724 tonnes the next day**. The same total mass at the end of the week can correspond to very different gas distributions and pressure profiles within the pipes.
 
-## Expérience
+## Experiment
 
-Sur GasLib-135, les 99 demandes, les 29 stations en dérivation et la
-pression de référence de 53 bar absolus sont conservées. Chaque trajectoire
-part du même équilibre et couvre quatorze jours sans réinitialisation.
-On conserve les [seuils de la première semaine](pilotage/README.md).
-La masse à chaque minuit doit rester dans une bande de ±2 619 kg
-autour de la valeur initiale. On vérifie séparément le service, le bilan
-massique numérique, les marges nodales, les bornes des conduites et les
-stations. Les seuils de cette expérience ne sont pas des consignes de terrain.
+On GasLib-135, the 99 demands, the 29 branch stations, and the reference pressure of 53 bar absolute are preserved. Each trajectory starts from the same equilibrium and spans fourteen days without reinitialization. The [thresholds from the first week](pilotage/README.md) are retained. The mass at midnight must remain within a band of ±2 619 kg around its initial value. The service, numerical mass balance, nodal margins, pipe bounds, and station constraints are checked separately. These thresholds are not operational setpoints.
 
-Le [générateur](quinzaine.py) compare trois façons de déterminer le
-supplément maximal à 18 h de chacune des quatre sources. La première
-répète les sept sommets. La deuxième garde le septième. La troisième
-extrapole les trois derniers sommets de la première semaine. Pour des
-sommets $a_5,a_6,a_7$, on calcule une seule fois
-$r=(a_7-a_6)/(a_6-a_5)$, ici environ 0,54109, puis pour $j=8,\ldots,14$
+The [generator](quinzaine.py) compares three methods for determining the maximum supplement at 18 h for each of the four sources. The first method repeats the seven vertices. The second retains the seventh vertex. The third extrapolates the last three vertices from the first week. For vertices $a_5,a_6,a_7$, a single calculation of $r=(a_7-a_6)/(a_6-a_5)$ is performed, here approximately 0.54109, followed by $j=8,\ldots,14$.
 
-$$
-a_j=a_{j-1}+(a_7-a_6)r^{j-7}.
-$$
+$$ a_j=a_{j-1}+(a_7-a_6)r^{j-7}. $$
 
-La règle impose des accroissements positifs décroissants pour ces trois
-valeurs de départ. Le sommet passe de 29,630332 kg/s à J7 à 29,789443 kg/s à
-J14. Aucun résultat de la deuxième semaine n’entre dans cette loi empirique.
-La forme des demandes futures est supposée connue. Ce prolongement temporel
-reste une expérience sur le même réseau et le même profil journalier.
+The rule imposes positive, decreasing increments for these three initial values. The vertex increases from 29.630332 kg/s at J7 to 29.789443 kg/s at J14. No result from the second week satisfies this empirical rule. The future demand shape is assumed to be known. This temporal extension remains an experiment on the same network and the same daily profile.
 
-## Sensibilité et reprise
+## Sensitivity and restart
 
-Dans une quatrième simulation, la pointe de midi à J8 passe de 10 % à 10,1 %
-au-dessus du débit de base pour les 99 sorties. La demande additionnelle
-intégrée sur le triangle vaut 34 092,95 kg. La pression de la source libre
-reste imposée, son débit peut varier. Le déficit à minuit atteint 26 075 kg.
-La demande retrouve le profil initial dès J9. Le stock reste hors cible
-jusqu’à J14 sans intervention.
+In a fourth simulation, the noon peak at J8 increases from 10% to 10.1% above the base flow for the 99 outlets. The integrated additional demand over the triangle amounts to 34 092.95 kg. The free source pressure remains fixed, while its flow can vary. The deficit at midnight reaches 26 075 kg. Demand returns to the initial profile from J9 onward. The inventory remains off-target until J14 without intervention.
 
-À 192 h, la [replanification](reprise.py) traite les six jours suivants du
-calcul sans intervention comme une **projection** à demande prévue. Les
-valeurs ne proviennent d’aucune observation future. Les six premiers
-coefficients de la [réponse à une impulsion](pilotage/README.md#méthode)
-servent à corriger les six sommets par substitution avant dans le même
-système triangulaire. Le supplément à J9 passe de 29,744407 à 29,908896 kg/s
-par source. Un nouveau calcul non linéaire repart de l’origine. Les 1 248
-fins de pas jusqu’à la clôture de J8 incluse doivent être identiques,
-champ par champ. La correction ne peut effacer l’échec de J8.
+At 192 h, the [replanning](reprise.py) treats the following six days of calculation without intervention as a **projection** based on forecasted demand. The values originate from no future observations. The first six coefficients of the [impulse response](pilotage/README.md#method) are used to correct the six nodes by substitution within the same triangular system. The supplement to J9 increases from 29.744407 to 29.908896 kg/s per source. A new nonlinear calculation starts from the origin. The 1 248 final time steps up to and including the closure of J8 must be identical, field by field. The correction cannot erase the failure of J8.
 
-## Résultats et limites
+## Results and limits
 
-Écarts au stock initial en kg. La marge de pression est la plus petite
-distance à une borne nodale parmi les fins de pas des quatorze jours.
-La grille principale de 600 s est [resserrée après les changements de pente](grilles.md#contrôler-aussi-les-intervalles).
+Deviations from initial inventory in kg. The pressure margin is the smallest distance to a nodal boundary among the end-of-step points of the fourteen days. The main mesh of 600 s is [tightened after slope changes](grilles.md#also-control-the-intervals).
 
-| Stratégie | J8 (kg) | J9 (kg) | J14 (kg) | Marge (bar) |
+| Strategy | J8 (kg) | J9 (kg) | J14 (kg) | Margin (bar) |
 |---|---:|---:|---:|---:|
-| Répétition de J1 à J7 | −724 403,8 | −793 178,3 | −295 302,2 | 0,06447 |
-| Maintien de J7 | −8 589,0 | −17 662,6 | −45 218,9 | 0,06442 |
-| Extrapolation | −395,4 | −442,8 | −598,5 | 0,06096 |
-| Pointe imprévue, sans reprise | −26 074,6 | −18 451,7 | −5 849,9 | 0,06182 |
-| Pointe imprévue, avec reprise | −26 074,6 | −247,2 | −199,6 | 0,06046 |
-| Extrapolation, pas de 150 s | −401,3 | −448,7 | −604,6 | 0,06097 |
-| Reprise, pas de 150 s | −26 080,5 | −253,2 | −205,7 | 0,06047 |
+| Repetition of J1 to J7 | −724 403.8 | −793 178.3 | −295 302.2 | 0.06447 |
+| Maintenance of J7 | −8 589.0 | −17 662.6 | −45 218.9 | 0.06442 |
+| Extrapolation | −395.4 | −442.8 | −598.5 | 0.06096 |
+| Unexpected peak, no restart | −26 074.6 | −18 451.7 | −5 849.9 | 0.06182 |
+| Unexpected peak, with restart | −26 074.6 | −247.2 | −199.6 | 0.06046 |
+| Extrapolation, time step of 150 s | −401.3 | −448.7 | −604.6 | 0.06097 |
+| Restart, time step of 150 s | −26 080.5 | −253.2 | −205.7 | 0.06047 |
 
-La [projection sans intervention](quinzaine.json) échoue sept soirs de suite.
-Après [correction](reprise.json), les deux grilles retrouvent la cible aux six
-clôtures de J9 à J14. Les 1 248 enregistrements jusqu’à J8 inclus sont identiques
-entre les deux scénarios à pointe imprévue sur la grille principale. Le
-verdict global reste négatif sur les quatorze jours à cause de J8. Sur les
-sept trajectoires, l’écart maximal aux débits demandés reste inférieur à
-10⁻⁹ kg/s et le défaut de bilan signé cumulé reste inférieur à 0,001 kg
-en valeur absolue.
+The [projection without intervention](quinzaine.json) fails seven consecutive nights. After [correction](reprise.json), both meshes reach the target at the six closures from J9 to J14. The 1,248 records up to and including J8 are identical between the two scenarios with unexpected peaks on the main mesh. The overall verdict remains negative over the fourteen days due to J8. Across the seven trajectories, the maximum deviation from requested flows remains below 10⁻⁹ kg/s and the signed cumulative balance defect remains below 0.001 kg in absolute value.
 
-Les deux programmes vérifiés à 150 s comptent chacun 8 064 pas. Aux
-2 184 fins de pas communes, l’extrapolation sans incident diffère au plus de
-13,066 Pa, 0,002463 kg/s et 6,879 kg. Pour la reprise, les maxima sont de
-13,120 Pa, 0,002471 kg/s et 6,880 kg, après arrondi.
-Les seuils restent 100 Pa, 0,01 kg/s et 10 kg. Le contrôle à 150 s reprend
-les consignes calculées sur la grille principale sans nouvel ajustement.
-Les trois autres trajectoires sont des contre-exemples sur la grille principale.
+Both programs verified at 150 s each contain 8,064 time steps. At the 2,184 common end-of-step points, extrapolation without incident differs by at most 13.066 Pa, 0.002463 kg/s, and 6.879 kg. For restart, the maxima are 13.120 Pa, 0.002471 kg/s, and 6.880 kg, after rounding. The thresholds remain 100 Pa, 0.01 kg/s, and 10 kg. The control at 150 s reuses the computed setpoints on the main mesh without further adjustment. The other three trajectories are counterexamples on the main mesh.
 
-Il s’agit d’un test numérique avec une prévision de demande exacte après
-l’incident. L’état à J8 résulte de la simulation. La mesure terrain, la
-reprise directe depuis un état estimé et les retards de réception restent
-à vérifier. Le contrôle ne couvre ni l’intervalle entre deux pas ni une
-configuration avec compression active. Une marge de quelques centièmes de
-bar ne suffit pas à établir une réserve d’exploitation.
+This is a numerical test with an exact demand forecast after the incident. The state at J8 results from simulation. Field measurements, direct restart from an estimated state, and reception delays remain to be verified. The control does not cover the interval between two time steps nor a configuration with active compression. A margin of a few hundredths of bar is insufficient to establish an operational reserve.
 
-## Reproduire les calculs
+## Reproduce the calculations
 
-Depuis `back/` dans le [conteneur de la CLI](grilles.md#rejouer-sans-refaire-la-recherche),
-utiliser le catalogue public et le document réseau
-[`net135.json`](../cli.md#reproduire-sur-une-installation-locale)
-du même catalogue, placé ici dans `/cli`. Prévoir au moins 1,5 Go libres
-pour les sorties et plusieurs minutes de calcul. Le répertoire est neuf
-pour chaque série.
+From `back/` in the [CLI container](grilles.md#replay-without-re-searching), use the public catalog and the network document [`net135.json`](../cli.md#reproduce-on-a-local-installation) from the same catalog, placed here in `/cli`. Reserve at least 1.5 GB of free space for outputs and several minutes of computation. The directory is new for each series.
 
 ```sh
 set -eu
@@ -120,17 +61,11 @@ python3 -B "$d/reprise.py" dat "$out" --audit /cli/net135.json
 python3 -B -m unittest discover -s "$d"
 ```
 
-Les tests unitaires relisent les preuves du dépôt. Les deux commandes
-`--audit` contrôlent les trajectoires locales. Les identifiants de calcul
-peuvent modifier les empreintes des fichiers de sortie.
+Unit tests recheck the deposit proofs. The two `--audit` commands control local trajectories. Calculation identifiers may alter the output files' fingerprints.
 
-## Ouvrir les quatorze jours dans le navigateur
+## Open the fourteen days in the browser.
 
-Le résultat complet `reprise600-out.json` occupe 100 589 943 octets,
-au-delà de la limite de lecture de 64 Mio. Avec les fichiers du même
-répertoire de reproduction, demander une seconde simulation. Elle publie
-les heures et les six instants de raffinement suivant les changements de
-pente à 0, 12 et 18 h de chaque jour.
+The complete result `reprise600-out.json` occupies 100,589,943 bytes, exceeding the 64 Mio read limit. With the files from the same reproduction directory, request a second simulation. It publishes the hours and the six refinement instants following slope changes at 0, 12, and 18 o'clock each day.
 
 ```sh
 python3 -B "$d/lecture.py" "$out"
@@ -138,17 +73,8 @@ target/release/gazflow-back run "$out/lecture-in.json" > "$out/lecture-out.json"
 python3 -B "$d/lecture.py" "$out" --check
 ```
 
-Le [contrôle](lecture.py) compare les 588 états publiés aux mêmes dates
-sur les 2 184 pas de la référence. Les deux simulations acceptent 2 184 pas.
-Le résultat de lecture occupe 27 109 429 octets sur ce passage. Le bilan
-des limites de pression reste identique et les deux défauts cumulés de
-masse restent sous 0,001 kg. Les maxima absolus des différences sont
-1,12 × 10⁻⁷ Pa, 2,02 × 10⁻¹¹ kg/s et 1,11 × 10⁻⁶ kg, arrondis par excès.
-Le calendrier change l’empreinte des conditions aux limites. Conserver
-la référence complète pour tout audit pas à pas.
+The [check](lecture.py) compares the 588 published states against the same dates on the 2,184 steps of the reference. Both simulations accept 2,184 steps. The read result occupies 27,109,429 bytes on this pass. The pressure boundary balance remains identical, and the accumulated mass defects remain below 0.001 kg. The absolute maximum differences are 1.12 × 10⁻⁷ Pa, 2.02 × 10⁻¹¹ kg/s, and 1.11 × 10⁻⁶ kg, rounded up. The schedule alters the boundary conditions' fingerprint. Keep the full reference for any step-by-step audit.
 
-Dans **Lire les résultats**, ouvrir `lecture-out.json` et entrer `2619` kg
-comme tolérance au stock d’ouverture. Vérifier la sortie de bande à J8 puis
-le retour à J9. Le résultat porte sur les quatorze échéances de 24 h.
+In **Read Results**, open `lecture-out.json` and enter `2619` kg as tolerance for the opening inventory. Verify the band output at J8 then the return to J9. The result covers the fourteen 24-hour intervals.
 
-![Lecture du bilan de stock dans GazFlow](../../../../../../../assets/stock-336h.png)
+![Reading the inventory balance in GazFlow](../../../../../../../assets/stock-336h.png)

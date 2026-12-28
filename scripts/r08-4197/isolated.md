@@ -1,34 +1,34 @@
-# R08 · Isoler trois commandes après les refus de C et D
+# R08 · Isolate three commands after the rejections of C and D
 
-C à froid et [D avec l’amorce de B](restart.md) ont échoué sur les mêmes objets, `controlValve_28` et `sink_178`, avec le même diagnostic `ill_posed`. L’empreinte SHA-256 du journal D est `0b418f79c02448522c5f70689812b7b88f9db1e9887787ab4eb1204f72e2902c`. Cette répétition exclut une résolution réussie par la seule mise à disposition de B dans cet essai. Elle ne démontre ni l’absence d’une solution ni l’impossibilité de livrer `sink_178`. Les plafonds de sortie du régulateur et du nœud étaient déjà dépassés en A et en B.
+C at froid and [D with the initial guess of B](restart.md) failed on the same objects, `controlValve_28` and `sink_178`, with the same diagnosis `ill_posed`. The SHA-256 fingerprint of journal D is `0b418f79c02448522c5f70689812b7b88f9db1e9887787ab4eb1204f72e2902c`. This repetition excludes a successful resolution solely due to the availability of B in this test. It neither proves the absence of a solution nor the impossibility of delivering `sink_178`. The outlet setpoints of the regulator and node were already exceeded in A and in B.
 
-Un [test distinct](../../back/crates/gazflow-io/tests/r08_4197_isolated.rs) exécute trois résolutions stationnaires indépendantes à froid, dans l’ordre du tableau. Chacune garde la consigne de 141 825 Pa absolus sur le départ 116 et ajoute une seule commande au réglage de B. Aucune reprise d’un état précédent, modification de la demande, réduction de seuil ou intégration temporelle.
+A [distinct test](../../back/crates/gazflow-io/tests/r08_4197_isolated.rs) performs three independent steady-state cold starts in table order. Each starts with a setpoint of 141 825 Pa absolute on departure 116 and adds only one control action to regulator B. No restart of a previous state, demand modification, threshold reduction, or temporal integration is applied.
 
-| Cas | Départ ajouté | Sortie | Consigne de bride (Pa abs) |
+| Case | Departure added | Output | Setpoint of the gate (Pa abs) |
 | --- | --- | --- | ---: |
 | E17 | `controlValve_17` | `sink_616` | 476 325 |
 | E62 | `controlValve_62` | `sink_349` | 276 325 |
 | E120 | `controlValve_120` | `sink_970` | 301 325 |
 
-Le [lecteur](isolated.py) vérifie les journaux historiques, les trois cas distincts, le réseau, le gaz, la commande B reconstruite et les consignes. Pour chaque résolution réussie, il applique les [contrôles de C](group.md) aux deux départs commandés et vérifie aussi le service, le débit direct, la perte d’ouverture à 1 Pa près et les bornes de débit des deux autres départs et du 28. Les pressions, les débits, les marges, les changements de mode, les références flottantes et les dépassements apparus ou corrigés sont comparés à B. Les limites physiques ne reçoivent aucune tolérance. Tout nouveau dépassement de pression, changement d’ensemble de références flottantes ou défaut de service écarte l’effet isolé. Les dépassements subsistants excluent la faisabilité en pression.
+The [reader](isolated.py) checks historical logs, the three distinct cases, the network, the gas, the reconstructed control B, and the setpoints. For each successful resolution, it applies the [checks of C](group.md) to the two commanded departures and also verifies the service, the direct flow, the opening loss to within 1 Pa, and the flow bounds of the other two departures and departure 28. Pressures, flows, margins, mode changes, floating references, and both appearing or corrected oversteps are compared against B. Physical limits receive no tolerance. Any new pressure overstep, overall floating reference change, or service failure excludes the isolated effect. Persistent oversteps exclude feasibility in pressure.
 
-Une commande qui reproduirait seule le refus de C et D suffirait à déclencher le même diagnostic dans cette expérience. Elle ne serait pas nécessairement la cause première de la difficulté numérique. Si les trois essais convergent, leur réussite séparée ne démontre aucune réussite simultanée. Arrêt après ces trois essais.
+A control that would alone reproduce the rejection of C and D would trigger the same diagnosis in this experiment. It would not necessarily be the primary cause of the numerical difficulty. If the three tests converge, their individual success does not prove simultaneous success. Test ends after these three trials.
 
-## Observation expérimentale de Newton
+## Experimental observation of Newton
 
-Une instrumentation facultative, extérieure à la livraison, observe le départ 28 avant la première étape froide, à son issue puis au dernier itéré en échec avant requalification éventuelle. La sonde enregistre le rapport de Newton, les deux pressions, le débit, l’injection résolue pour cette itération de qualité et les échelles. Elle ne modifie aucune équation. La branche de pression utilisée par le diagnostic de connectivité est celle du minimum. Newton peut employer une autre dérivée pendant sa progression.
+An optional external instrumentation, outside the delivery, observes the departure 28 before the first cold step, upon its completion, and at the last failed iteration prior to potential requalification. The sensor records the Newton ratio, the two pressures, the flow rate, the solved injection for this iteration of quality, and the scales. It modifies no equation. The pressure branch used by the connectivity diagnostic is that of the minimum. Newton may employ another derivative during its progression.
 
-L’argument de projection est le débit divisé par son échelle moins l’écart de pression divisé par son échelle. L’écart vaut la pression aval moins la pression amont augmentée des deux pertes, soit 150 000 Pa ajoutés à la différence aval moins amont. Un argument négatif signifie une perte du lien selon cette dérivée, y compris si le débit de l’itéré est encore positif. Le lecteur confronte ce signe à la dépendance observée, sauf à 10⁻¹⁴ près de l’égalité à cause de la conversion aller-retour en unités physiques. Ce contrôle de cohérence d’une trace ne change aucun seuil d’acceptation. Un itéré en échec ne constitue pas un état de service.
+The projection argument is the flow rate divided by its scale minus the pressure deviation divided by its scale. The deviation equals the downstream pressure minus the upstream pressure plus the two losses, i.e., 150,000 Pa added to the downstream minus upstream difference. A negative argument indicates a loss of link according to this derivative, even if the flow rate of the iteration remains positive. The reader compares this sign to the observed dependency, except within 10⁻¹⁴ of equality due to the round-trip unit conversion. This trace consistency check does not alter any acceptance threshold. A failed iteration does not constitute a service state.
 
-## Rejeu
+## Replay
 
-Fournir au lecteur le corpus externe `DAT`, le journal A/B `AB`, les dossiers de C et D contenant `c.log`, `c.status`, `d.log`, `d.status`, et un répertoire neuf `OUT` hors dépôt. Les calculs Rust lisent uniquement le corpus. Dans le conteneur backend, exécuter une seule fois la commande suivante avec les deux flux réunis dans `e.log` et le code du processus dans `e.status`. Avec la sonde expérimentale, ajouter `R08_TRACE=1` dans le conteneur et `--trace` au dernier appel du lecteur.
+Provide to the reader the external corpus `DAT`, the A/B log `AB`, the C and D folders containing `c.log`, `c.status`, `d.log`, `d.status`, and a new directory `OUT` outside the repository. The Rust calculations read only the corpus. In the backend container, execute the following command once, with both streams combined in `e.log` and the process code in `e.status`. With the experimental sensor, add `R08_TRACE=1` to the container and append `--trace` to the reader's final call.
 
 ```sh
 cargo test --locked --release -p gazflow-io --test r08_4197_isolated isolated_additions -- --ignored --exact --nocapture
 ```
 
-Depuis la racine du dépôt, effectuer les contre-tests puis la lecture.
+From the root of the repository, perform the counter-tests followed by the reading.
 
 ```sh
 a=scripts/r08-4197
@@ -36,6 +36,6 @@ python3 -B "$a/test_isolated.py" "$DAT" "$AB" "$C" "$D"
 python3 -B "$a/isolated.py" "$DAT" "$AB" "$C" "$D" "$OUT" > "$OUT/isolated.json"
 ```
 
-Le code 0 exige trois effets isolés, le code 2 signale au moins un refus ou effet non démontré et le code 1 une preuve invalide. Chaque verdict reste individuel. Sources et attribution dans la [fiche A/B](README.md).
+Exit code 0 requires three isolated effects, exit code 2 signals at least one rejection or unverified effect, and exit code 1 indicates an invalid proof. Each verdict remains individual. Sources and attribution are detailed in the [A/B sheet](README.md).
 
-Les [mesures E17, E62 et E120 et l’essai F120](scaled.md) documentent la sélection des références, le blocage de Newton et une reprise à commandes identiques.
+The [measures E17, E62, E120 and test F120](scaled.md) document the selection of references, Newton's blocking, and a restart with identical controls.

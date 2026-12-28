@@ -1,23 +1,7 @@
-# Sensibilité thermique, protocole complémentaire
+# Thermal sensitivity, complementary protocol
 
-Complément exploratoire défini après les résultats adiabatiques et avant
-les calculs avec échange de chaleur. Conserver les 36 calculs initiaux,
-les [critères et les 24 lectures](protocole.md), les trois grilles et
-toutes les lois du premier banc. Appliquer sur le tronc et les bras
-deux échanges à paroi fixe à 288 K, de coefficients constants 25 puis
-100 W/(m² K). Ces deux valeurs imposent un rapport quatre entre les
-temps de relaxation. Ce sont des hypothèses de sensibilité, sans mesure
-du coefficient ou de la température de paroi dans l’essai. Ne retenir
-aucune variante comme loi du moteur.
+Exploratory complement defined after adiabatic results and before heat exchange calculations. Preserve the 36 initial calculations, the [criteria and the 24 readings](protocole.md), the three meshes, and all laws from the first benchmark. Apply two wall-fixed heat exchanges at 288 K on the trunk and branches, with constant coefficients of 25 then 100 W/(m² K). These two values impose a fourfold ratio between relaxation times. These are sensitivity assumptions, without measurement of the coefficient or wall temperature in the experiment. Do not retain any variant as a motor law.
 
-1. Pour chaque échange, vérifier les bilans du protocole en déduisant
-   de l’énergie finale augmentée du rejet la chaleur reçue par le gaz,
-   par branche et sur le réseau. Refaire le contrôle de grille et des
-   décisions sur les deux grilles fines.
-2. Sur les neuf dates à N = 0,07, compter les réductions d’erreur
-   absolue par rapport au banc adiabatique et les entrées dans la marge
-   de ±0,20 s. Distinguer le témoin droit et les branches. Contrôler
-   les quinze autres dates pour détecter les dégradations.
-3. Surveiller les quatre retards supplémentaires au point 6 entre le
-   témoin et les bras de 5,5 m avec la même plage de ±0,40 s.
-   Présenter les résultats des deux échanges sans ajustement.
+1. For each heat exchange, verify the protocol balances by deducing from the final energy increase the heat received by the gas, per branch and on the network. Redo the mesh and decision checks on the two fine meshes.
+2. For the nine dates at N = 0.07, count absolute error reductions relative to the adiabatic benchmark and entries within a margin of ±0.20 s. Distinguish the right reference and the branches. Monitor the fifteen other dates to detect degradations.
+3. Monitor the four additional delays at point 6 between the reference and the 5.5 m branches, within the same ±0.40 s range. Present the results of the two heat exchanges without adjustment.

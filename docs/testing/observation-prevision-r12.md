@@ -1,56 +1,48 @@
-# R12 · Observation et prévision sur un profil analytique
+# R12 · Analytical profile observation and forecasting
 
-Le [registre R12](../plans/plan-implementation-simone.md#registre-des-23-usages) prescrit, en repli de la campagne sur séries publiques, un état hydraulique analytique à capteur caché et une demande périodique sur plusieurs journées de 24 h. Cette recette utilise le modèle de [D01](replay-d01.md), la configuration de [D02](estimation-d02.md), les méthodes de [D03](forecast-d03/README.md) et les limites du banc [D04](anticipation-d04-protocole.json). Aucun fichier de mesure public ni jeu déjà ouvert n'est lu.
+As a fallback for the public series campaign, the [R12 register](../plans/plan-implementation-simone.md#register-of-23-use-cases) specifies an analytical hydraulic state with a hidden sensor and periodic demand over several 24 h days. This acceptance test uses the [D01](replay-d01.md) model, the [D02](estimation-d02.en.md) configuration, the [D03](forecast-d03/README.md) methods and the [D04](anticipation-d04-protocole.json) benchmark limits. It reads no public measurement files or previously opened datasets.
 
-**Cinq réussites sur cinq avec la protection en cas de conflit.** La fenêtre
-d’origine satisfait deux réalisations. L’erreur maximale sur les cinq
-passe de 376,56 à 140,91 Pa. Cette comparaison porte sur la pression
-d’une conduite simulée. Elle ne modifie pas le [refus sur le débit G3](../science/validation/series/h2-simnet-transfert/README.md).
+**Five successes out of five with conflict protection.** The original window satisfies two realizations. The maximum error across the five cases decreases from 376.56 to 140.91 Pa. This comparison applies to the pressure of a simulated pipe. It does not modify the [rejection on flow G3](../science/validation/series/h2-simnet-transfert/README.md).
 
-## Profil et déroulement
+## Profile and execution flow
 
-Le [test Rust](../../back/crates/gazflow-study/tests/r12_periodic_fallback.rs) génère 4 320 états à la minute, sur trois jours physiques. La phase de départ est avancée de 173 min et le bruit de pression utilise la graine 913. Les mêmes fonctions périodiques prescrivent le débit aval et la pression amont. L'oracle calcule ensuite la pression à chaque position avec la relation analytique quadratique de D01. L'archive D01 remise à l'estimateur et au prévisionniste contient l'amont, le milieu et le soutirage dans leurs révisions livrées. Elle ne contient aucune série aval de pression. Le code de comparaison reçoit séparément la vérité aval une fois les estimations ou prévisions émises.
+The [Rust test](../../back/crates/gazflow-study/tests/r12_periodic_fallback.rs) generates 4,320 states per minute over three physical days. The initial phase is advanced by 173 minutes and pressure noise uses seed 913. The same periodic functions prescribe the downstream flow rate and upstream pressure. The oracle then computes pressure at each location using the quadratic analytical relation of D01. The D01 archive, provided to the estimator and forecaster, contains upstream, midsection, and withdrawal revisions as delivered. It contains no downstream pressure series. The comparison code receives the downstream truth separately after the estimations or forecasts have been issued.
 
-- **D01 et D02.** Le rejeu traite le retard, le doublon, la correction et les trous. Le calage médian reçoit le préfixe de 120 min et reste figé au début de la notation. Les pertes de pression couvrent les minutes 1 800 à 1 805 incluses, les pertes de débit les minutes 2 300 et 2 301. Le biais de +900 Pa apparaît à la minute 2 160. Le contrôle réinstancie aussi l'horloge depuis un checkpoint sérialisé à cet instant et compare le journal et les états suivants. La variante sans aucune ancre de pression expose seulement le débit.
-- **D04.** Le modèle reconstruit l'état avec D02 puis lance les variantes nominale et +40 % pour 15 et 60 min. Le cas périodique sans bruit exécute 47 émissions horaires à partir de la 24e heure, jusqu'à la 70e heure incluse. Le code vérifie pour chaque nœud du profil la correspondance avec la mesure D01 de la même minute de la veille, son identifiant et sa disponibilité à l'émission. Une modification artificielle de cible et une correction tardive laissent l'émission initiale identique. Une émission suivante utilise la correction dès réception. Le parcours de refus appelle la même API avec une archive dégradée. Il vérifie l'âge inclusif de 60 000 ms, l'expiration à 60 001 ms, l'absence de pression, le conflit sous biais, la perte de débit et l'historique incomplet. Deux créneaux sautés hors délai de rattrapage restent signalés. Les deux créneaux rattrapés retrouvent les états, historiques et fenêtres du parcours continu.
-- **D03.** Un [test Python autonome](../../scripts/forecast-d03/test_r12_periodic_fallback.py) soumet le débit analytique, échantillonné à l'heure sur 38 journées, à l'API D03 existante. Il utilise les paramètres du plan D03 et une période de sélection synthétique du 15 à la fin de décembre 2024. Les valeurs sont reçues deux heures après le début du créneau. La période réservée dure du 1er au 7 janvier 2025 et comporte une variante décalée de +2 kg/s le 1er janvier. Les résultats incluent la meilleure méthode choisie avant la période réservée, avec des scores sur les créneaux communs et les cohortes de pointe. L'essai modifie les étiquettes du 1er janvier et vérifie l'égalité de tout le préfixe d'émissions jusqu'à la première émission de cette date, y compris les intervalles. D03 opère ici sur un débit numérique en kg/s. D04 emploie la référence causale précédente à la minute de sa propre API.
+- **D01 and D02.** The replay handles delay, duplication, correction, and gaps. The median calibration receives a 120-minute prefix and remains fixed at the beginning of the notation. Pressure losses cover minutes 1,800 to 1,805 inclusive, and flow losses occur at minutes 2,300 and 2,301. A +900 Pa bias appears at minute 2,160. The control also reinitializes the clock from a serialized checkpoint at this instant and compares the log and subsequent states. The variant without any pressure anchor exposes only the flow rate.
+- **D04.** The model reconstructs the state using D02, then launches nominal and +40% variants for 15 and 60 minutes. The noise-free periodic case executes 47 hourly emissions starting from the 24th hour up to the 70th hour inclusive. The code verifies, for each node in the profile, correspondence with the D01 measurement from the same minute of the previous day, its identifier, and its availability at emission time. An artificial target modification and a late correction leave the initial emission unchanged. A subsequent emission uses the correction as soon as it is received. The rejection path calls the same API with a degraded archive. It checks the inclusive age of 60,000 ms, expiration at 60,001 ms, absence of pressure, bias conflict, flow loss, and incomplete history. Two missed time slots beyond the recovery window remain flagged. The two recovered slots regain the states, histories, and continuous window from the original path.
+- **D03.** A self-contained [Python test](../../scripts/forecast-d03/test_r12_periodic_fallback.py) submits the analytical flow rate, sampled hourly over 38 days, to the existing API D03. It uses the D03 plan parameters and a synthetic selection period from 15 to the end of December 2024. Values are received two hours after the start of the slot. The reserved period runs from 1 to 7 January 2025 and includes a shifted variant of +2 kg/s on 1 January. The results include the best method selected before the reserved period, with scores on common slots and peak cohorts. The test modifies the labels on 1 January and verifies equality of the entire emission prefix up to the first emission of that date, including intervals. D03 operates here on a digital flow rate in kg/s. D04 uses the previous causal reference at the minute of its own API.
 
-Les critères D02 d'origine restent exécutoires. Les deux méthodes doivent battre la persistance sur l'intersection, couvrir au moins 90 % des pressions aval et rester sous un maximum de 175 Pa pour l'instantané et 300 Pa pour la fenêtre. La fenêtre publie les deux premiers états de la lacune de pression en les signalant. Elle refuse les quatre suivants et les deux états sans débit. Les contrôles D04 conservent 500 ms, 1 000 Pa, 10⁻¹² kg/s et 0,001 kg pour le budget, l'écart de pression nominale, l'écart de demande périodique et le résidu massique. La demande périodique est testée à l'égalité exacte. L'avance ou le retard du premier franchissement nominal est limité à 60 s au pas numérique.
+The original D02 criteria remain valid. Both methods must achieve persistence on the intersection, cover at least 90% of downstream pressures, and remain below a maximum of 175 Pa for the instantaneous case and 300 Pa for the window. The window publishes the first two states of the pressure deficit by signaling them. It rejects the next four states and the two states with zero flow. The D04 controls preserve 500 ms, 1 000 Pa, 10⁻¹² kg/s, and 0.001 kg for the budget, nominal pressure deviation, periodic demand deviation, and mass residual. Periodic demand is tested for exact equality. The lead or lag of the first nominal crossing is limited to 60 s at the numerical step.
 
-## Résultats
+## Results
 
-Le témoin R12 confirme le parcours causal de prévision, les refus et la reprise. La fenêtre D02 d'origine échoue au critère maximal sur cette réalisation indépendante. Le seuil et le profil sont conservés.
+The reference case R12 confirms the causal forecast path, rejections, and restart. The original D02 window fails the maximum criterion on this independent run. The threshold and profile are preserved.
 
-| D02, pression aval cachée | Instantané | Fenêtre causale | Persistance |
+| D02, downstream pressure hidden | Instantaneous value | Causal window | Persistence |
 | --- | ---: | ---: | ---: |
-| MAE sur 4 191 points communs | 38,018 Pa | 35,171 Pa | 110,277 Pa |
-| Biais, toutes restitutions disponibles | +23,653 Pa | +24,852 Pa | +19,384 Pa sur points communs |
-| Erreur absolue maximale | 116,748 Pa | **307,959 Pa** | 892,965 Pa sur points communs |
-| Couverture de l'intervalle nominal à 95 % | 100 % | 100 % | |
-| Demi-largeur p95 | 1 912,064 Pa | 2 723,144 Pa | |
-| Restitutions sur 4 200 | 4 192 | 4 194 | |
-| Temps p95 par appel, profil de développement | 7,771 µs | 32,042 µs | |
+| MAE over 4,191 common points | 38.018 Pa | 35.171 Pa | 110.277 Pa |
+| Bias, all available restitutions | +23.653 Pa | +24.852 Pa | +19.384 Pa on common points |
+| Maximum absolute error | 116.748 Pa | **307.959 Pa** | 892.965 Pa on common points |
+| 95% coverage of nominal interval | 100 % | 100 % | |
+| Half-width p95 | 1 912.064 Pa | 2 723.144 Pa | |
+| Restitutions over 4,200 points | 4 192 | 4 194 | |
+| p95 time per call, development profile | 7.771 µs | 32.042 µs | |
 
-Les deux estimateurs détectent les 2 158 instants de biais où les deux pressions et le débit sont disponibles. La pire erreur à la minute 2 304 apparaît avec une pression fraîche, juste après la perte de débit des minutes 2 300 et 2 301 et toujours sous biais médian. L'estimation vaut 5 992 178,385 Pa, pour une vérité de 5 991 870,425 Pa et une demi-largeur de 700,593 Pa. Aux deux instants sans débit, seule la pression amont peut ancrer le modèle. Le calcul de fenêtre pondère fortement ces ancres à une sonde face aux ancres à deux sondes sous conflit. Le [repli sur l’instantané en cas de conflit](../science/model/d02-fenetre-conflit.md) s’applique à six instants et ramène le maximum à 125,308 Pa sur cette même réalisation, devenue jeu de développement. Les [résultats comparatifs](observation-prevision-r12-developpement.json) comprennent les temps des deux variantes lors d’une seconde exécution.
+The two estimators detect the 2,158 bias instants where both pressures and flow rates are available. The largest error occurs at minute 2,304, with fresh pressure, immediately following the flow loss at minutes 2,300 and 2,301, and remains within the median bias. The estimated value is 5,992,178.385 Pa, with a true value of 5,991,870.425 Pa and a half-width of 700.593 Pa. At the two instances with no flow, only the upstream pressure can anchor the model. The window-weighted calculation strongly emphasizes these single anchors relative to two conflicting anchors with two sensors. The [rollback on instantaneous data in case of conflict](../science/model/d02-fenetre-conflit.md) applies to six instants and reduces the maximum error to 125.308 Pa on this same realization, now serving as a development set. The [comparative results](observation-prevision-r12-developpement.json) include the times of both variants from a second execution.
 
-**Rejeu du 24 décembre 2026.** La fenêtre corrige désormais le carré moyen de ses résidus par `n/(n − 2)`, car la droite consomme deux degrés de liberté. Le rejeu de ce profil ne change que les demi-largeurs de la fenêtre. La demi-largeur p95 passe de 2 707,374 à 2 723,144 Pa (+0,58 %), celle de la minute 2 304 de 695,665 à 700,593 Pa et celle de la minute 4 022 avec repli de 2 415,297 à 2 429,509 Pa. Les erreurs, la couverture, les détections de biais, les six minutes de repli et les verdicts des seuils sont identiques. Le tableau ci-dessus et les résultats comparatifs portent les valeurs rejouées. Le [relevé de référence](observation-prevision-r12-resultats.json) reste celui du premier lancement, avec l’ancienne valeur de 2 707,374 Pa.
+**Replay of December 24, 2026.** The window now corrects the mean square of its residuals by `n/(n − 2)`, as the consumption line consumes two degrees of freedom. This replay only modifies the half-widths of the window. The half-width p95 increases from 2,707.374 to 2,723.144 Pa (+0.58%), the half-width at minute 2,304 rises from 695.665 to 700.593 Pa, and that at minute 4,022 with rollback increases from 2,415.297 to 2,429.509 Pa. Errors, coverage, bias detections, the six rollback minutes, and threshold verdicts remain identical. The table above and the comparative results reflect the replayed values. The [reference record](observation-prevision-r12-resultats.json) remains that from the first launch, with its original value of 2,707.374 Pa.
 
-D04 produit 188 fenêtres complètes. Les 2 820 nœuds de demande et de pression amont retrouvent exactement le profil indépendant à 24 h. La pression aval des horizons nominaux à 60 min présente une MAE de 0,869 Pa, un biais de +0,110 Pa et un maximum absolu de 1,665 Pa sur 2 820 échantillons. Le bilan massique maximal vaut 4,33 × 10⁻⁹ kg. Les 24 premiers franchissements des fenêtres nominales à 60 min concordent au pas numérique près. La variante de pointe avance ou ajoute deux franchissements parmi les couples d'horizons comparés. Le maximum mesuré sur les 47 cycles continus est 140,472 ms. Les deux tests D04 réussissent.
+D04 generates 188 complete windows. The 2,820 demand and upstream pressure nodes exactly recover the independent profile over 24 hours. The downstream pressure at nominal horizons every 60 minutes shows a MAE of 0.869 Pa, a bias of +0.110 Pa, and an absolute maximum of 1.665 Pa across 2,820 samples. The maximum mass balance is 4.33 × 10⁻⁹ kg. The first 24 window crossings at nominal 60-minute horizons match exactly at the numerical step level. The peak variant advances or adds two crossings among the compared horizon pairs. The measured maximum over the 47 continuous cycles is 140.472 ms. Both D04 tests are successful.
 
-D03 sélectionne la persistance à la même heure la veille, dont la MAE, le biais et la largeur d'intervalle sont nuls sur les 168 heures périodiques réservées. La persistance de la semaine précédente est aussi exacte. Le 1er janvier perturbé, la méthode sélectionnée présente une MAE de 2 kg/s, un biais de −2 kg/s et une couverture de 0 sur 24. Sur les 24 pointes de la variante, sa MAE atteint 1,167 kg/s et son intervalle couvre 10 valeurs. Les 745 émissions du préfixe sont identiques avec ou sans perturbation future. Le test D03 réussit avec ces constats, y compris le défaut de couverture en jour atypique.
+D03 selects persistence at the same hour from the previous day, for which the MAE, bias, and interval width are zero over the 168 periodic hours reserved. Weekly persistence is also exact. On January 1st, perturbed, the selected method shows a MAE of 2 kg/s, a bias of −2 kg/s, and a coverage of 0 out of 24. Across the 24 peaks of the variant, its MAE reaches 1.167 kg/s and its interval covers 10 values. The 745 emissions of the prefix remain identical with or without future perturbation. Test D03 passes with these observations, including the failure to cover in the atypical day case.
 
-### Une correction réagit-elle à temps ?
+### Does a correction respond in time?
 
-La [variante expérimentale](forecast-d03/variation.md) ramène la MAE du
-jour perturbé de 2 à 0,25 kg/s et couvre 21 heures sur 24, avec des
-intervalles de largeur nulle. Elle arrive trop tard sur une pointe de
-trois heures. Sur les [séries ODRÉ](forecast-d03/variation-odre.md), la
-MAE des pointes augmente dans neuf cas sur dix. Les décisions initiales
-et les prévisions D04 restent inchangées.
+The [experimental variant](forecast-d03/variation.md) reduces the MAE of the perturbed day from 2 to 0.25 kg/s and covers 21 hours out of 24, with zero-width intervals. It arrives too late on a three-hour peak. On the [ODRÉ series](forecast-d03/variation-odre.md), the MAE of the peaks increases in nine out of ten cases. The initial decisions and D04 forecasts remain unchanged.
 
-## Rejouer
+## Replay
 
-Dans le conteneur backend, depuis `/app/back`, exécuter le test Rust. Dans le dépôt, exécuter le test Python avec la bibliothèque standard.
+In the backend container, run the Rust test since `/app/back`. In the repository, run the Python test with the standard library.
 
 ```sh
 cargo test --locked -p gazflow-study --test r12_periodic_fallback -- --nocapture
@@ -58,65 +50,35 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/forecast-d03 \
   -p test_r12_periodic_fallback.py -v
 ```
 
-Le premier lancement Rust a échoué au critère D02 de la fenêtre. Le test de référence vérifie désormais la reproduction de cet échec à la minute 2 304. Un second test vérifie les seuils initiaux sur le candidat. Pour vérifier seuls les refus, la reprise et la prévision D04, ajouter le filtre `d04_` avant `-- --nocapture`. Le test Rust émet une ligne JSON par section. Le [relevé de référence](observation-prevision-r12-resultats.json) conserve les chiffres non arrondis du premier lancement. Le test Python fournit les quatre méthodes, le seuil de pointe, les dénominateurs et les intervalles évalués. Les mesures de temps de la preuve concernent le profil de développement sous Docker à deux CPU partagés. Elles excluent la persistance sur disque.
+The first Rust launch failed the D02 criterion within the window. The reference test now verifies the reproduction of this failure at minute 2 304. A second test checks the initial thresholds on the candidate. To verify only rejections, restart, and forecast D04, add filter `d04_` before `-- --nocapture`. The Rust test emits a JSON line per section. The [reference record](observation-prevision-r12-resultats.json) preserves the unrounded figures from the first launch. The Python test provides the four methods, the peak threshold, the denominators, and the evaluated intervals. The timing measurements concern the Docker development profile with two shared CPUs. They exclude disk persistence.
 
-## Comparaison D02 sur cinq réserves
+## D02 comparison on five reserves
 
-Le protocole conserve les seuils, les dénominateurs, la fenêtre de 240 s et les deux restitutions avec diagnostic en début de lacune. Figer le code et les critères avant l’ouverture de cinq couples distincts `graine_u64:phase_minute`. Les phases sont comprises entre 0 et 1 439. Publier l’empreinte SHA-256 du fichier de clés et l’identité de la révision candidate. À l’ouverture, rejouer les deux méthodes sur chaque clé, y compris après un échec. Conserver les lignes JSON des deux politiques avec la position de l’erreur maximale et ses diagnostics. La fenêtre historique publie son verdict sous `window_gate_passes`. Le candidat doit réussir séparément chaque tirage sous les critères initiaux.
+The protocol preserves the thresholds, denominators, the 240 s window, and the two restorations with diagnostics at the beginning of the gap. Freeze the code and the criteria before opening five distinct `graine_u64:phase_minute` pairs. The phases are bounded between 0 and 1 439. Publish the SHA-256 fingerprint of the keys file and the identity of the candidate revision. At opening, replay the two methods on each key, including after a failure. Store the JSON lines of both policies along with the position of the maximum error and its diagnostics. The historical window publishes its verdict under `window_gate_passes`. The candidate must successfully pass each draw separately under the initial criteria.
 
 ```sh
 GAZFLOW_R12_RESERVE="$CLE_SCELLEE" cargo test --locked -p gazflow-study \
   --test r12_periodic_fallback d01_d02_ -- --nocapture
 ```
 
-## Résultats des cinq tirages après gel
+## Results of the five draws after code freezing
 
-Les [relevés complets](observation-prevision-r12-reserves.json) contiennent
-les cinq couples, dans l’ordre du tirage. Les deux estimateurs ont traité
-les mêmes 4 320 états par réalisation. Aucun tirage n’a été écarté.
-Les instants initiaux du calage sont exclus de la notation. Les deux maxima
-portent sur les 4 194 sorties de la fenêtre. La moyenne porte sur les
-4 191 dates communes à la persistance, à la fenêtre et à l’instantané.
-Toutes les erreurs du tableau sont en Pa.
+The [complete records](observation-prevision-r12-reserves.json) contain the five pairs in the order of drawing. Both estimators processed the same 4,320 states per realization. No draw was excluded. The initial calibration instants are excluded from scoring. Both maxima pertain to the 4,194 outputs of the window. The mean is computed over the 4,191 common dates shared by persistence, the window, and the instantaneous data. All errors in the table are in Pa.
 
 <!-- chiffres:reserves -->
-| Tirage | Phase (min) | Maximum initial | Maximum protégé | Erreur moyenne absolue protégée | Persistance |
+| Draw | Phase (min) | Original maximum | Guarded maximum | Guarded mean absolute error | Persistence |
 |---|---:|---:|---:|---:|---:|
-| 1 | 930 | 181,14 | 129,10 | 34,89 | 117,89 |
-| 2 | 663 | 376,56 | 134,31 | 35,28 | 124,48 |
-| 3 | 692 | 360,91 | 140,91 | 35,05 | 124,71 |
-| 4 | 1195 | 344,73 | 133,03 | 34,90 | 112,37 |
-| 5 | 204 | 127,39 | 127,39 | 35,18 | 110,79 |
+| 1 | 930 | 181.14 | 129.10 | 34.89 | 117.89 |
+| 2 | 663 | 376.56 | 134.31 | 35.28 | 124.48 |
+| 3 | 692 | 360.91 | 140.91 | 35.05 | 124.71 |
+| 4 | 1195 | 344.73 | 133.03 | 34.90 | 112.37 |
+| 5 | 204 | 127.39 | 127.39 | 35.18 | 110.79 |
 <!-- fin:reserves -->
 
-Le [repli en cas de conflit](../science/model/d02-fenetre-conflit.md)
-s’active six fois par tirage. Les fenêtres protégées couvrent toutes
-les cibles disponibles. Cette couverture à 100 % ne garantit pas
-la calibration des intervalles. Les cinq séries modifient phase et bruit
-dans la même famille synthétique. Le biais et les interruptions restent
-aux mêmes dates. La fréquence des échecs ne se transpose pas à un réseau.
-La variante D03 avec un jour atypique conserve sa couverture nulle.
+The [conflict resolution mechanism](../science/model/d02-fenetre-conflit.md) activates six times per draw. Protected windows cover all available targets. This 100% coverage does not guarantee interval calibration. The five series modify phase and noise within the same synthetic family. Bias and interruptions remain at the same dates. The failure frequency does not transfer to a network. Variant D03 with an atypical day maintains a zero coverage.
 
-Pour chaque tirage, affecter à `CLE_SCELLEE` la graine décimale du champ
-`fixture.seed`, puis le caractère `:` et la phase `fixture.phase_minutes`.
-Conserver les entiers de 64 bits sans conversion en flottants.
-L’empreinte des cinq chaînes terminées chacune par LF est
-`afa886fbc1537daeffae8db174a4cdda387d9c1a16419ff51ea82d85b2fbc384`. Les sources du test,
-du dossier `gazflow-study/src` et le verrou Cargo ont été contrôlés
-avant et après les exécutions. L’empreinte du relevé de leurs SHA-256 est
-`748133ea02bb21209ff6991704c491100d49080aa653b15f968ce07564809199`. Le test reproduit
-localement les séries en mémoire. Le code de l’estimateur n’accède
-qu’au rejeu des observations. Ces tirages sont désormais connus.
+For each draw, assign to `CLE_SCELLEE` the decimal seed from field `fixture.seed`, then the character `:` and phase `fixture.phase_minutes`. Preserve 64-bit integers without conversion to floating-point. The fingerprint of the five strings each ending with LF is `afa886fbc1537daeffae8db174a4cdda387d9c1a16419ff51ea82d85b2fbc384`. The sources of the test, the folder `gazflow-study/src`, and the Cargo lock have been checked before and after execution. The SHA-256 fingerprint of their record is `748133ea02bb21209ff6991704c491100d49080aa653b15f968ce07564809199`. The test reproduces the series locally in memory. The estimator code accesses only the replay of observations. These draws are now known.
 
-Le rejeu du 24 décembre 2026 avec la fenêtre corrigée par `n/(n − 2)`
-utilise les cinq clés publiées, d’empreinte `afa886fb…` retrouvée. Le
-tableau ci-dessus est inchangé : maxima, erreurs moyennes et persistance
-sont identiques, ainsi que les minutes de repli et les verdicts. Seules
-les demi-largeurs de la fenêtre augmentent. La demi-largeur p95 passe
-de 2 699,117 à 2 717,755 Pa, de 2 743,553 à 2 758,229 Pa, de 2 701,102
-à 2 722,043 Pa, de 2 711,614 à 2 728,708 Pa et de 2 747,027 à
-2 764,769 Pa, soit +0,53 % à +0,78 %. Les [relevés complets](observation-prevision-r12-reserves.json)
-restent ceux de l’exécution après gel, liés à l’empreinte des sources
-d’alors.
+The replay of December 24, 2026, with the corrected window by `n/(n − 2)` uses the five published keys, with fingerprint `afa886fb…` recovered. The table above remains unchanged: maxima, average errors, and persistence are identical, as are the rollback minutes and verdicts. Only the half-widths of the window increase. The p95 half-width increases from 2 699.117 to 2 717.755 Pa, from 2 743.553 to 2 758.229 Pa, from 2 701.102 to 2 722.043 Pa, from 2 711.614 to 2 728.708 Pa, and from 2 747.027 to 2 764.769 Pa, corresponding to +0.53% to +0.78%. The [complete logs](observation-prevision-r12-reserves.json) remain those from the execution after freezing, linked to the fingerprints of the sources at that time.
 
-Le test en mémoire ne qualifie ni la journalisation persistante du plan approuvé ni un cycle chaque minute pendant trois jours. Le modèle reste une conduite horizontale isotherme quasi stationnaire à vérité analytique imposée. L'incertitude D02 concerne l'état initial et les intervalles D03 la demande à l'heure. La prévision hydraulique D04 n'a pas d'intervalle de confiance probabiliste.
+The memory test neither validates the persistent logging of the approved plan nor a minute cycle over three days. The model remains a horizontal isothermal quasi-steady pipe with an imposed analytical truth. Uncertainty D02 concerns the initial state and intervals D03 concern the hourly demand. Hydraulic forecast D04 has no probabilistic confidence interval.

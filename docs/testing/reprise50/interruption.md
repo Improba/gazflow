@@ -1,37 +1,23 @@
-# R15 · Que reste-t-il quand le transfert s’arrête ?
+# R15 · What remains when transfer stops?
 
-Le secours doit s’abstenir tant que la marque de fin manque. La présence
-d’un fragment complet dans le répertoire de transfert ne suffit pas.
+The rescue must be withheld until the end marker is present. The presence of a complete fragment in the transfer directory is insufficient.
 
-Le [test](../../../scripts/reprise50/interruption.py) repart à chaque essai
-du scénario de [reprise locale](README.md). Il sauvegarde 24 actions et un
-acquittement en attente, termine les 62 actions sur le primaire puis lance
-l’exportateur dans un processus enfant. Une interruption par `os._exit(73)`
-évite le nettoyage normal de Python et de SQLite. Un point d’arrêt instrumente
-l’itérateur d’insertion et trois autres suivent des synchronisations réelles.
+The [test](../../../scripts/reprise50/interruption.py) starts at each scenario run of [local restart](README.md). It saves 24 actions and a pending acknowledgment, completes the 62 actions on the primary, then launches the exporter into a child process. A interruption by `os._exit(73)` prevents the normal cleanup of Python and SQLite. A breakpoint instruments the insertion iterator and three others follow real synchronizations.
 
-| Arrêt de l’exportateur | Marque visible | Première relève sans primaire | Intervention pour récupérer les 62 actions |
+| Exporter termination | Visible marker | First read without primary | Intervention to recover the 62 actions |
 |---|---|---|---|
-| 19 des 38 lignes insérées dans la transaction | Non | Refus | Rétablir le primaire et réexporter |
-| Fragment publié et répertoire synchronisé | Non | Refus | Rétablir le primaire et réexporter |
-| Marque temporaire synchronisée avant renommage | Non | Refus | Rétablir le primaire et réexporter |
-| Répertoire de la marque finale synchronisé | Oui | Succès | Aucune |
+| 19 out of 38 lines inserted in the transaction | No | Rejection | Restore the primary and re-export |
+| Fragment published and directory synchronized | No | Rejection | Restore the primary and re-export |
+| Temporary marker synchronized before renaming | No | Rejection | Restore the primary and re-export |
+| Final brand repository synchronized | Yes | Success | None |
 
-Le test rend le chemin du primaire indisponible par renommage. Dans les
-trois refus, il vérifie que le fichier absent est bien `fin.json` et que la
-cible n’existe pas. Après publication de la marque, le contrôle compare
-à chaque primaire sa propre tête, ses cycles, ses acquittements et les
-**30 reçus** dans l’ordre. Le moteur annonce 62 actions restaurées.
+The test makes the primary path unavailable by renaming. In the three rejections, it verifies that the missing file is indeed `fin.json` and that the target does not exist. After marking, the control compares at each primary its own header, its cycles, its acknowledgments, and the **30 received entries** in order. The engine reports 62 restored actions.
 
-Après l’arrêt brutal, il reste un ou deux sous-répertoires temporaires
-dans les espaces de transfert et de contrôle. Ils sont ignorés lors de la
-nouvelle tentative. Ils peuvent consommer de l’espace et contenir des
-données sensibles. Le banc les confine au répertoire temporaire de l’essai.
+After a sudden shutdown, one or two temporary subdirectories remain in the transfer and control spaces. They are ignored during the next attempt. They may consume space and contain sensitive data. The benchmark confines them to the test's temporary directory.
 
-## Reproduire
+## Reproduce
 
-Dans le conteneur backend, depuis `back/`, avec le même exemple que pour
-la [recette complète](README.md#refaire-lessai) et sans Python optimisé.
+In the backend container, starting from `back/`, using the same example as for the [full acceptance test](README.md#repeat-the-test) and without optimized Python.
 
 ```sh
 set -eu
@@ -42,8 +28,4 @@ target/debug/examples/surveillance42 backup > "$d/backup.json"
 python3 -B ../scripts/reprise50/interruption.py ../scripts target/debug/gazflow-back "$d/backup.json"
 ```
 
-Le test porte sur l’arrêt d’un processus, sur un seul système de fichiers
-et avec les entrées complètes disponibles. Un renommage ne simule ni une
-partition réseau ni une perte électrique. Si le primaire disparaît
-définitivement avant la marque, cette procédure ne restaure pas les
-38 actions supplémentaires. La conservation multisite reste à démontrer.
+The test covers the termination of a process, on a single filesystem, with full input available. A rename neither simulates a network partition nor an electrical outage. If the primary disappears definitively before the mark, this procedure does not restore the additional 38 actions. Multi-site persistence remains to be demonstrated.

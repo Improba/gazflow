@@ -1,319 +1,318 @@
-# Démarrage
+# Getting started
 
-Ce parcours lance GazFlow en local et conduit une première étude.
-Sans Docker, installer plutôt l’[application de bureau](../deployment/README.md#application-de-bureau) et passer à l’étape 4.
-Pour aller plus loin, [choisir une autre étude](parcours.md) ou
-[examiner les hypothèses du calcul](science/README.md).
+This guide starts GazFlow locally and walks you through your first study.
+Without Docker, install the [desktop application](../deployment/README.md#desktop-application) and skip to step 4.
+To go further, [choose another study](parcours.md) or
+[review the calculation assumptions](science/README.md).
 
-[Aller directement au moteur de calcul](#calculer-en-ligne-de-commande)
+[Go directly to the calculation engine](#run-calculations-from-the-command-line)
 
-## Prérequis
+## Prerequisites
 
 - Docker
 - Docker Compose
 
-## 1. Récupérer un jeu de données
+## 1. Download a dataset
 
 ```bash
 ./scripts/fetch_gaslib.sh GasLib-11
 ```
 
-## 2. Démarrer l’environnement
+## 2. Start the environment
 
 ```bash
 ./scripts/dev.sh
 ```
 
-## 3. Ouvrir l’application
+## 3. Open the application
 
-Sur un [serveur protégé](testing/access-and-restore-d06.md), saisir le jeton personnel dans l’application via HTTPS ou en boucle locale. Il reste en mémoire dans cet onglet. Le bouton de déconnexion ou le rechargement efface la session. En mode protégé, **Étude transitoire** restitue les résultats en fin de calcul. Pour approuver une version, ouvrir **Dossiers → Archives d’étude**, consulter le rapport et les limites, puis cocher la confirmation et choisir **Approuver cette version** avec le rôle de validation ou d’administration.
+On a [protected server](testing/access-and-restore-d06.md), enter your personal token in the application over HTTPS or a loopback connection. The token stays in memory in that tab. Signing out or reloading clears the session. In protected mode, **Étude transitoire** returns results at the end of the run. To approve a version, open **Dossiers → Archives d’étude**, review the report and limitations, then check the confirmation box and choose **Approuver cette version** with the validation or administration role.
 
-- Interface : `http://localhost:9000`
-- API du serveur : `http://localhost:3001`
+- Interface at `http://localhost:9000`
+- Server API at `http://localhost:3001`
 
-L’application s’ouvre sur **Étude de réseau** (`/`). Sur petit écran, le menu se replie et libère toute la largeur pour l’étude. Après ouverture d’un réseau, la navigation conserve son identifiant en mémoire pour les autres formulaires. Les paramètres propres à l’étude restent à renseigner. Un calcul archivé ou un dossier de plan utilise les données de son propre dossier. Un réseau demandé absent du catalogue impose une nouvelle sélection.
+The application opens on **Étude de réseau** (`/`). On small screens the menu collapses, leaving the full width for the study. Once you open a network, navigation keeps its identifier in memory for other forms. You still need to enter study-specific parameters. An archived run or a plan package uses its own stored data. If a requested network is missing from the catalog, select another network.
 
-| Votre question | Où aller |
+| Question | Where to go |
 | --- | --- |
-| Les débits demandés sont-ils possibles ? | **Faisabilité → Étude de réseau → Nomination** |
-| Que change une deuxième nomination ou la perte d’un ouvrage ? | **Comparer les nominations** ou **Indisponibilités N-1** |
-| Combien peut-on livrer à une sortie ? | **Capacité par sortie** |
-| Comment évoluent la pression et le stock au cours de la journée ? | **Planification → Étude transitoire** |
-| Combien de temps tient un réservoir idéal autonome ? | **Étude transitoire → Autonomie d’un réservoir** |
-| Comment préparer une variante à partir d’un état daté ? | **Plan de transport J/J+1** |
-| Où vérifier le tracé ou modifier un ouvrage ? | **Réseau → Carte et révisions** |
-| Comment relire un calcul ou retrouver sa décision ? | **Dossiers → Archives d’étude** |
+| Can the network deliver the requested flows? | **Faisabilité → Étude de réseau → Nomination** |
+| What changes with a second nomination or the loss of an asset? | **Comparer les nominations** or **Indisponibilités N-1** |
+| How much can be delivered at an exit? | **Capacité par sortie** |
+| How do pressure and linepack change throughout the day? | **Planification → Étude transitoire** |
+| How long can a standalone ideal reservoir supply gas? | **Étude transitoire → Autonomie d’un réservoir** |
+| How do I prepare a variant from a timestamped state? | **Plan de transport J/J+1** |
+| Where can I check the route or edit an asset? | **Réseau → Carte et révisions** |
+| How do I review a run or retrieve its decision? | **Dossiers → Archives d’étude** |
 
-L’API emploie la pression absolue et le débit massique signé. [Unités et champs d’entrée](architecture/api-v2.md)
+The API uses absolute pressure and signed mass flow. [Units and input fields](architecture/api-v2.md)
 
-Dans le rôle Lecture, choisissez **Reprendre une étude** ou utilisez le dossier en haut à droite sur mobile. Retrouvez le calcul par son réseau, son type, son état ou une partie de son identifiant. **Examiner les pressions** ouvre les résultats d’une nomination ou d’un régime stationnaire. Une approbation concerne la version affichée.
+With the Lecture role, select **Reprendre une étude** or use the folder at the upper right on mobile. Find the run by network, type, status or part of its identifier. **Examiner les pressions** opens the results of a nomination or steady-state calculation. Approval applies to the displayed version.
 
-## 4. Valider une nomination
+## 4. Validate a nomination
 
-Une nomination commerciale française porte sur des quantités journalières en kWh à 25 °C par point et par sens. Ici, on étudie un état du réseau en kg/s. Pour passer de l’énergie au débit, il faut préciser le profil dans le temps, le pouvoir calorifique et les conditions de référence.
+A French commercial nomination specifies daily quantities in kWh at 25 °C per point and direction. Here you study a network state in kg/s. To convert energy into flow, specify the time profile, calorific value and reference conditions.
 
-1. Ouvrir **Étude de réseau** et choisir **GasLib-11**.
-2. Dans **Composition du gaz**, sélectionner **G20, méthane pur**. Garder le coefficient des soutirages à **1** et l’option **Respecter les débits nominés**. Choisir **Nomination du jour** ou **Nomination de pointe**, puis **Vérifier la nomination**. Les boutons **Charger le jour** et **Charger la pointe** préparent ces valeurs sans lancer le calcul.
-3. Lire le verdict puis la marge de pression aux sorties lorsque les bornes du réseau sont disponibles. Relever le nom de la sortie et le nombre de points couverts. Examiner ensuite le tableau **Configurations examinées**. Il donne les choix retenus, le premier diagnostic de chaque configuration écartée et l’existence éventuelle d’un point vérifié. L’option **Gaz combustible des stations** indique si l’entrée de référence peut fournir aussi le combustible calculé au rejeu. Un résultat faisable comprend un rejeu hydraulique distinct ; les champs de preuve expliquent une infaisabilité certifiée.
-4. Enregistrer le JSON ou le ZIP, ou choisir **Voir sur la carte** pour examiner le réseau et l’étude archivée. GasLib-11 s’ouvre sur **Schéma** faute de coordonnées géographiques. Cliquer sur un nœud pour lire sa pression absolue.
+1. Open **Étude de réseau** and select **GasLib-11**.
+2. In **Composition du gaz**, select **G20, méthane pur**. Keep the withdrawal factor at **1** and retain **Respecter les débits nominés**. Select **Nomination du jour** or **Nomination de pointe**, then **Vérifier la nomination**. The **Charger le jour** and **Charger la pointe** buttons prepare these values without starting the calculation.
+3. Read the verdict, then the pressure margin at exits when network bounds are available. Record the exit name and the number of points covered. Next, examine **Configurations examinées**. This table lists the selected options, the first diagnostic for each discarded configuration and whether a verified operating point exists. **Gaz combustible des stations** indicates whether the reference inlet can also supply the fuel calculated during replay. A feasible result includes a separate hydraulic replay. The proof fields explain certified infeasibility.
+4. Save the JSON or ZIP, or choose **Voir sur la carte** to examine the network and archived study. GasLib-11 opens in **Schéma** because it lacks geographic coordinates. Click a node to read its absolute pressure.
 
-Pour étudier le même réseau sur 24 h, choisir **Simuler une journée** sous le verdict. Ce lien reste disponible à la réouverture du résultat si le réseau correspond toujours et que vous avez le droit de calculer. Vérifier les réglages de la nouvelle étude.
+To study the same network over 24 h, select **Simuler une journée** below the verdict. The link remains available when you reopen the result if the network still matches and you have permission to run calculations. Check the settings for the new study.
 
-| Démonstration avec G20 | Débits nominés aux conditions normales du fichier | Minimum demandé à `exit01` | Résultat vérifié |
+| G20 demonstration | Nominated flows at the file’s normal conditions | Minimum requested at `exit01` | Verified result |
 |---|---|---|---|
-| Jour | 300 000 m³/h en entrée et en sortie | 20 barg | Deux stations en by-pass forcé |
-| Pointe | 589 000 m³/h en entrée, 587 000 m³/h en sortie | 46 barg | Deux stations en service |
+| Daytime | 300 000 m³/h at entry and exit | 20 barg | Two stations in forced bypass |
+| Peak | 589 000 m³/h at entry, 587 000 m³/h at exit | 46 barg | Two active stations |
 
-La recherche démarre à 60 bar absolus sur `entry01`. Pour chaque station, elle peut conserver la commande d’étude ou forcer le by-pass, soit quatre combinaisons au total. Avec le gaz H par défaut, la recherche de pointe peut se terminer sans point vérifié. La faisabilité reste alors ouverte. Les [hypothèses des deux démonstrations](science/validation/nominations/README.md#démonstrations-gaslib-11-dans-linterface) précisent le bilan de combustible et les différences avec le banc scientifique `nominated_study`. Le moteur `gazflow-back run` reprend les hypothèses du formulaire.
+The search starts at 60 bar absolute at `entry01`. For each station it can keep the study command or force bypass, giving four combinations in all. With the default H gas, the peak search may end without a verified operating point. Feasibility then remains open. The [assumptions for both demonstrations](science/validation/nominations/README.md#gaslib-11-demonstrations-in-the-interface) detail the fuel balance and differences from the scientific benchmark `nominated_study`. The `gazflow-back run` engine uses the form’s assumptions.
 
-### Interpréter le verdict
+### Interpret the verdict
 
-Pour le jour, à `exit02`, la marge au minimum du réseau vaut
-48,00709 − 40 = **8,00709 bar**. Les trois sorties sont couvertes.
+For the daytime case at `exit02`, the margin above the network minimum is
+48.00709 − 40 = **8.00709 bar**. All three exits are covered.
 
-[En pointe](assets/marges-nomination.png), lire deux contrôles distincts.
+[At peak demand](assets/marges-nomination.png), examine two separate checks.
 
-- **Réseau aux sorties**. À `exit02` et `exit03`, 42,46157 bar absolus moins 40 donnent **2,46157 bar**. Les entrées restent visibles dans le tableau. La marge de 0,39833 bar à `entry02` concerne le plafond réseau à une entrée.
-- **Nomination**. À `exit01`, le minimum demandé de 46 barg correspond à 47,01325 bar absolus avec la [référence atmosphérique du modèle](science/model/00-conventions.md). La pression atteint 47,29004 bar absolus. L’écart est donc **0,27679 bar**.
+- **Réseau aux sorties**. At `exit02` and `exit03`, 42.46157 bar absolute minus 40 gives **2.46157 bar**. Inlets remain visible in the table. The 0.39833 bar margin at `entry02` relates to a network pressure ceiling at an inlet.
+- **Nomination**. At `exit01`, the requested minimum of 46 barg corresponds to 47.01325 bar absolute with the [model’s atmospheric reference](science/model/00-conventions.md). Pressure reaches 47.29004 bar absolute, giving a difference of **0.27679 bar**.
 
-**Points nominés** classe les points par marge de pression de la nomination.
-La mention **Non fournie** indique une limite absente. Une marge négative
-reste affichée avec la tolérance disponible. **Tous les points en CSV**
-exporte aussi les points masqués par le filtre. Les débits sont signés en
-kg/s, les pressions absolues, marges et tolérances en Pa. Le séparateur
-est le point-virgule et la virgule marque les décimales.
+**Points nominés** ranks points by nomination pressure margin.
+**Non fournie** indicates a missing limit. A negative margin remains
+visible alongside the available tolerance. **Tous les points en CSV**
+also exports points hidden by the filter. Flows are signed in kg/s.
+Absolute pressures, margins and tolerances are in Pa. The file uses
+semicolons as delimiters and commas as decimal separators.
 
-- **Nomination vérifiée** indique qu’une configuration a passé le rejeu hydraulique.
-- **Infaisabilité démontrée** exige une preuve dont il faut lire les hypothèses.
-- **Faisabilité indéterminée** laisse la question ouverte. Lire les essais dans **Configurations examinées**. Les commandes de chaque station apparaissent avec le motif de rejet. **Décisions et diagnostic** et **Journal technique de la recherche** conservent les termes d’origine du moteur.
+- **Nomination vérifiée** means a configuration passed hydraulic replay.
+- **Infaisabilité démontrée** requires proof. Review its assumptions.
+- **Faisabilité indéterminée** leaves the question open. Review the trials under **Configurations examinées**. Each station’s controls appear with the reason for rejection. **Décisions et diagnostic** and **Journal technique de la recherche** retain the engine’s original terminology.
 
-Pour voir la différence, lancer la pointe avec **Gaz H** à coefficient 1.
-Dans le budget de la démonstration, la recherche ne trouve aucun point
-vérifié. Ensuite, choisir **Charger le jour** et porter le coefficient à **2**.
-Cette fois, les injections maximales sont insuffisantes avant même de
-couvrir le combustible. Le déficit atteint environ **65,41667 kg/s**.
-Déplier **Justification du moteur** pour retrouver la valeur et la tolérance.
-Ces deux essais ont des hypothèses différentes.
+To see the difference, run the peak case with **Gaz H** and a factor of 1.
+The search finds no verified point within the demonstration budget.
+Next select **Charger le jour** and increase the factor to **2**.
+This time maximum injections fall short even before accounting for fuel.
+The deficit reaches about **65.41667 kg/s**.
+Expand **Justification du moteur** to find the value and tolerance.
+These two tests use different assumptions.
 
-[Critères de vérification et portée des preuves](science/model/08-nova.md)
+[Verification criteria and scope of proofs](science/model/08-nova.md)
 
-### Vérifier une modification de la demande
+### Check a change in demand
 
-- **Comparer les nominations** confronte deux demandes sur le même réseau. Vérifiez le gaz, la nomination et la référence de pression de chaque cas. Pour lire le résultat, distinguez un point vérifié, une infaisabilité établie et une recherche indéterminée.
-- **Capacité par sortie** demande une nomination, une sortie et un facteur maximal. Avec 1,10, le moteur explore des soutirages allant jusqu’à 110 % du nominal. La part vérifiée reste une valeur testée. Elle ne garantit aucune capacité supérieure.
-- **Indisponibilités N-1** étudie les ouvrages sélectionnés séparément. Pour les commandes figées, imposez une pression positive par composante et saisissez les débits signés en kg/s. Les commandes réajustables, la comparaison et la recherche de capacité demandent le moteur IPOPT.
+- **Comparer les nominations** compares two requests on the same network. Check each case’s gas, nomination and pressure reference. When reading the result, distinguish a verified point, established infeasibility and an inconclusive search.
+- **Capacité par sortie** requires a nomination, an exit and a maximum factor. With 1.10, the engine explores withdrawals up to 110% of nominal. The verified fraction is a tested value. It guarantees no higher capacity.
+- **Indisponibilités N-1** studies each selected asset separately. For fixed controls, specify a positive pressure per connected component and enter signed flows in kg/s. Readjustable controls, comparison and capacity search require the IPOPT engine.
 
-Les formulaires de ces trois études utilisent des pressions absolues en bar. **Configuration JSON** conserve les pressions en Pa et donne accès aux paramètres détaillés. Pour modifier la méthode d’un calcul, vérifiez les paramètres incompatibles dans la configuration. Les choix propres au calcul ne suivent pas le réseau vers une autre page.
+The forms for these three studies use absolute pressures in bar. **Configuration JSON** keeps pressures in Pa and provides access to detailed parameters. When changing the calculation method, check for incompatible parameters in the configuration. Run-specific settings do not follow the network to another page.
 
-Le lien `/?run=<run_id>` ouvre une exécution v2 NoVa ou stationnaire. Si vous modifiez les paramètres, relancez le calcul avant de lire les nouvelles marges.
+The link `/?run=<run_id>` opens a v2 NoVa or steady-state run. If you change parameters, rerun the calculation before reading the new margins.
 
-### Calculer un régime stationnaire
+### Calculate a steady state
 
-1. Sur GasLib-11, choisir **Stationnaire** puis **G20, méthane pur**. Sélectionner `entry01` à **60 bar abs**.
-2. Choisir **Ajouter un débit**, sélectionner `exit01` et saisir **−2,5 kg/s**. Un soutirage est négatif dans ce formulaire. Le débit de la référence de pression équilibre le réseau.
-3. Choisir **Toutes en dérivation**, puis **Calculer le régime**. Cette commande explicite convient à cet exemple. Pour les autres études, choisir chaque commande selon l’état réel de la station. Les réglages de compression en service passent par **Injections et commandes des organes**.
-4. Vérifier la convergence et les pressions. Un équilibre convergé ne garantit pas la satisfaction d’une nomination. [Exemple stationnaire](testing/calcul-steady.json)
+1. On GasLib-11, choose **Stationnaire**, then **G20, méthane pur**. Select `entry01` at **60 bar abs**.
+2. Choose **Ajouter un débit**, select `exit01` and enter **−2.5 kg/s**. A withdrawal is negative in this form. Flow at the pressure reference balances the network.
+3. Choose **Toutes en dérivation**, then **Calculer le régime**. This explicit command suits this example. For other studies, choose each command according to the actual station state. Set active compression controls under **Injections et commandes des organes**.
+4. Check convergence and pressures. A converged equilibrium does not guarantee that a nomination is satisfied. [Steady-state example](testing/calcul-steady.json)
 
-Dans **Options explicites (JSON)**, vous pouvez reprendre les trois objets
-`model_options`, `solver_options` et `closure` d’une étude. Le formulaire
-transmet aussi `pipe_storage` et `composition_coupling`. Ces deux options
-décrivent le transitoire et ne modifient pas l’équilibre stationnaire.
-Pour reproduire une journée ancienne, utiliser le
-[dossier de rejeu](contracts/study-v1/README.md#lecture-des-versions-antérieures).
+Under **Options explicites (JSON)**, you can reuse the three objects
+`model_options`, `solver_options` and `closure` from a study. The form
+also passes `pipe_storage` and `composition_coupling`. These two options
+describe the transient simulation and do not change the steady-state
+equilibrium. To reproduce an older day, use the [replay package](contracts/study-v1/README.md#reading-earlier-versions).
 
-### Calculer en ligne de commande
+### Run calculations from the command line
 
-Depuis la racine du dépôt avec Docker, le réseau de l’étape 1 et Docker Compose,
-lancer directement la [pointe](testing/calcul-pointe.json). L’option `-T`
-préserve le flux JSON. Cette commande compile le moteur si nécessaire.
-Le service web et le navigateur peuvent rester fermés.
+From the repository root, with Docker, the network from step 1 and Docker
+Compose, run the [peak case](testing/calcul-pointe.json) directly. The `-T` option preserves the
+JSON stream. This command builds the engine if necessary. You can leave
+the web service and browser closed.
 
 ```bash
 docker compose build back
 docker compose run --rm --no-deps -T back cargo run --quiet --locked -p gazflow-server --features nlp-ipopt --bin gazflow-back -- run - < docs/testing/calcul-pointe.json > resultat.json
 ```
 
-Pour enchaîner des études, compiler une fois en mode optimisé. Réutiliser
-ensuite le binaire du volume de compilation, ici sur le stationnaire.
+For successive studies, build once in release mode. Then reuse the
+binary on the build volume, here for the steady-state case.
 
 ```bash
 docker compose run --rm --no-deps -T back cargo build --release --locked -p gazflow-server --features nlp-ipopt --bin gazflow-back
 docker compose run --rm --no-deps -T back target/release/gazflow-back run - < docs/testing/calcul-steady.json > resultat.json
 ```
 
-**Depuis l’interface**, ouvrir [Calcul en ligne de commande](assets/nomination-gaslib11.png)
-et choisir **Télécharger calcul.json**. Ce fichier décrit le formulaire
-actuel, y compris les changements intervenus après le dernier verdict.
-Remplacer le fichier d’entrée dans les commandes ci-dessus. Avec un
-binaire déjà installé dans le chemin de recherche, se placer dans `back/`
-et utiliser `gazflow-back run calcul.json` ou `gazflow-back run - < calcul.json`.
-La commande `gazflow-back --help` rappelle les options. Sans argument, le
-binaire démarre le serveur.
+**From the interface**, open [Calcul en ligne de commande](assets/nomination-gaslib11.png)
+and choose **Télécharger calcul.json**. This file describes the current
+form, including changes made since the last verdict. Substitute it for
+the input file in the commands above. If the binary is already on your
+search path, change to `back/` and use `gazflow-back run calcul.json`
+or `gazflow-back run - < calcul.json`.
+Run `gazflow-back --help` to list the options. With no arguments, the
+binary starts the server.
 
-**Pour le transitoire**, dans **Étude transitoire**, préparer la journée puis
-télécharger le calcul comme ci-dessus. Pour un premier essai, reprendre
-[l’exemple de 60 s](testing/calcul-transient.json) avec le binaire optimisé.
+**For a transient simulation**, prepare the day in **Étude transitoire**
+and download the calculation as above. For a first test, use the
+[60 s example](testing/calcul-transient.json) with the optimized binary.
 
 ```bash
 docker compose run --rm --no-deps -T back target/release/gazflow-back run - < docs/testing/calcul-transient.json > resultat.json
 ```
 
-Dans **Étude transitoire**, sélectionner `resultat.json` puis **Lire les résultats**.
-Vérifier la révision du réseau et la couverture. À 60 s, la pression imposée
-à `entry01` est revenue à 40,2 bar abs. À 30 s, elle était de 39,9 bar abs
-pour une borne basse de 40 bar abs. La marge de **−0,10 bar** subsiste dans
-le bilan des six pas malgré l’unique sortie finale. Le code de sortie est 0.
-Pour inspecter le détail, conserver tous les pas lors d’un nouveau calcul.
-Une modification du calendrier peut aussi changer les pas du solveur.
+In **Étude transitoire**, select `resultat.json`, then **Lire les résultats**.
+Check the network revision and coverage. At 60 s the imposed pressure at
+`entry01` is back to 40.2 bar abs. At 30 s it was 39.9 bar abs against
+a lower bound of 40 bar abs. The **−0.10 bar** margin remains in the
+six-step summary even with only the final output. The exit code is 0.
+To inspect the details, rerun the calculation retaining all steps.
+Changing the schedule may also change the solver’s steps.
 
-| Code du moteur | Lecture |
+| Engine code | Interpretation |
 |---|---|
-| 0 | Convergence stationnaire ou transitoire, ou nomination vérifiée. Examiner les marges. |
-| 3 | Calcul mal posé, non convergé ou recherche sans point vérifié. Lire le diagnostic dans le résultat. |
-| 4 | Infaisabilité démontrée. Lire les hypothèses de la preuve. |
-| 2 | Entrée refusée, par exemple si une empreinte diffère. Vérifier le fichier et le catalogue. |
-| 1 | Environnement indisponible ou erreur interne. Vérifier les messages du moteur et la présence d’IPOPT pour NoVa. |
+| 0 | Steady-state or transient convergence, or verified nomination. Examine the margins. |
+| 3 | Ill-posed calculation, failure to converge or search without a verified point. Read the diagnostic in the result. |
+| 4 | Proven infeasibility. Read the proof assumptions. |
+| 2 | Rejected input, for example a fingerprint mismatch. Check the file and catalog. |
+| 1 | Environment unavailable or internal error. Check engine messages and verify that IPOPT is available for NoVa. |
 
-Les codes **0, 3 et 4** produisent un résultat JSON sur la sortie standard.
-Conserver ce fichier même si le code vaut 3 ou 4. Lire `result.status`
-en stationnaire et en transitoire ou `result.outcome.verdict` pour une nomination.
-Le champ `replay` contient le rejeu hydraulique d’une nomination vérifiée.
-Les codes **1 et 2** signalent l’erreur sur la sortie d’erreur.
+Codes **0, 3 and 4** write a JSON result to standard output.
+Keep this file even for codes 3 or 4. Read `result.status` for steady-state
+and transient runs or `result.outcome.verdict` for a nomination.
+The `replay` field contains the hydraulic replay of a verified nomination.
+Codes **1 and 2** report errors on standard error.
 
-La commande `run` traite un calcul par fichier de 2 Mio maximum et utilise le
-catalogue GasLib installé sous `back/dat/`. Les deux nominations de
-démonstration sont intégrées au binaire. Les empreintes identifient le
-réseau et la nomination référencée. Si les données ont changé, vérifier
-la révision et préparer un nouvel export. Le moteur ne consulte pas la
-base du serveur et n’y crée aucune archive. En mode protégé, utiliser
-le service authentifié. [Format et traçabilité](architecture/api-v2.md#calcul-local)
+The `run` command processes one calculation per file, up to 2 MiB, using
+the GasLib catalog installed under `back/dat/`. The binary includes both
+demonstration nominations. Fingerprints identify the network and referenced
+nomination. If the data have changed, check the revision and prepare a new
+export. The engine neither queries the server database nor creates archives
+there. In protected mode, use the authenticated service.
+[Format and traceability](architecture/api-v2.md#local-calculation)
 
-### Rétablir le stock par les consignes des sources
+### Restore linepack using source setpoints
 
-Depuis la racine du dépôt, essayer ce [réseau à deux entrées](science/validation/planning/stock59/case.json).
-Le fichier contient le réseau et une étude transitoire de 180 s. Le calcul
-garde les 60 premières secondes, puis ajuste les deux débits pour retrouver
-le stock initial à moins de 0,01 kg près.
+From the repository root, try this [two-inlet network](science/validation/planning/stock59/case.json).
+The file contains the network and a 180 s transient study. The calculation
+preserves the first 60 seconds, then adjusts both flows to restore initial
+linepack to within 0.01 kg.
 
 ```bash
 docker compose run --rm --no-deps -T back cargo run --quiet --locked -p gazflow-server --bin gazflow-back -- stock - < docs/science/validation/planning/stock59/case.json > stock.json
 ```
 
-Dans `stock.json`, vérifier `accepted` avant de reprendre `planning.program`.
-Le code 0 exige une confirmation à 10 s puis à 5 s sur cet exemple.
-Le code 3 conserve les essais et le motif de refus. Lire `verification`
-pour savoir si les mêmes consignes passent sur la grille plus fine.
+In `stock.json`, check `accepted` before reusing `planning.program`.
+In this example, code 0 requires confirmation at 10 s and then at 5 s.
+Code 3 retains the trials and reason for rejection. Read `verification`
+to see whether the same setpoints pass on the finer grid.
 
-Pour modifier la cible, fixer `request.target_stock_kg` en kg. La tolérance
-`request.stock_tolerance_kg` est positive et plafonnée à 1 kg.
-La [recette de replanification](science/validation/planning/stock59/README.md#réviser-une-prévision)
-montre comment augmenter la demande future sans changer les décisions passées.
+To change the target, set `request.target_stock_kg` in kg. The tolerance
+`request.stock_tolerance_kg` must be positive and is capped at 1 kg.
+The [replanning acceptance test](science/validation/planning/stock59/README.md#re-evaluate-a-forecast) shows how to increase future demand
+without changing past decisions.
 
-**Deux rapports portent le nom `stock.json`.** Pour la commande locale
-ci-dessus, le verdict global est `accepted`. Le champ `planning.verified`
-désigne le rejeu de réglage et peut être renseigné même si la vérification
-à pas fin échoue. Le [banc GasLib-4197](science/validation/transient/c05/pilotage60/README.md)
-utilise un lanceur dédié et publie son verdict dans `decision.verified`.
-Ce rapport retrace les essais du pilote externe. Pour lancer la commande
-locale, utiliser le fichier d’entrée `case.json`.
+**Two reports share the name `stock.json`.** For the local command
+above, the overall verdict is `accepted`. The `planning.verified` field
+refers to the tuning replay and can be populated even when fine-step
+verification fails. The [GasLib-4197 benchmark](science/validation/transient/c05/pilotage60/README.md) uses a dedicated
+launcher and publishes its verdict in `decision.verified`.
+That report traces the external controller’s trials. To run the local
+command, use the `case.json` input file.
 
-### Vérifier une relève après interruption
+### Check a shift after an interruption
 
-Le [banc de surveillance](testing/surveillance42/README.md) crée les fichiers
-de sept scénarios avec Docker. Pour une requête locale, la commande
-`gazflow-back replay-shift requete.json journal.sqlite 24` s’arrête après
-la 24e action. Pour reprendre, retirer le nombre et conserver les deux
-fichiers. Rediriger chaque sortie vers un JSON distinct.
+The [monitoring benchmark](testing/surveillance42/README.md) creates files for seven scenarios using
+Docker. For a local request, the command
+`gazflow-back replay-shift requete.json journal.sqlite 24` stops after
+the 24th action. To resume, remove the number and keep both files.
+Redirect each output to a separate JSON file.
 
-Ouvrir **Transitoire**, choisir le JSON de résultat puis **Lire les résultats**.
-Vérifier la première réception, les acquittements en attente et les minutes
-indéterminées. Le navigateur lit ce relevé localement. Un plan périmé n’a
-plus de consigne. Aucune action sur le réseau n’est possible depuis cette vue.
+Open **Transitoire**, select the result JSON, then **Lire les résultats**.
+Check the first receipt, pending acknowledgments and indeterminate minutes.
+The browser reads this report locally. An expired plan no longer has
+a setpoint. This view cannot issue any network command.
 
-#### Reprendre après perte du disque
+#### Recover after disk loss
 
-Suivre la [procédure de copie du journal](testing/reprise49/README.md)
-avant de simuler la perte. Restaurer dans un répertoire neuf depuis la
-dernière copie validée et son repère externe. Sur le banc, la copie
-contient 24 actions et un acquittement est en attente. Consulter d’abord
-ce point de reprise, puis rejouer les 38 actions suivantes si elles sont
-disponibles. Vérifier la présence de 30 reçus uniques à la fin du rejeu.
+Follow the [log backup procedure](testing/reprise49/README.md) before simulating the loss.
+Restore into a new directory from the latest verified copy and its
+external reference. In the benchmark, the copy contains 24 actions
+and one acknowledgment is pending. Review this recovery point first,
+then replay the next 38 actions if available. Verify that there are
+30 unique receipts at the end of replay.
 
-#### Distinguer une perte d’une incohérence de mesure
+#### Distinguish a loss from inconsistent measurements
 
-Ouvrir les [relevés avec et sans index](testing/surveillance45/README.md)
-dans **Transitoire**. Comparer les deux fichiers de la série `0-multiple`
-aux minutes 15 à 17. Dans le fichier avec index, trois contradictions
-empêchent de conclure à une perte. Dans `0-late-registers.result.json`,
-regarder les minutes 4 et 5. Une lecture arrivée trop tard rend les deux
-contrôles intermédiaires impossibles. Un index compatible ne garantit
-pas que les mesures soient indépendantes.
+Open the [reports with and without cumulative readings](testing/surveillance45/README.md) in
+**Transitoire**. Compare the two files in the `0-multiple` series
+at minutes 15 to 17. In the file with cumulative readings, three
+contradictions prevent a conclusion that a loss occurred.
+In `0-late-registers.result.json`, look at minutes 4 and 5.
+A late reading makes both intermediate checks impossible.
+A consistent cumulative reading does not guarantee independent measurements.
 
-#### Combien de temps manque-t-il un bilan ?
+#### How long is a balance unavailable?
 
-Dans `0-late-registers.result.json`, ouvrir **Voir les interruptions par tronçon**.
-À 00 h 06 le contrôle d’index peut reprendre. Pour calculer la variation de
-stock, il faut aussi disposer de l’état précédent. Le bilan reste donc
-indisponible jusqu’à la clôture de 00 h 06 incluse. La deuxième interruption
-va de 00 h 10 à 00 h 12. Chaque tronçon totalise six minutes sans bilan sur les
-19 après amorçage. Les mêmes minutes coïncident en amont et en aval.
+In `0-late-registers.result.json`, open **Voir les interruptions par tronçon**.
+At 00:06 the meter reading check can resume. Calculating the change in
+linepack also requires the previous state. The balance therefore remains
+unavailable through the 00:06 close. The second interruption runs from
+00:10 to 00:12. Each section has six minutes without a balance out of
+19 after initialization. The same minutes are affected upstream and downstream.
 
-Pour obtenir les dates en JSON, lancer depuis la racine du dépôt la commande
-suivante en remplaçant le chemin du fichier.
+To get the timestamps in JSON, run the following command at the repository
+root, substituting your file path.
 
 ```sh
 python3 -B docs/testing/surveillance46/auditer.py rapport essais/0-late-registers.result.json
 ```
 
-Le [diagnostic de disponibilité](testing/surveillance46/README.md) indique la
-borne de fin exclue. La vue affiche la dernière clôture incluse.
+The [availability diagnostic](testing/surveillance46/README.md) gives the exclusive end bound.
+The view displays the last included closing time.
 
-Avec un [journal neuf](testing/surveillance47/README.md), consulter
-**Écart persistant des débits, à vérifier** sur la ligne d’un bilan
-indisponible. Contrôler les débits et les stocks sur deux intervalles,
-puis la provenance des compteurs. Le verdict peut rester **Indéterminé**.
-Un ancien journal conserve les décisions de sa version.
+With a [new log](testing/surveillance47/README.md), look for **Écart persistant des débits, à vérifier**
+on a row where the balance is unavailable. Check flows and inventories
+over two intervals, then trace the origin of the meters. The verdict
+may remain **Indéterminé**. An older log retains the decisions made
+by its own version.
 
-## Accélérer un calcul GERG avec une table
+## Speed up a GERG calculation with a table
 
-Commencer en **mode direct**. À température et composition fixes, le moteur
-réutilise automatiquement les [états GERG strictement identiques](science/model/01-gas.md#réutiliser-une-évaluation-directe)
-pendant l’intégration. Il n’y a aucun réglage à ajouter dans le JSON.
+Start in **direct mode**. At fixed temperature and composition, the engine
+automatically reuses [exactly matching GERG states](science/model/01-gas.md#reuse-a-direct-evaluation) during integration.
+No additional JSON setting is needed.
 
-Pour comparer avec une table, dans **Étude transitoire**, ouvrir **Options avancées**, puis **Paramètres physiques et numériques**.
-Avec GERG-2008 à température et composition fixes, activer **Table GERG isotherme**
-et **Appliquer les paramètres**. En ligne de commande, ajouter
-`"gerg_isothermal_table": true` dans `request`. Ce réglage est facultatif.
-L’exemple de 60 s ci-dessus utilise le gaz parfait et doit garder l’option désactivée.
+For a comparison with a table, open **Options avancées**, then
+**Paramètres physiques et numériques** in **Étude transitoire**.
+With GERG-2008 at fixed temperature and composition, enable **Table GERG isotherme**
+and select **Appliquer les paramètres**. On the command line, add
+`"gerg_isothermal_table": true` to `request`. This setting is optional.
+The 60 s example above uses ideal gas and must keep the option disabled.
 
-La table interpole les propriétés du gaz entre 1 et 250 bar absolus.
-Au-delà de cet intervalle elle extrapole. Elle est établie à la température
-du gaz ; le stockage à relaxation thermique, par défaut, y ajoute l’écart de
-température de chaque maille sans autre réglage. Vérifier la mention de la table
-dans le bilan et conserver le calendrier, le maillage et les commandes
-pour refaire le calcul en mode direct. Comparer les marges, le stock et les
-instants critiques. Pour [approfondir un creux de stock](science/validation/transient/b13/pointes/minima.md#repérer-une-date-à-examiner-dans-son-propre-fichier),
-conserver toutes les fins de pas.
-[Protocole de comparaison du moteur local](science/validation/transient/b13/pointes/campagne/cli.md)
+The table interpolates gas properties between 1 and 250 bar absolute.
+Outside this range it extrapolates. The table is built at the gas
+temperature. The default thermal relaxation storage model adds each
+cell’s temperature deviation without further settings. Check the table
+reference in the summary and keep the schedule, mesh and controls to
+repeat the calculation in direct mode. Compare margins, linepack and
+critical times. To [investigate a dip in linepack](science/validation/transient/b13/pointes/minima.md#identify-a-timestamp-to-examine-in-its-own-file), keep all step ends.
+[Local engine comparison protocol](science/validation/transient/b13/pointes/campagne/cli.md)
 
-## 5. Suivre un calcul transitoire
+## 5. Follow a transient run
 
-1. Ouvrir **Étude transitoire**, choisir le réseau et la référence de pression absolue initiale.
-2. Saisir la durée en secondes. Dans **Demande au cours de la journée**, choisir le nœud de soutirage et saisir la demande positive en kg/s. **Options avancées** donne accès aux autres conditions et au modèle.
-3. Laisser **Résultats à conserver** vide pour garder chaque pas accepté. Saisir **1** pour obtenir uniquement l’état final ou **24** sur une durée de **86 400 s** pour une sortie par heure, de 1 h à 24 h. Le formulaire accepte de 1 à 10 000 résultats. Chaque instant demandé impose une fin de pas au solveur. Des sorties trop rapprochées peuvent être incompatibles avec son pas minimal. Le bilan signale les extrema entre deux sorties. Conserver tous les pas pour examiner la forme détaillée du pic.
-4. Lancer l’étude et parcourir les résultats avec le curseur. Le compteur distingue les résultats publiés des pas acceptés. En cas d’arrêt, l’archive JSON contient les sorties déjà publiées, le motif et l’instant du dernier pas accepté, même entre deux sorties.
+1. Open **Étude transitoire**, choose the network and set the initial absolute pressure reference.
+2. Enter the duration in seconds. In **Demande au cours de la journée**, choose the withdrawal node and enter positive demand in kg/s. **Options avancées** provides access to the other conditions and the model.
+3. Leave **Résultats à conserver** blank to keep each accepted step. Enter **1** for the final state alone or **24** over **86 400 s** for one output per hour, from hour 1 to hour 24. The form accepts 1 to 10 000 results. Each requested time forces the solver to end a step. Outputs too close together may conflict with the minimum step. The summary reports extrema between outputs. Keep all steps to examine the detailed shape of the peak.
+4. Start the study and move through results with the slider. The counter distinguishes published results from accepted steps. If the run stops, the JSON archive contains the outputs already published, the reason for stopping and the time of the last accepted step, even between outputs.
 
-5. Pour un calcul avec stations, ouvrir **Stations sur les pas acceptés** puis déplier chaque ouvrage. Vérifier le nombre de pas par mode et la couverture de chaque débit. Relever l’instant de la marge minimale et celui du premier dépassement éventuel. Une mise en butée peut respecter la contrainte. Les anciens résultats peuvent ne contenir que les rapports des sorties publiées.
+5. For a run with stations, open **Stations sur les pas acceptés** and expand each asset. Check the step count per mode and coverage of each flow. Record the time of the smallest margin and, if applicable, the first violation. Reaching a control limit can still satisfy the constraint. Older results may contain reports only for published outputs.
 
-### Régler le modèle et le pas
+### Set the model and time step
 
-Dans **Options avancées → Paramètres physiques et numériques**, choisir le gaz, l’équation d’état et la température en kelvins. Définir la longueur maximale de maille en mètres ou, sur une seule conduite, le nombre de mailles. Choisir l’intégrateur et les bornes du pas en secondes. Cliquer sur **Appliquer les paramètres** avant de calculer. Le champ **Modèle et recettes d’injection (JSON)** donne accès aux options spécialisées.
+In **Options avancées → Paramètres physiques et numériques**, choose the gas, equation of state and temperature in kelvins. Set the maximum cell length in meters or, for a single pipe, the cell count. Choose the integrator and time step bounds in seconds. Click **Appliquer les paramètres** before running the calculation. The **Modèle et recettes d’injection (JSON)** field provides access to specialized options.
 
-Le stockage des conduites n’a pas de champ dans le formulaire. Le calcul emploie la [relaxation thermique](science/model/02-pipe.md#stockage-à-relaxation-thermique) par défaut. Pour un calcul isotherme, ajouter `"pipe_storage": "isothermal"` dans `model_options` du JSON. L’estampille du résultat nomme la loi employée. [Exemple sur une conduite de 1 600 m](testing/transient-timeline-b09.md#paramétrer-le-modèle-sans-json)
+The form has no pipe storage field. The default is [thermal relaxation](science/model/02-pipe.md#thermal-relaxation-storage). For an isothermal calculation, add `"pipe_storage": "isothermal"` to `model_options` in the JSON. The result stamp identifies the law used. [Example on a 1 600 m pipe](testing/transient-timeline-b09.md#configure-the-model-without-json)
 
-### Tester une enveloppe générique
+### Test a generic envelope
 
-Dans les conditions initiales du transitoire, l’objet suivant est la commande d’une station. L’insérer sous son identifiant dans `stations` en conservant les autres conditions du réseau. Les débits sont massiques, le rapport est sans dimension et la puissance est en watts.
+The following object defines a station command in the initial conditions for a transient run. Insert it under the station identifier in `stations`, keeping the other network conditions. Flows are mass flows, the ratio is dimensionless and power is in watts.
 
 ```json
 {
@@ -331,224 +330,224 @@ Dans les conditions initiales du transitoire, l’objet suivant est la commande 
 }
 ```
 
-Pour un essai libre, remplacer le modèle par `{"kind": "free"}` et nommer la nouvelle configuration. Le résultat affiche le rapport et la puissance de préétude. Pour l’énergie consommée ou la vérification d’une nomination, utiliser le catalogue détaillé.
+For an unconstrained test, replace the model with `{"kind": "free"}` and name the new configuration. The result displays the ratio and preliminary power estimate. Use the detailed catalog for energy consumption or nomination validation.
 
-### Vérifier le stock du lendemain
+### Check the next day’s linepack
 
-Ouvrir un résultat transitoire avec **Lire les résultats**. Le tableau
-**Quel stock reste-t-il le lendemain ?** compare les tranches entières de
-24 h déjà calculées, à compter de l’état initial. Sur une étude de 48 h,
-conserver au moins les échéances 24 h et 48 h. Le tableau s’ouvre sur les tranches les plus récentes.
-Feuilleter les jours par groupes de sept. Un jour civil de 23 h ou de 25 h
-nécessite de relire les heures du calendrier séparément.
+Open a transient result with **Lire les résultats**. The table
+**Quel stock reste-t-il le lendemain ?** compares complete 24 h periods
+already calculated from the initial state. For a 48 h study, retain at
+least the 24 h and 48 h checkpoints. The table opens on the most recent
+periods. Page through the days in groups of seven. A calendar day of
+23 h or 25 h requires a separate check of clock times.
 
-Une variation négative correspond à du gaz prélevé sur le stock. La dernière
-colonne donne le plus grand écart en valeur absolue entre pressions des mêmes
-nœuds, en gardant son signe. Elle exige deux sorties publiées. La synthèse
-initiale peut fournir la masse de départ sans contenir chaque pression.
-Dans ce cas, la première comparaison de pression est indisponible.
+A negative change means gas has been drawn from linepack. The last column
+reports the pressure difference of greatest magnitude between matching
+nodes, retaining its sign. This requires two published outputs. The
+initial summary may supply the starting mass without every pressure.
+In that case the first pressure comparison is unavailable.
 
-Pour la [quinzaine avec reprise](science/validation/transient/b13/pointes/campagne/stock/quinzaine.md#ouvrir-les-quatorze-jours-dans-le-navigateur),
-ouvrir `lecture-out.json` et entrer **2 619** kg sans séparateur de milliers
-dans le champ de tolérance. La bande est centrée sur la masse initiale.
-Le premier écart apparaît à J8 puis le stock revient dans la bande à J9.
-Le constat porte sur toutes les échéances disponibles, même en consultant
-la première semaine. Essayer ensuite 30000 kg pour voir l’effet du seuil.
-Ce choix sert à relire le résultat. Il ne modifie aucune consigne.
-Une échéance absente empêche de conclure sur ce jour.
-Pour [ajuster les consignes des sources](#rétablir-le-stock-par-les-consignes-des-sources),
-utiliser séparément la commande locale `stock` avec son fichier de pilotage.
+For the [two-week run with recovery](science/validation/transient/b13/pointes/campagne/stock/quinzaine.md#open-the-fourteen-days-in-the-browser), open `lecture-out.json` and enter
+**2 619** kg without a thousands separator in the tolerance field. The
+band is centered on the initial mass. The first deviation occurs on day 8
+and linepack returns to the band on day 9. The assessment covers all
+available checkpoints, even when viewing the first week. Then try 30000 kg
+to see how the threshold affects the assessment. This setting only changes
+how the result is read. It does not change setpoints. A missing checkpoint
+prevents a conclusion for that day.
+To [adjust source setpoints](#restore-linepack-using-source-setpoints), use the local `stock` command separately
+with its control file.
 
-[Exemple sur 14 jours](assets/stock-336h.png) · [Exemple sur 48 h](assets/stock-48h.png) · [Générer la journée ou la semaine pour la CLI](science/validation/transient/b13/pointes/campagne/stock/grilles.md)
+[14-day example](assets/stock-336h.png) · [48 h example](assets/stock-48h.png) · [Generate a day or week for the CLI](science/validation/transient/b13/pointes/campagne/stock/grilles.md)
 
-### Comparer deux journées
+### Compare two days
 
-1. Dans **Réseau → Importer un réseau → GasLib**, charger la [conduite fictive](testing/corpus/synthetic/odre/conduite.net) en conservant la pression atmosphérique de 101 325 Pa. Dans **Étude transitoire**, choisir le réseau importé puis **Charger la journée ODRÉ**.
-2. Cliquer sur **Calculer la journée**. Sur les données du 14 mars 2025, consulter le maximum de pression nodale au nœud aval à 2 h 01. Il dépasse de 72,46 mbar le maximum des 24 sorties horaires. Seule la forme du profil de consommation provient de données publiques. Le réseau et les pressions sont ceux de l’étude fictive. Cet écart a été relevé en stockage isotherme, avant le 25 décembre 2026, et n’a pas été recalculé avec la relaxation thermique par défaut.
-3. Choisir **Retenir comme référence** puis **Dupliquer la journée**. Dans **Transitions**, sélectionner **Paliers lissés sur 10 min**, puis **Calculer la variante**. Le curseur commun affiche la pression des deux études et leur différence aux instants communs. Les écarts d’extrema portent sur tout le réseau et requièrent deux horizons complets. Conserver la même grille pour isoler l’effet du profil. La marge de pression affichée utilise les bornes du réseau aux sorties publiées. Pour connaître les marges de la nomination GasLib-11 aux points de livraison, consulter la [recette A10](science/validation/demo/README.md).
-4. **Dossier d’étude ZIP** télécharge les entrées, la version du moteur et les calendriers. Sélectionner ce fichier sur la page **Étude transitoire** d’une seconde installation puis **Rejouer le ZIP**. L’adresse de la page permet de rouvrir le résultat du rejeu sur cette installation, y compris son motif en cas de refus du calcul. La lecture d’un **Résultat JSON** ouvre le fichier sans recalcul. Après rechargement, sélectionner de nouveau le JSON local pour le consulter. Les anciens résultats peuvent ne pas avoir de bilan ni de dossier de rejeu.
+1. In **Réseau → Importer un réseau → GasLib**, load the [fictitious pipe](testing/corpus/synthetic/odre/conduite.net), keeping atmospheric pressure at 101 325 Pa. In **Étude transitoire**, select the imported network, then **Charger la journée ODRÉ**.
+2. Click **Calculer la journée**. For the data from 14 March 2025, check the maximum nodal pressure at the downstream node at 2:01. It exceeds the maximum of the 24 hourly outputs by 72.46 mbar. Only the shape of the consumption profile comes from public data. The network and pressures belong to the fictitious study. This difference was recorded with isothermal storage before 25 December 2026 and has not been recalculated with the default thermal relaxation law.
+3. Select **Retenir comme référence**, then **Dupliquer la journée**. In **Transitions**, select **Paliers lissés sur 10 min**, then **Calculer la variante**. The shared slider shows the pressures from both studies and their difference at common times. Differences in extrema cover the entire network and require two complete horizons. Keep the same grid to isolate the profile’s effect. The displayed pressure margin uses network bounds at published outputs. For GasLib-11 nomination margins at delivery points, see the [A10 acceptance test](science/validation/demo/README.md).
+4. **Dossier d’étude ZIP** downloads inputs, engine version and schedules. Select this file on the **Étude transitoire** page of a second installation, then choose **Rejouer le ZIP**. The page URL reopens the replay result on that installation, including the reason if the run was rejected. Opening a **Résultat JSON** file displays it without recalculating. After reloading, select the local JSON again to view it. Older results may lack a summary or replay package.
 
-### Étudier l’autonomie d’un réservoir
+### Study reservoir autonomy
 
-Dans **Étude transitoire**, ouvrir **Autonomie d’un réservoir**. Saisir le volume, la température, la constante du gaz et le stock initial, puis renseigner l’enveloppe et les phases. Les débits demandés d’injection et de soutirage s’expriment en kg/s et sont positifs ou nuls. **Charger le témoin R05** préremplit un cas synthétique.
+In **Étude transitoire**, open **Autonomie d’un réservoir**. Enter the volume, temperature, gas constant and initial inventory, then fill in the envelope and phases. Requested injection and withdrawal rates are in kg/s and must be positive or zero. **Charger le témoin R05** fills in a synthetic case.
 
-Choisir **Calculer la tenue**, puis lire le premier contact, le stock final et le déficit cumulé. Le témoin atteint le plancher à 3 600 s et cumule 1 200 kg non servis à 4 000 s. Avec 2 kg/s aux deux ports sur 4 000 s, le résultat reste à l’équilibre et indique une tenue d’au moins 4 000 s. Sur un serveur protégé, le calcul exige Édition ou Administration. **Exporter le dossier réservoir** conserve les paramètres et le résultat dans un JSON local. **Rouvrir les paramètres du réservoir** recharge la saisie avant un nouveau calcul sur le service. [Modèle et limites du témoin](science/validation/transient/b07-reservoir.md)
+Select **Calculer la tenue**, then read when a limit is first reached, final inventory and cumulative shortfall. The reference case reaches the floor at 3 600 s and accumulates 1 200 kg of unmet demand by 4 000 s. With 2 kg/s at both ports over 4 000 s, the result stays in equilibrium and shows service for at least 4 000 s. On a protected server the calculation requires Édition or Administration. **Exporter le dossier réservoir** saves the parameters and result in a local JSON file. **Rouvrir les paramètres du réservoir** reloads the inputs before another run on the service. [Reference model and limitations](science/validation/transient/b07-reservoir.md)
 
-### Programmer une journée datée
+### Schedule a gas day by date
 
-Dans **Étude transitoire**, cocher **Journée gazière datée**. Choisir la date, le début local et le fuseau. Pour le 25 octobre 2025 à 06 h dans `Europe/Paris`, la fin locale du lendemain à 06 h se situe à 90 000 s. Dans **Chronologie des manœuvres**, les deux passages du 26 à 02 h 30 correspondent à 73 800 s (UTC+02:00) et 77 400 s (UTC+01:00). Vérifier le décalage et l’intégrale du soutirage avant de lancer le calcul. Un organe commandé doit exister dans le réseau. La [recette complète](testing/transient-timeline-b09.md) ajoute une action retardée sur franchissement d’un seuil.
+In **Étude transitoire**, select **Journée gazière datée**. Choose the date, local start time and time zone. For 25 October 2025 at 06 h in `Europe/Paris`, the local end time of 06 h the next day falls at 90 000 s. In **Chronologie des manœuvres**, the two occurrences of 02:30 on the 26th correspond to 73 800 s (UTC+02:00) and 77 400 s (UTC+01:00). Check the offset and integrated withdrawal before running the calculation. A controlled component must exist in the network. The [full acceptance test](testing/transient-timeline-b09.md) adds a delayed action on threshold crossing.
 
-### Contrôler une journée avec compression
+### Check a day with compression
 
-Dans **Journées avec compression**, charger le fichier `.b14` d’origine de la campagne sur la révision GasLib-11, 40 ou 135 du banc. L’empreinte des octets doit être reconnue par GazFlow. Sur le 40, les deux fichiers B14 et B14-BIS ne sont pas interchangeables. Vérifier la campagne, choisir **Nominal** et ouvrir **Consignes horaires et provenance** pour contrôler les soutirages et les pressions imposées. Pour B14-BIS, relever le réglage de l’étude et la consigne de chaque station en service. Lancer **Calculer la journée**. Si des états sont publiés, retenir le nominal comme référence et lancer **Pointe** puis **Indisponibilité**. Déplier le diagnostic d’équilibre initial et relever le verdict ou son absence. Contrôler la durée atteinte, les marges, le bilan et le stock. Noter le motif et l’identifiant d’un refus. Pour reprendre l’étude, utiliser **Rejouer le ZIP**, puis joindre le **Fichier de consignes .b14 du dossier**. Le bandeau indique la variante quand une seule requête correspond. Après rechargement de la page, joindre de nouveau le fichier pour retrouver le bandeau. [Guide B14](testing/etude-b14.md)
+In **Journées avec compression**, load the original campaign `.b14` file on the benchmark revision of GasLib-11, 40 or 135. GazFlow must recognize the file’s byte fingerprint. On the 40-node network the B14 and B14-BIS files are not interchangeable. Check the campaign, select **Nominal** and open **Consignes horaires et provenance** to verify withdrawals and imposed pressures. For B14-BIS, record the study settings and each active station’s setpoint. Select **Calculer la journée**. If states are published, keep the nominal case as the reference and run **Pointe**, then **Indisponibilité**. Expand the initial equilibrium diagnostic and record the verdict or its absence. Check the duration reached, margins, balance and linepack. Record the reason and identifier for any rejection. To resume the study, use **Rejouer le ZIP**, then attach the **Fichier de consignes .b14 du dossier**. The banner identifies the variant when exactly one request matches. After reloading the page, attach the file again to restore the banner. [B14 guide](testing/etude-b14.md)
 
-Sur GasLib-11 avec le témoin B14 v1 intact, choisir la variante, puis activer **Précision renforcée (tolérance relative 1e-10)** avant le calcul si nécessaire. Désactiver l’option pour retrouver la tolérance de référence de 1e-8. **Quitter B14 et réinitialiser le formulaire** revient à la préparation d’origine. Un calcul avec précision renforcée reste soumis aux mêmes contrôles et peut être refusé.
+On GasLib-11 with the intact B14 v1 reference case, choose the variant, then enable **Précision renforcée (tolérance relative 1e-10)** before the run if needed. Disable the option to restore the reference tolerance of 1e-8. **Quitter B14 et réinitialiser le formulaire** returns to the original setup. Higher-precision runs remain subject to the same checks and may be rejected.
 
-Sur GasLib-11 avec le fichier **B14-SERVICE**, choisir une des trois journées. Pour **Pointe**, lire la vitesse horaire de CS02 en tr/min dans **Consignes horaires et provenance**, puis vérifier le suivi de la consigne dans le bilan de station. Le modèle et les tolérances proviennent du fichier. Après rejeu du ZIP, joindre les consignes B14-SERVICE d’origine pour retrouver le réglage affiché. [Guide B14](testing/etude-b14.md)
+On GasLib-11 with the **B14-SERVICE** file, select one of the three days. For **Pointe**, read the hourly speed of CS02 in rpm under **Consignes horaires et provenance**, then check setpoint tracking in the station summary. The model and tolerances come from the file. After ZIP replay, attach the original B14-SERVICE setpoints to recover the displayed settings. [B14 guide](testing/etude-b14.md)
 
-#### Exemple de lecture sur GasLib-40
+#### Reading example on GasLib-40
 
-Avec le [fichier de campagne B14 v1](testing/etude-b14.md) de la révision
-GasLib-40, choisir **Nominal** puis **Calculer la journée**. Dans **Analyse
-des résultats**, sélectionner le nœud `sink_12` et **Courbes XY**. Garder
-la pression nodale absolue en ordonnée et le temps écoulé en abscisse.
+With the [B14 v1 campaign file](testing/etude-b14.md) for the GasLib-40 revision, select
+**Nominal**, then **Calculer la journée**. In **Analyse des résultats**,
+select node `sink_12` and **Courbes XY**. Keep absolute nodal pressure
+on the vertical axis and elapsed time on the horizontal axis.
 
-![La courbe de pression de sink_12 descend jusqu’au creux du matin, puis remonte avant de décroître en fin de journée.](assets/pression-gaslib40.png)
+![The sink_12 pressure curve drops to a morning low, then rises before declining toward the end of the day.](assets/pression-gaslib40.png)
 
-[Agrandir la courbe](assets/pression-gaslib40.png)
+[Enlarge the curve](assets/pression-gaslib40.png)
 
-Le curseur est à 24 h. Pour retrouver le creux, revenir à **7 h 40**,
-soit 27 600 s depuis le départ. Le minimum enregistré vaut environ
-**51,402 bar absolus** (5 140 219 Pa). Les 288 sorties décrivent une journée
-synthétique. Une valeur plus basse entre deux sorties reste possible.
-Ces valeurs ont été relevées le 20 décembre 2026 en stockage isotherme et
-n’ont pas été recalculées avec la relaxation thermique par défaut.
-La butée affichée au-dessus de la courbe concerne la commande de la machine.
-Elle ne mesure pas la marge de pression du nœud.
+The slider is at 24 h. To find the low point, move back to **7 h 40**,
+or 27 600 s from the start. The recorded minimum is approximately
+**51.402 bar absolute** (5 140 219 Pa). The 288 outputs describe a
+synthetic day. A lower value between two outputs remains possible.
+These values were recorded on 20 December 2026 with isothermal storage
+and have not been recalculated with the default thermal relaxation law.
+The limit shown above the curve concerns the machine control.
+It does not measure the node’s pressure margin.
 
-[Origine de la capture](assets/README.md) · [Contrôles du pas et du maillage](science/README.md#vérifier-la-résolution-numérique)
+[Screenshot source](assets/README.md) · [Time step and mesh checks](science/README.md#checking-the-numerical-solution)
 
-### Préparer et comparer deux jours de transport
+### Prepare and compare two days of transport
 
-Pour préparer deux journées, ouvrir **Plan de transport J/J+1**. Charger l’état daté et les nominations de J et de J+1. Pour compléter les nœuds sans nomination, utiliser **Prévision de soutirage datée** avec la prévision préparée pour cette révision. Vérifier sa date d’émission et la durée physique de chaque journée. Avec une reconstruction stationnaire en qualité, renseigner **Hypothèses de coût** puis fournir les charges propres à chaque variante. Fixer la coupure, geler la référence et modifier les consignes futures. Lire **Passé jusqu’à la coupure**, les contraintes observées, le stock final et la couverture de l’estimation d’énergie. Si le passé ne peut pas être vérifié à la coupure, rejouer les plans pour contrôler aussi les pas entre les sorties. Si l’écart de coût manque, lire son motif sous le coût alloué. Choisir **Examiner les sorties** pour lire un résultat dans le plan sans relancer le calcul. Avant de quitter, choisir **Exporter le dossier calculé** pour conserver les requêtes et les variantes. À la réouverture, cliquer sur **Relire les calculs** pour comparer les résultats retrouvés dans la file. [Entrées et recette](testing/transport-plan-c10.md)
+To prepare two days, open **Plan de transport J/J+1**. Load the timestamped state and the nominations for J and J+1. For nodes without nominations, use **Prévision de soutirage datée** with the forecast prepared for this revision. Check the issue date and physical duration of each day. With a steady-state reconstruction of gas quality, complete **Hypothèses de coût**, then supply the charges specific to each variant. Set the cutoff, freeze the reference and change future setpoints. Read **Passé jusqu’à la coupure**, the observed constraints, final linepack and coverage of the energy estimate. If the history cannot be verified at the cutoff, replay the plans to check the steps between outputs as well. If the cost difference is missing, read the reason below the allocated cost. Select **Examiner les sorties** to read a result in the plan without rerunning the calculation. Before leaving, select **Exporter le dossier calculé** to keep requests and variants. When reopening, click **Relire les calculs** to compare the results retrieved from the queue. [Inputs and acceptance test](testing/transport-plan-c10.md)
 
-Une masse de gaz identique en clôture peut contenir une énergie PCS différente. L’écart de coût exige que les deux stocks concordent aussi en énergie PCS. Après modification d’une variante, **Rejouer les plans** calcule les nouveaux résultats. Le tableau indique entre-temps qu’il présente le dernier dossier calculé.
+The same closing gas mass may contain a different amount of energy on a gross calorific value (PCS) basis. A cost difference requires the two inventories to agree in PCS energy as well. After you change a variant, **Rejouer les plans** calculates the new results. Until then, the table states that it shows the last calculated package.
 
-Pour relire les deux plans du banc GasLib-40, ouvrir **Comparer deux plans sur 49 h**, joindre le rapport du lecteur et saisir l’empreinte SHA-256 reçue séparément. Cliquer sur **Lire le rapport 49 h**. Retrouver la coupure après J, l’écart de stock final B moins A, les résultats de service et le motif du coût indisponible. **Provenance du rapport** donne les empreintes des consignes, du réseau et des journaux. [Rapport GasLib-40](science/validation/planning/plan49.md#relire-le-rapport-dans-gazflow)
+To review both plans from the GasLib-40 benchmark, open **Comparer deux plans sur 49 h**, attach the reader’s report and enter the SHA-256 fingerprint received separately. Click **Lire le rapport 49 h**. Find the cutoff after day J, the final linepack difference B minus A, the service results and the reason cost is unavailable. **Provenance du rapport** lists the fingerprints of the setpoints, network and logs. [GasLib-40 report](science/validation/planning/plan49.md#re-read-the-report-in-gazflow)
 
-Sur le banc D04/D07, charger l’état estimé à l’ouverture de J, puis vérifier sa validité à l’instant de décision. Les nominations et la prévision portent leur date d’émission. **Archiver pour décision** rejoue la sélection convergée et ouvre son résultat dans le catalogue pour examen. [Parcours D08](testing/transport-plan-d08.md)
+On the D04/D07 benchmark, load the estimated state at the start of day J and verify its validity at decision time. The nominations and forecast carry their issue dates. **Archiver pour décision** replays the converged selection and opens its result in the catalog for review. [D08 workflow](testing/transport-plan-d08.md)
 
-Les liens vers le calcul archivé et la carte apparaissent après vérification. La carte précise l’instant de la dernière sortie publiée. Il peut précéder la fin demandée.
+Links to the archived run and map appear after verification. The map shows the time of the last published output, which may precede the requested end.
 
-### Suivre un dépassement
+### Trace a violation
 
-Choisir le **Nœud observé** avant de cliquer sur **Exporter le rapport comparatif**. Le bloc `pressure_comparison` reprend le nœud, le nombre d’instants communs, les deux pressions absolues en Pa et leur écart signé et absolu au plus grand écart. L’instant est exprimé en secondes écoulées.
+Choose the **Nœud observé** before clicking **Exporter le rapport comparatif**. The `pressure_comparison` block records the node, number of common times, both absolute pressures in Pa and their signed and absolute differences at the point of greatest discrepancy. Time is in elapsed seconds.
 
-Dans **Analyse des résultats**, ouvrir une contrainte. Les onglets conservent l’objet et l’instant sélectionnés. Vérifier le temps et la provenance, puis choisir **Carte temporelle**, **Courbes XY** ou **Table et groupes**. Si l’instant provient du bilan hors grille, lire le minimum dans le résumé puis cliquer sur **Revenir aux sorties publiées** pour consulter les détails réellement disponibles. Le bouton **Exporter le rapport comparatif** conserve les bilans et la couverture des événements des deux variantes.
+In **Analyse des résultats**, open a constraint. The tabs retain the selected object and time. Check time and provenance, then choose **Carte temporelle**, **Courbes XY** or **Table et groupes**. If the time comes from the off-grid summary, read the minimum in the summary, then click **Revenir aux sorties publiées** to view the details actually available. The **Exporter le rapport comparatif** button preserves summaries and event coverage for both variants.
 
-## 6. Importer, modifier et archiver
+## 6. Import, edit and archive
 
-**Réseau → Importer un réseau** accepte les fichiers GasLib, des couches cartographiques avec leur correspondance typée ou des tables CSV. Pour essayer **Tables CSV**, sélectionner ensemble les onze fichiers de [l’exemple GasLib-11](testing/corpus/synthetic/tables-gaslib-11). Examiner les hypothèses signalées et cliquer sur **Exporter les tables CSV** pour récupérer le réseau et ses conditions stationnaires. Après l’import, **Carte et révisions → Éditer** enregistre une topologie typée révisée. La révision est contrôlée par rapport à l’empreinte de la version ouverte.
+**Réseau → Importer un réseau** accepts GasLib files, geospatial layers with their typed mapping or CSV tables. To try **Tables CSV**, select all eleven files from the [GasLib-11 example](testing/corpus/synthetic/tables-gaslib-11) together. Examine the flagged assumptions and click **Exporter les tables CSV** to retrieve the network and its steady-state conditions. After import, **Carte et révisions → Éditer** saves a revised typed topology. The revision is checked against the fingerprint of the open version.
 
-Si **Minima d’entrée à vérifier** s’affiche pour une topologie GasLib, contrôler la source des bornes avec le fournisseur. Confirmer l’interprétation 0 barg ou saisir un minimum absolu confirmé pour chaque ouvrage. L’export de la revue permet de reprendre ces décisions avec la même topologie et la même pression atmosphérique. Le reçu indique les valeurs d’origine et les minima appliqués. [Recette GasLib-39](testing/corpus/README.md#gaslib-39-diagnostic-des-bornes-à-zéro)
+If **Minima d’entrée à vérifier** appears for a GasLib topology, verify the source of the bounds with the provider. Confirm the 0 barg interpretation or enter a confirmed absolute minimum for each asset. Exporting the review lets you reuse the decisions with the same topology and atmospheric pressure. The receipt shows the original values and applied minima. [GasLib-39 acceptance test](testing/corpus/README.md#gaslib-39-boundary-zero-diagnosis)
 
-Pour transmettre le réseau converti, décompresser le ZIP et joindre
-`inlet_pressure_review.json`, si présent, aux fichiers CSV dans **Tables CSV**.
-Contrôler la ligne de chaque ouvrage sous **Déclaration externe**.
-Les pressions sont déjà en Pa absolus. La [déclaration](architecture/import-tables.md#transmettre-les-minima-de-pression-revus)
-ne contient pas le texte de justification initial. Conserver les nominations
-`.scn` et la revue GasLib initiale séparément.
+To share the converted network, extract the ZIP and include
+`inlet_pressure_review.json`, if present, with the CSV files in **Tables CSV**.
+Check the row for each asset under **Déclaration externe**.
+Pressures are already in absolute Pa. The [declaration](architecture/import-tables.md#transferring-reviewed-minimum-pressures) omits the
+original justification text. Keep the `.scn` nominations and original
+GasLib review separately.
 
-En mode protégé, les rôles Lecture et Validation retrouvent l’historique et les diagnostics dans **Carte et révisions → Révisions**. Ils peuvent exporter les tables et examiner les résultats. Pour lancer NoVa ou approuver une version des Archives, utiliser le rôle Validation ou Administration. [Droits de l’interface](testing/access-and-restore-d06.md)
+In protected mode the Lecture and Validation roles can find history and diagnostics in **Carte et révisions → Révisions**. They can export tables and examine results. To run NoVa or approve an archived version, use the Validation or Administration role. [Interface permissions](testing/access-and-restore-d06.md)
 
-Sélectionner le réseau dans **Carte et révisions → Éditer**. Avec **Ajouter un nœud**, créer un point, puis vérifier quelle composante se retrouve sans référence de pression. Dans **Ajouter un ouvrage**, raccorder ce point au réseau. Contrôler les bornes en pression absolue et les coordonnées. Essayer de séparer une conduite puis cliquer sur **Annuler la dernière action**. Comparer le brouillon à la version chargée. **Enregistrer la révision** modifie le réseau courant pour les études suivantes. Rouvrir une ancienne révision permet de la comparer et de la modifier avant enregistrement.
+Select the network in **Carte et révisions → Éditer**. Use **Ajouter un nœud** to create a point, then check which component lacks a pressure reference. In **Ajouter un ouvrage**, connect the point to the network. Check absolute pressure bounds and coordinates. Try splitting a pipe, then click **Annuler la dernière action**. Compare the draft with the loaded version. **Enregistrer la révision** changes the current network for subsequent studies. Reopen an older revision to compare and edit it before saving.
 
-**Dossiers → Archives d’étude** liste les calculs récents. Rechercher par réseau, type, état, repère abrégé ou fragment d’identifiant. Depuis la nomination, **Ouvrir dans les archives** ouvre le résultat affiché. Déplier **Identifiant complet** dans l’étude sélectionnée pour obtenir la référence à transmettre. Coller cette référence pour ouvrir un autre résultat enregistré, ou ouvrir une archive JSON depuis l’ordinateur. Un résultat v1 archivé porte son étiquette de modèle historique. Si le serveur refuse une nouvelle demande transitoire, le résultat précédent reste disponible dans les archives. Il disparaît de la page pour que ses données ne soient pas attribuées à la demande refusée.
+**Dossiers → Archives d’étude** lists recent runs. Search by network, type, status, short reference or identifier fragment. From the nomination, **Ouvrir dans les archives** opens the displayed result. Expand **Identifiant complet** in the selected study to obtain the reference to share. Paste a reference to open another saved result or open a JSON archive from your computer. An archived v1 result carries its historical model label. If the server rejects a new transient request, the previous result remains available in the archives. It disappears from the page to avoid attributing its data to the rejected request.
 
-Pour lire la comparaison GasLib-40 à demande inchangée, sélectionner le JSON produit par le lecteur indépendant dans **Lire un fichier JSON GazFlow**. La synthèse locale présente la préférence déclarée ou le motif du classement ouvert. Les quantités affichées viennent du fichier. Ouvrir **Provenance déclarée** pour retrouver les empreintes des consignes et des deux journaux à vérifier avec le lecteur indépendant. [Protocole GasLib-40](science/validation/transient/b14/choix40.md)
+To read the GasLib-40 comparison with unchanged demand, select the JSON produced by the independent reader under **Lire un fichier JSON GazFlow**. The local summary shows the stated preference or the reason the ranking remains open. The displayed quantities come from the file. Open **Provenance déclarée** to find the fingerprints of the setpoints and both logs to verify with the independent reader. [GasLib-40 protocol](science/validation/transient/b14/choix40.md)
 
-Pour relire un **profil eau libre et hydrates R23**, sélectionner le JSON du diagnostic hors ligne dans le même champ. Relever les distances depuis l’origine de la conduite, l’état de l’eau libre et celui des hydrates. Filtrer par état des hydrates ou par conduite et consulter le motif des tronçons indéterminés. **Provenance déclarée** reprend le modèle et l’empreinte des observations indiqués dans le fichier. [Exemple et scénario de lecture](testing/hydrates-e08-profile.md)
+To review an **R23 free water and hydrate profile**, select the offline diagnostic JSON in the same field. Record distances from the pipe origin, free water status and hydrate status. Filter by hydrate status or pipe and check the reason for indeterminate sections. **Provenance déclarée** shows the model and observation fingerprint reported in the file. [Example and review scenario](testing/hydrates-e08-profile.md)
 
-## Arrêt
+## Shutdown
 
 ```bash
 ./scripts/stop.sh
 ```
 
-## Préparer un exercice de rupture
+## Prepare a rupture drill
 
-Dans **Étude transitoire**, choisir le réseau du formulaire, puis ouvrir
-**Préparer un exercice de rupture** sous les actions de la journée.
-Choisir la première conduite dans le sens souhaité, puis ajouter les tronçons
-contigus. Le point kilométrique initial est au milieu de la première conduite.
-Saisir le nouveau point depuis le départ du tracé. Vérifier le tronçon obtenu
-et la distance dans le sens de référence du réseau. Préciser le temps de
-l’exercice, le diamètre du trou en mm ou en pourcentage du diamètre local
-et la contre-pression en bar absolus.
+In **Étude transitoire**, choose the network in the form, then open
+**Préparer un exercice de rupture** below the day’s actions.
+Select the first pipe in the desired direction, then add adjacent sections.
+The initial kilometer marker is halfway along the first pipe.
+Enter the new position measured from the start of the route. Check the
+resulting section and distance in the network’s reference direction.
+Specify the exercise time, hole diameter in mm or as a percentage of the
+local diameter and back pressure in bar absolute.
 
-Choisir **Exporter la fiche**, puis **Relire une fiche** avec la même révision.
-Ces opérations restent locales. La fiche du formateur est indépendante des
-commandes de la journée. [Contrôles de géométrie et limites](science/validation/transient/e06/README.md#préparer-le-tracé-dun-exercice).
-Le calcul hydraulique de rupture sur ce réseau reste refusé.
+Choose **Exporter la fiche**, then **Relire une fiche** with the same revision.
+These operations stay local. The instructor’s sheet is independent of
+the day’s controls. [Geometry checks and limitations](science/validation/transient/e06/README.md#scientific-scope).
+The engine continues to reject hydraulic rupture simulations on this network.
 
-## Suivre une onde de détente en tube isolé
+## Track an expansion wave in an isolated tube
 
-1. Dans **Étude transitoire**, ouvrir **Onde de détente en tube isolé**.
-   Le tube de 123,308 m contient de l’azote idéal à 51,3 bar absolus.
-   La coupure est située à 61,654 m du fond gauche. Les positions des
-   capteurs sont elles aussi mesurées depuis ce fond.
-2. Choisir **Calculer la détente**. Les capteurs situés aux deux fonds
-   voient arriver le front à 179,74 ms. Le premier retour à la coupure
-   borne la série à 310,60 ms. Déplacer le curseur pour lire les quatre
-   pressions et la masse totale sortie des deux côtés.
-3. Choisir **Charger les capteurs SINTEF** puis relancer le calcul.
-   Les quatre positions sont maintenant sur la moitié droite. À partir
-   de 181,18 ms, les cartes comparent la baisse depuis l’état initial
-   à la baisse mesurée lors de l’essai 11. Au dernier point, vérifier
-   l’écart à PT215. La baisse idéale atteint 35,56 bar, la mesure 20,13 bar
-   et le [calcul avec paroi en acier](science/validation/transient/e06/tube49/paroi/README.md)
-   20,82 bar. Cette troisième valeur est précalculée sur le tube de l’essai.
-   Le fichier de rapport inclut les séries de référence. La commande
-   `tube` recalcule uniquement la solution idéale.
-   Modifier la saisie efface le rapport. Les observations
-   ne sont proposées que pour les paramètres et l’ordre exacts de l’essai.
-4. Choisir **Entrée du tube** pour obtenir les paramètres SI et
-   **Rapport du tube** pour conserver aussi les séries et, le cas échéant,
-   les observations. La CLI renvoie les grandeurs calculées.
-5. Pour comparer les **16 capteurs** et exporter les séries au format CSV,
-   générer le [rapport autonome](science/validation/transient/e06/tube49/mesures/README.md#ouvrir-le-rapport-hors-ligne).
-   Le rapport ouvre le capteur PT215 au dernier instant.
+1. In **Étude transitoire**, open **Onde de détente en tube isolé**.
+   The 123.308 m tube contains ideal nitrogen at 51.3 bar absolute.
+   The break is 61.654 m from the closed left end. Sensor positions
+   are also measured from this end.
+2. Select **Calculer la détente**. The sensors at both closed ends
+   detect the front at 179.74 ms. The series ends at the first return
+   to the break at 310.60 ms. Move the slider to read all four pressures
+   and the total mass discharged from both sides.
+3. Select **Charger les capteurs SINTEF** and rerun the calculation.
+   All four positions are now on the right half. From 181.18 ms, the
+   cards compare the drop from the initial state with the drop measured
+   in test 11. At the final point, check the discrepancy at PT215.
+   The ideal drop is 35.56 bar, the measured drop is 20.13 bar and the
+   [steel wall calculation](science/validation/transient/e06/tube49/paroi/README.md) gives 20.82 bar. This third value is
+   precomputed for the test tube. The report file includes the reference
+   series. The `tube` command recalculates only the ideal solution.
+   Editing the inputs clears the report. Observations are available
+   only for the test’s exact parameters and order.
+4. Choose **Entrée du tube** for the SI parameters and **Rapport du tube**
+   to retain the series and any observations as well. The CLI returns
+   the calculated quantities.
+5. To compare all **16 sensors** and export the series to CSV, generate
+   the [standalone report](science/validation/transient/e06/tube49/mesures/README.md#open-the-offline-report). The report opens on sensor PT215 at
+   the final instant.
 
-Depuis la racine du dépôt, avec `tube.json` dans le dossier courant,
+From the repository root, with `tube.json` in the current directory,
+run the following command.
 
 ```bash
 docker compose run --rm --no-deps -T back cargo run --quiet --locked -p gazflow-server --bin gazflow-back -- tube - < tube.json > resultat-tube.json
 ```
 
-**Autre essai.** Recharger l’exemple azote. Placer la coupure à 10 m,
-garder les fonds comme seuls capteurs en saisissant `0 ; 123,308` et
-relancer. Le front n’atteint pas le fond droit avant l’arrêt. La mention
-**Hors fenêtre** ne préjuge pas de la pression plus tard.
+**Another test.** Reload the nitrogen example. Place the break at 10 m,
+keep only the closed ends as sensors by entering `0 ; 123,308` and
+rerun the calculation. The front does not reach the right end before
+the run stops. **Hors fenêtre** says nothing about pressure later on.
 
-[Exemple JSON](science/validation/transient/e06/tube49/azote.json) · [Hypothèses](science/validation/transient/e06/tube49/README.md) · [Écarts à l’essai](science/validation/transient/e06/tube49/mesures/README.md)
+[JSON example](science/validation/transient/e06/tube49/azote.json) · [Assumptions](science/validation/transient/e06/tube49/README.md) · [Discrepancies with the test](science/validation/transient/e06/tube49/mesures/README.md)
 
-## Comparer deux décharges de cuve
+## Compare two vessel blowdowns
 
-Dans **Étude transitoire → Décharge de cuve**, choisir **Comparer les décharges**.
-Déplacer le curseur à 21 s. La pression de la cuve isolée thermiquement est
-déjà passée sous 1,5 bar absolu. La cuve à température constante est encore
-au-dessus. **Entrée CLI** enregistre `cuve.json`. **Rapport de cuve** conserve
-aussi les deux séries. Modifier une entrée efface le résultat affiché.
+In **Étude transitoire → Décharge de cuve**, select **Comparer les décharges**.
+Move the slider to 21 s. Pressure in the thermally insulated vessel is
+already below 1.5 bar absolute. The constant-temperature vessel is still
+above it. **Entrée CLI** saves `cuve.json`. **Rapport de cuve** also saves
+both series. Editing an input clears the displayed result.
 
-Pour rejouer le fichier téléchargé, depuis le dépôt sur un poste de calcul local,
-placer `cuve.json` dans le dossier courant et lancer la commande suivante.
+To replay the downloaded file from the repository on a local workstation,
+place `cuve.json` in the current directory and run the following command.
 
 ```sh
 docker compose run --rm --no-deps -T back cargo run --quiet --locked -p gazflow-server --bin gazflow-back -- vessel - < cuve.json > resultat-cuve.json
 ```
 
-Pour tester une paroi à température fixe, cocher **Ajouter l’échange thermique fini**,
-saisir **20 W/K**, puis relancer le calcul. À 21 s, lire environ 254 K
-et 1,85 bar absolu sur la troisième courbe. Le gaz remonte ensuite en
-température. Avec ces hypothèses, le passage à 1,5 bar prend 24,37 s.
-La conductance UA s’applique à toute la cuve. Un coefficient en W/(m²·K)
-doit être multiplié par la surface d’échange en m².
+To test a fixed-temperature wall, select **Ajouter l’échange thermique fini**,
+enter **20 W/K** and rerun the calculation. At 21 s, the third curve shows
+about 254 K and 1.85 bar absolute. The gas then warms up.
+Under these assumptions, reaching 1.5 bar takes 24.37 s.
+Conductance UA applies to the whole vessel. Multiply a coefficient
+in W/(m²·K) by the heat transfer area in m².
 
-Le fichier d’entrée ajoute le champ facultatif `"wall_conductance_w_k": 20`.
-Sa valeur doit être strictement positive. Omettre le champ pour conserver
-les deux courbes de référence seules. [Fichier prêt à rejouer](science/validation/transient/e06/cuve/etude/air-paroi.json).
+The input file adds the optional field `"wall_conductance_w_k": 20`.
+Its value must be strictly positive. Omit the field to retain only
+the two reference curves. [File ready for replay](science/validation/transient/e06/cuve/etude/air-paroi.json).
 
-[Exemple air et vérification](science/validation/transient/e06/cuve/etude/README.md) ·
-Cette étude autonome ne simule pas la rupture d’un ouvrage.
+[Air example and verification](science/validation/transient/e06/cuve/etude/README.md) ·
+This standalone study does not simulate an asset rupture.
 
-## Vérifier une fermeture automatique
+## Check an automatic closure
 
-Dans **Étude transitoire**, ouvrir **Fermeture sur une conduite isolée**,
-puis **Charger l’exemple de fermeture** et **Calculer la conduite isolée**.
-Sur les 64 mailles du témoin, la pression calculée déclenche la fermeture à
-6,75 s. La courbe de marge indique un premier relevé sous la limite
-à 6,5 s, avant la fermeture. Le minimum aval reste inférieur à la limite basse. Abaisser le seuil
-à 29,9925 bar absolus puis relancer. La vanne reste ouverte et l’infraction
-de pression persiste. Exporter le dossier de chaque variante avant de
-modifier la saisie. Le [cas et son domaine physique](science/validation/transient/ondes/suivi/commande.md)
-sont aussi disponibles en ligne de commande.
+In **Étude transitoire**, open **Fermeture sur une conduite isolée**,
+then **Charger l’exemple de fermeture** and **Calculer la conduite isolée**.
+With the reference case’s 64 cells, the calculated pressure triggers
+closure at 6.75 s. The margin curve shows a first reading below the limit
+at 6.5 s, before closure. The downstream minimum remains below the lower
+limit. Lower the threshold to 29.9925 bar absolute and run again.
+The valve stays open and the pressure violation persists. Export the
+package for each variant before editing the inputs. The [case and its
+physical scope](science/validation/transient/ondes/suivi/commande.md) are also available from the command line.

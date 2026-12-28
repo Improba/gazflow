@@ -1,33 +1,33 @@
-# C03 · Échanges simultanés entre lots de gaz et mailles de paroi
+# C03 · Simultaneous exchanges between gas parcels and wall cells
 
-Dans une conduite sans débit, un lot à 300 K couvre deux parois à 310 et 290 K de même surface. Par symétrie, la chaleur reçue d’un côté compense celle que le lot cède de l’autre. En 600 s, le calcul successif des contacts abaissait sa température à 299,520794 K. Le calcul simultané la maintient à **300 K**, y compris lorsque l’on retourne la conduite. Les deux parois évoluent de 310 à 307,822676 K et de 290 à 292,177324 K.
+In a pipe with zero flow, a gas parcel at 300 K covers two walls at 310 K and 290 K of equal surface. By symmetry, the heat received on one side compensates the heat given up on the other. After 600 s, sequential contact calculations lowered the parcel temperature to 299.520794 K. Simultaneous calculations maintain it at **300 K**, including when the pipe is reversed. The two walls evolve from 310 K to 307.822676 K and from 290 K to 292.177324 K, respectively.
 
-Le défaut venait de l’emploi immédiat de la température modifiée par le contact précédent. Le bilan énergétique global pouvait fermer malgré le biais. Les [essais de transport](../../../../../back/crates/gazflow-core/tests/transient_dynamic_thermal.rs) imposent donc aussi les températures, le flux net et l’invariance au retournement.
+The defect stemmed from the immediate use of the temperature modified by the previous contact. The global energy balance could close despite the bias. Therefore, [transport tests](../../../../../back/crates/gazflow-core/tests/transient_dynamic_thermal.rs) also impose temperature values, net flow, and invariance under reversal.
 
-## Témoins à pression imposée
+## Pressure-imposed benchmarks
 
-Les témoins isolent le transport du couplage hydraulique. Chaque maille mesure 1 m et reprend le diamètre de 0,6 m et les propriétés de [C03](../c03/README.md). Le sol et le champ lointain sont initialement à 300 K, le champ lointain reste fixe. Le gaz est du méthane idéal à 3 MPa, avec une capacité massique à pression constante de 2 200 J/(kg·K). Débit, pente et travail de pression sont nuls. Le signe positif de Q indique un apport au gaz.
+Benchmarks isolate gas transport from hydraulic coupling. Each cell measures 1 m and adopts a diameter of 0.6 m and properties from [C03](../c03/README.md). The ground and distant field are initially at 300 K, with the distant field remaining fixed. The gas is ideal methane at 3 MPa, with a constant-pressure specific heat capacity of 2 200 J/(kg·K). Flow, slope, and pressure work are zero. A positive sign of Q indicates an inflow to the gas.
 
-| Configuration | Durée | Q successif | Q simultané | Référence |
+| Configuration | Duration | Successive Q | Simultaneous Q | Reference |
 | --- | ---: | ---: | ---: | ---: |
-| 10 kg à 300 K entre deux parois à 310 et 290 K | 600 s | −10 542,529 J | 0 J | 0 J |
-| Deux lots de 2,5 kg à 310 et 290 K sur une paroi à 300 K | 150 s | +61,796 J | 0 J | 0 J |
+| 10 kg at 300 K between two walls at 310 K and 290 K | 600 s | −10 542.529 J | 0 J | 0 J |
+| Two lots of 2.5 kg at 310 K and 290 K on a wall at 300 K | 150 s | +61.796 J | 0 J | 0 J |
 
-Pour une paroi partagée, chaque lot voit la moitié de la conductance G de la maille. Les puissances opposées se compensent à chaque instant. La paroi et le sol restent à 300 K. Avec M = 5 kg, la solution de chaque lot est
+For a shared wall, each lot sees half of the cell's conductance G. The opposing powers cancel out at every instant. The wall and the ground remain at 300 K. With M = 5 kg, the solution for each lot is
 
 ```text
 T±(t) = 300 ± 10 exp(−G t / (M cp))
 ```
 
-Le test reconstruit G directement à partir du film et du demi-anneau interne de paroi. À 150 s les températures obtenues sont 308,143079 K et 291,856921 K. À 600 s elles sont de 304,396982 K et 295,603018 K. Le contrôle à 30 000 s exerce aussi la subdivision numérique. Les températures doivent suivre la solution à 10⁻¹⁰ K près et le flux intégré net rester inférieur à 10⁻⁷ J en valeur absolue.
+The test reconstructs G directly from the film and the internal half-ring of the wall. At 150 s, the obtained temperatures are 308.143079 K and 291.856921 K. At 600 s, they are 304.396982 K and 295.603018 K. The control at 30 000 s also performs numerical subdivision. The temperatures must follow the solution to within 10⁻¹⁰ K, and the net integrated flow must remain below 10⁻⁷ J in absolute value.
 
-Deux essais complémentaires vérifient le découpage d’un lot uniforme de 5 kg en 1 et 4 kg, puis le retournement de trois lots de 1, 7 et 2 kg à 285, 316 et 299 K devant deux parois à 310 et 293 K. Les écarts admissibles sont 10⁻¹⁰ K et 10⁻⁷ J. Le premier essai vérifie aussi le signe d’un échange net non nul. Les résidus absolus des bilans de gaz et de paroi sont contrôlés à 10⁻⁶ J, celui du sol à 10⁻⁵ J.
+Two complementary tests verify the discretization of a uniform lot of 5 kg into 1 and 4 kg, and then the reversal of three lots of 1, 7, and 2 kg at 285, 316, and 299 K respectively, facing two walls at 310 K and 293 K. The allowable errors are 10⁻¹⁰ K and 10⁻⁷ J. The first test also verifies the sign of a non-zero net exchange. The absolute residuals of the gas and wall balances are controlled at 10⁻⁶ J, and that of the ground at 10⁻⁵ J.
 
-## Calcul des échanges
+## Calculation of exchanges
 
-Le [transport](../../../../../back/crates/gazflow-core/src/quality/transport/thermal.rs) construit les contacts sur la coordonnée de masse. Pour le lot i et la maille j, la conductance Gᵢⱼ vaut la conductance gaz-paroi de la maille multipliée par la part de sa masse couverte par le lot. Une capacité Cᵢ = mᵢ cpᵢ représente tout le lot, même s’il touche plusieurs mailles. Sa composition et son cp sont gelés après application du travail de pression. La capacité de chaque paroi vient de sa géométrie et du matériau.
+The [transport](../../../../../back/crates/gazflow-core/src/quality/transport/thermal.rs) builds contacts on the mass coordinate. For lot i and cell j, the conductance Gᵢⱼ equals the gas-wall conductance of cell j multiplied by the portion of its mass covered by the lot. A capacity Cᵢ = mᵢ cpᵢ represents the entire lot, even if it touches multiple cells. Its composition and cp are frozen after pressure work is applied. The wall capacity comes from its geometry and material.
 
-Pendant la durée δ de cet échange, les indices a et b peuvent représenter un lot ou une paroi. Les contacts sont réciproques. On obtient le système linéaire suivant.
+During the duration δ of this exchange, the indices a and b may represent either a lot or a wall. The contacts are reciprocal. The following linear system is obtained.
 
 ```text
 Cₐ dTₐ/dt = Σᵦ Gₐᵦ (Tᵦ − Tₐ)      dT/dt = A T
@@ -35,24 +35,24 @@ Cₐ dTₐ/dt = Σᵦ Gₐᵦ (Tᵦ − Tₐ)      dT/dt = A T
 T(δ) = exp(A δ) T(0) = Σₖ Pr(X = k) Pᵏ T(0)     X ~ Poisson(λδ)
 ```
 
-Les lignes de P sont positives ou nulles et de somme un. Chaque application de P forme donc des moyennes pondérées. Le [noyau radial](../../../../../back/crates/gazflow-core/src/thermal/radial.rs) applique P par contact sans matrice dense. À l’itération k, il crédite une capacité de Gₐᵦ (Tᵦ − Tₐ)/λ joules et débite l’autre d’autant à partir du même état. Il cumule ces incréments avec le poids Pr(X > k), car l’incrément de rang k intervient dans toutes les puissances de rang supérieur. Cette écriture évite de déduire une faible énergie de la différence de deux températures absolues voisines. Chaque lot reçoit son énergie cumulée dans son enthalpie puis retrouve sa température par inversion de l’équation d’état.
+The P lines are non-negative and sum to one. Each application of P thus forms weighted averages. The [radial kernel](../../../../../back/crates/gazflow-core/src/thermal/radial.rs) applies P through contact without a dense matrix. At iteration k, it credits a capacity of Gₐᵦ (Tᵦ − Tₐ)/λ joules and debits an equal amount from the same state. It accumulates these increments with the weight Pr(X > k), since the increment at rank k contributes to all higher-order powers. This formulation avoids deducing a small energy from the difference of two closely adjacent absolute temperatures. Each lot receives its accumulated energy in its enthalpy and then recovers its temperature by inverting the equation of state.
 
-Les poids proviennent d’une récurrence de Poisson et d’une somme à rebours. La série s’arrête après le mode dès qu’un terme passe sous 10⁻¹⁸, au plus à l’indice 96. Le calcul divise l’intervalle pour maintenir λδ à 16 au plus par subdivision. Au-delà de 1 024 subdivisions nécessaires par échange, il refuse le pas et indique de le réduire. Quand le maillage entier aligne une paroi et un lot par paire indépendante, la formule exponentielle à deux capacités de C03 s’applique directement. La mémoire et le travail par terme sont linéaires en nombre de lots, de mailles et de contacts.
+The weights originate from a Poisson recurrence and a backward sum. The series terminates as soon as a term drops below 10⁻¹⁸, at most at index 96. The calculation divides the interval to maintain λδ at most 16 per subdivision. Beyond 1,024 subdivisions required per exchange, it rejects the step and indicates that it should be reduced. When the entire mesh aligns a wall and a lot in an independent pair, the two-capacity exponential formula applied to C03 is directly used. Memory and per-term work scale linearly with the number of lots, cells, and contacts.
 
-## Vérification indépendante du système couplé
+## Independent verification of the coupled system
 
-Le test unitaire `shared_contacts_follow_the_four_modes_of_a_five_capacity_chain` alterne trois lots et deux parois en chaîne isolée. Les cinq capacités valent 100 J/K et chacun des quatre contacts vaut 1 W/K. Pour i de 0 à 4, les modes propres du système à extrémités isolées donnent directement
+The unit test `shared_contacts_follow_the_four_modes_of_a_five_capacity_chain` alternates three lots and two isolated walls in series. The five capacities amount to 100 J/K and each of the four contacts is worth 1 W/K. For i from 0 to 4, the eigenmodes of the isolated-end system directly provide
 
 ```text
 θₖ = k π / 5        a₁,…,a₄ = 6, −3, 2, 1 K
 Tᵢ(t) = 300 + Σₖ₌₁…₄ aₖ cos((i + 1/2) θₖ) exp(−2 (1 − cos θₖ) t / 100)
 ```
 
-La comparaison porte sur les cinq températures à 10⁻⁶, 25, 150 et 1 000 s avec une tolérance de 10⁻¹¹ K. Le défaut d’énergie doit rester sous 10⁻⁹ J. À 10⁶ s le test exige le refus numérique et des parois intactes.
+The comparison covers the five temperatures at 10⁻⁶, 25, 150, and 1,000 s with a tolerance of 10⁻¹¹ K. The energy defect must remain below 10⁻⁹ J. At 10⁶ s, the test requires numerical rejection and intact walls.
 
-Ces vérifications portent sur un modèle réduit à capacités gelées. Une température commune par lot demeure une approximation. Le fractionnement avec le sol et l’advection, les variations de cp et le retard du couplage hydraulique imposent encore une étude de convergence. Les cas synthétiques à pression imposée ne valident ni des paramètres de site ni le refroidissement réel d’une conduite fermée. Voir aussi la [conduite scellée et le cycle de trois jours](../c03/README.md).
+These verifications pertain to a reduced model with frozen capacities. A common temperature per lot remains an approximation. Fractionation with the soil and advection, variations in cp, and hydraulic coupling delay still require convergence studies. Synthetic cases with imposed pressure neither validate site parameters nor the actual cooling of a closed conduit. See also the [sealed conduit and three-day cycle](../c03/README.md).
 
-## Reproduction depuis la racine
+## Reconstruction from the root
 
 ```sh
 docker compose run --rm --no-deps -T back cargo test --locked -p gazflow-core --test transient_dynamic_thermal -- --nocapture

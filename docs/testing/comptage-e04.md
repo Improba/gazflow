@@ -1,12 +1,12 @@
-# E04 · Énergie livrée pour un décompte de validation
+# E04 · Energy delivered for a validation count
 
-[Contrôle de seize journées publiées par Foothills](../science/validation/comptage-e04/foothills/README.md)
+[Check of sixteen published days by Foothills](../science/validation/comptage-e04/foothills/README.md)
 
-La recette R19 reconstitue par intervalle le volume corrigé et le produit par le PCS déclaré à la même référence. Elle conserve les provenances, la qualité, les substitutions, les bornes d’incertitude et les périodes sans mesure exploitable. L’outil lit des fichiers locaux. Le décompte sert à la validation. Toute habilitation de comptage réglementaire ou de facturation reste hors programme. [Équations et conventions](../science/model/comptage-energie-e04.md)
+Test R19 reconstructs the corrected volume by interval and multiplies it by the declared PCS at the same reference. It preserves origins, quality, substitutions, uncertainty bounds, and periods without exploitable measurements. The tool reads local files. The count is used for validation. All regulatory or billing metering authorizations remain outside the program. [Equations and conventions](../science/model/comptage-energie-e04.md)
 
-## Rejouer R19
+## Replay R19
 
-Depuis la racine du dépôt, utiliser Python 3.10 ou supérieur avec les données de fuseaux horaires du système.
+From the repository root, use Python 3.10 or higher with the system time zone data.
 
 ```sh
 python3 -B -m unittest discover -s scripts/comptage-e04 -v
@@ -14,27 +14,27 @@ python3 -B scripts/comptage-e04/comptage.py scripts/comptage-e04/r19.json
 python3 -B scripts/comptage-e04/odre.py docs/testing/corpus/synthetic/odre
 ```
 
-Le témoin fournit 100 m³ par heure à la même référence et un PCS de 11 kWh/m³ pendant deux heures. La première heure part de 50 m³ à double pression absolue, à température et facteurs `Z` identiques. La deuxième utilise une substitution explicitement déclarée en volume de référence. Le résultat est de 2 200 kWh sur 200 m³. Les bornes de test de ±1 m³ et de ±0,1 kWh/m³ par heure donnent une enveloppe de 2 158,2 à 2 242,2 kWh. Un contre-essai enlève une heure. Il affiche un sous-total connu de 1 100 kWh et une couverture énergétique de 3 600 s sur 7 200 s. Le total de la fenêtre est alors `null`.
+The reference case supplies 100 m³/h at the same reference and a PCS of 11 kWh/m³ for two hours. The first hour starts from 50 m³ at double absolute pressure, with identical temperature and `Z` factors. The second hour uses an explicitly declared volume reference substitution. The result is 2,200 kWh over 200 m³. Test bounds of ±1 m³ and ±0.1 kWh/m³ per hour yield an envelope of 2,158.2 to 2,242.2 kWh. A counter-test removes one hour. It displays a known subtotal of 1,100 kWh and an energy coverage of 3,600 s over 7,200 s. The total window is then `null`.
 
-## Préparer une archive
+## Prepare an archive
 
-- `scope` identifie le périmètre de livraison. `grid` contient le début UTC, la fin UTC et le pas en millisecondes entières. Fournir des intervalles alignés à cette grille. L’ordre des entrées peut varier. Les doublons et intervalles qui se chevauchent sont refusés.
-- `basis` contient `metering_pressure_pa_abs`, `metering_temperature`, `gas_basis` égal à `dry`, `combustion_temperature` et `calorific` égal à `gross`. Les températures utilisent les identifiants `c0`, `c15`, `c20`, `f60` et `c25`, ce dernier réservé à la combustion.
-- Chaque observation déclare `source`, `quality`, `value` et `absolute_bound`. La qualité est `good`, `suspect`, `bad` ou `missing`. Les deux premières peuvent contribuer au calcul avec leur indicateur d’origine. Pour `missing`, la valeur et la borne sont `null`. Pour `bad`, une valeur brute peut être conservée avec une borne `null`. Le registre `sources` décrit pour chaque identifiant la catégorie, la référence et la version de méthode. Une source `substituted` exige en plus un motif. Les catégories `measured` et `synthetic` distinguent les données de départ.
-- Le volume provient soit de `reference_volume_m3` assorti de `volume_basis`, soit des cinq champs `volume_m3`, `pressure_pa_abs`, `temperature_k`, `compression_meter` et `compression_reference`. `pcs_kwh_m3` porte le PCS du volume livré et exige un objet `pcs_basis` identique à la base d’étude. Le rapport affiche séparément les couvertures de volume et d’énergie. Il cite les empreintes des fichiers lus et la version de la reconstruction.
+- `scope` identifies the delivery boundary. `grid` contains the start UTC, end UTC, and the time step in whole milliseconds. Provide intervals aligned to this grid. The order of entries may vary. Duplicates and overlapping intervals are rejected.
+- `basis` contains `metering_pressure_pa_abs`, `metering_temperature`, `gas_basis` equal to `dry`, `combustion_temperature` and `calorific` equal to `gross`. Temperatures use identifiers `c0`, `c15`, `c20`, `f60` and `c25`, with the latter reserved for combustion.
+- Each observation declares `source`, `quality`, `value` and `absolute_bound`. Quality is `good`, `suspect`, `bad` or `missing`. The first two can contribute to the calculation with their origin indicator. For `missing`, the value and bound are `null`. For `bad`, a raw value may be retained with a bound `null`. The registry `sources` describes for each identifier the category, reference, and method version. A source `substituted` requires additionally a pattern. Categories `measured` and `synthetic` distinguish input data.
+- The volume originates either from `reference_volume_m3` paired with `volume_basis`, or from the five fields `volume_m3`, `pressure_pa_abs`, `temperature_k`, `compression_meter` and `compression_reference`. `pcs_kwh_m3` carries the PCS of the delivered volume and requires an object `pcs_basis` identical to the base study. The report separately displays volume and energy coverage. It cites the fingerprints of the files read and the reconstruction version.
 
-## Rapprocher un audit C04
+## Perform a C04 audit
 
-`comptage.py ARCHIVE --c04 RÉFÉRENCE` accepte un objet `gazflow-comptage-c04-reference/v1` avec `scope`, `start_utc_ms`, `end_utc_ms`, `gas_basis`, `source` et `audit`. Placer dans `audit` le `delivery_audit` cumulé de C04. Indiquer comment le caractère sec du gaz et les bornes UTC ont été établis. La durée cumulée doit couvrir la fenêtre à une microseconde près. Le pont exige le même périmètre, la même fenêtre, un volume à la même référence, une température de combustion identique et une couverture E04 complète. Les écarts E04 moins C04 sont publiés en kWh et en m³. En cas d’indisponibilité du volume C04, l’écart volumique reste `null` et l’énergie peut être comparée. [Audit transitoire C04](../science/validation/transient/c04-delivery/README.md)
+`comptage.py ARCHIVE --c04 RÉFÉRENCE` accepts an object `gazflow-comptage-c04-reference/v1` with `scope`, `start_utc_ms`, `end_utc_ms`, `gas_basis`, `source` and `audit`. Place in `audit` the cumulative `delivery_audit` of C04. Indicate how the dry gas character and UTC bounds were established. The cumulative duration must cover the window to within one microsecond. The bridge requires the same perimeter, the same window, a volume at the same reference, identical combustion temperature, and complete E04 coverage. The differences E04 minus C04 are published in kWh and m³. In case of unavailability of volume C04, the volumetric difference remains `null` and energy can be compared. [Transient Audit C04](../science/validation/transient/c04-delivery/README.md)
 
-Le [témoin archivé](../../scripts/comptage-e04/c04-reference.json) reprend la livraison de méthane pur sec à `sink`, sur 40 s, avec comptage à 15 °C et combustion à 25 °C. Le test part du soutirage prescrit de 10 kg/s et des constantes molaires du méthane pour retrouver 6 168,214434278367 kWh et 588,387661086398 m³. Les écarts à C04 sont de −1,22 × 10⁻¹² kWh et +7,33 × 10⁻¹⁴ m³. Il s’agit d’un rapprochement entre deux calculs partageant les constantes du gaz sur ce témoin synthétique. La requête native porte l’empreinte `b42104bc5c05991bcd358501b3bc41ba86933cf22cb1b058233d89b97903dc01`. Le résultat natif porte l’empreinte citée dans le témoin.
+The [archived reference case](../../scripts/comptage-e04/c04-reference.json) reproduces the delivery of dry pure methane at `sink`, over 40 s, with counting at 15 °C and combustion at 25 °C. The test starts from the prescribed purge rate of 10 kg/s and uses the molar constants of methane to recover 6,168,214434278367 kWh and 588,387661086398 m³. The deviations from C04 are −1.22 × 10⁻¹² kWh and +7.33 × 10⁻¹⁴ m³. This is a comparison between two calculations sharing the gas constants on this synthetic reference case. The native request carries the fingerprint `b42104bc5c05991bcd358501b3bc41ba86933cf22cb1b058233d89b97903dc01`. The native result carries the fingerprint cited in the reference case.
 
-## Comparer les agrégats ODRÉ
+## Compare the ODRÉ aggregates
 
-Le script vérifie l’empreinte du CSV, le périmètre, la date et les 24 créneaux de chaque profil. Le manifeste documente pour les deux agrégats l’unité MWh PCS à 0 °C. La journée de distribution commence à 06 h locales et celle des centrales à 00 h locales. Les bornes sont rapportées en UTC. Les écarts ci-dessous proviennent des deux agrégats publiés et sont conservés sans ajustement. Le corpus fournit des énergies agrégées. Un rapprochement avec un volume ou un PCS de compteur local demanderait d’autres données. [Corpus figé et provenance](corpus/synthetic/odre/README.md)
+The script checks the CSV fingerprint, the perimeter, the date, and the 24 time slots of each profile. The manifest documents for the two aggregates the MWh PCS unit at 0 °C. The distribution day starts at 06 h local time and the central day at 00 h local time. Bounds are reported in UTC. The differences below originate from the two published aggregates and are preserved without adjustment. The corpus provides aggregated energies. A comparison with a volume or a local PCS meter would require additional data. [Fixed Corpus and Origin](corpus/synthetic/odre/README.md)
 
-| Profil | Somme des heures (MWh PCS) | Total publié (MWh PCS) | Écart somme − total (MWh PCS) |
+| Profile | Sum of hours (MWh PCS) | Total published (MWh PCS) | Difference between sum and total (MWh PCS) |
 | --- | ---: | ---: | ---: |
-| Distribution, 14 janvier 2025 | 1 610 554 | 1 610 565 | −11 |
-| Distribution, 16 août 2025 | 94 680 | 94 693 | −13 |
-| Centrales, 14 mars 2025 | 136 518,453494 | 136 518,453494 | 0 |
+| Distribution, 14 January 2025 | 1 610 554 | 1 610 565 | −11 |
+| Distribution, 16 August 2025 | 94 680 | 94 693 | −13 |
+| Central plants, 14 March 2025 | 136 518.453494 | 136 518.453494 | 0 |

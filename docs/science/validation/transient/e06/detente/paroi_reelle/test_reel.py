@@ -172,12 +172,12 @@ class Archive(unittest.TestCase):
         for case in self.report["cases"]:
             if case["cells"] != prev.GRIDS[-1] or case["law"] == "ideal":
                 continue
-            cols = [f'{case["initial_pa"]/1e6:.2f}', case["law"], "0,010" if case["darcy"] else "0"]
+            cols = [f'{case["initial_pa"]/1e6:.2f}', case["law"], "0.010" if case["darcy"] else "0"]
             cols.extend(f'{case[key]/1000:.3f}'
                         for key in ("clipped_mae_us", "paired_mae_us", "paired_bias_us"))
             cols.append(str(case["counts"]["observation_censored"]))
             cols.append(f'{case["before_lower"]} / {case["after_upper"]}')
-            line = " | ".join(cols).replace(".", ",").replace("-", "−")
+            line = " | ".join(cols).replace("-", "−")
             self.assertIn(f"| {line} |", note)
 
 

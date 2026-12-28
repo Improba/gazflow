@@ -1,42 +1,8 @@
-# Protocole avant lecture des transmissions · R21
+# Protocol before transmission reading · R21
 
-Le [document de William-Louis, Ould-El-Hadrami et Tournier, 1998](https://citeseerx.ist.psu.edu/document?doi=a42724f8f29fc02aa0b98d2c4d2379203ce62dd8&repid=rep1&type=pdf#page=4)
-donne des variations de pression avec le calcul des auteurs en trait
-continu et les mesures en pointillé. Le texte, les schémas, la légende
-et le haut de la figure 5 (chambre et partie haute de la voie incidente)
-ont déjà été vus. Les amplitudes des transmissions et les valeurs des
-autres montages ne sont pas encore relevées. Aucun ajustement, aucune
-qualification physique.
+The [document by William-Louis, Ould-El-Hadrami and Tournier, 1998](https://citeseerx.ist.psu.edu/document?doi=a42724f8f29fc02aa0b98d2c4d2379203ce62dd8&repid=rep1&type=pdf#page=4) provides pressure variations with the authors' calculations in solid line and measurements in dashed line. The text, schematics, legend, and top of Figure 5 (chamber and upper part of the incident path) have already been seen. The transmission amplitudes and values of the other setups have not yet been recorded. No adjustment, no physical qualification.
 
-1. Garder les figures 5, 6 et 7, respectivement té ouvert, croix ouverte
-   et croix fermée. Relever les pressions dans les sorties 2 et 3, puis
-   aussi 4 sur les croix. Traiter le signal incident de chaque montage
-   à 0,48 m avant le raccord comme contrôle, sans le réinjecter.
-   Exclure la voie de chambre. Ne pas noter la dépression réfléchie
-   en amont car son délai acoustique de 2 × 0,48/c est proche du
-   retour de la chambre de 2 × 0,53/c.
-2. Partir des deux états au repos de la reprise de
-   [Daude et al., § 3.9, tableaux 9 et 10](https://www.researchgate.net/publication/333853274_A_Finite-Volume_method_for_compressible_non-equilibrium_two-phase_flows_in_networks_of_elastic_pipelines_using_the_Baer-Nunziato_model).
-   Air parfait, γ = 1,4, 115 et 100 kPa absolus, 1,4145 et
-   1,23 kg/m³ respectivement. Comparer les sauts en Pa du modèle
-   acoustique et d’un calcul de Riemann au diaphragme puis au nœud
-   à pression commune, avec conservation du débit massique et de
-   l’enthalpie totale. Contrôler les bilans à 10⁻⁹ relatif et la
-   limite acoustique à 0,01 % relatif pour un écart initial de 1 Pa.
-3. Dater l’arrivée de référence par le trajet acoustique depuis la
-   membrane à t = 0, c = √(γ p/ρ). Ne pas recaler les traces.
-   Lire le plateau entre +0,8 et +2,0 ms après cette arrivée. Garder
-   la fenêtre même en cas de difficulté et signaler les contaminations,
-   en particulier le retour de la courte voie 4. Vérifier la sensibilité
-   en avançant puis retardant de 0,2 ms cette même fenêtre.
-4. Utiliser les images binaires natives extraites par Poppler.
-   Étalonner chaque panneau sur les graduations de temps et de pression.
-   Distinguer les pointillés séparables du trait continu. Quand celui-ci
-   peut masquer des mesures, conserver l’enveloppe verticale de **tous**
-   les traits de la fenêtre hors axes et inscriptions avec une marge de
-   deux pixels en ordonnée et deux en abscisse. Comparer les prédictions
-   aux bornes, sans déduire une mesure centrale d’un trait continu.
-   Indiquer les cas sans point expérimental isolable. Si les publications
-   ne permettent aucune confrontation utile, ne pas tirer de conclusion
-   physique. Les marges de lecture ne remplacent pas une incertitude
-   instrumentale.
+1. Keep Figures 5, 6 and 7, respectively tee open, cross open and cross closed. Record the pressures at outputs 2 and 3, and also at 4 on the crosses. Treat the incident signal from each setup at 0.48 m before the connection as a control, without reinjecting it. Exclude the chamber path. Do not note the reflected depression upstream since its acoustic delay of 2 × 0.48/c is close to the chamber return delay of 2 × 0.53/c.
+2. Start from the two rest states of the restart of [Daude et al., § 3.9, Tables 9 and 10](https://www.researchgate.net/publication/333853274_A_Finite-Volume_method_for_compressible_non-equilibrium_two-phase_flows_in_networks_of_elastic_pipelines_using_the_Baer-Nunziato_model). Perfect air, γ = 1.4, 115 and 100 kPa absolute, 1.4145 and 1.23 kg/m³ respectively. Compare the pressure jumps in Pa from the acoustic model and a Riemann calculation at the diaphragm and then at the common pressure node, with conservation of mass flow rate and total enthalpy. Check the balances at 10⁻⁹ relative and the acoustic limit at 0.01% relative for an initial deviation of 1 Pa.
+3. Date the arrival of reference via the acoustic path from the membrane at t = 0, c = √(γ p/ρ). Do not rescale the traces. Read the plateau between +0.8 and +2.0 ms after this arrival. Keep the window even in case of difficulty and report contaminations, particularly the reflection from the short path 4. Verify sensitivity by advancing and delaying this same window by 0.2 ms.
+4. Use the native binary images extracted by Poppler. Calibrate each panel against the time and pressure ticks. Distinguish the dotted lines that can be separated from the solid line. Where the solid line may obscure measurements, retain the vertical envelope of **all** traces in the window excluding axes and labels, with a two-pixel margin vertically and two pixels horizontally. Compare predictions against the bounds without inferring a central measurement from a solid line. Identify cases where no experimental point can be isolated. Draw no physical conclusion if the publications allow no meaningful comparison. Reading margins cannot substitute for instrument uncertainty.

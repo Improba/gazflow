@@ -1,13 +1,13 @@
-# D2. Résoudre les pressions et débits
+# D2. Solve for pressures and flows
 
-## Contexte
+## Context
 
-Le calcul des débits par racine carrée dépend du signe de la différence de pression et se comporte mal à débit nul.
+Computing flows by taking a square root depends on the sign of the pressure difference and behaves poorly at zero flow.
 
-## Décision
+## Decision
 
-Les inconnues du système v2 sont les pressions nodales et les débits massiques orientés. Un tronçon stationnaire porte un débit, une conduite transitoire en porte un par point.
+The unknowns in the v2 system are nodal pressures and signed mass flow rates. A steady-state segment carries one flow rate and a transient pipe carries one per point.
 
-## Conséquences
+## Consequences
 
-La continuité devient un bilan linéaire en débits. L4 et L6 introduisent les assemblages.
+Continuity becomes a linear balance in the flow rates. L4 and L6 introduce the corresponding system assemblies.

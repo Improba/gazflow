@@ -1,13 +1,13 @@
-# D1. Isoler le noyau de calcul
+# D1. Isolate the computational core
 
-## Contexte
+## Context
 
-Le calcul 0.2.x dépend du serveur et de réglages de processus.
+The 0.2.x solver depends on the server and process settings.
 
-## Décision
+## Decision
 
-La bibliothèque gazflow-core reçoit ses entrées en mémoire et renvoie des valeurs typées. Le serveur et les parseurs gèrent les entrées et sorties.
+The gazflow-core library receives inputs in memory and returns typed values. The server and parsers handle input and output.
 
-## Conséquences
+## Consequences
 
-L1 vérifie ces frontières par un test de code source et du graphe des dépendances normales.
+L1 checks these boundaries by testing the source code and normal dependency graph.

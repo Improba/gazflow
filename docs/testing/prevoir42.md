@@ -1,19 +1,19 @@
-# R12 D03 · Prévision horaire causale sur ODRÉ
+# R12 D03 · Causal hourly forecast on ODRÉ
 
-**Le candidat est refusé dans les 28 comparaisons série et scénario.** En réception horaire, il dépasse l’erreur de la persistance et celle de la veille sur chacune des cinq séries complètes. Les références simples restent préférables sur cette réserve.
+**The candidate is rejected in the 28 sequential and scenario comparisons.** In hourly reception, it exceeds both the persistence and the previous day's error on each of the five complete series. Simple references remain preferable on this benchmark.
 
-L’essai prévoit la consommation agrégée du créneau d’une heure qui commence à l’émission. Les valeurs sont exprimées en MWh PCS à 0 °C par créneau. Il reprend les trois références du [protocole D03](forecast-d03/README.md) et applique les critères de prévision du [registre R12](../plans/plan-implementation-simone.md#registre-des-23-usages). La prévision est disponible en ligne de commande.
+The test includes the aggregated load for a one-hour period starting at emission. Values are expressed in MWh PCS at 0 °C per time slot. It incorporates the three reference cases from [protocol D03](forecast-d03/README.md) and applies the forecasting criteria from [register R12](../plans/plan-implementation-simone.md#register-of-23-use-cases). The forecast is available via command line.
 
-## Émettre une prévision
+## Issue a forecast
 
-Depuis la racine du dépôt, avec Python 3.11 ou supérieur et les données de fuseaux IANA :
+From the repository root, using Python 3.11 or higher and IANA time zone data:
 
 ```sh
 python3 -B scripts/forecast-d03/prevoir42/cli.py predict mesures.csv \
   --issue 2026-11-12T10:00:00Z
 ```
 
-Le CSV contient une série, avec exactement les colonnes `debut_utc,reception_utc,mwh`. Le début du créneau est une heure entière en UTC. La réception peut être fractionnaire et doit arriver au plus tôt à la fin du créneau. Les doublons et les valeurs non finies ou négatives sont refusés. Les valeurs reçues après l’émission sont ignorées. L’ordre des lignes est libre.
+The CSV contains a time series with exactly the columns `debut_utc,reception_utc,mwh`. The start of the time slot is a full hour in UTC. Reception can be fractional and must occur no later than the end of the time slot. Duplicates and infinite or negative values are rejected. Values received after emission are ignored. The order of rows is free.
 
 ```csv
 debut_utc,reception_utc,mwh
@@ -21,47 +21,47 @@ debut_utc,reception_utc,mwh
 2026-11-12T08:00:00Z,2026-11-12T10:00:00Z,1041.0
 ```
 
-La sortie JSON donne les quatre prévisions et leurs bornes, le début et la fin de la cible, la dernière mesure reçue, le mode utilisé et les dernières réceptions de mesure et de calage utilisées par chaque méthode. Une prévision ou des bornes absentes valent `null`. L’historique court de l’exemple autorise le repli sur la persistance, sans intervalle. Prévoir au moins six semaines d’observations pour alimenter les profils et le calage. Le calendrier repose sur l’heure locale de Paris. Les heures civiles doublées ne servent jamais d’ancre saisonnière. Le modèle utilise les week-ends et les jours fériés fixes du calendrier D03.
+The JSON output provides the four forecasts and their bounds, the start and end of the target period, the last received measurement, the method used, and the last received measurement and calibration data for each method. Missing forecasts or bounds are set to `null`. The short history in the example allows replay from persistence without interval. At least six weeks of observations are required to build profiles and perform calibration. The calendar is based on Paris local time. Duplicate civil hours are never used as seasonal anchors. The model uses fixed weekends and holidays from calendar D03.
 
-La méthode robuste prend la médiane des observations disponibles les plus récentes, jusqu’à douze, dans les 42 derniers jours, à la même heure civile et avec un type de jour comparable. Au besoin, elle élargit la recherche par type de jour, puis utilise la persistance si la dernière valeur est âgée de 24 h au plus. Elle ajoute la médiane des huit résidus les plus récents, avec au moins quatre échantillons couvrant au plus 24 h. Le terme est borné à ±35 % du profil, atténué avec une demi-vie de 48 h après quatre heures sans mesure et supprimé au-delà de 96 h. Le candidat s’abstient après sept jours sans mesure. Les méthodes de référence affichent leur propre disponibilité et la fraîcheur des entrées.
+The robust method takes the median of the most recent observations, up to twelve, within the last 42 days, at the same civil hour and with a comparable day type. If necessary, it expands the search by day type and then uses persistence if the last value is no older than 24 hours. It adds the median of the eight most recent residuals, with at least four samples covering no more than 24 hours. The term is bounded to ±35% of the profile, attenuated with a 48-hour half-life after four hours without measurements and removed beyond 96 hours. The candidate is abandoned after seven days without measurements. Reference methods display their own availability and the freshness of inputs.
 
-À chaque émission, l’intervalle empirique de niveau nominal 90 % utilise les erreurs absolues déjà reçues, avec au moins 48 erreurs sur 28 jours glissants. Le programme mémorise la prévision émise avant d’intégrer son résidu. La borne basse est ramenée à zéro si nécessaire. Les conditions de dépendance temporelle, de changement de niveau et de données manquantes limitent la couverture observée.
+At each emission, the empirical 90% nominal interval uses previously received absolute errors, with at least 48 errors over a 28-day sliding window. The program stores the emitted forecast before incorporating its residual. The lower bound is reset to zero if necessary. Temporal dependencies, level changes, and missing data limit the observed coverage.
 
-## Campagne de novembre 2026
+## November 2026 campaign
 
-Le [plan figé](../../scripts/forecast-d03/prevoir42/plan.json) fixe les régimes, le calendrier, les seuils et les critères avant l’ouverture des valeurs de novembre. La campagne utilise les trois jeux publics de [distribution nationale](https://odre.opendatasoft.com/explore/dataset/conso-jour-nat-eldgrd-grt/), [distribution régionale](https://odre.opendatasoft.com/explore/dataset/courbe-de-charge-eldgrd-regional-grtgaz-terega/) et [centrales](https://odre.opendatasoft.com/explore/dataset/conso-horaire-cccg-nat/). Elle ajoute la Bretagne et le Grand Est, deux trajectoires hors Teréga absentes des comparatifs D03 précédents. Les lignes incomplètes, provisoires ou ambiguës au changement d’heure sont exclues par le lecteur D03. Les 720 émissions du mois sont conservées par série, y compris si aucune valeur ne permet d’évaluer la prévision.
+The [frozen plan](../../scripts/forecast-d03/prevoir42/plan.json) sets the operating regimes, schedule, thresholds and criteria before the November values are opened. The campaign uses three public datasets for [national distribution](https://odre.opendatasoft.com/explore/dataset/conso-jour-nat-eldgrd-grt/), [regional distribution](https://odre.opendatasoft.com/explore/dataset/courbe-de-charge-eldgrd-regional-grtgaz-terega/) and [power plants](https://odre.opendatasoft.com/explore/dataset/conso-horaire-cccg-nat/). It adds Brittany and Grand Est, two series outside the Teréga area that were absent from earlier D03 comparisons. The D03 reader excludes rows that are incomplete, provisional or ambiguous during the clock change. It retains all 720 forecast issues for the month in each series, even where no value is available for scoring the forecast.
 
-- **Chronologie.** Amorce en juillet 2026, sélection de la meilleure référence simple sur septembre et octobre, vérification hors sélection en novembre. En sélection, une méthode de référence doit couvrir au moins 95 % des cibles reçues au premier minuit de novembre. Les références retenues sont classées sur leur intersection. Les prévisions de novembre continuent à intégrer les mesures au fur et à mesure des réceptions simulées. Le seuil de pointe est le 95e centile du niveau horaire de 2025, fixé séparément pour chaque série. Les deux jours atypiques sont les 1er et 11 novembre.
-- **Références.** Persistance de la dernière mesure reçue, même heure civile la veille, même heure civile la semaine précédente. Le score de chaque comparaison porte sur les seules paires cible, référence et candidat disponibles. Chaque dénominateur est publié. En réception différée, la veille stricte peut être indisponible par construction.
-- **Réception et pertes.** Réception deux heures après le début du créneau ou 24 h après la fin de la ligne publique. Chaque régime est rejoué avec deux suppressions permanentes de mesures, de 12 h et de 72 h, dont les cibles restent dans le score si elles sont présentes dans les exports. Les scores pendant la perte et sur les 48 h suivantes sont conservés. Les heures de réception chez le producteur ou dans une station de conduite sont inconnues. Le portail indique une cadence mensuelle pour la distribution régionale. Les deux délais simulés représentent le rejeu de télémesures éventuelles.
-- **Témoins négatifs.** Pour chaque série, remplacer les valeurs dont la réception excède la date de coupure par `5 × valeur + 500`, puis refaire le même calcul après les avoir toutes supprimées. Les points, bornes, réceptions et abstentions doivent rester identiques jusqu’à la coupure du 11 novembre. Les tests ajoutent le profil périodique exact, la réception à l’instant inclusif d’émission, le retard, l’heure civile répétée et l’abstention sur mesure périmée.
-- **Décision.** Exiger, par série et scénario, 95 % de cibles sur la grille et 95 % de prévisions appariées avec la référence parmi ces cibles. Le candidat doit réduire strictement l’erreur absolue moyenne totale. L’erreur ne peut pas augmenter en pointe, les jours atypiques ou pendant les pertes. Il faut au moins vingt paires en pointe et une couverture globale d’au moins 85 %, avec des intervalles sur au moins 95 % des cibles. Les critères sont des seuils de l’essai sur agrégats, sans garantie statistique ou d’exploitation.
+- **Chronology.** Amorce in July 2026, selection of the best simple reference in September and October, validation outside selection in November. During selection, a reference method must cover at least 95% of the targets received at the first midnight of November. The selected references are ranked based on their intersection. November forecasts continue to incorporate measurements as simulated receptions are received. The peak threshold is the 95th percentile of the hourly level of 2025, set separately for each series. The two atypical days are the 1th and 11th of November.
+- **References.** Persistence of the last received measurement, even at the same civil time the previous day or the previous week. Each comparison score is based solely on available target, reference, and candidate pairs. Each denominator is published. In delayed reception, the strict previous day may be unavailable by construction.
+- **Receipt and losses.** Receipt occurs two hours after the start of the period or 24 hours after the end of the public line. Each operating mode is replayed with two permanent measurement suppressions, at 12 hours and 72 hours, with targets remaining in the score if they appear in the exports. Scores during the loss period and for the following 48 hours are preserved. The receipt times at the producer or at a pipeline station are unknown. The portal indicates a monthly cadence for regional distribution. The two simulated delays represent the replay of potential remote measurements.
+- **Negative benchmarks.** For each series, replace values with reception dates exceeding the cut-off date by `5 × valeur + 500`, then perform the same calculation after removing all such values. Points, boundaries, receipt times, and abstentions must remain identical up to the 11 November cut-off. The tests add the exact periodic profile, the reception at the inclusive emission instant, the delay, the repeated civil time, and the measure-based abstention.
+- **Decision.** Require, for each series and scenario, 95 % of targets on the grid and 95 % of forecasts matched with the reference among these targets. The candidate must strictly reduce the total absolute mean error. The error must not increase at peak points, on atypical days, or during losses. At least twenty peak pairs must be present, with a global coverage of at least 85 %, and intervals covering at least 95 % of the targets. The criteria are thresholds from the aggregate test, without statistical or operational guarantees.
 
-## Résultats sur la réserve
+## Results on the reserve
 
-Pour les cinq séries complètes, le tableau donne la MAE sur les 720 heures de novembre 2026 avec réception horaire. La veille désigne la même heure civile la veille. Les valeurs sont en MWh PCS par créneau d’une heure.
+For the five complete series, the table provides the MAE over 720 hours in November 2026 with hourly reception. The previous day refers to the same civil time of the prior day. Values are in MWh PCS per one-hour period.
 
-| Série | Persistance | Veille | Candidat | Couverture du candidat |
+| Series | Persistence | Previous day | Candidate | Candidate coverage |
 | --- | ---: | ---: | ---: | ---: |
-| Distribution hors Teréga | 3 905,4 | 3 409,1 | 5 102,7 | 88,2 % |
-| Île-de-France | 879,6 | 897,4 | 1 455,3 | 88,3 % |
-| Bretagne | 220,8 | 259,5 | 284,7 | 81,5 % |
-| Grand Est | 493,4 | 476,2 | 747,5 | 88,6 % |
-| Centrales | 892,3 | 2 190,7 | 2 742,1 | 88,5 % |
+| Distribution outside Teréga | 3 905.4 | 3 409.1 | 5 102.7 | 88.2 % |
+| Île-de-France | 879.6 | 897.4 | 1 455.3 | 88.3 % |
+| Brittany | 220.8 | 259.5 | 284.7 | 81.5 % |
+| Grand Est | 493.4 | 476.2 | 747.5 | 88.6 % |
+| Power plants | 892.3 | 2 190.7 | 2 742.1 | 88.5 % |
 
-Le candidat bat la référence sélectionnée sur sept des vingt cas complets en MAE totale. En Bretagne avec réception horaire, l’erreur passe de 373,9 à 283,2 MWh sur les 714 paires avec le profil de la semaine précédente. La couverture tombe sous 85 % et aucune heure ne franchit le seuil de pointe. Dans le Grand Est, les 27 pointes horaires font passer l’erreur de 437,9 à 978,4 MWh face à la veille. Les centrales comptent 252 pointes et l’erreur y passe de 605,7 à 2 294,3 MWh face à la persistance. La distribution hors Teréga, l’Île-de-France et la Bretagne comptent respectivement quatre, neuf et zéro pointes en régime horaire sans pertes, sous les vingt paires requises.
+The candidate beats the selected reference on overall MAE in seven of the twenty complete cases. In Brittany with hourly data reception, error falls from 373.9 to 283.2 MWh across the 714 pairs with the previous week’s profile. Coverage drops below 85 % and no hour exceeds the peak threshold. In Grand Est, the 27 hourly peaks raise the error from 437.9 to 978.4 MWh compared with the previous day. Power plants account for 252 peaks and error there rises from 605.7 to 2 294.3 MWh compared with persistence. Distribution outside Teréga, Île-de-France and Brittany have four, nine and zero peaks respectively under hourly reception without data loss, below the required twenty pairs.
 
-Avec réception différée, toutes les comparaisons avec la veille stricte ont zéro paire. La référence sélectionnée est la semaine précédente pour les sept séries. Sans pertes, le candidat réduit la MAE de cette référence sur quatre des cinq séries complètes. En Bretagne, la MAE augmente de 373,9 à 394,3 MWh sur 714 heures appariées. En Grand Est, la couverture est de 82,2 %. La distribution hors Teréga, l’Île-de-France et les centrales dépassent l’erreur de la référence sur les deux jours atypiques pris ensemble. La comparaison directe avec la persistance reste accessible dans les scores.
+With delayed receipt, every comparison with the strict previous-day baseline yields zero pairs. The selected reference is the previous week for all seven series. Without losses, the candidate reduces the MAE relative to this reference on four of the five complete series. In Brittany, MAE rises from 373.9 to 394.3 MWh over 714 paired hours. In Grand Est, coverage is 82.2 %. Distribution outside Teréga, Île-de-France and power plants exceed the reference error over the two atypical days combined. The scores still include the direct comparison with persistence.
 
-Sur les cinq séries complètes, le candidat émet aux 84 heures des deux pertes, dans chacun des deux régimes. En réception horaire, la veille fournit 36 paires sur ces 84 heures. Face à la référence sélectionnée, l’erreur pendant les pertes augmente pour la distribution hors Teréga, l’Île-de-France, le Grand Est et les centrales. En réception horaire, les centrales passent de 936,5 à 5 967,3 MWh et la Bretagne de 320,4 à 241,9 MWh. Les verdicts considèrent aussi la couverture, les pointes et les dénominateurs du mois.
+Across all five complete series, the candidate issues forecasts for all 84 hours of the two data losses under both regimes. With hourly delivery, the previous-day baseline provides 36 pairs over these 84 hours. Relative to the selected reference, error during data losses increases for distribution outside Teréga, Île-de-France, Grand Est and power plants. With hourly delivery, the error for power plants changes from 936.5 to 5 967.3 MWh and that for Brittany from 320.4 to 241.9 MWh. Verdicts also account for coverage, peaks and monthly denominators.
 
-L’export de novembre ne fournit aucune ligne définitive pour la distribution Teréga nationale ni pour la composante Teréga de l’Occitanie. Pour ces deux séries, les six seules cibles de la grille proviennent du dernier jour gazier d’octobre. Le modèle s’abstient lorsque la dernière donnée dépasse sept jours. Leurs 714 heures sans cible sont comptées dans chaque scénario. Les témoins de retrait et de mutation sont informatifs sur les cinq autres séries et préservent les 410 émissions comparées par série, avec 481 ou 487 mesures futures effectivement modifiées ou supprimées. Les deux séries à six cibles n’ont aucune mesure tardive dans ce témoin.
+The November export provides no definitive lines for the Teréga national distribution network or for the Teréga component of the Occitanie. For these two series, the only six targets from the grid come from the last day of the October gas period. The model abstains when the last data point exceeds seven days. Their 714 hours without targets are counted in each scenario. The withdrawal and mutation reference cases are informative for the five other series and preserve the 410 series-comparable emissions, with 481 or 487 future measurements actually modified or removed. The two series with six targets have no late measurements in this reference case.
 
-L’audit indépendant a relu 20 160 émissions. Il vérifie l’unicité des créneaux, la non-utilisation des réceptions futures, les heures masquées et les erreurs appariées du journal. Sous deux CPU partagés dans Docker, les p95 de calcul étaient compris entre 40 et 490 µs pour le candidat, entre 12 et 123 µs pour les trois références ensemble et entre 53 et 649 µs pour le cycle chronométré avec ingestion. Le maximum du cycle était de 3,30 ms.
+The independent audit reviewed 20,160 emissions. It checks the uniqueness of time slots, the absence of future receptions, masked hours, and paired errors from the log. Under two shared CPUs in Docker, the p95 computation times were between 40 and 490 µs for the candidate, between 12 and 123 µs for the three references combined, and between 53 and 649 µs for the timed cycle including ingestion. The maximum cycle time was 3.30 ms.
 
-## Reproduire
+## Reproduce
 
-Les trois exports historiques de 2023 à 2025 et les exports de janvier à octobre 2026 sont ceux du [protocole D03-26](forecast-d03/resultats26.md#reproduire-sans-modifier-le-gel). Avec leurs chemins absolus dans `HIST` et `INTER` et un chemin hors dépôt dans `PREUVE`, exécuter :
+The three historical exports from 2023 to 2025 and the exports from January to October 2026 are those from the [D03-26 protocol](forecast-d03/resultats26.md#reproduce-without-modifying-the-freeze). With their absolute paths in `HIST` and `INTER` and an external path in `PREUVE`, execute:
 
 ```sh
 S=scripts/forecast-d03/prevoir42
@@ -71,55 +71,55 @@ python3 -B "$S/cli.py" fetch "$PREUVE/novembre"
 python3 -B "$S/cli.py" evaluate "$HIST" "$INTER" "$PREUVE/novembre" "$PREUVE/rejeu"
 ```
 
-La commande `evaluate` vérifie les empreintes des neuf exports, enregistre `scores.json` et `previsions.jsonl.gz`, puis renvoie `0` si tous les critères passent ou `1` en cas de refus. Une erreur de lecture ou de contrat renvoie `2`. Employer des répertoires neufs pour le téléchargement et le rejeu afin de préserver les traces. La performance se mesure selon le [budget CPU partagé](cpu-budget.md). Les temps par émission excluent le chargement, l’écriture des preuves et le calcul des scores. Le temps d’ingestion est relevé séparément, de même que le calcul du candidat et des trois références. Les mesures sont indicatives.
+The command `evaluate` checks the fingerprints of the nine exports, records `scores.json` and `previsions.jsonl.gz`, and returns `0` if all criteria are met or `1` if rejected. A reading or contract error returns `2`. Use new directories for download and replay to preserve traces. Performance is measured according to the [shared CPU budget](cpu-budget.md). Times per emission exclude loading, proof writing, and score computation. Ingestion time is recorded separately, as is the candidate and the three reference computations. Measurements are indicative.
 
-Le modèle n’utilise aucune météo, nomination, mesure de pression ni donnée à un point de livraison. Les exports définitifs servent à l’évaluation avec des réceptions simulées. L’horizon couvre le prochain créneau uniquement.
+The model uses no meteorological data, nominations, pressure measurements, or data at delivery points. Definitive exports are used for evaluation with simulated receptions. The horizon covers only the next time slot.
 
-Les empreintes de l’extraction utilisée et de ses preuves sont conservées ci-dessous. Le téléchargement d’un export révisé peut produire des octets différents. Pour reproduire cette campagne à l’identique, utiliser la copie d’archive correspondant aux trois empreintes. Le journal est reproductible à environnement Python et compression identiques. Les temps de calcul dans les scores varient d’un rejeu à l’autre.
+The fingerprints of the extraction method and its proofs are preserved below. Downloading a revised export may result in different byte counts. To reproduce this campaign identically, use the archive copy corresponding to the three fingerprints. The journal is reproducible under identical Python environment and compression settings. Computation times in the scores vary from one replay to another.
 
-| Pièce | SHA-256 |
+| Piece | SHA-256 |
 | --- | --- |
 | `novembre/centrales.csv` | `501c679ae1c83e6f12c3db16600e6959b79e9920cf7f1462821fd1f8714bae6e` |
 | `novembre/distribution.csv` | `c7c9205ed4808c8161707bf880a6f68f6938c33c9d20f3f060d51435e1cbb817` |
 | `novembre/regional.csv` | `b33092ef3285c9e82e0e3e7008e9d0345beff09aa4e01201c7028c66a7718bd7` |
-| Manifeste du gel | `6231de4feb2c907a40de731becf6ee4a99c4df074df4f61bbbc99f80602f70c8` |
-| Journal compressé | `4befe950504223bc3bba02b14d49349c680ca619adc4f55f8f9f80fc58dc36f2` |
-| Scores de la première campagne | `9f18dbc445f09c96d0da1f816516fa2f6fb97e7113423c1940bb98e2bac4a46d` |
+| Ice freeze manifest | `6231de4feb2c907a40de731becf6ee4a99c4df074df4f61bbbc99f80602f70c8` |
+| Compressed journal | `4befe950504223bc3bba02b14d49349c680ca619adc4f55f8f9f80fc58dc36f2` |
+| Scores from the first campaign | `9f18dbc445f09c96d0da1f816516fa2f6fb97e7113423c1940bb98e2bac4a46d` |
 
-## Repli par sélection en ligne sur une seconde réserve
+## Repli by online selection on a second reserve
 
-La seconde méthode choisit pour chaque émission parmi persistance, veille et semaine. Pour comparer les méthodes actuellement disponibles, elle ne prend que les créneaux des sept derniers jours où ces méthodes avaient émis une prévision et où la consommation est déjà reçue. Le choix minimise l’erreur absolue moyenne avec au moins 48 erreurs communes. En dessous de ce seuil ou en cas d’égalité, l’ordre est persistance, veille, semaine. Au-delà de 48 heures sans donnée et en présence d’une autre référence, la persistance sort de la sélection. Après sept jours sans donnée, le repli s’abstient. L’intervalle empirique de 90 % est calé sur les erreurs déjà reçues du repli émis.
+The second method selects, for each emission, among persistence, watch, and weekly forecasts. To compare currently available methods, it considers only the time slots from the seven most recent days during which these methods issued a forecast and during which consumption data has already been received. The selection minimizes the mean absolute error with at least 48 common errors. Below this threshold or in case of equality, the order is persistence, watch, weekly. Beyond 48 hours without data and in the presence of another reference, persistence is excluded from selection. After seven days without data, the repli abstains. The empirical 90% interval is calibrated on the errors already received from the emitted repli.
 
-La [seconde réserve figée](../../scripts/forecast-d03/prevoir42/repli-plan.json) couvre les 744 heures de décembre 2022. L’export va de janvier 2021 à décembre 2022. Les données de 2021 fixent le seuil de pointe. L’amorce débute en août 2022 et la meilleure référence fixe se choisit sur octobre et novembre 2022. Les deux dates atypiques sont les 25 et 31 décembre. Les délais simulés, les durées des pertes et les critères de décision sont repris de la première campagne. Les règles du repli ont été figées avant lecture des fichiers 2021–2022, après examen des résultats de novembre 2026.
+The [second fixed reserve](../../scripts/forecast-d03/prevoir42/repli-plan.json) covers the 744 hours of December 2022. The export spans from January 2021 to December 2022. The 2021 data set establishes the peak threshold. The initial guess begins in August 2022, and the best fixed reference is selected in October and November 2022. The two atypical dates are December 25 and December 31. Simulated delays, loss durations, and decision criteria are inherited from the first campaign. The repli rules were fixed prior to reading the 2021–2022 files, after reviewing the November 2026 results.
 
-Le premier rejeu renvoie le code `2` et s’arrête à la lecture sur une incohérence entre la somme horaire et le total journalier pour les Pays de la Loire le 29 juin 2021. Cette région ne figure pas dans le plan. Le rejeu projeté renvoie le code scientifique `1`. Il utilise une projection de l’export régional sur les seuls couples opérateur et région fixés dans le plan. La ligne rejetée, les exports sources et leurs empreintes sont conservés. Les valeurs des séries évaluées et les critères du lecteur restent intacts. Le contrôle des totaux s’applique à toutes les lignes de la projection. Avant l’ouverture des scores, le journal a été complété pour inclure la dernière réception utilisée dans le classement des références. Les règles de sélection et les seuils restent ceux du plan initial. Les deux gels sont conservés.
+The first replay returns code `2` and stops at reading an inconsistency between the hourly sum and the daily total for the Pays de la Loire on June 29, 2021. This region is not included in the plan. The projected replay returns scientific code `1`. It uses a regional export projection based only on the operator-region pairs fixed in the plan. The rejected line, source exports, and their fingerprints are preserved. The evaluated series values and the reader's criteria remain unchanged. The total control applies to all lines of the projection. Before score opening, the journal has been completed to include the last reception used in the reference ranking. The selection rules and thresholds remain those of the initial plan. Both gels are preserved.
 
-### Résultats de décembre 2022
+### December 2022 results
 
-**Le repli franchit les critères dans trois cas sur 28 et échoue au critère global.** Il améliore la MAE de la référence sélectionnée sur 21 cas. En réception horaire sans pertes, seuls Teréga et Bretagne passent. En réception différée sans pertes, seules les centrales passent. Les 14 cas avec pertes sont refusés. Les sept séries contiennent chacune 744 cibles et le repli produit une valeur pour chacune des émissions.
+**The rollback exceeds criteria in three out of 28 cases and fails the global criterion.** It improves the MAE of the selected reference on 21 cases. In hourly reception without losses, only Teréga and Brittany pass. In deferred reception without losses, only the power plants pass. The 14 cases with losses are rejected. Each of the seven series contains 744 targets, and the rollback produces a value for each emission.
 
-| Cas accepté | Référence sélectionnée | MAE de référence | MAE du repli | MAE en pointe réf. → repli | Couverture du repli |
+| Accepted case | Selected reference | Reference MAE | Rollback MAE | Peak MAE reference → rollback | Rollback coverage |
 | --- | --- | ---: | ---: | ---: | ---: |
-| Teréga, horaire | Veille | 410,61 | 410,36 | 966,66 → 966,66 | 88,3 % |
-| Bretagne, horaire | Persistance | 230,23 | 225,55 | 355,08 → 330,30 | 90,3 % |
-| Centrales, différée | Semaine | 3 501,73 | 1 790,61 | 1 938,02 → 1 885,38 | 94,8 % |
+| Teréga, hourly | Previous day | 410.61 | 410.36 | 966.66 → 966.66 | 88.3 % |
+| Brittany, hourly | Persistence | 230.23 | 225.55 | 355.08 → 330.30 | 90.3 % |
+| Power plants, deferred | Week | 3 501.73 | 1 790.61 | 1 938.02 → 1 885.38 | 94.8 % |
 
-Ces trois comparaisons comptent chacune 744 paires. Leurs pointes en comptent respectivement 32, 103 et 272. Les différences de MAE sont mesurées en MWh PCS par créneau d’une heure. En réception différée sans pertes, l’Île-de-France illustre le critère de pointe. La MAE générale baisse de 3 943,3 à 2 825,0 MWh face à la semaine précédente. Sur 97 pointes, l’erreur monte de 3 659,1 à 3 775,0 MWh. La couverture globale vaut 74,3 %. Sur l’ensemble des scénarios, 20 couvertures sont sous le minimum de 85 %.
+These three comparisons each count 744 pairs. Their peaks respectively count 32, 103, and 272. The MAE differences are measured in MWh PCS per one-hour slot. In deferred reception without losses, Île-de-France illustrates the peak criterion. The general MAE decreases from 3,943.3 to 2,825.0 MWh compared to the previous week. On 97 peaks, the error increases from 3,659.1 to 3,775.0 MWh. The overall coverage is 74.3%. Across all scenarios, 20 coverages are below the minimum of 85%.
 
-Pendant les pertes, l’erreur du repli dépasse celle de la référence dans neuf cas sur quatorze. En Bretagne avec réception horaire, elle passe de 626,4 à 912,0 MWh sur les 84 paires avec la persistance. La distribution hors Teréga améliore l’erreur en perte avec réception différée, de 19 700,2 à 17 331,9 MWh sur les 84 paires avec la semaine. Certaines références saisonnières disparaissent avec les pertes. Les cas qui les sélectionnent peuvent n’avoir que 660 paires au lieu de 744, sous les 95 % exigés. Chaque verdict tient aussi compte du risque de pointe, de la couverture et des jours atypiques.
+During losses, the error of the recovery exceeds that of the reference in nine out of fourteen cases. In Brittany with hourly reception, it increases from 626.4 to 912.0 MWh across the 84 pairs with persistence. The off-Téréga distribution improves the loss error with deferred reception, decreasing from 19,700.2 to 17,331.9 MWh across the 84 pairs with the week. Some seasonal references disappear with losses. The cases selecting them may have only 660 pairs instead of the required 744, below the 95% threshold. Each verdict also takes into account peak risk, coverage, and atypical days.
 
-L’audit indépendant a relu 20 832 émissions. Les sept témoins négatifs conservent leurs 361 sorties jusqu’à la coupure, avec 505 à 511 valeurs futures modifiées ou supprimées par série. Sous deux CPU partagés dans Docker, le p95 du calcul incrémental propre au repli va de 127 à 482 µs selon le cas. Le maximum relevé vaut 24,94 ms. Ce temps inclut la réception des erreurs et le choix de la référence. Le calcul des références elles-mêmes est mesuré dans la première campagne.
+The independent audit reviewed 20,832 emissions. The seven negative benchmarks retain their 361 outputs until the cutoff, with 505 to 511 future values modified or removed per series. Under two shared CPUs in Docker, the 95th percentile of the incremental recovery-specific computation ranges from 127 to 482 µs depending on the case. The maximum observed value is 24.94 ms. This time includes error reception and reference selection. The computation of the references themselves is measured in the first campaign.
 
-Les séries nationales et régionales se recouvrent. Les deux réserves portent sur des dates disjointes et les méthodes ont des critères d’essai communs. Les résultats restent propres aux agrégats, aux fenêtres et aux délais simulés. Ils ne constituent ni un essai à un point de livraison ni une validation en exploitation.
+National and regional series overlap. The two reserves cover disjoint dates and share common testing criteria. Results remain specific to aggregates, time windows, and simulated durations. They neither constitute a delivery point test nor a field validation.
 
-Le même CSV qu’en première campagne permet d’émettre avec le repli :
+The same CSV as in the first campaign enables emission with recovery:
 
 ```sh
 python3 -B scripts/forecast-d03/prevoir42/repli.py predict mesures.csv \
   --issue 2022-12-12T10:00:00Z
 ```
 
-Pour reproduire la seconde réserve, créer un répertoire `BRUT` avec les exports de 2021 et 2022 des trois jeux précédents. Utiliser l’API CSV ODRÉ de chaque jeu avec les paramètres ci-dessous. Le dossier `BRUT` doit contenir `distribution.csv`, `regional.csv` et `centrales.csv`. Comparer les empreintes des fichiers bruts au relevé de la campagne.
+To reproduce the second reserve, create a directory `BRUT` containing the 2021 and 2022 exports of the three previous datasets. Use the CSV ODRÉ API of each dataset with the parameters below. The directory `BRUT` must contain `distribution.csv`, `regional.csv`, and `centrales.csv`. Compare the fingerprints of the raw files against the campaign record.
 
 ```sh
 mkdir "$BRUT"
@@ -140,13 +140,13 @@ python3 -B "$S/repli_sources.py" "$BRUT" "$PREUVE/projection-2022"
 python3 -B "$S/repli.py" evaluate "$PREUVE/projection-2022" "$PREUVE/rejeu-2022"
 ```
 
-| Pièce | SHA-256 |
+| Piece | SHA-256 |
 | --- | --- |
-| Manifeste du gel initial du repli | `08f77f5c4a22c44d41b728845f66623625f99bdbafe2e08d5d8f5e5e913d1ae5` |
-| Manifeste du gel du rejeu projeté | `4d84b87cb2925db37a822a266867079ec0822e5c92e7ce127aaf211dcc58b80c` |
-| Export centrales brut | `a8636097975c06e230ce06c9c00fc5ae8127f078c7c510631d2f3180dd4e5323` |
-| Export distribution brut | `a3fa1afa038b21ef94f10375c1b776e3a172dd24187a8058fc78b5bf9daa587d` |
-| Export régional brut | `d1ed540c51534201ae21c78abc4c85240d18933a0089cb87109f02f6c604118d` |
-| Export régional projeté | `ab4681f11825529fe9157eabdbf873a1be0bae87b8fac5610916d45399bcb7f1` |
-| Journal compressé du repli | `0c4bd813481ce4d69f1b81e45b89acd07191eedc161412913a7e0ce2363d73a8` |
-| Scores du repli | `b5db6e2ec64f9a5b02f0ba7a4d5362568fcdbcfbcc87b7f778c8e735ef70c0b3` |
+| Manifest of initial recovery freeze | `08f77f5c4a22c44d41b728845f66623625f99bdbafe2e08d5d8f5e5e913d1ae5` |
+| Manifest of projected replay freeze | `4d84b87cb2925db37a822a266867079ec0822e5c92e7ce127aaf211dcc58b80c` |
+| Raw central exports | `a8636097975c06e230ce06c9c00fc5ae8127f078c7c510631d2f3180dd4e5323` |
+| Raw distribution exports | `a3fa1afa038b21ef94f10375c1b776e3a172dd24187a8058fc78b5bf9daa587d` |
+| Raw regional exports | `d1ed540c51534201ae21c78abc4c85240d18933a0089cb87109f02f6c604118d` |
+| Projected regional exports | `ab4681f11825529fe9157eabdbf873a1be0bae87b8fac5610916d45399bcb7f1` |
+| Compressed journal of recovery | `0c4bd813481ce4d69f1b81e45b89acd07191eedc161412913a7e0ce2363d73a8` |
+| Recovery scores | `b5db6e2ec64f9a5b02f0ba7a4d5362568fcdbcfbcc87b7f778c8e735ef70c0b3` |

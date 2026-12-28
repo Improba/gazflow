@@ -1,131 +1,67 @@
-# R21 · Rupture sur un réseau de recherche à deux sorties
+# R21 · Failure on a two-output search network
 
-**À stock initial égal, le côté ramifié rejette 108 g de moins en
-449,36 ms** dans le calcul sans frottement à 512 cellules par L. Une
-branche courte renvoie l'onde plus tôt. Le classement des pressions aux
-deux lèvres change en cours de décharge. Ce résultat porte sur une
-géométrie de recherche et un gaz parfait. Les mesures d'azote ne
-couvrent que le tube droit au premier passage. Le [refus E06](../README.md)
-reste nécessaire.
+**With the same initial inventory, the branched side releases 108 g less in 449.36 ms** in the frictionless calculation at 512 cells per L. A short branch sends the wave earlier. The pressure rankings at both ends change during discharge. This result refers to a search geometry and an ideal gas. Nitrogen measurements cover only the straight tube during the first pass. The [rejection E06](../README.md) remains necessary.
 
-[Protocole avant calcul](protocole.md) · [Complément exploratoire](complement.md)
-· [Modèle et dérivation](methode.md) · [Résultats détaillés](resultats.json)
+[Pre-calculation protocol](protocole.en.md) · [Exploratory supplement](complement.en.md) · [Model and derivation](methode.md) · [Detailed results](resultats.json)
 
-## Quand les deux décharges se séparent-elles ?
+## When do the two discharges separate?
 
-Le réseau est au repos à 5,13 MPa absolus. La rupture crée deux sorties
-instantanées de pleine section. La conduite G est droite avec un fond
-fermé à L = 61,654 m. La conduite D se sépare à L/2 en deux branches de
-demi-section. Leurs fonds sont à 0,75 L et 1,25 L de la coupure.
-Les deux côtés contiennent initialement 4,92044 kg chacun. Le tableau
-porte sur le cas sans frottement. Les pressions sont en MPa absolus.
+The network is at rest at 5.13 MPa absolute. The rupture creates two instantaneous full-section exits. Pipe G is straight with a closed bottom at L = 61.654 m. Pipe D splits at L/2 into two half-section branches. Their bottoms are located at 0.75 L and 1.25 L from the cut. Each side initially contains 4.92044 kg. The table refers to the frictionless case. Pressures are in MPa absolute.
 
-| Temps (ms) | Lèvre G | Lèvre D | Perte G (kg) | Perte D (kg) |
+| Time (ms) | G End | D End | Pressure Loss G (kg) | Pressure Loss D (kg) |
 |---:|---:|---:|---:|---:|
-| 112,34 | 1,432 | 1,432 | 1,0286 | 1,0286 |
-| 224,68 | 1,432 | 1,432 | 2,0585 | 2,0585 |
-| 235,91 | 1,432 | 1,396 | 2,1615 | 2,1609 |
-| 269,62 | 1,432 | 1,171 | 2,4705 | 2,4403 |
-| 314,55 | 1,369 | 1,019 | 2,8813 | 2,7651 |
-| 359,49 | 0,944 | 0,941 | 3,2199 | 3,0617 |
-| 404,42 | 0,686 | 0,827 | 3,4712 | 3,3368 |
-| 449,36 | 0,520 | 0,614 | 3,6658 | 3,5581 |
+| 112.34 | 1.432 | 1.432 | 1.0286 | 1.0286 |
+| 224.68 | 1.432 | 1.432 | 2.0585 | 2.0585 |
+| 235.91 | 1.432 | 1.396 | 2.1615 | 2.1609 |
+| 269.62 | 1.432 | 1.171 | 2.4705 | 2.4403 |
+| 314.55 | 1.369 | 1.019 | 2.8813 | 2.7651 |
+| 359.49 | 0.944 | 0.941 | 3.2199 | 3.0617 |
+| 404.42 | 0.686 | 0.827 | 3.4712 | 3.3368 |
+| 449.36 | 0.520 | 0.614 | 3.6658 | 3.5581 |
 
-![Pressions simulées aux deux lèvres de 11,23 à 449,36 ms](courbes.svg)
+![Simulated pressures at both ends from 11.23 to 449.36 ms](courbes.svg)
 
-Les premiers retours vers les lèvres sont attendus vers 233 ms côté D
-et 311 ms côté G, sous l'hypothèse d'une transmission sans retard au
-séparateur. À la fin du calcul, les cellules voisines des fonds de la
-branche courte et de la branche longue sont à 0,530 et 1,176 MPa.
-Si les deux branches ont la même longueur L/2, les pressions retrouvent
-celles du tube droit à chaque pas sur N = 128, à 10⁻¹⁰ p₀ près.
+The first returns to the ends are expected at 233 ms on side D and 311 ms on side G, under the assumption of instantaneous transmission at the separator. At the end of the calculation, the cells adjacent to the bottoms of the short and long branches are at 0.530 and 1.176 MPa, respectively. If both branches have the same length L/2, the pressures recover those of the straight tube at each step on N = 128, to within 10⁻¹⁰ p₀.
 
-## Que vérifie le raffinement ?
+## What does refinement verify?
 
-N désigne le nombre de cellules par L. Le pas est divisé par deux avec
-la largeur de maille. Avant réflexion, la référence est la détente
-analytique intégrée par cellule. Après réflexion à 449,36 ms, la
-solution par hodographe ne sert que sur les trois derniers quarts de G.
-Sur l'ensemble du réseau, on compare aussi les grilles successives à
-la même date. Les deux dernières colonnes comparent N à 2N.
+N denotes the number of cells per L. The time step is halved with the cell width. Initially, the reference is the cell-integrated analytical expansion. After reflection at 449.36 ms, the hodograph solution is used only on the last three quarters of G. Across the entire network, successive grids are also compared at the same time. The last two columns compare N to 2N.
 
-| N | Erreur moyenne avant réflexion G et D (Pa) | Erreur sur masse émise par côté (g) | Après réflexion G, hodographe (Pa) | Écart G (Pa) | Écart D (Pa) |
+| N | Average error before reflection G and D (Pa) | Error on mass emitted per side (g) | After reflection G, hodograph (Pa) | Difference G (Pa) | Difference D (Pa) |
 |---:|---:|---:|---:|---:|---:|
-| 64 | 48 523 et 48 522 | 9,775 | 15 745 | 8 170 | 7 023 |
-| 128 | 24 449 | 5,051 | 7 648 | 4 074 | 3 401 |
-| 256 | 12 273 | 2,566 | 3 790 | 2 070 | 1 695 |
-| 512 | 6 148 | 1,293 | 1 895 |  |  |
+| 64 | 48 523 and 48 522 | 9.775 | 15 745 | 8 170 | 7 023 |
+| 128 | 24 449 | 5.051 | 7 648 | 4 074 | 3 401 |
+| 256 | 12 273 | 2.566 | 3 790 | 2 070 | 1 695 |
+| 512 | 6 148 | 1.293 | 1 895 |  |  |
 
-Les derniers ordres en pression valent 0,997 avant réflexion et 1,000
-sur la portion comparée à l'hodographe. Sur les grilles successives,
-ils valent 0,977 côté G et 1,005 côté D. La masse émise avant réflexion,
-à 112,34 ms, converge avec un dernier ordre de 0,989. En revanche,
-**le défaut du minimum de pression à l'ouverture atteint 44,23 kPa
-sur les quatre maillages**. Ce défaut local de démarrage subsiste,
-comme dans le [banc d'amorçage](../detente/amorcage/README.md).
+The latest pressure orders amount to 0.997 before reflection and 1.000 on the compared portion versus the hodograph. On successive meshes, they are 0.977 on side G and 1.005 on side D. The emitted mass before reflection, at 112.34 ms, converges with a final order of 0.989. Conversely, **the defect of the minimum pressure at the opening reaches 44.23 kPa on the four meshes**. This local startup defect persists, as in the [benchmark setup](../detente/amorcage/README.md).
 
-## Sensibilité au frottement
+## Friction sensitivity
 
-La variante applique le facteur de Darcy constant 0,010 du
-[banc à paroi adiabatique](../detente/paroi/README.md). À 449,36 ms,
-le total émis passe de **7,224 à 5,112 kg**. L'ordre des pressions de
-lèvre s'inverse sur les quatre grilles. Sans frottement, G est en
-dessous de D de 93,55 à 93,63 kPa. Avec frottement, G est au-dessus de
-D de 10,57 à 11,15 kPa. La comparaison porte sur cet instant précis.
+The variant applies a constant Darcy factor of 0.010 from the [adiabatic wall benchmark](../detente/paroi/README.md). At 449.36 ms, the total emitted mass drops from **7.224 to 5.112 kg**. The pressure order at the lip reverses on the four meshes. Without friction, G is below D by 93.55 to 93.63 kPa. With friction, G is above D by 10.57 to 11.15 kPa. The comparison refers to this specific instant.
 
-| Variante à N = 512 | Côté | Perte (kg) | Stock restant (kg) | Énergie émise (kJ) | Pression à la lèvre (MPa) |
+| Variant with N = 512 | Side | Loss (kg) | Remaining inventory (kg) | Energy emitted (kJ) | Pressure at the lip (MPa) |
 |---|---|---:|---:|---:|---:|
-| Sans frottement | G | 3,66582 | 1,25462 | 873,84 | 0,5201 |
-| Sans frottement | D | 3,55810 | 1,36234 | 841,91 | 0,6137 |
-| Darcy 0,010 | G | 2,58796 | 2,33248 | 647,86 | 0,5606 |
-| Darcy 0,010 | D | 2,52378 | 2,39666 | 625,09 | 0,5500 |
+| Without friction | G | 3.66582 | 1.25462 | 873.84 | 0.5201 |
+| Without friction | D | 3.55810 | 1.36234 | 841.91 | 0.6137 |
+| Darcy 0.010 | G | 2.58796 | 2.33248 | 647.86 | 0.5606 |
+| Darcy 0.010 | D | 2.52378 | 2.39666 | 625.09 | 0.5500 |
 
-Avec frottement, les derniers écarts de pression entre grilles à
-449,36 ms sont de 2 236 Pa sur G et 2 193 Pa sur D. Les ordres
-correspondants sont de 1,133 et 1,121. La paroi exerce une impulsion
-de +869,10 N·s sur G et +882,00 N·s sur D, à ajouter aux impulsions
-de frontière de −992,24 et −1 012,90 N·s. Le modèle maintient l'énergie
-totale lors de ce freinage.
+With friction, the last pressure differences between meshes at 449.36 ms are 2,236 Pa on G and 2,193 Pa on D. The corresponding orders are 1.133 and 1.121. The wall exerts an impulse of +869.10 N·s on G and +882.00 N·s on D, to be added to the boundary impulses of −992.24 and −1,012.90 N·s. The model preserves total energy during this braking phase.
 
-Sur les onze trajectoires, les résidus maximaux aux instants contrôlés
-restent sous 1,14 × 10⁻¹³ kg, 3,98 × 10⁻¹⁰ N·s et 5,15 × 10⁻⁹ J,
-avec un CFL maximal de 0,340. Le vérificateur contrôle chaque tronçon,
-le raccord et chaque côté complet. Des tests introduisent des erreurs
-qui se compensent dans le bilan global. Ces contrôles ne valident pas
-le coefficient de frottement, l'ouverture instantanée, le mélange dans
-la maille de jonction ou l'absence de transfert de chaleur.
+On the eleven trajectories, the maximum residuals at controlled instants remain below 1.14 × 10⁻¹³ kg, 3.98 × 10⁻¹⁰ N·s, and 5.15 × 10⁻⁹ J, with a maximal CFL of 0.340. The checker monitors each pipe segment, each joint, and each full side. Tests introduce errors that cancel out in the global balance. These checks do not validate the friction coefficient, the instantaneous opening, the mixing within the junction cell, or the absence of heat transfer.
 
-## Confrontation aux premiers passages sur azote
+## Comparison with initial nitrogen passes
 
-Sur le tube droit sans frottement à N = 1 024 et 2 048, on réemploie
-les [55 délais archivés](../detente/trajet/delais.json) à partir de
-PT201, les baisses de 2, 5, 10, 15 et 20 bar et le même arrêt à
-169,999 ms sur l'horloge de mesure. Chaque pression simulée est interpolée
-entre centres et chaque passage entre instants successifs. Le [classement
-E06](../detente/trajet/delais.py) conserve les observations censurées.
+On reuses the [archived delays 55](../detente/trajet/delais.json) on the frictionless pipe to the right with N = 1 024 and 2 048, starting from PT201, the pressure drops of 2, 5, 10, 15 and 20 bar, and the same stop at 169.999 ms on the measurement clock. Each simulated pressure is interpolated between centers and each passage between successive time instants. The [ranking E06](../detente/trajet/delais.py) preserves censored observations.
 
-Aux deux résolutions, **42 passages appariés, 9 absences communes et
-4 prédictions de passage sans observation dans la fenêtre**. Ces quatre
-écarts concernent PT213 et PT214 à 15 bar, PT212 et PT213 à 20 bar.
-L'erreur absolue moyenne des 42 délais appariés passe de 1,994 à
-2,015 ms. Sur les 55 délais bornés à la fenêtre, elle passe de 4,187
-à 4,200 ms. L'affinement du calcul ne résout pas ce désaccord.
-Cette comparaison réutilise un essai connu, sans ajustement de loi.
-Aucun capteur ne contrôle les pressions du cas ramifié.
+At both resolutions, **42 matched passages, 9 common absences, and 4 predictions of passage without observation within the window**. These four discrepancies pertain to PT213 and PT214 at 15 bar, PT212 and PT213 at 20 bar. The mean absolute error of the 42 matched delays increases from 1.994 to 2.015 ms. For the 55 bounded delays within the window, it increases from 4.187 to 4.200 ms. Refining the calculation does not resolve this discrepancy. This comparison reuses a known test without adjusting the model law. No sensor controls the pressures in the branched case.
 
-Données dérivées de S. T. Munkejord, A. Austegard, H. Deng, M. Hammer,
-H. G. J. Stang et S. W. Løvseth, [SINTEF, 2020](https://doi.org/10.5281/zenodo.3928227),
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Le
-[traitement E06](../detente/trajet/README.md) décrit les horloges et
-l'extraction des positions et des premiers passages.
+Data derived from S. T. Munkejord, A. Austegard, H. Deng, M. Hammer, H. G. J. Stang, and S. W. Løvseth, [SINTEF, 2020](https://doi.org/10.5281/zenodo.3928227), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The [E06 processing](../detente/trajet/README.md) describes the clocks and the extraction of positions and first passages.
 
-## Rejeu
+## Replay
 
-Depuis la racine du dépôt. Le [programme Rust](../../../../../../back/crates/gazflow-core/examples/rupture40.rs)
-est autonome. Le rejeu emploie Rust 1.88 dans le conteneur backend. Le [vérificateur](verifier.py) utilise la bibliothèque
-standard Python et les références E06 versionnées. Il contrôle les
-bilans et les ordres observés, puis produit le JSON. Les derniers
-chiffres peuvent varier selon la plateforme.
+Starting from the root of the deposit. The [Rust program](../../../../../../back/crates/gazflow-core/examples/rupture40.rs) is autonomous. The replay uses Rust 1.88 within the backend container. The [validator](verifier.py) employs the Python standard library and versioned references to E06. It checks balances and observed orders, then generates the JSON. The final digits may vary depending on the platform.
 
 ```sh
 set -eu
@@ -144,9 +80,4 @@ cmp "$d/resultats.json" "$tmp/rejeu.json"
 python3 -B "$d/courbes.py" | cmp "$d/courbes.svg" -
 ```
 
-Le JSON donne les deux côtés dans l'ordre G, D. Les pressions intermédiaires
-sont prises au milieu de G et du tronc D. Les quatre dernières cellules
-correspondent à G, au tronc D, à la branche courte et à la branche longue.
-Les impulsions de frontière et de freinage s'ajoutent, selon les
-[conventions de signe locales](methode.md). Les courbes à N = 512
-contiennent 40 instants espacés de L/(16c₀).
+The JSON provides both sides in the order G, D. Intermediate pressures are taken at the midpoint between G and the trunk D. The last four cells correspond to G, the trunk D, the short branch, and the long branch. Boundary and braking impulses are added according to the [local sign conventions](methode.md). The curves at N = 512 contain 40 time instants spaced by L/(16c₀).

@@ -1,38 +1,17 @@
-# Viscosité des mélanges méthane-hydrogène (V2)
+# Viscosity of methane-hydrogen mixtures (V2)
 
-Les 15 points proviennent des tableaux 6 à 10 d'Owuna et al. (2024). Les propriétés mesurées
-au viscosimètre capillaire sont exprimées en Pa·s. Les fractions molaires, les températures
-et les pressions absolues sont reprises telles que publiées, avec conversion des MPa en Pa.
-Les points couvrent 0, 10, 19,97, 50,19 et 100 % H₂, 273 à 324 K et 10,7 à 247,5 bar.
-Article : Owuna, Chapoy, Ahmadi et Burgass, *Viscosity of Hydrogen and Methane Blends:
-Experimental and Modelling Investigations*, International Journal of Thermophysics 45,
-article 119 (2024), CC BY 4.0.
-[Article et tableaux](https://doi.org/10.1007/s10765-024-03394-4)
+The 15 points come from Tables 6 to 10 of Owuna et al. (2024). Capillary viscometer-measured properties are expressed in Pa·s. Mole fractions, temperatures, and absolute pressures are taken as published, with conversion of MPa to Pa. The points cover 0, 10, 19.97, 50.19, and 100% H₂, 273 to 324 K, and 10.7 to 247.5 bar. Article: Owuna, Chapoy, Ahmadi, and Burgass, *Viscosity of Hydrogen and Methane Blends: Experimental and Modelling Investigations*, International Journal of Thermophysics 45, Article 119 (2024), CC BY 4.0. [Article and tables](https://doi.org/10.1007/s10765-024-03394-4)
 
-La comparaison associe l'incertitude expérimentale élargie du point à la dispersion de la
-corrélation. Pour les trois mélanges, le terme relatif est l'AARD publié de la corrélation LJ.
-Pour le contrôle au méthane, il vient de la dispersion LGE. Pour le contrôle en hydrogène
-pur, il correspond à la plus grande dispersion publiée pour les trois mélanges étudiés.
+The comparison associates the expanded experimental uncertainty of each point with the dispersion of the correlation. For the three mixtures, the relative term is the AARD published by the LJ correlation. For methane control, it comes from the LGE dispersion. For pure hydrogen control, it corresponds to the largest dispersion reported for the three studied mixtures.
 
-| Points, dans l'ordre des identifiants | Incertitudes élargies, µPa·s | Dispersion relative |
+| Points in order of identifier | Expanded uncertainties, µPa·s | Relative dispersion |
 |---|---|---|
-| 01, 02, 03 | 0,44 / 0,59 / 0,49 | 2,7 % |
-| 04, 05, 06 | 0,50 / 0,60 / 0,50 | 2,39 % |
-| 07, 08, 09 | 0,64 / 0,69 / 0,78 | 3,15 % |
-| 10, 11, 12 | 0,41 / 0,46 / 0,47 | 3,87 % |
-| 13, 14, 15 | 0,27 / 0,28 / 0,29 | 3,87 % |
+| 01, 02, 03 | 0.44 / 0.59 / 0.49 | 2.7 % |
+| 04, 05, 06 | 0.50 / 0.60 / 0.50 | 2.39 % |
+| 07, 08, 09 | 0.64 / 0.69 / 0.78 | 3.15 % |
+| 10, 11, 12 | 0.41 / 0.46 / 0.47 | 3.87 % |
+| 13, 14, 15 | 0.27 / 0.28 / 0.29 | 3.87 % |
 
-Le seuil par point, en Pa·s, est la somme de l'incertitude élargie convertie et de la
-viscosité expérimentale multipliée par la dispersion relative. Le champ
-`absolute_tolerance` contient ce seuil total et `relative_tolerance` vaut zéro.
-Le harnais et le test Rust comparent donc le même seuil.
-[Corrélation LGE](https://doi.org/10.2118/1340-PA)
+The threshold per point in Pa·s is the sum of the expanded uncertainty converted and the experimental viscosity multiplied by the relative dispersion. The field `absolute_tolerance` contains this total threshold and `relative_tolerance` is zero. Thus, the harness and the Rust test compare the same threshold. [Correlation LGE](https://doi.org/10.2118/1340-PA)
 
-GazFlow calcule la masse volumique par GERG et injecte le résultat dans LGE ou dans
-l'approximation à un fluide de Galliéro. L'écart relatif maximal observé sur les quinze points
-est 4,04 %. Depuis l'ajout de la transition continue entre LGE et Lennard–Jones pour moins de
-1 % d'H₂, ce résultat est inchangé : le méthane pur reste sous LGE et tous les mélanges mesurés
-contiennent au moins 10 % d'H₂. Le cas ne qualifie pas les traces d'H₂, la plage de transition
-ni les espèces ajoutées par Svehla (1962) et Chung et al. (1988). Il ne qualifie pas non plus les mélanges à haute teneur en CO₂, les états diphasiques,
-ou les plages de composition et de température absentes des mesures.
-[Test d'intégration](../../../../../back/crates/gazflow-core/tests/gas_transport.rs)
+GazFlow computes the density using GERG and injects the result into LGE or the Galliéro fluid approximation. The maximum relative deviation observed across the fifteen points is 4.04 %. Since the addition of the continuous transition between LGE and Lennard–Jones for less than 1 % H₂, this result has remained unchanged: pure methane remains in the LGE regime and all measured mixtures contain at least 10 % H₂. The case does not qualify hydrogen traces, the transition range, nor the species added by Svehla (1962) and Chung et al. (1988). It also does not qualify high CO₂ content mixtures, two-phase states, or composition and temperature ranges absent from the measurements. [Integration test](../../../../../back/crates/gazflow-core/tests/gas_transport.rs)

@@ -1,59 +1,21 @@
-# Triangle d’Osiadacz, comparaison graphique exploratoire
+# Osiadacz triangle, exploratory graphical comparison
 
-Protocole arrêté avant simulation sur la révision `c13a0a3`. La seule
-entrée du calcul est [reference-input.json](reference-input.json). Voir
-[la fiche des données](README.md) et [Pambour et al., §4.1](https://pure.rug.nl/ws/files/38988366/An_integrated_transient_model_for_simulating_the_operation_of_natural_gas_transport_systems.pdf#page=12).
-Le programme ne lit aucune valeur graphique et n’ajuste aucun paramètre.
-Le cas garde son statut V4 partiel.
+The stopping protocol was triggered before simulation on revision `c13a0a3`. The only input to the calculation is [reference-input.json](reference-input.json). See [the data sheet](README.md) and [Pambour et al., §4.1](https://pure.rug.nl/ws/files/38988366/An_integrated_transient_model_for_simulating_the_operation_of_natural_gas_transport_systems.pdf#page=12). The program reads no graphical values and adjusts no parameters. The case retains its status as partial V4.
 
-## Choix fixés
+## Fixed choices
 
-- Cas principal, Papay direct, Colebrook-White, efficacité 1, une maille par
-  conduite et pas de 180 s. Le gaz est homogène à 278 K et sa viscosité
-  constante de 10⁻⁵ Pa·s. Les équations de GazFlow conservent le stockage,
-  sans inertie locale ni convection dans la quantité de mouvement.
-- La composition, les constantes pseudo-critiques et la masse volumique
-  standard ne sont pas publiées dans la fiche de ce cas. On interprète la
-  densité relative de 0,6 comme le rapport idéal des masses molaires, avec
-  28,96546 g/mol pour l’air selon `gas/calorific.rs`. L’EOS reçoit cette masse
-  molaire et les paramètres de test de `gazflow-core/tests/gas_validation.rs`,
-  soit 4,6 MPa, 190 K et 2 200 J/(kg·K) pour la capacité thermique idéale.
-  Ces constantes sont des hypothèses. La composition auxiliaire de l’API,
-  méthane pur, n’intervient ni dans Papay à masse molaire fixée ni dans la
-  viscosité imposée. L’EOS calcule aussi la masse volumique à 101 325 Pa
-  et 273,15 K. Le choix du frottement et l’efficacité ne sont pas connus
-  pour la simulation de référence.
-- Départ stationnaire propre à chaque grille, pression de 50 bar absolus en
-  1, soutirages positifs de la fiche convertis en injections massiques
-  négatives. Interpolation linéaire entre les cinq horaires de la fiche.
-  Intégration TR-BDF2 à pas imposé, tolérances par défaut de GazFlow.
-- Pour chaque loi, couples (tronçons par conduite, pas en s) fixés à
-  (1, 180), (1, 90), (10, 180), (20, 180) et (20, 90).
-  Seconde loi de sensibilité, Darcy constant de 0,012 attribué à Osiadacz.
-  Elle ne constitue pas un réglage de SIMONE. Comparer les maillages à pas
-  égal et les pas à maillage égal. Conserver tous les résultats, y compris
-  les désaccords. L’incertitude de lecture des débits de ±0,3 Sm³/s reste
-  distincte des critères de convergence du solveur.
+- Main case: Papay direct, Colebrook-White, efficiency 1, one cell per pipe and a time step of 180 s. The gas is homogeneous at 278 K with a constant viscosity of 10⁻⁵ Pa·s. The GazFlow equations preserve linepack storage, without local inertia or convection in the momentum equation.
+- The composition, the pseudo-critical constants, and the standard density are not published in the case sheet. The relative density of 0.6 is interpreted as the ideal ratio of molar masses, with 28.96546 g/mol for air according to `gas/calorific.rs`. The EOS receives this molar mass and the test parameters of `gazflow-core/tests/gas_validation.rs`, namely 4.6 MPa, 190 K, and 2 200 J/(kg·K) for the ideal specific heat capacity. These constants are assumptions. The auxiliary composition of the API, pure methane, does not participate in Papay with fixed molar mass nor in the imposed viscosity. The EOS also calculates the density at 101 325 Pa and 273.15 K. The friction model and efficiency are not known for the reference simulation.
+- Steady-state start for each grid, pressure of 50 bar absolute at time 1, positive withdrawals from the data sheet converted into negative mass injections. Linear interpolation between the five hourly points in the data sheet. Integration using TR-BDF2 with fixed time step, default tolerances from GazFlow.
+- For each law, the couples (segments per pipe, time step in s) are fixed at (1, 180), (1, 90), (10, 180), (20, 180), and (20, 90). Second sensitivity law, Darcy constant of 0.012 assigned to Osiadacz. It does not constitute a SIMONE tuning parameter. Compare meshes with equal step size and equal mesh spacing. Preserve all results, including discrepancies. The uncertainty in flow rate readings of ±0.3 Sm³/s remains distinct from the solver convergence criteria.
 
-## Sortie
+## Output
 
-Chaque tronçon est une conduite à une maille. Les nœuds auxiliaires
-n’imposent ni pression ni débit. Cela conserve la fermeture sans inertie
-lors des raffinements. Les débits signés suivent les orientations 1 vers 3,
-1 vers 2 et 2 vers 3. La moyenne spatiale de chaque conduite additionne
-les demi-sommes des débits aux deux extrémités de ses tronçons de même
-longueur et divise par leur nombre. Le débit entrant est la somme des
-deux débits amont, contrôlée contre l’injection au nœud 1. Les volumes
-utilisent tous la même masse volumique standard.
+Each segment is a pipe with one cell. Auxiliary nodes impose neither pressure nor flow rate. This preserves closure without inertia during mesh refinement. Signed flows follow the directions 1 to 3, 1 to 2, and 2 to 3. The spatial average of each pipe adds the half-sums of the flows at both ends of its segments of equal length and divides by the number of such segments. The inlet flow is the sum of the two upstream flows, controlled against injection at node 1. All volumes use the same standard volumetric density.
 
-Le programme écrit dix lignes JSON, une par combinaison. Les 49 observations
-de chaque ligne couvrent 0 à 24 h par demi-heure, état initial compris.
-`linepack_msm3` est le stock total en millions de Sm³, `linepack_kg` la
-masse et `balance_kg` le défaut de conservation cumulé signé à la date.
-`max_balance_kg` couvre tous les pas acceptés. Les pressions sont absolues.
+The program writes ten JSON lines, one per combination. The 49 observations in each line cover hours from 0 to 24 in half-hour intervals, including the initial state. `linepack_msm3` is the total inventory in millions of Sm³, `linepack_kg` is the mass, and `balance_kg` is the signed cumulative conservation deficit at the date. `max_balance_kg` covers all accepted steps. Pressures are absolute.
 
-Dans le conteneur backend, depuis le répertoire `back`, avec le dossier
-documentaire monté ou un chemin d’entrée équivalent, utiliser un fil.
+In the backend container, from the directory `back`, with the documentation folder mounted or an equivalent input path, use a thread.
 
 ```sh
 export RAYON_NUM_THREADS=1 OMP_NUM_THREADS=1

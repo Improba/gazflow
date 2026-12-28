@@ -1,76 +1,27 @@
-# Maintenir les preuves scientifiques
+# Maintain scientific evidence
 
-La [fiche du modèle](../README.md) décrit les équations et renvoie à leur
-implantation. La [matrice](README.md) indique ce qui a été vérifié et dans
-quelles limites. Pour retrouver un résultat, partir du rapport et du
-protocole de sa ligne. Les plans conservent aussi des campagnes historiques.
+The [model sheet](../README.md) describes the equations and refers to their implementation. The [matrix](README.md) indicates what has been verified and within which limits. To recover a result, start from the report and the protocol of its line. The plans also preserve historical campaigns.
 
-La CI teste les [commutations du solveur](planning/newton50/README.md),
-l’exemple Rust du [4197](transient/c05/nomination50/README.md) et les
-quatre étapes de [reprise du journal](../../testing/reprise50/README.md)
-dans un même conteneur. Pour démontrer le retrait du support primaire,
-utiliser le lanceur à quatre conteneurs. Les contrôles Python du
-[11](transient/b14/precision50/README.md), de la [planification](planning/replan50/README.md),
-des [mélanges](hydrates-e08/melanges50/README.md) et des
-[branches](transient/e06/branches50/README.md) vérifient les lectures et
-les résultats archivés. Ils ne relancent pas toutes les simulations.
-Après une modification du moteur, rejouer les cas concernés et contrôler
-les empreintes, les refus et les modes avant de réviser les chiffres.
+The CI tests the [solver switches](planning/newton50/README.md), the Rust example from [4197](transient/c05/nomination50/README.md), and the four steps of [journal restart](../../testing/reprise50/README.md) within the same container. To demonstrate the removal of the primary support, use the four-container launcher. The Python controls for [11](transient/b14/precision50/README.md), [scheduling](planning/replan50/README.md), [mixtures](hydrates-e08/melanges50/README.md), and [branches](transient/e06/branches50/README.md) verify archived readings and results. They do not restart all simulations. After a motor modification, replay the affected cases and check the fingerprints, rejections, and modes before revising the numbers.
 
-Le [contrôle continu](../../../scripts/ci.sh) compare les baisses de pression
-du tube idéal aux [résultats enregistrés](transient/e06/tube49/mesures/README.md),
-puis vérifie les quatre séries du navigateur et le [graphique des seize capteurs](transient/e06/tube49/figure.py).
-Le [test de la paroi](transient/e06/tube49/paroi/test_paroi.py) réutilise les
-résultats archivés. Pour changer le modèle physique, relancer les onze
-calculs selon le [protocole Euler](transient/e06/tube49/paroi/README.md#reproduire).
-Les tests rapides du [repli à 24 s](transient/regulation49/README.md)
-et de la [replanification](planning/replan49/README.md) ne remplacent pas
-les campagnes complètes décrites par ces dossiers. Le [contrôle des rapports](planning/replan49/test_rapports.py)
-vérifie la continuité des stocks entre jours, les bilans cumulés et
-les écarts de coût. Il exige que les réalisations de référence restent
-identiques quand on modifie uniquement la prévision rétrospective.
+The [continuous control](../../../scripts/ci.sh) compares the pressure drops of the ideal pipe to the [recorded results](transient/e06/tube49/mesures/README.md), then checks the four navigator series and the [graph of sixteen sensors](transient/e06/tube49/figure.py). The [wall test](transient/e06/tube49/paroi/test_paroi.py) reuses archived results. To change the physical model, restart the eleven simulations according to the [Euler protocol](transient/e06/tube49/paroi/README.md#reproduce). The rapid tests of the [24 s replay](transient/regulation49/README.md) and of [replanning](planning/replan49/README.md) do not replace the full campaigns described by these documents. The [report control](planning/replan49/test_rapports.py) verifies the continuity of inventories between days, cumulative balances, and cost differences. It requires that reference realizations remain unchanged when only the retrospective forecast is modified.
 
-Le [contrôle des durées](benchmarks/d14-full-networks/verifier_bilan.py) recalcule les médianes de GasLib-135 et du triangle, le 95e centile du triangle et les dépassements relevés aux deux passages GitHub. Il vérifie les chiffres affichés dans le README et le dossier scientifique, sans relancer les simulations ni les tâches distantes.
+The [duration control](benchmarks/d14-full-networks/verifier_bilan.py) recalculates the medians of GasLib-135 and the triangle, the 95th percentile of the triangle, and the overflows recorded during two GitHub passes. It verifies the numbers displayed in the README and the scientific folder, without re-running simulations or remote tasks.
 
-Le [plan sur données publiques](../../plans/parite-donnees-publiques.md) porte
-le statut courant des 23 usages. La mention « témoin » désigne un parcours
-reproductible, même sur banc ou avec refus. La mention « ouvert » signale
-une fonction qui reste sans témoin complet. Le [contrôle](../../../scripts/check_science.py)
-compare les identifiants et les familles au registre, puis recalcule la
-couverture des quatre familles et le total publié dans les synthèses.
-Les bilans datés restent historiques. Ce contrôle de cohérence ne juge
-ni la validité physique des résultats ni l’aptitude au remplacement.
+The [data public plan](../../plans/parite-donnees-publiques.md) holds the current status of 23 use cases. The mention "reference case" designates a reproducible path, even on benchmark or with rejection. The [check](../../../scripts/check_science.py) compares identifiers and families against the registry, then recalculates the coverage of the four families and the total published in the syntheses. Date-stamped balances remain historical. This consistency check neither evaluates the physical validity of the results nor the suitability for replacement.
 
-Dans [la suite Docker](../../../scripts/ci.sh), le contrôle de cuve relit les temps
-de passage de la CLI et compare les verdicts de lecture graphique. La campagne
-de surveillance vérifie les reçus de la version courante sur les 35 entrées
-publiées. La reprise des archives GFS1 utilise des copies hors dépôt.
-Les expériences ODRÉ complètes utilisent les exports publics séparés.
-La CI exécute leurs tests unitaires hors ligne.
+In the [Docker suite](../../../scripts/ci.sh), the tank control re-reads the CLI passage times and compares the graphical reading verdicts. The monitoring campaign verifies the receipts of the current version on the 35 published entries. The GFS1 archive restart uses off-depot copies. Complete ODRÉ experiments use separate public exports. CI runs its unit tests offline.
 
-## Lors d’une modification
+## During a modification
 
-1. Identifier la formule, sa convention de signe, ses unités, sa plage et
-   ses options. Vérifier les valeurs du noyau et les surcharges du scénario.
-   Corriger la fiche correspondante et les [limites](../limitations.md)
-   si le domaine change.
-2. Relier la preuve au code testé, aux entrées, à la révision, aux seuils
-   et à la commande de rejeu. Distinguer les données imposées au calcul,
-   celles utilisées pour l’étalonnage et les valeurs réservées à la notation.
-   Conserver les échecs et les exclusions.
-3. Rejouer le test ciblé. Si la sortie change, expliquer l’écart avant de
-   publier un rapport. Ne pas remplacer un résultat ancien par une mesure
-   issue d’un autre scénario. Distinguer temps de simulation et durée du
-   processus, nombre de fils, pas, maillage et sorties.
-4. Mettre à jour la matrice et les liens vers la preuve. Pour une nouvelle
-   donnée externe, documenter son origine et ses droits, puis vérifier
-   l’empreinte au rejeu. Conserver les classeurs et données GasLib hors Git.
+1. Identify the formula, its sign convention, units, range, and options. Verify the kernel values and scenario overloads. Correct the corresponding entry and the [limits](../limitations.md) if the domain changes.
+2. Link the test proof to the tested code, inputs, revisions, thresholds, and replay control. Distinguish between data imposed on the calculation, data used for calibration, and values reserved for annotation. Preserve failures and exclusions.
+3. Replay the targeted test. If the output changes, explain the discrepancy before publishing a report. Do not replace an old result with a measurement from another scenario. Distinguish between simulation time and process duration, number of threads, steps, mesh, and outputs.
+4. Update the matrix and links to the proof. For any new external data, document its origin and rights, then verify the replay fingerprint. Preserve GasLib spreadsheets and data outside of Git.
 
-## Contrôles de chaque intégration
+## Checks for each integration
 
-Depuis la racine du dépôt, avec Python 3.11 ou plus récent et l’image backend
-du projet, les commandes suivantes contrôlent les documents sans télécharger
-les jeux de données.
+From the root of the repository, using Python 3.11 or later and the project's backend image, the following commands control documents without downloading data sets.
 
 ```bash
 python3 -B scripts/check_science.py
@@ -79,63 +30,13 @@ python3 -B -m unittest discover -s scripts/forecast-d03
 python3 -B scripts/cpu/budget.py -- cargo test --locked -p gazflow-core --test foundations
 ```
 
-* Le [test Rust](../../../back/crates/gazflow-core/tests/foundations.rs)
-  désérialise l’exemple des [conventions](../model/00-conventions.md),
-  valide ses valeurs et compare toutes les clés au JSON produit par le
-  noyau. Il vérifie également l’estimateur omis à sa valeur par défaut.
-* Le [contrôle Python](../../../scripts/check_science.py) vérifie les
-  liens Markdown locaux en ligne et les ancres de titres dans les fiches
-  scientifiques, les pages d’accueil du projet et des tests, le
-  [démarrage](../../quickstart.md), les [parcours](../../parcours.md),
-  les [illustrations](../../assets/README.md), la [recette multimailles](../../testing/estimation-d02-multiloop.md), le [plan de transport](../../testing/transport-plan-c10.md),
-  les [audits du 4 197](../../../scripts/r08-4197/structural.md) et le [plan des usages](../../plans/plan-implementation-simone.md).
-  Il compare les tableaux délimités du [triangle](transient/osiadacz_triangle/simone.md),
-  de [TransHyDE](transhyde/README.md), de [l’azote](transient/e06/detente/gaz_reel.md),
-  des [passages et bilans](transient/e06/detente/trajet/README.md), de
-  l’[effet de paroi](transient/e06/detente/paroi/README.md), du
-  [débit masqué EnG2S](series/eng2s-d02/README.md), de la
-  [rosée](hydrates-e08/rosee/README.md), de [Bukacek](hydrates-e08/rosee/bukacek/README.md), de la [précision GERG](cases/gerg-nist-grid/README.md),
-  des [cinq tirages de pression](../../testing/observation-prevision-r12.md),
-  des [décharges de cuve](transient/e06/cuve/README.md),
-  du [tirage à deux boucles](series/d02-dynamic/README.md),
-  des [48 essais de réplication](transient/replication/README.md),
-  des [grilles du 11](transient/b14/maillage11.md), du [coefficient de Joule-Thomson](h2-binary-thermophysics/detente-h2/README.md),
-  des [bilans du 582](nominations/c12-day582/README.md) et de la
-  [valorisation des journées](nominations/c12-day582/cout.md)
-  à leurs rapports versionnés. Le [contrôle des mesures](benchmarks/d14-full-networks/verifier_mesures.py)
-  recalcule les statistiques du 135 et du 582 à partir des relevés.
-* Le [tableau ODRÉ](../../testing/forecast-d03/variation-odre.md) reprend
-  les erreurs des dix comparaisons horaires du [rapport](../../testing/forecast-d03/variation-odre.json).
-  Le contrôle vérifie les effectifs et les valeurs reportées. La vérification
-  des cibles et des heures de réception nécessite les exports d’origine.
-* Le [contrôle de raffinement](transient/b13/pointes/test_raffinement.py)
-  recalcule les écarts aux maxima archivés, les rapports d’ordre et les
-  décisions temporelles. Le [graphique de débit](../../assets/raffinement-debit.svg)
-  emploie les deux grilles de cette comparaison. La recherche indépendante
-  des maxima exige les trajectoires complètes du [rejeu](transient/b13/pointes/raffinement.md).
-* La figure de [stock horaire](../../assets/stock-horaire.svg) reprend les 49 valeurs
-  du [relevé de la pointe de 1 %](transient/b13/pointes/mesures.json) entre 21 h et 22 h.
-* Le [générateur SVG](../../../scripts/science_figures.py) recalcule les
-  graphiques de [détente](../../assets/detente-sonique.svg) à partir des
-  [erreurs de sortie et de passage](transient/e06/detente/amorcage/raffinement-heos.json),
-  de [décharge](../../assets/decharge-cuves.svg),
-  de [durée](../../assets/temps-gaslib135.svg), de
-  [mesures masquées](../../assets/mesures-masquees.svg) et de
-  [précision de lecture](../../assets/triangle-simone.svg) à partir des
-  [relevés de cuves](transient/e06/cuve/comparaison.json), des [mesures D14](benchmarks/d14-full-networks/reemploi.json), du
-  [rapport D02](series/d02-dynamic/coupled-result.json) et des
-  [écarts du triangle](transient/osiadacz_triangle/comparison.json).
-  Une différence avec les SVG versionnés fait échouer le contrôle.
-  Vérifier manuellement les légendes, le texte alternatif et les captures
-  selon les [indications de reproduction](../../assets/README.md).
-* Après examen d’un nouveau rapport, `python3 -B scripts/check_science.py --write-tables`
-  actualise les blocs entre marqueurs et les six graphiques. Relire le diff et
-  les conclusions en prose, puis relancer le contrôle sans option.
-* La [matrice des cas neutres](README.md#comparaisons-des-cas-neutres)
-  dispose de son propre [profil de validation](../../../scripts/validation.sh).
-  Les tableaux produits par ce profil restent sous son contrôle.
+* The [Rust test](../../../back/crates/gazflow-core/tests/foundations.rs) deserializes the example from the [conventions](../model/00-conventions.md), validates its values, and compares all keys against the JSON produced by the core. It also verifies the omitted estimator at its default value.
+* The [Python control](../../../scripts/check_science.py) checks local Markdown links and title anchors in scientific sheets, project homepages, test pages, the [startup](../../quickstart.md), the [paths](../../parcours.md), the [illustrations](../../assets/README.md), the [multimesh recipe](../../testing/estimation-d02-multiloop.md), the [transport plan](../../testing/transport-plan-c10.md), the [4 197 audits](../../../scripts/r08-4197/structural.md), and the [usage plan](../../plans/plan-implementation-simone.md). It compares delimited tables from the [triangle](transient/osiadacz_triangle/simone.md), [TransHyDE](transhyde/README.md), [nitrogen](transient/e06/detente/gaz_reel.md), the [passages and balances](transient/e06/detente/trajet/README.md), the [wall effect](transient/e06/detente/paroi/README.md), the [masked flow EnG2S](series/eng2s-d02/README.md), [dew](hydrates-e08/rosee/README.md), [Bukacek](hydrates-e08/rosee/bukacek/README.md), [GERG precision](cases/gerg-nist-grid/README.md), the [five pressure draws](../../testing/observation-prevision-r12.md), the [tank discharges](transient/e06/cuve/README.md), the [two-loop draw](series/d02-dynamic/README.md), the [48 replication tests](transient/replication/README.md), the [grids of 11](transient/b14/maillage11.md), the [Joule-Thomson coefficient](h2-binary-thermophysics/detente-h2/README.md), the [balances of 582](nominations/c12-day582/README.md), and the [day valuation](nominations/c12-day582/cout.md) against their versioned ratios. The [measurement control](benchmarks/d14-full-networks/verifier_mesures.py) recalculates the statistics of 135 and 582 from the recorded data.
+* The [ODRÉ table](../../testing/forecast-d03/variation-odre.md) lists the errors from the ten hourly comparisons in the [report](../../testing/forecast-d03/variation-odre.json). The check verifies the reported effectives and values. Validation of targets and reception times requires the original exports.
+* The [refinement check](transient/b13/pointes/test_raffinement.py) recomputes deviations from archived maxima, order reports, and temporal decisions. The [flow curve](../../assets/raffinement-debit.svg) uses both grids from this comparison. Independent maximum detection requires the complete trajectories from the [replay](transient/b13/pointes/raffinement.md).
+* The [hourly inventory figure](../../assets/stock-horaire.svg) reproduces the 49 values from the [1% peak record](transient/b13/pointes/mesures.json) between 21 h and 22 h.
+* The [SVG generator](../../../scripts/science_figures.py) recomputes [expansion](../../assets/detente-sonique.svg) graphs from [output and passage errors](transient/e06/detente/amorcage/raffinement-heos.json), [discharge](../../assets/decharge-cuves.svg), [duration](../../assets/temps-gaslib135.svg), [masked measurements](../../assets/mesures-masquees.svg), and [reading precision](../../assets/triangle-simone.svg) based on [tank readings](transient/e06/cuve/comparaison.json), [D14 measurements](benchmarks/d14-full-networks/reemploi.json), the [D02 ratio](series/d02-dynamic/coupled-result.json), and [triangle deviations](transient/osiadacz_triangle/comparison.json). A difference with the versioned SVGs causes the check to fail. Manually verify legends, alternative text, and screenshots according to the [reproduction instructions](../../assets/README.md).
+* After reviewing a new report, `python3 -B scripts/check_science.py --write-tables` updates the blocks between markers and the six graphs. Re-read the diff and prose conclusions, then re-run the check without any option.
+* The [neutral cases matrix](README.md#neutral-case-comparisons) has its own [validation profile](../../../scripts/validation.sh). The tables generated by this profile remain under its control.
 
-Ces vérifications ne relisent pas les pages web et ne prouvent pas la
-justesse de toutes les équations. Les rejeux sur données externes et
-l’examen du domaine physique restent distincts. Un test de cohérence
-réussi ne change aucun verdict de qualification.
+These checks do not reload web pages and do not prove the correctness of all equations. External data replays and physical domain examination remain distinct. A successful consistency test does not alter any qualification verdict.

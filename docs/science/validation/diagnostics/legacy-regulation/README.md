@@ -1,16 +1,16 @@
-# Reproduction des trois constats de régulation sur la version 0.2.0
+# Reproduction of the three regulation observations on version 0.2.0
 
-Le [patch de diagnostic](45037d4.patch) modifie uniquement trois tests du commit audité `45037d4`. Il conserve le solveur historique et son paramétrage. Chaque sonde appelle `solve_steady_state` et compare les sorties à une propriété physique indépendante.
+The [diagnostic patch](45037d4.patch) modifies only three tests from the audited commit `45037d4`. It preserves the historical solver and its configuration. Each sensor calls `solve_steady_state` and compares outputs against an independent physical property.
 
-| Constat | Essai | Valeurs mesurées sur le commit audité | Condition physique violée |
+| Finding | Test | Measured values on the audited commit | Violated physical condition |
 |---|---|---|---|
-| A-C1 | Alimentation à 70 bar, 30 km DN700, régulateur réglé à 20 bar, soutirage de 8 Nm³/s | Pression juste avant le régulateur de 20,000643 bar, aval de 20 bar, débit du régulateur de 511,91027 Nm³/s | Le débit du régulateur doit alimenter l’unique soutirage, soit 8 Nm³/s. |
-| A-M3 | Même gaz et mêmes pressions de 10 et 9 bar, ouverture maximale, coefficients Cv de 100 et 25 | Débits de 2 342,964 et 395,353 Nm³/s, rapport de 0,168741 | À état du gaz et facteurs installés fixés, la formule de débit est linéaire en Cv, d’où un rapport de 0,25. |
-| A-M4 | Alimentation à 70 bar, conduite de 25 km, deux régulateurs en série réglés à 30 puis 35 bar, soutirage de 5 Nm³/s | Les deux modes sont actifs. La pression passe de 30 à 35 bar au second régulateur et son débit vaut −58 357,23 Nm³/s. | Un régulateur passif ne peut pas relever la pression dans le sens du soutirage. |
+| A-C1 | Supply at 70 bar, 30 km DN700, regulator set to 20 bar, suction flow of 8 Nm³/s | Pressure just upstream of the regulator is 20.000643 bar, downstream pressure is 20 bar, regulator flow is 511.91027 Nm³/s | The regulator flow must supply the sole suction, i.e., 8 Nm³/s. |
+| A-M3 | Same gas and same pressures of 10 and 9 bar, maximum opening, Cv coefficients of 100 and 25 | Flow rates of 2,342.964 and 395.353 Nm³/s, ratio of 0.168741 | With gas state and installed factors fixed, the flow formula is linear in Cv, thus yielding a ratio of 0.25. |
+| A-M4 | Supply at 70 bar, 25 km pipe length, two regulators in series set to 30 bar then 35 bar, suction flow of 5 Nm³/s | Both modes are active. The pressure increases from 30 to 35 bar at the second regulator, and its flow is −58,357.23 Nm³/s. | A passive regulator cannot raise pressure in the suction direction. |
 
-Les pressions et débits de ce tableau conservent les conventions de sortie historiques. Dans le noyau v2, les pressions sont exprimées en Pa absolus et les débits en kg/s.
+The pressures and flow rates in this table retain the historical output conventions. In version v2 of the core, pressures are expressed in absolute Pa and flow rates in kg/s.
 
-Depuis une copie dédiée du dépôt au commit audité, appliquer le patch puis lancer la commande de test dans le conteneur de développement. Le résultat de référence comporte trois échecs. Les [tests des lois locales](../../../../../back/crates/gazflow-core/tests/complementary_elements_l5a.rs) et les [tests Cv](../../../../../back/crates/gazflow-core/tests/cv_valve.rs) exercent le noyau v2. La qualification de la solution de réseau attend le raccordement des organes à son point d’entrée stationnaire.
+Since a dedicated copy of the repository at the audited commit, apply the patch and run the test command within the development container. The reference result contains three failures. The [local laws tests](../../../../../back/crates/gazflow-core/tests/complementary_elements_l5a.rs) and the [Cv tests](../../../../../back/crates/gazflow-core/tests/cv_valve.rs) exercise the v2 core. The qualification of the network solution awaits the connection of components to its steady-state inlet point.
 
 ```sh
 git apply /chemin/vers/45037d4.patch

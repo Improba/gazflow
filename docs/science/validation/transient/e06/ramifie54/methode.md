@@ -1,29 +1,14 @@
-# Banc de rupture · domaine et méthode
+# Break benchmark · domain and method
 
-[Retour aux résultats](README.md) · [Plan initial](protocole.md) ·
-[Restriction de la table](complement.md) · [Témoin raccourci](temoin.md)
+[Return to results](README.md) · [Initial plan](protocole.en.md) · [Table restriction](complement.en.md) · [Shortened reference case](temoin.md)
 
-## Conditions imposées
+## Imposed conditions
 
-Le gaz pur et le métal sont initialement au repos et à 283,15 K. Le gaz
-est à 5,13 MPa absolus. La rupture instantanée crée deux sorties de pleine
-section face à une contre-pression de 0,10 MPa. Les jets libres ne se
-rencontrent pas dans le modèle. Chaque côté a un tronc de diamètre
-intérieur 40,8 mm et des piquages perpendiculaires de même diamètre.
-Tous les fonds sont fermés. L'abscisse de chaque tronc part de sa lèvre.
-L'axe des bras parallèles part du té vers le fond. Les deux côtés
-n'échangent plus rien. Le solveur les avance séparément et restitue
-les mêmes 121 dates, même lorsque les pas internes sont différents.
-Le premier échantillon donne le débit et la pression soniques à 0⁺ et
-des stocks encore intacts.
+Pure gas and metal are initially at rest and at 283.15 K. The gas is at 5.13 MPa absolute. The instantaneous rupture creates two full-section exits facing a backpressure of 0.10 MPa. The free jets do not meet in the model. Each side has a trunk with an internal diameter of 40.8 mm and perpendicular nozzles of the same diameter. All bottoms are closed. The abscissa of each trunk starts at its lip. The axis of the parallel arms extends from the tee to the bottom. The two sides no longer exchange any quantity. The solver advances them separately and returns the same 121 time points, even when internal steps differ. The first sample provides the flow rate and sonic pressure at 0⁺ and intact linepacks.
 
-## Équations et propriétés
+## Equations and properties
 
-Le [solveur](reseau.cpp) reprend sans modification les lois générales
-de [paroi_reelle](../detente/paroi_reelle/README.md) et les deux
-[demi-pas de source](../detente/thermique40/README.md) de tube49.
-En notant ρ la masse volumique, u la vitesse axiale, e l'énergie
-interne massique et E = ρ(e + u²/2), le vecteur conservé et son flux sont
+The [solver](reseau.cpp) reuses without modification the general laws of [paroi_reelle](../detente/paroi_reelle/README.md) and the two [half-source steps](../detente/thermique40/README.md) of tube49. Noting ρ as volumetric density, u as axial velocity, e as specific internal energy, and E = ρ(e + u²/2), the conserved vector and its flux are
 
 ```text
 U = (ρ, ρu, E)
@@ -31,115 +16,38 @@ F = (ρu, ρu² + p, u(E + p))
 ∂U/∂t + ∂F/∂x = (0, −fρu|u|/(2D), 4q/D)
 ```
 
-Le flux surfacique q est positif quand le gaz reçoit de l'énergie.
-Le freinage garde l'énergie totale dans le gaz. La loi de Haaland
-emploie la rugosité supposée de 0,25 µm avec raccord au régime
-laminaire. En mode acier, la convection de Colburn reste désactivée
-à Re ≤ 10 000. Au-delà, la température de récupération inclut
-0,89 u²/(2 cp). La paroi de 3,75 mm est isolée à l'extérieur.
-La conduction radiale est résolue dans des couronnes de même épaisseur.
-L'échange de chaque demi-pas retire au métal ce qu'il apporte au gaz.
-Les conditions de régime établi près des tés et de la rupture restent
-incertaines. La loi ne résout ni couche limite transitoire, ni
-convection naturelle, ni transfert axial de chaleur dans la paroi.
+The surface flux q is positive when the gas receives energy. Braking retains the total energy within the gas. The Haaland law uses an assumed roughness of 0.25 µm with a connection to laminar flow regime. In steel mode, the Colburn convection remains deactivated for Re ≤ 10 000. Beyond this, the recovery temperature includes 0.89 u²/(2 cp). The 3.75 mm wall is insulated externally. Radial conduction is solved within annular shells of equal thickness. Energy exchange at each half-step removes from the metal what the gas has supplied. The established flow regime conditions near tees and rupture points remain uncertain. The law does not solve transient boundary layers, natural convection, or axial heat transfer in the wall.
 
-[CoolProp HEOS pour le méthane](https://coolprop.org/fluid_properties/fluids/Methane.html)
-emploie la loi de Setzmann et Wagner. Les [tables](tables.py)
-donnent p(ρ,e) en Hermite bicubique et T, μ, cp et Pr par interpolation
-bilinéaire. La célérité utilise les dérivées du même polynôme que la
-pression, c² = ∂p/∂ρ à e fixé + p/ρ² fois ∂p/∂e à ρ fixé. Chaque gaz
-a 64 × 128 rectangles. L'azote garde le domaine de tube49,
-2 à 70 kg/m³ et 110 à 245 kJ/kg. Le méthane reste entre 2 et
-42 kg/m³ et 535 et 740 kJ/kg, dans la convention d'énergie de
-CoolProp 8.1.0. Les sommets et les 8 192 centres par gaz doivent être
-gazeux ou supercritiques. Sous la température critique, pour le méthane,
-ρ doit rester inférieur à 90 % de la masse volumique de vapeur saturée
-à cette température. C'est un contrôle échantillonné de la table.
-Il ne constitue ni une preuve continue ni une détection de condensation
-dans le réseau réel ou dans le jet.
+[CoolProp HEOS for methane](https://coolprop.org/fluid_properties/fluids/Methane.html) uses the Setzmann and Wagner equation of state. The [tables](tables.py) provide p(ρ,e) by bicubic Hermite interpolation and T, μ, cp and Pr by bilinear interpolation. Sound speed uses derivatives of the same polynomial as pressure, c² = ∂p/∂ρ at fixed e + p/ρ² times ∂p/∂e at fixed ρ. Each gas has 64 × 128 rectangles. Nitrogen retains the tube49 domain, 2 to 70 kg/m³ and 110 to 245 kJ/kg. Methane stays between 2 and 42 kg/m³ and between 535 and 740 kJ/kg under the energy convention of CoolProp 8.1.0. The vertices and the 8 192 centers for each gas must be gaseous or supercritical. Below the critical temperature for methane, ρ must remain below 90 % of the saturated vapor density at that temperature. This sampled check of the table provides neither a continuous proof nor detection of condensation in the actual network or jet.
 
-La sortie reprend l'isentrope locale de la maille voisine par intégration
-de d(ρ,u,e)/d ln ρ = (ρ,c,p/ρ) jusqu'à u + c = 0. Le contrôle
-indépendant part du repos et cherche par dichotomie la pression telle
-que l'intégrale de 1/(ρ c) entre cette pression et la pression initiale,
-à entropie constante, égale la célérité finale. Cette quadrature de
-Gauss-Legendre à 32 points interroge CoolProp directement. Elle contrôle
-la discrétisation et l'interpolation, avec la même loi physique.
+The outlet recovers the local isentropic state from the neighboring cell by integrating d(ρ,u,e)/d ln ρ = (ρ,c,p/ρ) until u + c = 0. The independent control starts from rest and searches via dichotomy for a pressure such that the integral of 1/(ρ c) between this pressure and the initial pressure, at constant entropy, equals the final wave speed. This Gauss-Legendre quadrature with 32 points directly interrogates CoolProp. It controls discretization and interpolation, using the same physical law.
 
-## Flux et jonctions
+## Flow and junctions
 
-Chaque conduite a des cellules uniformes. Reconstruction minmod de
-(ρ,u,e), pentes nulles aux extrémités, flux de Rusanov, image miroir
-aux fonds et deux étages de Heun. Chaque té est traité aux deux étages
-avec les primitives interpolées entre les deux centres encadrant le
-piquage. On construit l'état latéral du tronc (ρ, 0, e), vitesse normale
-nulle avant le calcul du flux. Comme dans
-[branches50](../branches50/methode.md), le flux entre cet état et la
-première maille du bras utilise les ondes locales de Rusanov.
+Each pipe has uniform cells. Minmod reconstruction of (ρ, u, e), with zero slopes at boundaries, Rusanov fluxes, mirror images at ends, and two stages of Heun. Each tee is treated at both stages using interpolated primitives between the two centers surrounding the spike. The lateral state of the trunk is constructed as (ρ, 0, e), with normal velocity set to zero prior to flux computation. As in [branches50](../branches50/methode.md), the flow between this state and the first cell of the branch uses local Rusanov waves.
 
-Pour un flux latéral Fᵦ orienté vers le bras, la variation intégrée du
-bras contient +A Fᵦ. Les deux mailles du tronc reçoivent ensemble
-−A (Fᵦ₁, 0, Fᵦ₃), réparti selon les poids d'interpolation. La composante
-A Fᵦ₂ est la réaction transversale du té sur le gaz. Elle comprend la
-poussée statique et subsiste même au repos. On n'additionne pas les
-impulsions du tronc et des bras comme des scalaires de même axe.
-Le modèle impose une projection de vitesse et ignore les pertes de
-raccord, les tourbillons et les contraintes structurelles. Il n'impose
-pas une pression commune à trois traces de Riemann. La réduction des
-écarts de grille ne démontre pas la justesse physique de cette fermeture.
+For a lateral flow Fᵦ directed towards the branch, the integrated variation of the branch contains +A Fᵦ. The two cells of the trunk together receive −A (Fᵦ₁, 0, Fᵦ₃), distributed according to interpolation weights. The component A Fᵦ₂ is the transverse reaction of the tee on the gas. It includes the static thrust and persists even at rest. The impulses from the trunk and the branch are not added as scalars along the same axis. The model imposes a velocity projection and ignores connection losses, vortices, and structural constraints. It does not enforce a common pressure among three Riemann traces. Grid error reduction does not demonstrate the physical validity of this closure.
 
-À chaque pas, le critère de Courant utilise le plus grand |u|+c des
-faces, y compris les sorties. Le majorant est multiplié par 1,5 pour
-un tronc avec piquages, soit trois faces possibles par maille. Les
-supports de deux tés doivent être disjoints. Le pas est arrondi vers
-le bas pour atteindre toutes les dates d'échantillonnage. Refus au
-premier état hors table, à une maille intérieure non subsonique évaluée
-par l'intégrateur, une sortie sonique incompatible avec l'atmosphère,
-un CFL supérieur à 0,45 ou une instabilité du pas radial.
+At each time step, the Courant criterion uses the largest |u|+c over faces, including exits. The upper bound is multiplied by 1.5 for a trunk with spikes, resulting in three possible faces per cell. The supports of two tees must be disjoint. The time step is rounded down to meet all sampling times. Rejection occurs at the first state outside table bounds, at an interior non-supersonic cell evaluated by the integrator, at a sonic exit inconsistent with the atmosphere, at a CFL exceeding 0.45, or at radial step instability.
 
-Les bilans utilisent les flux intégrés des deux étages de Heun et les
-sources des deux demi-pas. Dans chaque tronçon, la variation du stock
-doit égaler l'entrée moins le fond moins les prélèvements latéraux plus
-la source de paroi. On contrôle en plus, par côté, les échanges aux tés,
-les stocks de gaz avec métal, les impulsions sur les deux axes et les
-réactions des raccords. Échelles de résidu définies dans le
-[plan](protocole.md). Les tests injectent notamment deux erreurs qui
-s'annulent au niveau global.
+The balances use the integrated fluxes from the two stages of Heun and the sources from both half-steps. In each trunk segment, the inventory variation must equal input minus bottom minus lateral withdrawals plus wall source. Additional side-by-side checks are performed on tee exchanges, gas storage with metal, momentum on both axes, and joint reactions. Residual scales are defined in the [plan](protocole.en.md). Tests inject particularly two errors that cancel at the global level.
 
-## Interface expérimentale
+## Experimental interface
 
-[Scénario complet](methane.json). Le format JSON rejette les clés inconnues
-ou répétées et limite le fichier à 16 Kio. Les pressions, température,
-diamètre, rugosité et nature de l'acier sont fixes.
+[Complete scenario](methane.json). The JSON format rejects unknown or duplicate keys and limits the file to 16 KiB. Pressures, temperature, diameter, roughness, and steel type are fixed.
 
-| Champ | Sens et limites |
+| Field | Sens and limits |
 |---|---|
-| `gas` | `Methane` ou `Nitrogen` pur |
-| `wall` | `free` sans source, `adiabatic` avec frottement, `steel` avec frottement et acier |
-| `layers` | 8, 16 ou 32 pour l'acier, 0 sinon |
-| `cells_per_l` | N parmi 128, 256, 512, 1 024, pour L = 61,654 m |
-| `duration_s` | 0,01 à 0,35 s, sous réserve de validité sur tous les pas |
-| `left`, `right` | Deux côtés indépendants, chacun avec les trois champs ci-dessous |
-| `length_m` | Longueur du tronc entre L/4 et 2L. Longueur cumulée par côté au plus 4L |
-| `branches` | 0 à 20 objets de `position_m` croissante sur le tronc, écart d'au moins 3L/N entre voisins et aux bords, `length_m` de 2 m à L |
-| `sensors_m` | 0 à 16 positions croissantes sur le tronc, extrémités admises |
+| `gas` | `Methane` or `Nitrogen` only |
+| `wall` | `free` without source, `adiabatic` with friction, `steel` with friction and steel |
+| `layers` | 8, 16, or 32 for steel; 0 otherwise |
+| `cells_per_l` | N among 128, 256, 512, 1 024, for L = 61.654 m |
+| `duration_s` | 0.01 to 0.35 s, subject to validity across all time steps |
+| `left`, `right` | Two independent sides, each with the three fields below |
+| `length_m` | Trunk length between L/4 and 2L. Cumulative length per side at most 4L |
+| `branches` | 0 to 20 `position_m` objects increasing along the trunk, with at least 3L/N spacing between neighbors and boundaries; `length_m` from 2 m to L |
+| `sensors_m` | 0 to 16 increasing positions along the trunk, endpoints allowed |
 
-Le nombre de cellules par tronçon est l'entier le plus proche de N fois
-sa longueur divisée par L. Les longueurs physiques restent exactes.
-Les capteurs interpolent les pressions entre centres et prolongent la
-maille extrême jusqu'au bord. Un capteur en zéro et `lip_pa` donnent
-donc deux valeurs distinctes. Sur les grilles 128 et 256, PT201 est
-dans la première demi-maille. À 512 cellules il est entre centres.
+The number of cells per trunk is the nearest integer to N times its length divided by L. Physical lengths remain exact. Sensors interpolate pressures between centers and extend the outermost cell to the boundary. A sensor at zero and `lip_pa` thus yield two distinct values. On grids of 128 and 256 cells, PT201 is in the first half-cell. At 512 cells, it lies between centers.
 
-Le rapport JSON reprend le scénario et les contrôles de propriétés.
-Chaque côté donne `frames` (pression absolue en Pa, débit sortant en
-kg/s, masse cumulée en kg), `pipes` (tronc puis bras dans l'ordre
-déclaré), le minimum des pressions de sortie aux étages internes et
-les contrôles de stabilité et de conservation. Dans chaque tronçon,
-`initial`, `stock`, `inlet`, `end`, `lateral` et `wall` sont des triplets
-intégrés en kg, N·s et J. `inlet` est orienté dans la conduite. À la
-lèvre, sa masse est négative. Au té, celle du bras est négative s'il
-alimente le tronc. Les énergies des deux gaz n'ont pas la même origine.
-La variation de température du métal est donnée en K pour la première
-couronne, aux extrêmes de toutes les cellules et de tous les pas.
-Un échec interrompt le calcul avant émission du JSON.
+The JSON ratio includes the scenario and property checks. Each side provides `frames` (absolute pressure in Pa, outlet flow rate in kg/s, cumulative mass in kg), `pipes` (trunk followed by branches in declared order), the minimum of outlet pressures at internal stages, and stability and conservation controls. Within each trunk, `initial`, `stock`, `inlet`, `end`, `lateral`, and `wall` are integrated triplets in kg, N·s, and J. `inlet` is oriented along the pipe. At the lip, its mass is negative. At the tee, the branch mass is negative if it feeds the trunk. The energies of the two gases do not originate from the same source. The metal temperature variation is given in K for the first ring, at the extremes of all cells and all time steps. A failure interrupts the calculation before JSON emission.

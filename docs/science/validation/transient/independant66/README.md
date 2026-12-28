@@ -1,177 +1,78 @@
-# Inversion du débit et retour des ondes sur une bifurcation
+# Flow reversal and wave reflection at a bifurcation
 
-[Protocole avant calcul](protocole.md) · [Test Rust](../../../../../back/crates/gazflow-core/tests/transient_independant66.rs) · [Solution analytique et décision](controle.py) · [Mesures d'air et recherche de séries synchronisées](laboratoire.md)
+[Protocol defined before the runs](protocole.en.md) · [Rust test](../../../../../back/crates/gazflow-core/tests/transient_independant66.rs) · [Analytical solution and verdict](controle.py) · [Air measurements and search for synchronized series](laboratoire.md)
 
-**Couvrir la propagation du front permet ici de passer de 336 à 306 pas**
-avec les mêmes maxima d'erreur sur les six sondes. Limiter le pas fin
-aux seules manœuvres donne une erreur de 251,28 Pa aux extrémités, contre
-71,88 Pa sur la grille fine. Dans ces deux cas, l'erreur de stock global
-reste inférieure à 10⁻⁷ kg.
+**Covering front propagation reduces the step count from 336 to 306** while preserving the same maximum errors across the six probes. Restricting fine steps to control changes gives a pressure error of 251.28 Pa at the pipe ends, versus 71.88 Pa on the fine grid. In both cases the total linepack error stays below 10⁻⁷ kg.
 
-La source change de pression à partir de 2 s. Les deux branches fermées
-reçoivent respectivement 36 % et 64 % du débit, puis renvoient l'onde
-de pression. La solution analytique prédit une inversion du débit à
-la jonction à 11 s et un retour de la pression à son niveau initial
-aux extrémités à 19 s. Les deux rampes ont une largeur exacte de 1,6 s
-entre 10 % et 90 % de leur variation.
+Source pressure starts changing at 2 s. The two closed-end branches receive 36% and 64% of the flow respectively, then reflect the pressure wave. The analytical solution predicts flow reversal at the junction at 11 s and a return to initial pressure at the ends at 19 s. Both ramps have an exact width of 1.6 s between 10% and 90% of their change.
 
-## Grilles croisées
+## Combinations of cell length and time step
 
-Les écarts maximaux absolus par rapport à la solution analytique sont
-relevés aux 84 dates communes. Le débit est mesuré au bout du tronc.
-Les deux extrémités fermées donnent les mêmes écarts de pression à
-l'arrondi affiché. La dernière colonne donne le maximum de l'écart de
-stock en kg sur toutes les fins de pas.
+Maximum absolute errors relative to the analytical solution are recorded at the 84 common times. Flow is sampled at the downstream end of the trunk. Pressure errors at the two closed ends agree to the precision shown. The last column gives the maximum linepack error in kg over all step ends.
 
-| Maille (m) | Pas (ms) | Jonction (Pa) | Extrémités (Pa) | Débit (kg/s) | Stock (kg) |
+| Cell (m) | Time step (ms) | Junction (Pa) | Ends (Pa) | Flow rate (kg/s) | Inventory (kg) |
 |---:|---:|---:|---:|---:|---:|
-| 50 | 250 | 60,40 | 184,39 | 0,11860 | 3,93 × 10⁻⁹ |
-| 25 | 250 | 77,94 | 249,09 | 0,15303 | 3,89 × 10⁻⁹ |
-| 25 | 125 | 38,64 | 114,03 | 0,07588 | 4,42 × 10⁻⁹ |
-| 12,5 | 250 | 81,87 | 244,11 | 0,16076 | 3,90 × 10⁻⁹ |
-| 12,5 | 125 | 47,89 | 148,37 | 0,09404 | 4,42 × 10⁻⁹ |
-| 12,5 | 62,5 | 24,65 | 71,88 | 0,04840 | 4,67 × 10⁻⁹ |
+| 50 | 250 | 60.40 | 184.39 | 0.11860 | 3.93 × 10⁻⁹ |
+| 25 | 250 | 77.94 | 249.09 | 0.15303 | 3.89 × 10⁻⁹ |
+| 25 | 125 | 38.64 | 114.03 | 0.07588 | 4.42 × 10⁻⁹ |
+| 12.5 | 250 | 81.87 | 244.11 | 0.16076 | 3.90 × 10⁻⁹ |
+| 12.5 | 125 | 47.89 | 148.37 | 0.09404 | 4.42 × 10⁻⁹ |
+| 12.5 | 62.5 | 24.65 | 71.88 | 0.04840 | 4.67 × 10⁻⁹ |
 
-Le plancher de TR-BDF2 vaut 213,39 ms à 50 m et 106,69 ms à 25 m.
-Le moteur refuse donc les deux pas inférieurs à 250 ms à 50 m et le
-pas de 62,5 ms à 25 m, dès le premier intervalle de 0 à 2 s.
+The TR-BDF2 step floor is 213.39 ms at 50 m and 106.69 ms at 25 m. The solver therefore rejects both steps below 250 ms at 50 m and the 62.5 ms step at 25 m as early as the first interval from 0 to 2 s.
 
-Les six erreurs diminuent à chaque division simultanée par deux du pas
-et de la maille. À 12,5 m, raffiner le temps seul réduit aussi les
-écarts. En revanche, raffiner la maille seule à 125 ms augmente l'erreur
-de pression en bout de branche de 114,03 à 148,37 Pa. Sur ce cas, un bon
-bilan ne suffit donc pas à sélectionner une grille pour le front.
+All six errors decrease each time both step size and cell length are halved. At 12.5 m, time refinement alone also reduces errors. At a fixed step of 125 ms, however, spatial refinement alone increases the branch-end pressure error from 114.03 to 148.37 Pa. In this case, a good mass balance alone cannot establish which grid to use for the front.
 
-Sur la grille la plus fine, le débit du tronc passe par zéro dans le
-pas de 11 à 11,0625 s. L'interpolation donne 11,000068 s. Les erreurs
-maximales sur les débits de départ des deux branches valent 0,01742
-et 0,03098 kg/s. Sur les six sondes et les deux fronts, le biais de
-phase interpolé ne dépasse pas 0,555 ms. La largeur minimale vaut
-1,57716 s aux extrémités. Les 36 intervalles de franchissement sont
-uniques et contiennent les dates analytiques. Leur largeur de 62,5 ms
-reste très supérieure au biais interpolé.
+On the finest grid, trunk flow crosses zero during the step from 11 to 11.0625 s. Interpolation gives 11.000068 s. Maximum flow errors at the two branch inlets are 0.01742 and 0.03098 kg/s respectively. Across the six probes and both fronts, interpolated phase bias never exceeds 0.555 ms. The minimum width is 1.57716 s at the ends. Each of the 36 crossings has a unique interval containing the analytical time. The interval width of 62.5 ms remains much larger than the interpolated bias.
 
-## Fenêtres de raffinement
+## Refinement windows
 
-Les [fenêtres déduites des temps de vol](arrivees.md) ont été définies
-après l'essai limité aux commandes. Toutes les lignes de cette comparaison
-emploient des mailles de 12,5 m. Le coût est exprimé en pas acceptés et en
-étages implicites. Les maxima portent sur les six sondes à toutes les fins
-de pas et sont rapportés à l'amplitude propre de chaque signal.
+The [windows based on travel times](arrivees.en.md) were defined after the test that limited refinement to control changes. Every row uses 12.5 m cells. Cost is expressed in accepted steps and implicit stages. Maxima cover the six probes at all step ends and are normalized by the amplitude of each signal.
 
-| Pas fin | Pas | Étages | Erreur maximale | Dépassement | Biais de phase absolu maximal (ms) | Écart maximal de largeur (ms) |
+| Fine-step coverage | Steps | Stages | Maximum error | Overshoot | Maximum absolute phase bias (ms) | Maximum width difference (ms) |
 |---|---:|---:|---:|---:|---:|---:|
-| Commandes | 204 | 408 | 12,564 % | 10,028 % | 20,794 | 89,434 |
-| Arrivées | 288 | 576 | 5,980 % | 4,623 % | 6,587 | 25,302 |
-| Propagation | 306 | 612 | 3,594 % | 2,997 % | 0,554 | 22,837 |
-| Uniforme | 336 | 672 | 3,594 % | 2,997 % | 0,554 | 22,837 |
+| Control changes | 204 | 408 | 12.564 % | 10.028 % | 20.794 | 89.434 |
+| Wave arrivals | 288 | 576 | 5.980 % | 4.623 % | 6.587 | 25.302 |
+| Propagation | 306 | 612 | 3.594 % | 2.997 % | 0.554 | 22.837 |
+| Uniform | 336 | 672 | 3.594 % | 2.997 % | 0.554 | 22.837 |
 
-* **Commandes**. Le plafond de 62,5 ms expire à 10 s. Le calcul à
-  250 ms qui suit dépasse le seuil d'erreur de 5 % aux six sondes.
-  Le dépassement des extrema physiques excède également 5 % aux deux
-  extrémités. Les seuils de phase et de largeur restent satisfaits.
-* **Arrivées**. Les deux branches manquent encore la cible de 5 %
-  avec une erreur maximale de 119,61 Pa sur 2 000 Pa. Les intervalles
-  à 90 % des deux fronts et aux deux extrémités manquent la date
-  analytique, soit quatre cas sur 36. Sur la montée, le passage exact
-  à 15,8 s précède le pas observé de 15,8125 à 15,875 s.
-* **Propagation**. Inclure les 1,5 s de trajet entre fenêtres coûte 18
-  pas supplémentaires. Les six sondes satisfont alors les critères,
-  avec 8,93 % d'étages en moins que le calcul uniforme fin. L'économie
-  porte sur le nombre d'étages. Elle ne prédit pas la durée d'exécution.
+* **Control changes.** The 62.5 ms cap expires at 10 s. The subsequent calculation at 250 ms exceeds the 5 % error threshold at all six probes. Overshoot beyond the physical extrema also exceeds 5 % at both ends. Phase and width criteria still pass.
+* **Wave arrivals.** Both branches still miss the 5% target, with a maximum error of 119.61 Pa relative to an amplitude of 2 000 Pa. At 90% of both fronts at both ends, the intervals miss the analytical crossing time, accounting for four of 36 cases. On the rising front, the exact crossing at 15.8 s precedes the observed step from 15.8125 to 15.875 s.
+* **Propagation.** Including the 1.5 s of travel between windows adds 18 steps. All six probes then meet the criteria, with 8.93 % fewer stages than the uniformly fine run. This saving in stage count does not predict run time.
 
-Un contrôle complémentaire compare chaque trajectoire à la grille fine
-aux dates communes sans interpolation. L'écart maximal de pression vaut
-221,68 Pa pour les commandes, 97,11 Pa pour les arrivées et 2,42 Pa pour
-la propagation. Ce dernier écart se produit à 20,5 s, après la reprise
-du pas de 250 ms. L'égalité des maxima d'erreur à la solution analytique
-ne rend donc pas les trajectoires identiques.
+An additional check compares each trajectory with the fine grid at common times without interpolation. Maximum pressure differences are 221.68 Pa for control changes, 97.11 Pa for wave arrivals and 2.42 Pa for propagation. The last difference occurs at 20.5 s, after returning to a 250 ms step. Identical maximum errors relative to the analytical solution can therefore occur on different trajectories.
 
-Pour les neuf trajectoires sans vanne, l'écart maximal de stock à la
-solution analytique vaut 8,38 × 10⁻⁸ kg. Les maxima du défaut de bilan
-par pas et du cumul signé en valeur absolue valent 2,84 × 10⁻¹¹ kg et
-1,36 × 10⁻⁹ kg. Le défaut maximal à la bifurcation vaut 4,45 × 10⁻¹⁶ kg/s
-au plus. Ces résultats reposent sur une célérité constante, des temps
-de propagation connus et un horizon avant le retour au nœud. Un réseau
-avec frottement, convection, stockage en relaxation ou stations actives
-demande une autre évaluation.
+Across the nine trajectories without a valve, the maximum linepack difference from the analytical solution is 8.38 × 10⁻⁸ kg. The maxima for the per-step balance defect and the absolute value of the signed cumulative defect are 2.84 × 10⁻¹¹ kg and 1.36 × 10⁻⁹ kg respectively. The maximum defect at the bifurcation is at most 4.45 × 10⁻¹⁶ kg/s. These results assume constant wave speed, known travel times and a horizon ending before the wave returns to the node. Networks with friction, convection, thermal relaxation storage or active stations require separate assessment.
 
-## Vanne à fermeture retardée
+## Valve with delayed closure
 
-Le [complément avec vanne](fermeture.md) ajoute une action différée pilotée
-par la pression calculée à la bifurcation. Le seuil est atteint exactement
-à 7,0625 s, la fermeture idéale devrait donc avoir lieu à 8,5625 s.
-La dernière colonne compare le stock isolé au stock attendu à cet instant
-idéal.
+The [additional valve test](fermeture.en.md) introduces a delayed action triggered by the computed pressure at the bifurcation. The threshold is reached at exactly 7.0625 s, so ideal closure occurs at 8.5625 s. The last column compares the isolated inventory with the inventory expected at this ideal time.
 
-| Pas maximal (ms) | Tolérance (ms) | Intervalle observé (s) | Fermeture (s) | Écart de stock (kg) |
+| Maximum step (ms) | Tolerance (ms) | Observed interval (s) | Closure (s) | Inventory deviation (kg) |
 |---:|---:|---|---:|---:|
-| 250 | 250 | 7 à 7,25 | 8,75 | −0,36816 |
-| 125 | 125 | 7 à 7,125 | 8,625 | −0,12272 |
-| 125 | 10 | 7,0625 à 7,125, non résolu | 8,625 | −0,12272 |
+| 250 | 250 | 7 to 7.25 | 8.75 | −0.36816 |
+| 125 | 125 | 7 to 7.125 | 8.625 | −0.12272 |
+| 125 | 10 | 7.0625 to 7.125, unresolved | 8.625 | −0.12272 |
 
-Dans le dernier cas, l'intervalle de 62,5 ms contient l'instant analytique
-mais reste plus large que la tolérance. Le contrôleur le classe bien
-comme non résolu. Les trois déclenchements sont uniques. Le délai
-effectif entre déclenchement et action est toujours de 1,5 s.
-Le débit de la vanne est négatif à la fin du pas précédent puis nul
-après l'action. Le débit à la bifurcation s'inverse entre 9 et 12 s.
+In the last case, the 62.5 ms interval contains the analytical time but remains wider than the tolerance. The controller correctly marks it unresolved. Each run triggers exactly once. The actual delay between trigger and action is always 1.5 s. Valve flow is negative at the end of the preceding step and zero after the action. Flow at the bifurcation reverses between 9 and 12 s.
 
-Pour chaque fermeture effective, l'erreur d'inventaire reste sous
-6,5 × 10⁻¹⁰ kg. La différence avec le stock idéal s'explique par le
-retard de constat du seuil. La dérive après fermeture ne dépasse pas
-1,5 × 10⁻¹¹ kg. Le plafond de reprise s'applique pendant une seconde
-au départ, puis à partir de la fermeture. Chaque fenêtre couvre
-8 ou 16 pas selon le réglage. Le pas augmente de nouveau après chacune.
-Les dates imposées et le rapport maximal de deux sont respectés dans
-les trois calculs de 92, 184 et 185 pas.
+At each actual closure time, the inventory error stays below 6.5 × 10⁻¹⁰ kg. Delayed threshold detection accounts for the difference from the ideal inventory. Drift after closure never exceeds 1.5 × 10⁻¹¹ kg. The restart step cap applies for one second at startup and again from closure. Each window covers 8 or 16 steps depending on the setting. The step size increases after each window. All three runs of 92, 184 and 185 steps respect the prescribed times and the maximum step ratio of two.
 
-## Lecture du contrôle
+## Interpreting the checks
 
-Le [test Rust](../../../../../back/crates/gazflow-core/tests/transient_independant66.rs)
-lance chaque grille depuis son propre calcul permanent. Il vérifie les
-refus liés au plancher, la séquence des pas, les signes des débits de
-part et d'autre de l'inversion et les bilans. Le statut `RunBudget` marque
-la fin normale de chaque calcul indépendant limité à une grille.
-Le [contrôle Python](controle.py) reconstruit les six signaux et le stock
-sans appel au moteur. Il lit les pressions absolues en Pa, les débits
-massiques en kg/s et les inventaires en kg.
+The [Rust test](../../../../../back/crates/gazflow-core/tests/transient_independant66.rs) starts each grid from its own steady-state calculation. It checks rejections caused by the step floor, step sequence, flow signs before and after reversal, and balances. The `RunBudget` status marks normal completion of each independent single-grid run. The [Python check](controle.py) reconstructs all six signals and the inventory without calling the engine. It reads absolute pressures in Pa, mass flows in kg/s and inventories in kg.
 
-Pour chaque sonde, les maxima `max_si` portent sur toutes les fins de pas.
-Les maxima `common_si` ne retiennent que les 84 dates communes aux grilles.
-Les écarts relatifs et dépassements sont rapportés à l'amplitude de chaque
-onde, par exemple 2 000 Pa à une extrémité. La montée et l'inversion sont
-séparées au milieu du plateau exact, à 9 s à la bifurcation et à 17 s aux
-extrémités. Dans chaque fenêtre, le script recense les franchissements
-dans le sens attendu à 10 %, 50 % et 90 %. Chaque triplet donne la borne
-gauche, la borne droite puis l'instant interpolé en secondes. En cas de
-passage manquant ou multiple, la phase et la largeur restent indéterminées.
-Le nombre `ambiguous` signale de tels cas et `outside` compte les intervalles
-uniques qui ne contiennent pas le franchissement analytique. Ces sondes
-ne commandent aucun ouvrage.
+For each probe, `max_si` gives maxima over all step ends. The `common_si` maxima cover only the 84 times common to the grids. Relative differences and overshoots use the amplitude of each wave as their reference, for example 2,000 Pa at an end. The midpoint of the exact plateau separates the rise and reversal at 9 s at the bifurcation and 17 s at the ends. Within each window, the script records crossings in the expected direction at 10%, 50% and 90%. Each triplet gives the left bound, right bound and interpolated time in seconds. Missing or multiple crossings leave phase and width indeterminate. The `ambiguous` count flags such cases and `outside` counts unique intervals that miss the analytical crossing. These probes control no equipment.
 
-Les lignes `V66` contiennent les constats du contrôleur et les écarts de
-masse aux deux dates de référence.
-Le bloc `valves` du rapport indique si les bornes du pas contiennent la date
-analytique. Une tolérance numérique satisfaite ne le garantit pas.
+The `V66` lines contain the controller's observations and mass discrepancies at the two reference times. The `valves` block of the report indicates whether the time step bounds contain the analytical time. Satisfying a numerical tolerance does not guarantee this.
 
-## Options de calcul
+## Calculation options
 
-Le premier essai sans vanne employait une tolérance relative de Newton de
-10⁻¹². À 25 m et 125 ms, deux pas ont dû être réduits à 106,694 ms
-après échec de Newton, à 6,125 et 18,125 s. Cette trajectoire est donc
-refusée pour la comparaison sur grille imposée. Le rejeu utilise les options
-Newton du [témoin B05](../../../../../back/crates/gazflow-core/tests/transient_wave_oracle.rs),
-avec une tolérance relative de 10⁻⁸. Les critères physiques restent ceux du
-protocole. La variable `GAZFLOW_Y66_STRICT=1` rétablit le réglage initial
-pour reproduire ce refus. La tolérance de Newton et la tolérance de
-datation d'une commande sont indépendantes.
+The first run without a valve used a relative Newton tolerance of 10⁻¹². At 25 m and 125 ms, Newton failure forced two steps down to 106.694 ms at 6.125 and 18.125 s. This trajectory is therefore excluded from the prescribed-grid comparison. Replay uses the Newton settings from [reference case B05](../../../../../back/crates/gazflow-core/tests/transient_wave_oracle.rs) with a relative tolerance of 10⁻⁸. The physical criteria remain those of the protocol. Set `GAZFLOW_Y66_STRICT=1` to restore the initial setting and reproduce the rejection. Newton tolerance and control timing tolerance are independent.
 
 ## Reproduction
 
-Depuis la racine du dépôt, avec l'image backend déjà disponible et le
-[lanceur de quota CPU](../../../../testing/cpu-budget.md), puis Python
-3.10 ou plus récent et sa bibliothèque standard.
+Start from the repository root with the backend image already available. Use the [CPU quota launcher](../../../../testing/cpu-budget.md), followed by Python 3.10 or later with its standard library.
 
 ```sh
 out=$(mktemp -d)
@@ -184,12 +85,4 @@ python3 -B laboratoire.py > "$out/laboratoire.json"
 python3 -B controle.py "$out/sortie.log" > "$out/rapport.json"
 ```
 
-Les trois tests Rust et les sept tests Python passent. La dernière
-commande renvoie **1** sur les deux variantes qui échouent aux seuils
-d'erreur. Le contrôle imprime le rapport JSON complet, puis renvoie 0 si tous les
-critères passent, 1 si un critère manque. Une trace incomplète ou incohérente
-lève une exception. La liste `failures` concerne la convergence diagonale
-et la grille la plus fine. Le champ `window_failures` distingue les trois
-variantes à fenêtres. Le champ `versus_fine` donne leurs écarts à la grille
-fine. Les [observations de laboratoire](laboratoire.md) sont indépendantes
-de ces calculs.
+All three Rust tests and seven Python tests pass. The last command returns **1** because two variants fail the error thresholds. The check prints the complete JSON report, then returns 0 if all criteria pass or 1 if any criterion fails. An incomplete or inconsistent trace raises an exception. The `failures` list covers diagonal convergence and the finest grid. The `window_failures` field distinguishes the three window variants. The `versus_fine` field gives their differences from the fine grid. The [laboratory observations](laboratoire.md) are independent of these calculations.

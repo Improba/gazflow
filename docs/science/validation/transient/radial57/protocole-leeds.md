@@ -1,41 +1,10 @@
-# Leeds · Protocole avant comparaison des sorties
+# Leeds · Protocol before output comparison
 
-Le [recensement](../mesures57/README.md) et la première sortie de
-16,35 °C sont connus. Les paramètres qui suivent sont fixés avant
-extraction et comparaison de la série de sortie. Il s'agit d'une
-confrontation exploratoire aux mesures, sans ajustement, sans critère
-de réussite physique et sans sélection ultérieure de variante.
+The [inventory](../mesures57/README.md) and the first output of 16.35 °C are known. The following parameters are fixed prior to output extraction and comparison. This is an exploratory comparison against measurements, without adjustment, without physical success criterion, and without subsequent variant selection.
 
-- Réserver à la confrontation l'intégralité de l'échelon côté eau du
-  [banc de Leeds](https://doi.org/10.5518/1439),
-  `PipelineStepChange`. Ne pas utiliser les sorties du modèle des
-  auteurs ni la réponse à l'essai côté sol. Le modèle cylindrique ne
-  reproduit pas la puissance à travers le seul bord supérieur du sable.
-- [Meibodi et Rees, 2023](https://eprints.whiterose.ac.uk/id/eprint/184944/),
-  figure 4 et tableaux 1 et 2. Tube de 15,5 m, rayons 6,8 et 7,5 mm.
-  Cuivre à 401 W/(m K), 8 960 kg/m³ et 385 J/(kg K). Le cuivre est
-  scindé au milieu logarithmique en deux couches de même matériau
-  sans résistance de contact ni isolant ajouté. Sable sec à
-  0,173 W/(m K), 1 442 kg/m³ et 667 J/(kg K). Eau à 998 kg/m³
-  et 4 181 J/(kg K), vitesse 0,246 m/s, film de 1 551 W/(m² K).
-- À défaut de géométrie 2D, remplacer la section de 20 × 20 cm par
-  un disque de même aire. Fixer la température externe à l'air moyen
-  de 16,2 °C sur tout le périmètre, approximation explicite des
-  échanges. Initialiser eau et solides à 16,0 °C. Tester séparément
-  l'effet d'un rayon de 4,5 cm (distance au bord libre) et celui d'une
-  température initiale de 21,8 °C (divergence des sources).
-- Forçage par température d'entrée mesurée, interpolation linéaire
-  entre dates nominales espacées de 200 s. Examiner aussi le maintien
-  de la dernière mesure de gauche sur chaque intervalle. Conserver les
-  écarts de phase, sans synchronisation a posteriori.
-- Énergie de l'eau par volumes finis amont, Euler implicite et
-  couplage direct au bilan des solides. Réglage principal de 16 mailles
-  axiales, pas de 25 s et 32 couronnes de sable. Doubler séparément
-  chaque résolution. Contrôler le bilan de l'eau et des solides.
-- Comparer la température de sortie mesurée à 1 h, 24 h et 42 h,
-  puis le biais signé calcul moins mesure, l'erreur absolue moyenne
-  et le maximum absolu sur les 756 dates strictement positives.
-  Signaler l'instant du maximum. Publier séparément l'écart initial
-  et rappeler que le premier intervalle ne résout pas le transit
-  d'environ 63 s. Le relevé à 42 h ne permet aucune conclusion
-  expérimentale à 7 j ou 30 j.
+- Reserve the entire water-side stage of the [Leeds benchmark](https://doi.org/10.5518/1439), `PipelineStepChange`, for comparison. Do not use the authors' model outputs or the soil-side test response. The cylindrical model does not reproduce the power transmitted through the sole upper edge of the sand.
+- [Meibodi and Rees, 2023](https://eprints.whiterose.ac.uk/id/eprint/184944/), Figure 4 and Tables 1 and 2. Tube of 15.5 m, radii 6.8 and 7.5 mm. Copper at 401 W/(m K), 8 960 kg/m³, and 385 J/(kg K). The copper is split at the logarithmic midpoint into two layers of the same material, with no contact resistance or added insulator. Dry sand at 0.173 W/(m K), 1 442 kg/m³, and 667 J/(kg K). Water at 998 kg/m³ and 4 181 J/(kg K), velocity 0.246 m/s, film coefficient 1 551 W/(m² K).
+- In the absence of 2D geometry, replace the 20 × 20 cm cross-section with a disk of equivalent area. Fix the external temperature at the ambient air mean of 16.2 °C over the entire perimeter, using an explicit approximation for heat exchanges. Initialize water and solids at 16.0 °C. Test separately the effect of a 4.5 cm radius (distance from the free boundary) and that of an initial temperature of 21.8 °C (source divergence).
+- Forced by measured inlet temperature, linear interpolation between nominal dates spaced by 200 s. Also examine the retention of the leftmost measurement at the end of each interval. Preserve phase differences, without post-hoc synchronization.
+- Water energy using finite volumes upstream, Euler implicit scheme, and direct coupling to the solid balance. Primary setting: 16 axial cells, time step of 25 s, and 32 sand annuli. Double each resolution separately. Check the water and solid balances.
+- Compare the measured outlet temperature at 1 h, 24 h, and 42 h, then compute the signed bias (calculated minus measured), the mean absolute error, and the maximum absolute error over the 756 strictly positive dates. Report the time of the maximum error. Publish separately the initial deviation and note that the first interval does not resolve the transit of approximately 63 s. The measurement at 42 h provides no experimental conclusion at 7 days or 30 days.

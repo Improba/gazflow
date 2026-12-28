@@ -1,122 +1,44 @@
-# Sensibilité du couplage aux masses molaires des sources
+# Sensitivity of the mass coupling to the molar masses of sources.
 
-Dans le [couplage prédit](06a-transient-quality-coupling.md#prédire-la-composition),
-chaque étage compare les débits utilisés pour déplacer les lots aux débits
-obtenus par la résolution hydraulique. Pour chaque point de conduite,
-l’[indicateur de correction](../../../back/crates/gazflow-core/src/transient/quality/prediction.rs)
-vaut
+In the [predictive coupling](06a-transient-quality-coupling.md#predict-composition), each stage compares the flow rates used to move lots against those obtained by hydraulic resolution. For each pipe node, the [correction indicator](../../../back/crates/gazflow-core/src/transient/quality/prediction.rs) is equal to
 
-$$
-e = \left(\frac{w_{\max}}{w_{\min}} - 1\right)
-    \frac{(q_{\rm résolu} - q_{\rm prédit})\,\tau}{m_{\min}}.
-$$
+$$ e = \left(\frac{w_{\max}}{w_{\min}} - 1\right) \frac{(q_{\rm résolu} - q_{\rm prédit})\,\tau}{m_{\min}}. $$
 
-Les débits sont en kg/s, la durée de prédiction $\tau$ en secondes et
-$m_{\min}$ est le plus petit stock adjacent prédit, en kg. Le poids $w$
-vaut la masse molaire $M$ à température commune ou $M/T$ avec le transport
-thermique. Les extrema portent sur les lots de la conduite et ses deux nœuds.
-Lorsqu’une extrémité commence à recevoir du gaz, le calcul étend les extrema
-aux nœuds, lots et injections actives du réseau.
+The flows are in kg/s, the prediction duration $\tau$ is in seconds, and $m_{\min}$ is the smallest adjacent linepack predicted, in kg. The weight $w$ equals the molar mass $M$ at common temperature or $M/T$ with thermal transport. The extrema cover the lots and the two nodes of the pipe. When one end begins to receive gas, the calculation extends the extrema to the nodes, lots, and active injections in the network.
 
-La [boucle de correction](../../../back/crates/gazflow-core/src/transient/study/coupling.rs)
-s’arrête si le maximum des $|e|$ est inférieur ou égal à $10^{-5}$.
-Le critère estime le contraste de masse volumique par la loi du gaz parfait.
-Il ne borne ni l’écart de masse volumique de l’équation d’état réelle ni
-l’erreur de pression. Par exemple, deux sources de même masse molaire
-peuvent avoir des propriétés pseudo-critiques différentes.
+The [correction loop](../../../back/crates/gazflow-core/src/transient/study/coupling.rs) stops if the maximum of $|e|$ is less than or equal to $10^{-5}$. The criterion estimates the density contrast via the ideal gas law. It neither bounds the volumetric mass deviation from the real equation of state nor the pressure error. For example, two sources with the same molar mass may have different pseudo-critical properties.
 
-## Choix des masses et contrôle de permutation
+## Choice of masses and permutation control
 
-Les [constituants du transport](../../../back/crates/gazflow-core/src/quality/constituents.rs)
-fixent $M=\sum_k x_k M_k$. Une case représente une espèce pour une recette
-GERG et une source pour un gaz décrit par grandeurs globales (`SourceGas`).
-Auparavant, l’indicateur attribuait toujours les masses GERG aux cases.
-Ainsi, la deuxième source recevait la masse molaire de l’azote pour ce seul
-calcul. Le transport des quantités de matière utilisait déjà les masses
-des sources.
+The [transport constituents](../../../back/crates/gazflow-core/src/quality/constituents.rs) fix $M=\sum_k x_k M_k$. A cell represents a species for a GERG recipe and a source for a gas described by global properties (`SourceGas`). Previously, the indicator always assigned GERG masses to the cells. Thus, the second source received the molar mass of nitrogen for this single calculation. The transport of matter quantities already used source masses.
 
-Le test `sensitivity_follows_source_masses_when_slots_are_permuted` prend
-un stock de 1 kg, une durée de 1 s et une correction de débit de 0,0001 kg/s.
-Pour deux gaz de 18 et 18,9 g/mol, les deux extrémités doivent donner
-$0{,}05\times 10^{-4}=5\times 10^{-6}$. Le test permute la deuxième source
-avec une troisième et vérifie cette valeur pour une entrée déjà alimentée
-puis pour une nouvelle entrée. Avec les anciennes masses, les mêmes cases
-donnaient environ $7{,}46\times 10^{-5}$ et $1{,}74\times 10^{-4}$,
-de l’autre côté du seuil.
+Test `sensitivity_follows_source_masses_when_slots_are_permuted` takes an inventory of 1 kg, a duration of 1 s, and a flow rate correction of 0.0001 kg/s. For two gases of 18 and 18.9 g/mol, both ends must yield $0{,}05\times 10^{-4}=5\times 10^{-6}$. The test swaps the second source with a third and verifies this value for an already fed input and for a new input. With the old masses, the same cells gave approximately $7{,}46\times 10^{-5}$ and $1{,}74\times 10^{-4}$, on the other side of the threshold.
 
-## Arrondi lors de la fusion de lots
+## Rounding during lot fusion
 
-L’essai `classes75` de la nomination 1590, avec des classes de largeur
-$10^{-4}$ et une capacité de 8 192 lots, s’est arrêté sur `pipe_409`
-entre 28 527,395975290 et 28 536,041950555 s. La somme affichée vaut
-1,000000000001. En double précision, son écart à un vaut environ
-$1{,}000089\times10^{-12}$, au-dessus du seuil de $10^{-12}$. La trace
-ne contient pas les deux compositions ayant précédé le refus.
+Test `classes75` from nomination 1590, with class widths of $10^{-4}$ and a capacity of 8,192 lots, stopped at `pipe_409` between 28,527,395975290 and 28, 536,041950555 s. The displayed sum is 1,000000000001. In double precision, its deviation from one is approximately $1{,}000089\times10^{-12}$, above the threshold of $10^{-12}$. The trace does not contain the two compositions that preceded the rejection.
 
-Le [test de fusion](../../../back/crates/gazflow-core/src/quality/batches.rs)
-reproduit ce cas numérique avec deux compositions synthétiques de trois
-sources, de masses respectives 3 et 1 kg. La somme des fractions de chacun
-des deux lots est 1,0000000000009999. L’interpolation directe des fractions
-arrondit la somme au flottant suivant, hors tolérance.
+The [fusion test](../../../back/crates/gazflow-core/src/quality/batches.rs) reproduces this numerical case with two synthetic compositions from three sources, with masses of 3 and 1 kg respectively. The sum of the fractions of each of the two lots is 1,0000000000009999. Direct interpolation of the fractions rounds the sum to the next floating-point value, outside tolerance.
 
-Pour une fusion isotherme avec réduction, si et seulement si cette
-interpolation échoue sur la somme, le moteur recalcule les concentrations
-molaires par kilogramme à partir des deux lots. Pour chaque constituant $k$,
+For an isothermal fusion with reduction, if and only if this interpolation fails on the sum, the engine recalculates molar concentrations per kilogram from the two lots. For each constituent $k$,
 
-$$
-c_k=\frac{m_a}{m_a+m_b}\frac{x_{a,k}}{M_a}
-    +\frac{m_b}{m_a+m_b}\frac{x_{b,k}}{M_b},
-\qquad x_k=\frac{c_k}{\sum_j c_j}.
-$$
+$$ c_k=\frac{m_a}{m_a+m_b}\frac{x_{a,k}}{M_a} +\frac{m_b}{m_a+m_b}\frac{x_{b,k}}{M_b}, \qquad x_k=\frac{c_k}{\sum_j c_j}. $$
 
-Chaque part massique est calculée séparément pour conserver les traces.
-Le lot résultant garde la masse $m_a+m_b$ et les quantités de matière
-$(m_a+m_b)c_k$ à l’arrondi près. Le test vérifie les deux ordres d’arrivée
-et chaque inventaire molaire. Les recettes fournies restent intactes.
-La validation des fractions, la vérification des classes et les seuils
-protégés restent en vigueur. Ce repli conserve le calcul antérieur pour
-toutes les interpolations valides.
+Each mass fraction is calculated separately to preserve traces. The resulting lot retains mass $m_a+m_b$ and matter quantities $(m_a+m_b)c_k$, rounded to the nearest value. The test verifies both arrival orders and each molar inventory. The provided recipes remain intact. Fraction validation, class checks, and protected thresholds remain in effect. This rollback preserves the previous calculation for all valid interpolations.
 
-## Raffinement spatial des classes de composition
+## Spatial refinement of composition classes
 
-La [réduction de parcelles](../../../back/crates/gazflow-core/src/quality/transport.rs)
-compare, pour chaque fraction molaire $x_i$, les indices
-$\lfloor x_i / w \rfloor$ des deux lots candidats à la fusion.
-La méthode Rust `TransportState::enable_refined_parcel_reduction` accepte
-la politique globale et un `ParcelRefinement` contenant un ensemble non
-vide de conduites de stockage et un entier $n \geq 2$. Sur ces conduites,
-la largeur est $w/n$. Ailleurs elle reste $w$. L'option est désactivée par
-défaut. La capacité, les seuils de livraison protégés, les règles de
-provenance et le calcul des quantités molaires sont communs. Une conduite
-inconnue ou une largeur inférieure à l'epsilon machine provoque un refus.
+The [parcel reduction](../../../back/crates/gazflow-core/src/quality/transport.rs) compares, for each molar fraction $x_i$, the indices $\lfloor x_i / w \rfloor$ of the two candidate lots to be merged. The Rust `TransportState::enable_refined_parcel_reduction` method accepts the global policy and a `ParcelRefinement` containing a non-empty set of storage pipes and an integer $n \geq 2$. On these pipes, the width is $w/n$. Elsewhere, it remains $w$. The option is disabled by default. Capacity, protected delivery thresholds, origin rules, and molar quantity calculations are shared. An unknown pipe or a width below the machine epsilon triggers a rejection.
 
-La reprise enregistre les deux paramètres et interdit de changer la
-politique déjà appliquée. Activer le raffinement en cours de calcul ne
-permettrait pas de séparer des lots déjà mélangés. Pour comparer deux
-politiques, repartir de la même distribution initiale de gaz.
+The restart records both parameters and prohibits changing the already applied policy. Enabling refinement during computation would not allow separating already merged lots. To compare two policies, start from the same initial gas distribution.
 
-Le [test de transport](../../../back/crates/gazflow-core/tests/transient_transport.rs)
-injecte deux lots à 20,15 % et 20,35 % de H₂ dans deux conduites en
-parallèle. À 1 kg/s dans 8 kg de gaz, la première impulsion arrive à
-8 s. La conduite affinée garde sa composition, y compris après reprise.
-Le [banc 1590](../validation/transient/c05/pilotage60/README.md)
-mesure ensuite les écarts de pression sur le réseau. La sélection des
-conduites appartient au protocole d'essai et dépend du scénario.
+The [transport test](../../../back/crates/gazflow-core/tests/transient_transport.rs) injects two lots at 20.15 % and 20.35 % of H₂ in two parallel pipes. At a flow rate of 1 kg/s in 8 kg of gas, the first impulse arrives after 8 s. The refined pipe maintains its composition, including after restart. The [benchmark 1590](../validation/transient/c05/pilotage60/README.md) then measures the pressure deviations across the network. The selection of the pipes belongs to the test protocol and depends on the scenario.
 
-## Reproductibilité
+## Reproducibility
 
-La correction de sensibilité concerne les simulations transitoires avec `SourceGas` et
-`composition_coupling = "predicted"`. Il peut modifier le nombre de
-corrections, leur pondération, les pas retenus et l’historique des lots.
-La règle de fusion, les seuils et les bilans de transport restent identiques.
-Les résultats de [la nomination 1590](../validation/transient/c05/fenetre59/README.md)
-obtenus avant le correctif restent attachés à leur moteur. Pour isoler
-l’effet du changement, rejouer les deux grilles depuis l’origine avec
-le même moteur corrigé en gardant les commandes et les classes de fusion.
-Une reprise sur un état ancien conserve les effets des choix antérieurs.
-Le test de permutation seul ne quantifie aucun gain en pascals sur ce réseau.
+The sensitivity correction applies to transient simulations with `SourceGas` and `composition_coupling = "predicted"`. It can modify the number of corrections, their weighting, the retained time steps, and the lot history. The merging rule, thresholds, and transport balances remain unchanged. The results from [nomination 1590](../validation/transient/c05/fenetre59/README.md) obtained before the correction remain attached to their solver. To isolate the effect of the change, replay both grids from the beginning using the same corrected solver while preserving controls and fusion classes. A restart on an earlier state conserves the effects of prior choices. The permutation test alone quantifies no gain in pascals on this network.
 
-Depuis la racine du dépôt, exécuter les contrôles suivants.
+Starting from the root of the depot, execute the following checks.
 
 ```sh
 docker compose run --rm --no-deps -T back cargo test --locked --profile validation \

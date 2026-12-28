@@ -1,26 +1,26 @@
-# Recette B09 de la chronologie transitoire
+# Acceptance test B09 for transient chronology
 
-Sur la page **Étude transitoire**, choisir un réseau et un nœud à pression imposée. L’option **Journée gazière datée** demande la date, l’heure locale de début et le fuseau IANA. La fin est définie par la même heure locale le lendemain. Lorsqu’une heure est répétée, choisir son décalage UTC. Une heure absente doit être corrigée. Le formulaire transmet la durée physique et les instants en secondes écoulées.
+On the **Transient Study** page, select a network and a node with imposed pressure. The option **Date of Gas Day** requires the date, local start time, and IANA time zone. The end is defined by the same local time the next day. When a time is repeated, select its UTC offset. A missing time must be corrected. The form transmits the physical duration and the elapsed seconds.
 
-L’éditeur **Chronologie des manœuvres** permet de programmer l’ouverture ou la fermeture d’un organe, une consigne de régulation ou un Cv effectif selon l’ouvrage. Un déclenchement conditionnel surveille une pression nodale absolue ou le débit massique à l’entrée d’un ouvrage. Il possède un sens de franchissement, une tolérance temporelle et, si nécessaire, un réarmement et un délai d’action. Les commandes de station arrêt et dérivation sont disponibles pour les déclenchements conditionnels. Pour isoler une conduite en conservant son stock, utiliser un organe distinct.
+The **Maneuver Chronology Editor** allows programming the opening or closing of a component, a regulation setpoint, or an effective Cv value according to the structure. A conditional trigger monitors an absolute node pressure or a signed mass flow rate at the inlet of a structure. It has a crossing sense, a temporal tolerance, and, if needed, a rearm and an action delay. Station stop and diversion commands are available for conditional triggers. To isolate a pipe while preserving its linepack, use a separate component.
 
-Les profils acceptent les paliers ou les rampes linéaires sur une pression absolue ou un débit massique signé. Le premier point fixe la valeur initiale. La masse prescrite est l’intégrale du profil sur le temps physique, en kg. Les recettes d’injection définissent des fractions molaires et restent actives jusqu’à la recette suivante sur la même source. Sans modèle avancé, elles sélectionnent la qualité GERG-2008 avec une composition de référence méthane et des bases de combustion et de comptage à 15 °C.
+Profiles accept linear steps or ramps on absolute pressure or signed mass flow rate. The first point fixes the initial value. The prescribed mass is the integral of the profile over physical time, in kg. Injection recipes define molar fractions and remain active until the next recipe on the same source. Without an advanced model, they select the GERG-2008 quality with a methane reference composition and combustion and metering base data at 15 °C.
 
-## Origine archivée
+## Archived origin
 
-`calendar_origin` transmet l’origine UTC et la provenance déclarées. Le serveur les inscrit sous `start_utc` et `source` dans le dossier `gazflow-study/v1` et les restitue dans le résultat JSON lorsque l’appel les fournit. Elles restent en dehors de la requête normalisée et de l’empreinte de calcul. Lors d’un rejeu ZIP, le résultat JSON reprend l’origine du scénario archivé, y compris celle fixée automatiquement à la publication.
+`calendar_origin` transmits the declared origin UTC and source. The server records them under `start_utc` and `source` in the folder `gazflow-study/v1` and returns them in the resulting JSON when the call provides them. They remain outside the normalized request and the computational fingerprint. During a ZIP replay, the resulting JSON reuses the scenario origin, including the one automatically set at publication.
 
-## Paramétrer le modèle sans JSON
+## Configure the model without JSON
 
-Dans **Options avancées → Paramètres physiques et numériques**, choisir **Méthane pur (G20)**, **Gaz parfait** et **Nikuradse** pour le témoin académique à une conduite de 1 600 m. Saisir 320 K, une capacité thermique cp de 1 750 J/(kg·K) et une constante spécifique R de 500 J/(kg·K). Choisir **TR-BDF2** et **Pas imposé**. Pour le premier niveau du témoin, saisir 64 mailles ou une longueur maximale de 25 m, puis 0,0625 s au pas minimal et 0,125 s au pas maximal. Les deux raffinements suivent les couples 128 mailles et 0,0625 s, puis 256 mailles et 0,03125 s. Fixer le pas minimal à la moitié du maximal pour chacun. Le rapport maximal des pas est de 2 dans ce témoin.
+In **Advanced Options → Physical and numerical parameters**, select **Pure methane (G20)**, **Ideal gas**, and **Nikuradse** for the academic benchmark on a 1,600 m pipe. Enter 320 K, a specific heat capacity cp of 1,750 J/(kg·K), and a specific gas constant R of 500 J/(kg·K). Choose **TR-BDF2** and **Fixed step size**. For the first level of the benchmark, enter 64 cells or a maximum length of 25 m, then a minimum step size of 0.0625 s and a maximum step size of 0.125 s. The next two refinements follow the pairs 128 cells and 0.0625 s, then 256 cells and 0.03125 s. Set the minimum step size to half of the maximum for each case. The maximum step ratio in this benchmark is 2.
 
-**Appliquer les paramètres** met à jour le JSON utilisé au calcul, en conservant les autres options. **Annuler les réglages en attente** reprend les valeurs en vigueur. Lorsque le champ de longueur est vide, le choix du maillage revient au moteur. Le nombre de mailles apparaît sur un réseau à une seule conduite. Pour une composition spécialisée ou une autre recette de gaz déjà enregistrée, le JSON reste accessible. Les résultats disponibles et l’estampille du calcul permettent de vérifier les valeurs réellement utilisées.
+**Apply parameters** updates the JSON used in the calculation while preserving other options. **Cancel pending settings** restores the currently active values. When the length field is empty, the mesh selection is left to the solver. The number of cells appears on a mesh for a single pipe. For a specialized composition or an already registered gas recipe, the JSON remains accessible. Available results and the calculation stamp allow verification of the actually used values.
 
-Lancer `node scripts/test-study-parameters-browser.cjs` sur une installation jetable pour contrôler l’application, l’annulation, le refus d’un pas incohérent et la réception des valeurs par le moteur. Utiliser `GAZFLOW_STUDY_PARAMS_TOKEN` en mode protégé avec un rôle Édition ou Administration. Les tests de fusion et de validation du formulaire se lancent avec `npm test -- src/utils/transientStudyParameters.spec.ts` dans le conteneur front.
+Launch `node scripts/test-study-parameters-browser.cjs` on a disposable installation to control the application, cancellation, rejection of an inconsistent step, and reception of values by the solver. Use `GAZFLOW_STUDY_PARAMS_TOKEN` in protected mode with either Editor or Administrator role. Form merging and validation tests are launched with `npm test -- src/utils/transientStudyParameters.spec.ts` within the front-end container.
 
-## Vérification
+## Verification
 
-Démarrer un front et une API v2 de recette avec une base jetable, puis utiliser la commande ci-dessous.
+Start a front-end and an API v2 recipe with a disposable database, then use the command below.
 
 ```bash
 GAZFLOW_FRONT_URL=http://127.0.0.1:9000 \
@@ -29,4 +29,4 @@ GAZFLOW_FRONT_URL=http://127.0.0.1:9000 \
   node scripts/test-b09-browser.cjs
 ```
 
-Le témoin synthétique comporte une conduite d’alimentation et une courte branche de stockage isolable par une vanne montée en parallèle de sa conduite. Le soutirage constant de 5 kg/s prescrit 414 000 kg pendant la journée de 23 h et 450 000 kg pendant celle de 25 h. Le test vérifie l’heure absente du printemps, les deux occurrences de 02 h 30 en automne, la durée et les commandes transmises. La pression amont passe de 50 à 49 bar absolus en 400 s. Le franchissement de 49,5 bar absolus est attendu à 200 s et la fermeture suit le délai déclaré de 50 s. Ce témoin contrôle l’interface et la transmission du scénario. Le contrôle numérique indépendant des intervalles non résolus est traité dans B04.
+The synthetic reference case includes an inlet pipe and a short isolated storage branch connected in parallel via a valve. A constant withdrawal rate of 5 kg/s prescribes 414,000 kg during the 23-hour day and 450,000 kg during the 25-hour day. The test verifies the missing time in spring, the two occurrences of 02:30 in autumn, the duration, and the transmitted commands. The upstream pressure drops from 50 to 49 bar absolute within 400 s. A crossing of 49.5 bar absolute is expected at 200 s, followed by closure after a declared delay of 50 s. This reference case checks the interface and scenario transmission. The independent numerical check of unresolved time steps is addressed in B04.

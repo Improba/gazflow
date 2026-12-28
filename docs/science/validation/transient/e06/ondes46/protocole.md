@@ -1,55 +1,16 @@
-# Protocole avant inversion · E06, réseau d’air
+# Protocol before inversion · E06, air network
 
-Les [lectures](../ondes45/methode.md), le calcul du mode fondamental
-et le [résultat du moteur](../ondes45/moteur/README.md) sont connus.
-Ce contre-calcul exploratoire teste si les pertes réparties permettent
-de retrouver l’amortissement **avec les autres modes et les retours des
-fonds**. Les deux réseaux I et II de [Yoshioka et Morikawa, fig. 8 et 9,
-p. 219](https://www.jstage.jst.go.jp/article/sicetr1965/12/2/12_2_215/_pdf#page=5)
-restent dans l’analyse quels que soient les écarts. Aucun ajustement
-ni seuil d’acceptation physique. La rupture de conduite reste hors domaine.
+The [readings](../ondes45/methode.md), the calculation of the fundamental mode, and the [engine result](../ondes45/moteur/README.md) are known. This exploratory backward calculation tests whether distributed losses allow recovering damping **with other modes and backflows**. The two networks I and II from [Yoshioka and Morikawa, fig. 8 and 9, p. 219](https://www.jstage.jst.go.jp/article/sicetr1965/12/2/12_2_215/_pdf#page=5) remain in the analysis regardless of discrepancies. No physical adjustment or acceptance threshold is applied. Pipe failure remains outside the domain.
 
-## Entrées et comparaison
+## Inputs and comparison
 
-- Lignes de [Bilbao et Harrison, équations 1 à 4](https://www.pure.ed.ac.uk/ws/files/28265223/passive_domain_bilbao.pdf#page=3)
-  avec paroi rigide isotherme, puis retrait de la diffusion thermique
-  seule. Air au repos, c = 343 m/s, γ = 1,4, ν = 15 mm²/s et Pr = 0,71
-  comme dans le témoin du premier mode. Aucune propriété déduite des mesures.
-- Diamètre 5 mm. Tronc et bras 3 de longueur L = 15 cm, bras 2 de L ou
-  2L. Nœud ponctuel conservatif, sorties fermées. Pression d’entrée
-  variant de −980,665 Pa en échelon à t = 0. En sensibilité seulement,
-  rampe linéaire de durée L/c pour les deux diffusions actives. Elle teste
-  la dépendance au contenu haute fréquence sur un temps de trajet connu.
-- Appliquer le [dépouillement du moteur](../ondes45/moteur/protocole.md)
-  sans décaler les signaux. Garder les trois couples crête-creux,
-  les bords, le rapport dernière/première excursion et la période moyenne
-  entre creux. Publier aussi la sélection avancée d’un cycle. Signaler
-  les extrema de bord, en particulier si la première fenêtre contient le
-  repos. Comparer les périodes et rapports aux plages de lecture des
-  quatre voies, sans les confondre avec des intervalles de confiance.
-  Indiquer les excursions absolues sous réserve de l’échelon effectif.
-  Comparer au moteur à 32 mailles par L, sans frottement et avec Darcy.
+- Lines from [Bilbao and Harrison, equations 1 to 4](https://www.pure.ed.ac.uk/ws/files/28265223/passive_domain_bilbao.pdf#page=3) with rigid isothermal wall, followed by removal of thermal diffusion alone. Air at rest, c = 343 m/s, γ = 1.4, ν = 15 mm²/s and Pr = 0.71 as in the reference case of the first mode. No property is derived from measurements.
+- Diameter 5 mm. Trunk and branch 3 of length L = 15 cm, branch 2 of length L or 2L. Point node conservatively modeled, outlets closed. Inlet pressure varies from −980.665 Pa in step at t = 0. Sensitivity only, linear ramp of duration L/c for both active diffusions. It tests the dependence on high-frequency content over a known travel time.
+- Apply the [engine denoising](../ondes45/moteur/protocole.md) without shifting signals. Keep the three crest-trough pairs, edges, ratio between last and first excursion, and average period between troughs. Also publish an advanced cycle selection. Signal edge extrema, especially if the first window contains rest. Compare periods and ratios to the reading ranges of the four channels, without confusing them with confidence intervals. Indicate absolute excursions subject to the effective step. Compare to the engine with 32 cells per L, without friction and with Darcy.
 
-## Vérifications numériques
+## Numerical checks
 
-- Limites de Poiseuille et de compression isotherme à basse fréquence.
-  Sans pertes, vérifier la première marche de pression de 4/3 de
-  l’échelon aux deux fonds avant le retour suivant, à 0,1 % près.
-  Vérifier la symétrie du réseau I et le gain statique unitaire.
-- Pour chaque réseau et chaque loi avec pertes, imposer une pression
-  harmonique unitaire à sa fréquence fondamentale sans pertes, puis
-  à 1 et 5 kHz. Vérifier la positivité de la puissance absorbée et
-  l’accord de la puissance d’entrée avec la somme des dissipations
-  visqueuses et thermiques intégrées, défaut relatif inférieur à 10⁻⁶.
-- Inverser les réponses de Laplace sur 128 ms avec abscisse 128 s⁻¹,
-  sur 8 192, 16 384 et 32 768 points. Facteur numérique exp(−20 x⁴)
-  avec x = fréquence / fréquence de Nyquist de chaque grille pour
-  atténuer les oscillations de troncature. Pas de filtrage ultérieur.
-  Contrôle de contour à 160 s⁻¹ sur grille fine.
-- Comparer les pressions aux instants communs jusqu’à 56 L/c par
-  moyenne des écarts absolus. Pour déclarer stables les métriques
-  principales d’une voie, demander entre les deux grilles fines **et**
-  entre les deux contours moins de 1 Pa en moyenne, 0,01 sur le rapport
-  et 0,05 ms sur la période. Afficher aussi les échecs. Ces bornes
-  numériques restent petites devant les dispersions de lecture.
-  Aucune conclusion sur la résolution physique du front lui-même.
+- Limits of Poiseuille and isothermal compression at low frequency. Without losses, verify the first pressure step of 4/3 of the step at both ends before the next return, to within 0.1%. Verify symmetry of network I and unitary static gain.
+- For each network and each law with losses, impose a unitary harmonic pressure at its fundamental frequency without losses, then at 1 kHz and 5 kHz. Verify the positivity of absorbed power and agreement between input power and the sum of integrated viscous and thermal dissipation powers, with relative defect below 10⁻⁶.
+- Invert Laplace responses on 128 ms with abscissa 128 s⁻¹, at 8 192, 16 384 and 32 768 points. Numerical factor exp(−20 * x⁴) with x = frequency / Nyquist frequency of each mesh to dampen truncation oscillations. No further filtering. Contour control at 160 s⁻¹ on fine mesh.
+- Compare the pressures at common time instances up to 56 L/c by averaging the absolute differences. To declare the main metrics of a pathway stable, require that the difference between two fine grids **and** between two contours be less than 1 Pa on average, 0.01 on the ratio and 0.05 ms on the period. Also display the failures. These numerical bounds remain small compared to measurement spreads. No conclusion can be drawn regarding the physical resolution of the front itself.

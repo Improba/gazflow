@@ -1,81 +1,46 @@
-# R05, à quel instant faut-il réduire la pointe ?
+# R05: at what time should the peak be reduced?
 
-[Suite du contrôle après réduction du soutirage](../regulation47/README.md) · Deuxième ordre, inversions et service sur 16 s.
+[Control after reduction of withdrawal](../regulation47/README.md) · Second order, inversions and service over 16 s.
 
-**Dans l’essai B, la cuve atteint son minimum entre 4,308989 et
-4,309231 s si la pointe est maintenue.** À 4,3125 s, dernier instant
-servi sur les trois grilles du [banc historique](../regulation42/README.md),
-le contact a déjà eu lieu dans le modèle continu. Le repli prévu à 4 s
-laisse entre 308,989 et 309,231 ms avant ce contact.
+**In test B, the tank reaches its minimum between 4.308989 and 4.309231 s if the peak is maintained.** At 4.3125 s, the last instant served on the three grids of the [benchmark](../regulation42/README.md), contact has already occurred in the continuous model. The planned withdrawal at 4 s leaves between 308.989 and 309.231 ms before this contact.
 
-Le calcul encadre le premier passage à 11 238 kg dans la cuve.
-La commande lit la pression sans retard et le soutirage peut être
-ramené instantanément à 3 kg/s. Les résultats s’appliquent aux
-équations et paramètres de ce cas synthétique.
+The calculation bounds the first passage to 11,238 kg in the tank. The control reads pressure without delay and the withdrawal can be instantly reduced to 3 kg/s. The results apply to the equations and parameters of this synthetic case.
 
-| Essai | Contact si maintien (s) | Décision de repli (s) | Stock au-dessus du minimum à la décision (kg) |
+| Test | Contact if peak maintained (s) | Withdrawal decision (s) | Inventory above minimum at decision (kg) |
 |---|---:|---:|---:|
-| A, 7 kg/s | 5,410897 à 5,411279 | 5 | 0,472617 à 0,472806 |
-| B, 7,5 kg/s | 4,308989 à 4,309231 | 4 | 0,515649 à 0,515810 |
+| A, 7 kg/s | 5.410897 to 5.411279 | 5 | 0.472617 to 0.472806 |
+| B, 7.5 kg/s | 4.308989 to 4.309231 | 4 | 0.515649 to 0.515810 |
 
-Après le repli, le stock remonte au moins jusqu’à la première influence
-possible de la vanne. L’onde met quatre secondes à rejoindre la cuve.
-Le premier ordre intervient entre 1,497306 et 1,497411 s pour A et
-entre 1,300289 et 1,300376 s pour B. Même transmis sans retard, cet ordre
-ne peut empêcher le contact si la pointe se poursuit.
+After the valve closure, the inventory recovers to at least the first possible valve influence. The wave takes four seconds to reach the tank. The first-order arrival occurs between 1.497306 and 1.497411 s for A and between 1.300289 and 1.300376 s for B. Even transmitted without delay, this order cannot prevent contact if the peak continues.
 
-## Erreur de grille
+## Mesh error
 
-Chaque retard est mesuré depuis le contact continu. La dernière colonne
-indique le dernier instant de cette horloge strictement antérieur au contact
-pour la trajectoire continue. Elle ne tient compte d’aucun délai de réaction.
+Each delay is measured from the continuous contact. The last column indicates the last instant of this strictly anterior clock before continuous contact for the continuous trajectory. It does not account for any reaction delay.
 
-| Essai | Mailles | Retard du contact B07 (ms) | Retard du dernier instant servi (ms) | Dernier instant avant contact (s) |
+| Test | Cells | Valve B07 contact delay (ms) | Delay of last served instant (ms) | Last instant before contact (s) |
 |---|---:|---:|---:|---:|
-| A | 64 | 143,512 à 143,895 | 88,721 à 89,103 | 5,375 |
-| A | 128 | 59,470 à 59,853 | 57,471 à 57,853 | 5,40625 |
-| A | 256 | 25,074 à 25,457 | 10,596 à 10,978 | 5,40625 |
-| B | 64 | 30,201 à 30,443 | 3,269 à 3,511 | 4,25 |
-| B | 128 | 14,954 à 15,196 | 3,269 à 3,511 | 4,28125 |
-| B | 256 | 7,430 à 7,672 | 3,269 à 3,511 | 4,296875 |
+| A | 64 | 143.512 to 143.895 | 88.721 to 89.103 | 5.375 |
+| A | 128 | 59.470 to 59.853 | 57.471 to 57.853 | 5.40625 |
+| A | 256 | 25.074 to 25.457 | 10.596 to 10.978 | 5.40625 |
+| B | 64 | 30.201 to 30.443 | 3.269 to 3.511 | 4.25 |
+| B | 128 | 14.954 to 15.196 | 3.269 to 3.511 | 4.28125 |
+| B | 256 | 7.430 to 7.672 | 3.269 to 3.511 | 4.296875 |
 
-La référence historique par caractéristiques est également tardive.
-Pour B, son retard est compris entre 2,038 et 2,280 ms à 1 024
-cellules, puis entre 0,957 et 1,199 ms à 2 048 cellules. La réduction de l’erreur
-entre grilles ne suffisait pas à elle seule pour encadrer le contact.
+The historical characteristic reference is also delayed. For B, its delay lies between 2.038 and 2.280 ms at 1 024 cells, then between 0.957 and 1.199 ms at 2 048 cells. The reduction of error between meshes was not sufficient on its own to bracket the contact.
 
-## Retour de l’onde et seconde ouverture
+## Wave return and second opening
 
-Les perturbations hydrauliques dues au repli à la cuve peuvent revenir
-après réflexion à la vanne au plus tôt à 13 s pour A et à 12 s pour B.
-Elles peuvent donc affecter les seize secondes du banc. En revanche,
-avec les seconds ordres d’ouverture historiques à 2 048 cellules,
-les premières arrivées possibles de ces nouvelles ouvertures à la cuve
-sont à **17,849608 s pour A et 19,386718 s pour B** au plus tôt,
-arrondi des dates inclus. Ces deux bornes supposent les ordres publiés.
-Le calcul ne borne pas la date de la seconde commande en temps continu.
+The hydraulic disturbances caused by the return to the tank may reflect back at the valve as early as 13 s for A and 12 s for B. They may thus affect the sixteen seconds of the benchmark. Conversely, with historical valve opening orders at 2 048 cells, the earliest possible arrivals of these new openings at the tank are at **17.849608 s for A and 19.386718 s for B**, rounded up to the next second. These two upper bounds assume the published orders. The calculation does not bound the date of the second continuous command.
 
-Le verdict historique reste inchangé. Les deux maintiens sont refusés.
-Les reprises livrent 68 et 66 kg en seize secondes sur les grilles testées.
-L’encadrement du premier contact ne garantit pas la totalité de ces
-livraisons en temps continu, ni une durée de service sur un site réel.
+The historical verdict remains unchanged. Both holds are rejected. Restarts deliver 68 and 66 kg over sixteen seconds on the tested meshes. The bracketing of the first contact does not guarantee the full continuous-time deliveries nor a real-site service duration.
 
 ## Reproduction
 
-Le [protocole](criteres.md) a été fixé avant le calcul. Son SHA-256 vaut
-`237aafad210d36fa2b777042af327bfa42881a0de6c916514df8972e7a974a86`.
-La [démonstration](preuve.md) détaille les hypothèses, les majorations
-des dérivées et le calcul par intervalles. La nouvelle référence utilise
-les caractéristiques avec une autre discrétisation et sans appel au noyau.
-La largeur de l’encadrement du contact passe de 1,530 à 0,382 ms pour A
-et de 0,967 à 0,242 ms pour B entre 20 et 40 subdivisions par seconde.
+The [protocol](criteres.en.md) was defined prior to the computation. Its SHA-256 value is `237aafad210d36fa2b777042af327bfa42881a0de6c916514df8972e7a974a86`. The [demonstration](preuve.md) details the assumptions, the overestimations of derivatives, and the interval-based calculation. The new reference uses characteristics with a different discretization and without kernel calls. The width of the contact enclosure decreases from 1.530 to 0.382 ms for A and from 0.967 to 0.242 ms for B between 20 and 40 subdivisions per second.
 
-Le contrôle de la constante de Darcy a détecté une erreur dans la première
-majoration des restes. Les intervalles publiés ici emploient K ≤ 10,8
-et K/2 ≤ 5,4, avec les deux grilles prévues et les critères initiaux.
+The check of the Darcy constant detected an error in the first overestimation of the remainders. The intervals published here use K ≤ 10.8 and K/2 ≤ 5.4, with both intended grids and initial criteria.
 
-Depuis la racine du dépôt, avec Python 3.11 ou plus récent et sa
-bibliothèque standard, exécuter les commandes suivantes.
+Starting from the deposit root, execute the following commands using Python 3.11 or later with its standard library.
 
 ```sh
 d=docs/science/validation/transient/regulation46
@@ -83,8 +48,4 @@ python3 -B "$d/contact.py" | cmp - "$d/resultats.json"
 python3 -B -m unittest discover -s "$d" -v
 ```
 
-Les [tests](test_contact.py) relisent les [résultats](resultats.json),
-vérifient les arrondis et les majorants et comparent les deux grilles
-à la solution exponentielle sans frottement. Les champs en `_us` et
-`_mg` sont des bornes entières en microsecondes et en milligrammes.
-Les tableaux de retards suivent les maillages croissants.
+The [tests](test_contact.py) re-read the [results](resultats.json), verify rounding and overestimations, and compare the two grids against the exponential solution without friction. The fields in `_us` and `_mg` are integer bounds in microseconds and milligrams. The delay tables follow the increasing meshes.

@@ -1,92 +1,40 @@
-# GazFlow et les courbes de SIMONE sur le triangle
+# GazFlow and SIMONE's curves on the triangle
 
-Sur [les entrées du triangle](reference-input.json), les deux pressions
-s’écartent au maximum de 0,0583 bar des points lus dans l’article.
-Le débit de la source diffère d’au plus 0,787 Sm³/s. Le stock calculé par
-GazFlow est inférieur à chaque date. L’écart atteint 1,13 % de la lecture
-SIMONE. La comparaison porte sur des tracés publiés, sans accès à une
-installation du logiciel. La qualification V4 reste partielle.
+On [the triangle inputs](reference-input.json), the two pressures deviate by at most 0.0583 bar from the values read in the article. The source flow differs by at most 0.787 Sm³/s. The inventory calculated by GazFlow is below at each date. The deviation reaches 1.13% of the SIMONE reading. The comparison is based on published plots, without access to the software installation. The V4 qualification remains partial.
 
-Le [chronométrage de GazFlow](../../benchmarks/d14-full-networks/bilan-20-decembre.md)
-porte sur le seul cas principal. La médiane de 30,287 ms inclut le lancement,
-le calcul initial et l’export. Aucune durée comparable de SIMONE n’est établie.
+The [GazFlow timing](../../benchmarks/d14-full-networks/bilan-20-decembre.md) covers only the main case. The median of 30.287 ms includes startup, initial calculation, and export. No comparable duration for SIMONE is established.
 
-## Mesures
+## Measurements
 
-Le [protocole initial](protocol.md) retient Papay et Colebrook-White sur
-une maille par conduite et des pas de 180 s. Les 49 instants incluent
-le départ stationnaire. Les quatre débits sont orientés suivant la
-[fiche des données](README.md). Les maxima sont absolus. Le biais est la
-moyenne de GazFlow moins la lecture de SIMONE.
+The [initial protocol](protocol.md) retains Papay and Colebrook-White on one cell per pipe and time steps of 180 s. The 49 time points include the steady-state start. The four flows are oriented according to the [data sheet](README.md). The maxima are absolute. The bias is the mean of GazFlow minus the SIMONE reading.
 
 <!-- chiffres:triangle -->
-| Mesure | Erreur absolue moyenne | Maximum | Biais | Dans la précision de lecture |
+| Quantity | Mean absolute error | Maximum | Bias | Within reading precision |
 |---|---:|---:|---:|---:|
-| Pression 2 en bar | 0,03121 | 0,05605 | −0,01034 | 5/49 |
-| Pression 3 en bar | 0,03161 | 0,05826 | −0,01203 | 4/49 |
-| Entrée en Sm³/s | 0,21357 | 0,78668 | +0,02606 | 42/49 |
-| Conduite 1 en Sm³/s | 0,36787 | 0,55105 | +0,03553 | 13/49 |
-| Conduite 2 en Sm³/s | 0,38396 | 0,56632 | +0,00911 | 12/49 |
-| Conduite 3 en Sm³/s | 0,03191 | 0,08374 | −0,00798 | 49/49 |
-| Stock en millions de Sm³ | 0,04382 | 0,04648 | −0,04382 | 0/49 |
+| Pressure at node 2 (bar) | 0.03121 | 0.05605 | −0.01034 | 5/49 |
+| Pressure at node 3 (bar) | 0.03161 | 0.05826 | −0.01203 | 4/49 |
+| Inlet flow (Sm³/s) | 0.21357 | 0.78668 | +0.02606 | 42/49 |
+| Pipe 1 flow (Sm³/s) | 0.36787 | 0.55105 | +0.03553 | 13/49 |
+| Pipe 2 flow (Sm³/s) | 0.38396 | 0.56632 | +0.00911 | 12/49 |
+| Pipe 3 flow (Sm³/s) | 0.03191 | 0.08374 | −0.00798 | 49/49 |
+| Linepack (million Sm³) | 0.04382 | 0.04648 | −0.04382 | 0/49 |
 <!-- fin:triangle -->
 
-Le [rapport de départ](comparison.json) inclut les dix configurations.
-Avec 20 tronçons par conduite à 180 s, les maxima sont de 0,0452 bar,
-0,366 Sm³/s à l’entrée et 1,09 % de stock. Le passage à 90 s les change
-peu. À 180 s et une maille, un Darcy constant de 0,012 porte l’écart de
-pression à 0,445 bar. La sensibilité au frottement dépasse celle au pas.
+The [initial report](comparison.json) includes ten configurations. With 20 pipe segments over 180 s, the maximum values are 0.0452 bar, 0.366 Sm³/s at the inlet, and 1.09% linepack. Changing the time step to 90 s results in only minor changes. At 180 s and a single mesh cell, a constant Darcy coefficient of 0.012 yields a pressure drop of 0.445 bar. Sensitivity to friction exceeds sensitivity to time step.
 
-L’écart de stock à l’instant initial vaut environ −43 860 Sm³. Le plus
-grand écart des variations de stock depuis cet instant est d’environ
-3 300 Sm³. Le [second rapport](sutton.json) reprend les dix essais en
-changeant uniquement les paramètres pseudo-critiques. Sur la grille
-principale, l’écart maximal de stock tombe à 0,24 % et le biais change
-de signe. On ne peut donc pas attribuer l’écart au seul schéma temporel.
-Les vingt configurations ont été exécutées deux fois sur le moteur de
-`c13a0a3` avec des sorties identiques. Les dix sorties de la série principale
-ont aussi été reproduites à l’octet près sur `fe2a512`. Le défaut de masse maximal reste
-inférieur à 0,002 g. Il mesure la conservation interne, indépendamment
-de l’exactitude du stock initial.
+The initial linepack discrepancy amounts to approximately −43,860 Sm³. The largest variation in linepack since that initial time is about 3,300 Sm³. The [second report](sutton.json) reuses the ten tests by modifying only the pseudo-critical parameters. On the main mesh, the maximum linepack deviation drops to 0.24%, and the bias reverses sign. Thus, the discrepancy cannot be attributed solely to the time-stepping scheme. The twenty configurations have been executed twice on the `c13a0a3` solver with identical outputs. The ten outputs from the main series have also been reproduced to the octet level on `fe2a512`. The maximum mass defect remains below 0.002 g. It measures internal mass conservation, independent of the accuracy of the initial linepack.
 
-## Méthode de lecture et analyse de sensibilité
+## Method of reading and sensitivity analysis
 
-[Pambour, Bolado-Lavin et Dijkema, §4.1 et figures 6 à 8](https://pure.rug.nl/ws/files/38988366/An_integrated_transient_model_for_simulating_the_operation_of_natural_gas_transport_systems.pdf#page=14),
-DOI 10.1016/j.jngse.2015.11.036. Le PDF de l’Université de Groningue
-n’est pas redistribué. Le serveur recrée la couverture et l’empreinte du
-PDF peut changer. Relever les fichiers obtenus au moment du rejeu.
+[Pambour, Bolado-Lavin and Dijkema, §4.1 and Figures 6 to 8](https://pure.rug.nl/ws/files/38988366/An_integrated_transient_model_for_simulating_the_operation_of_natural_gas_transport_systems.pdf#page=14), DOI 10.1016/j.jngse.2015.11.036. The Groningen University PDF is not redistributed. The server reconstructs the cover and the PDF fingerprint may change. Record the files obtained during replay.
 
-Page 684 du journal, les pressions SIMONE sont orange à trait mixte sur
-les deux panneaux du haut. Le stock est le trait noir mixte du panneau
-inférieur droit. On retient les extrémités des segments vectoriels, sans
-interpolation ni recalage. Les 49 instants vont de zéro à 24 h par pas de
-30 min. Chaque échelle est vérifiée sur sept graduations. Les débits des
-pages 684 et 685 sont relus sur les quatre tracés mixtes et contrôlés sur
-les treize dates déjà numérisées dans le dépôt, pour les deux auteurs de
-courbes. Les valeurs sont arrondies à 0,01 bar, 0,1 Sm³/s et 0,001 million
-de Sm³. Les marges de lecture des pressions et débits reprennent la fiche.
-Pour le stock, 0,3 million de Sm³ occupent environ 372 pixels à 180 dpi.
-On retient 0,002 million de Sm³, un peu plus de deux pixels. Ces marges
-quantifient seulement la lecture du graphique. Les comptes de points
-dans ces marges ne sont pas un score de qualification.
+On page 684 of the journal, the SIMONE pressures are orange with dashed lines on both upper panels. The linepack is the dashed black line in the lower right panel. The endpoints of the vector segments are retained, without interpolation or realignment. The 49 time instants range from zero to 24 h in 30-minute steps. Each scale is verified against seven graduations. The flow rates on pages 684 and 685 are re-read on the four dashed plots and checked against the thirteen already digitized dates in the repository, for both curve authors. Values are rounded to 0.01 bar, 0.1 Sm³/s, and 0.001 million Sm³. The reading margins for pressures and flows reproduce the sheet. For linepack, 0.3 million Sm³ occupy approximately 372 pixels at 180 dpi. A value of 0.002 million Sm³ is retained, slightly more than two pixels. These margins quantify only the graphical reading. The point counts within these margins are not a qualification score.
 
-La variante de sensibilité a été décidée après observation du biais de
-stock. Elle conserve tous les pas, les maillages et les deux frottements.
-Seules les deux constantes pseudo-critiques changent, sans ajustement
-numérique à SIMONE. [Corrélation de Sutton, formules A-5 et A-6](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P324_reference/P324_Course_Notes_%28pdf%29/P324_02A_Mod1_02_FluidProp.pdf#page=22).
-À densité relative 0,6, elle donne 676,904 psia et 352,26 °R, soit
-environ 4,667 MPa et 195,70 K. Elle illustre la dépendance au modèle de
-gaz. Elle ne permet pas de retrouver la composition ou les réglages
-réellement utilisés par SIMONE.
+The sensitivity variant was selected based on observation of the linepack bias. It retains all time steps, meshes, and both friction models. Only the two pseudo-critical constants change, without any numerical adjustment in SIMONE. [Sutton correlation, equations A-5 and A-6](https://blasingame.engr.tamu.edu/z_zCourse_Archive/P324_reference/P324_Course_Notes_%28pdf%29/P324_02A_Mod1_02_FluidProp.pdf#page=22). At relative density 0.6, it yields 676.904 psia and 352.26 °R, corresponding to approximately 4.667 MPa and 195.70 K. It illustrates the dependence on the gas model. It does not allow recovery of the actual composition or settings used by SIMONE.
 
 ## Reproduction
 
-Le [programme Rust](../../../../../back/crates/gazflow-core/examples/simone_triangle.rs)
-ne reçoit que la fiche des entrées. Depuis la racine du dépôt, garder le
-PDF hors du dépôt. Utiliser Python 3.12 et PyMuPDF 2.1. Le profil de
-sensibilité est engendré séparément sans réécrire le fichier source.
-Définir `PDF` avec le chemin du document universitaire et appliquer au
-conteneur le quota partagé de la [procédure D14](../../benchmarks/d14-full-networks/README.md).
+The [Rust program](../../../../../back/crates/gazflow-core/examples/simone_triangle.rs) receives only the input sheet. Starting from the repository root, keep the PDF outside the repository. Use Python 3.12 and PyMuPDF 2.1. The sensitivity profile is generated separately without rewriting the source file. Define `PDF` with the path to the academic document and apply the shared quota to the container according to the [procedure D14](../../benchmarks/d14-full-networks/README.md).
 
 ```bash
 set -eu
@@ -109,7 +57,4 @@ do
 done
 ```
 
-Le PDF peut changer d’empreinte au téléchargement. Le lecteur exige
-l’identification des sept séries et la concordance des débits avec les
-lectures déjà publiées dans le dépôt. Aucun graphique externe n’est
-redistribué. Le temps d’exécution de SIMONE n’est pas publié pour ce cas.
+The PDF may change its fingerprint upon download. The reader requires identification of the seven series and consistency of flow rates with previously published readings in the repository. No external graphics are redistributed. The runtime of SIMONE is not published for this case.

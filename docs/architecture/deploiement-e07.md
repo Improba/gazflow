@@ -1,36 +1,36 @@
-# Déploiement et maintenance du banc Linux E07
+# E07 Linux test bench deployment and maintenance
 
-La [recette E07](../testing/deploiement-e07.md) vérifie la première ouverture du service et la compatibilité des données dans un conteneur Linux isolé. Le binaire de développement `gazflow-back` commande les deux modes. L’image, les exécutables et les données de démonstration restent locaux. Cette recette ne valide ni une distribution installable sur poste de travail ni la disponibilité d’un service en exploitation.
+The [E07 acceptance test](../testing/deploiement-e07.md) checks first startup and data compatibility in an isolated Linux container. The `gazflow-back` development binary supports both modes. The image, executables and demo data stay local. This test validates neither an installable desktop distribution nor service availability in production.
 
-## Choisir le périmètre d’accès
+## Choosing the access scope
 
-| Mode | Configuration | Limite |
+| Mode | Configuration | Limit |
 | --- | --- | --- |
-| Local | Base neuve désignée par `GAZFLOW_DB_PATH`, sans registre. Vérifier `GET /api/v2/identity` et le champ `protected` à `false`. | Toutes les personnes qui peuvent joindre le port disposent des écritures de l’API locale. Sur le banc, aucune publication de port. |
-| Serveur protégé | Base désignée explicitement et registre séparé en lecture seule via `GAZFLOW_ACCESS_FILE`. Vérifier HTTP 401 sans jeton, puis l’identité et le rôle reconnus. | Les permissions s’appliquent à l’ensemble de la base. Aucun cloisonnement par dossier ou par organisation. |
+| Local | New database specified by `GAZFLOW_DB_PATH`, without a registry. Check `GET /api/v2/identity` and verify that `protected` is `false`. | Anyone who can reach the port can write through the local API. The test bench publishes no ports. |
+| Protected server | Explicitly specified database and separate read-only registry via `GAZFLOW_ACCESS_FILE`. Check HTTP 401 without a token, then the recognized identity and role. | Permissions apply to the entire database. There is no isolation by package or organization. |
 
-Le [registre D06](../testing/access-and-restore-d06.md) et les [extensions de l’API v2](../contracts/openapi-v2.yaml) décrivent les droits par opération. Les deux éditeurs d’E07 disposent chacun de leur propre identité. Les lecteurs peuvent consulter les exports et les archives. Le rejeu crée une étude et exige une habilitation d’écriture. L’accès aux versions et au journal exige le rôle administrateur. Les commandes locales de sauvegarde et de restauration s’appuient sur les droits du système de fichiers.
+The [D06 registry](../testing/access-and-restore-d06.md) and [API v2 extensions](../contracts/openapi-v2.yaml) describe permissions by operation. Each of the two E07 editors has a separate identity. Readers can view exports and archives. Replay creates a study and requires write permission. Access to versions and the log requires the administrator role. Local backup and restore commands rely on file system permissions.
 
-Conserver le binaire, son empreinte, les versions des dépendances de calcul, les conditions de [licence](../../LICENSING.md) et la provenance des réseaux. Le registre d’identités et les réseaux installés hors base nécessitent une conservation séparée. Exclure les secrets des rapports de support.
+Keep the binary, its fingerprint, calculation dependency versions, [license terms](../../LICENSING.md) and network provenance. Preserve the identity registry and networks installed outside the database separately. Exclude secrets from support reports.
 
-## Distinguer les versions
+## Distinguishing versions
 
-| Objet | Décision de compatibilité |
+| Object | Compatibility decision |
 | --- | --- |
-| Base SQLite | Le binaire `4d975b4` écrit le schéma 3. D06 migre les copies vers 4 et l’attestation D07 les migre vers 5. Le mode protégé persiste après activation et restauration. La version 5 ajoute le registre des autorisations et attestations de connecteurs. |
-| Dossier de calcul | Les exécutables du banc conservent le [format gazflow-study/v1](../contracts/study-v1/README.md). Le rejeu vérifie le manifeste et les cinq pièces, puis exécute le moteur destinataire. Une version inconnue ou une empreinte incorrecte bloque la publication. |
-| Export de résultats | Le lecteur accepte `gazflow-export/v1` et `gazflow-export/v2`. L’export historique reste étiqueté non comparable. Un export seul ne contient pas les entrées complètes du rejeu. |
-| Calcul en file | [B11](../testing/campaigns-b11.md) vérifie l’empreinte du binaire. Terminer les calculs concernés ou conserver leurs entrées, leur couverture et leur moteur avant un changement d’exécutable. |
+| SQLite database | Binary `4d975b4` writes schema 3. D06 migrates copies to 4 and D07 attestation migrates them to 5. Protected mode persists after activation and restoration. Version 5 adds the registry of connector authorizations and attestations. |
+| Study package | The benchmark executables retain the [gazflow-study/v1 format](../contracts/study-v1/README.md). Replay verifies the manifest and five files before running the receiving engine. An unknown version or incorrect fingerprint blocks publication. |
+| Result export | The reader accepts `gazflow-export/v1` and `gazflow-export/v2`. Legacy exports remain labeled unsuitable for comparison. An export alone lacks the complete replay inputs. |
+| Queued calculation | [B11](../testing/campaigns-b11.md) checks the binary fingerprint. Complete affected calculations or preserve their inputs, coverage and engine before switching executables. |
 
-## Préparer une mise à niveau réversible
+## Preparing a reversible upgrade
 
-1. Suspendre les soumissions, examiner les travaux en cours et arrêter l’instance de banc. Relever les identifiants, les statuts et les dernières révisions. Conserver les entrées nécessaires aux calculs qui restent incomplets.
-2. Capturer la base avant toute ouverture par le nouveau serveur. La commande `backup` du binaire 5 accepte les schémas 3 et 4. Conserver la capture et son manifeste ensemble, puis restaurer vers une cible neuve réservée au test. La restauration garde le schéma de la capture. L’ouverture par le service déclenche ensuite la migration.
-3. Démarrer le nouveau service sur la copie, avec le registre. Contrôler la version, les droits et la conservation des résultats, des ZIP et de la révision courante. En venant de 4, vérifier aussi les décisions D06 et le journal protégé. Conserver la base d’origine hors ligne.
-4. Si deux éditeurs partent de la même empreinte réseau et soumettent des contenus différents, le second enregistrement doit échouer avec HTTP 409 sur `base_sha256`. Relire l’état enregistré et comparer les changements avant de soumettre une nouvelle version. L’empreinte porte sur le contenu. Deux révisions identiques en contenu peuvent partager la même empreinte.
-5. Pour revenir en arrière, arrêter le nouveau service et capturer ses écritures. Restaurer la sauvegarde initiale dans une nouvelle cible au schéma 3 ou 4 et utiliser le binaire correspondant. Reprendre le registre D06 pour une capture protégée en schéma 4. Isoler la copie 3 dans le banc sans accès externe. Les écritures et attestations postérieures à la première capture restent dans la sauvegarde récente pour rapprochement.
-6. Après restauration d’une capture 5, utiliser le binaire 5 et vérifier que le registre D07 reconnaît une attestation contenue dans cette capture. Le service vérifie l’empreinte contre son audit avant d’attester la publication sur le collecteur simulé.
+1. Suspend submissions, review work in progress and stop the test instance. Record IDs, statuses and latest revisions. Keep the inputs required for unfinished calculations.
+2. Take a database snapshot before the new server opens it. The `backup` command in binary 5 accepts schemas 3 and 4. Keep the snapshot and manifest together and restore to a fresh target reserved for testing. Restoration preserves the snapshot schema. Opening the database with the service then triggers migration.
+3. Start the new service on the copy with the registry. Check the version and permissions and verify that results, ZIP files and the current revision are preserved. When upgrading from 4, also check D06 decisions and the protected log. Keep the original database offline.
+4. If two editors start with the same network fingerprint and submit different content, the second save must fail with HTTP 409 on `base_sha256`. Read the stored state again and compare changes before submitting a new version. The fingerprint covers content. Two revisions with identical content can share a fingerprint.
+5. To roll back, stop the new service and capture its writes. Restore the initial backup to a fresh target at schema 3 or 4 and use the matching binary. Use the D06 registry for a protected schema 4 snapshot. Isolate the schema 3 copy on the test bench without external access. Writes and attestations after the first snapshot remain in the recent backup for reconciliation.
+6. After restoring a version 5 snapshot, use binary 5 and verify that the D07 registry recognizes an attestation from the snapshot. The service checks the fingerprint against its audit trail before attesting publication to the simulated collector.
 
-## Dossier de support
+## Support package
 
-Conserver le rapport JSON, les empreintes des exécutables, les manifestes, la version du schéma, l’étape en échec, les champs de refus et la révision réseau attendue. Expurger les jetons, les corps de requêtes et toute donnée d’étude confidentielle. Distinguer un incident de migration, un refus d’habilitation, un conflit d’édition, une incompatibilité de dossier et une différence de calcul. Le périmètre de support contractuel relève des [conditions du projet](../../LICENSING.md).
+Keep the JSON report, executable fingerprints, manifests, schema version, failed step, rejection fields and expected network revision. Redact tokens, request bodies and confidential study data. Distinguish migration incidents, permission denials, edit conflicts, package incompatibilities and calculation discrepancies. The [project terms](../../LICENSING.md) govern contractual support coverage.

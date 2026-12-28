@@ -1,40 +1,40 @@
-# C02 · Banc indépendant de transport à mémoire bornée
+# C02 · Independent transport benchmark with bounded memory
 
-Le banc suit deux constituants et l'enthalpie spécifique en coordonnée de masse. Les conditions sont construites et les flux sont connus. Les trois méthodes sont le suivi sans réduction, la fusion des lots adjacents à classes fixes de fractions molaires, et le remappage conservatif à cellules de masse égale. Le remappage intègre exactement les recouvrements et transporte la moyenne dans chaque cellule. [Dukowicz et Baumgardner, remappage conservatif](https://data.coaps.fsu.edu/eric_pub/OCP5930/Papers/Remapping.pdf) · [Comparaison eulérienne et lagrangienne pour le gaz](https://www.sciencedirect.com/science/article/pii/S187551001830129X)
+The benchmark tracks two constituents and specific enthalpy in mass coordinate. The conditions are established and the flows are known. The three methods are: tracking without reduction, merging adjacent parcels into fixed molar fraction classes, and conservative remapping at equal mass cells. The remapping exactly integrates overlaps and transports the average into each cell. [Dukowicz and Baumgardner, conservative remapping](https://data.coaps.fsu.edu/eric_pub/OCP5930/Papers/Remapping.pdf) · [Comparison of Eulerian and Lagrangian approaches for gas](https://www.sciencedirect.com/science/article/pii/S187551001830129X)
 
-## Références fixées avant l'essai
+## References fixed prior to the test
 
-| Cas | Référence et seuil retenu |
+| Case | Reference and threshold retained |
 |---|---|
-| Front de 80 % molaire d'H₂ | Dans 96 kg de CH₄, à 1 kg/s, le premier débit d'H₂ est observé sur le 97e intervalle d'une seconde. Tolérance de passage à 50 % : une seconde. Entre les premiers intervalles à 10 % et à 90 % de l'amplitude, au plus une seconde. |
-| Inversion | Après l'entrée de 25 kg du nouveau mélange, le débit est inversé à 1 kg/s, avec du CH₄ à l'autre extrémité. Les 25 premiers kilogrammes soutirés contiennent l'intégralité de l'H₂ apporté. Tolérance de masse d'H₂ : 0,02 kg avant et après le retour du front. |
-| Mélange et enthalpie | 8 mol/s de CH₄ et 2 mol/s d'H₂ donnent 20 % molaire d'H₂. Les enthalpies spécifiques de 200 et 500 kJ/kg à la jonction se mélangent par leurs débits massiques. Les plateaux respectent 0,001 en fraction molaire et 50 J/kg. |
-| Front près d'une limite | Les recettes à 20,49 % et 20,51 % molaires d'H₂ entourent un seuil de 20,50 %. La réunion des deux lots doit être refusée même si elle tiendrait dans une classe de largeur 0,01. |
-| Horizons doublés | Une entrée de 1 kg/s vers une conduite sans soutirage alterne deux recettes d'une même classe au-dessus du seuil protégé. Relever le nombre de lots et la taille JSON du seul état matériel après 128, 256 et 512 s. Le plafond de 24 lots est identique pour les deux méthodes à mémoire bornée. |
+| 80% molar hydrogen front | In 96 kg of CH₄, at 1 kg/s, the first H₂ flow is observed on the 97th second interval. Passage tolerance of 50 %: one second. Between the first intervals at 10 % and 90 % of amplitude, no more than one second. |
+| Inversion | After the entry of 25 kg of the new mixture, the flow is reversed to 1 kg/s, with CH₄ at the other end. The first 25 kg withdrawn contain the entire amount of H₂ introduced. Mass tolerance of H₂: 0.02 kg before and after the front return. |
+| Mixture and enthalpy | 8 mol/s of CH₄ and 2 mol/s of H₂ yield 20% molar hydrogen. Specific enthalpies of 200 and 500 kJ/kg at the junction are weighted by their mass flow rates. The plateaus maintain 0.001 in molar fraction and 50 J/kg. |
+| Front near a boundary | Acceptance tests at 20.49% and 20.51% molar hydrogen surround a threshold of 20.50%. The merging of the two parcels must be rejected even if it would fit within a class of width 0.01. |
+| Doubled horizons | An inlet of 1 kg/s into a pipe without withdrawal alternates two acceptance tests of the same class above the protected threshold. Report the number of parcels and the JSON size of the sole material state after 128, 256, and 512 seconds. The 24-parcel limit is identical for both bounded-memory methods. |
 
-Le résidu de flux et d'inventaire cumulé est borné à 10⁻¹⁰ fois l'échelle de masse, de masse de constituant ou d'énergie mesurée. La taille JSON mesure le volume de l'état sérialisé. Elle ne mesure pas la mémoire résidente du moteur.
+The accumulated flow and inventory residual is bounded by 10⁻¹⁰ times the mass scale, constituent mass, or measured energy scale. The JSON size measures the volume of the serialized state. It does not measure the resident memory of the solver.
 
 ```sh
 python3 docs/science/validation/transient/c02-quality-memory/compare.py
 ```
 
-## Résultats de la comparaison
+## Comparison results
 
-| Méthode | Instants à 10 %, 50 %, 90 % (s) | Masse H₂ manquante au retour attendu / relâchée ensuite (kg) | Lots à 128, 256, 512 s |
+| Method | Time points at 10%, 50%, 90% (seconds) | Missing H₂ mass at the returned/relaxed flow (kg) | Work packages at 128, 256, 512 s |
 |---|---:|---:|---:|
-| Lots sans réduction | 97 / 97 / 97 | 0 / 0 | 129 / 257 / 513 |
-| Lots réduits par classes | 97 / 97 / 97 | 0 / 0 | 2 / 2 / 2 |
-| Remappage à masse fixe | 69 / 84 / 107 | 1,6207 / 1,2970 | 24 / 24 / 24 |
+| Work packages without reduction | 97 / 97 / 97 | 0 / 0 | 129 / 257 / 513 |
+| Work packages reduced by classes | 97 / 97 / 97 | 0 / 0 | 2 / 2 / 2 |
+| Remapping to fixed mass | 69 / 84 / 107 | 1.6207 / 1.2970 | 24 / 24 / 24 |
 
-Les trois méthodes ferment le bilan et retrouvent le mélange et son enthalpie de palier. Le remappage étale le front sur 38 s et décale le passage à mi-amplitude de 13 s. Il est écarté par les seuils de forme et de passage du banc. En mémoire sérialisée, les lots exacts passent de 7 727 à 15 407 puis 30 767 octets. La fusion reste entre 113 et 115 octets et le remappage entre 2 092 et 2 121 octets. Ces tailles mesurent le modèle du banc, dont la représentation est volontairement indépendante de GazFlow.
+The three methods close the balance and recover the mixture and its stage enthalpy. The remapping spreads the front over 38 s and shifts the half-amplitude passage by 13 s. It is rejected by the shape and passage thresholds of the benchmark. In serialized memory, the exact work packages increase from 7,727 to 15, 407 then to 30,767 bytes. The fusion size remains between 113 and 115 bytes and the remapping between 2,092 and 2,121 bytes. These sizes measure the benchmark model, whose representation is intentionally independent of GazFlow.
 
-## Politique retenue dans le moteur
+## Policy adopted in the engine
 
-L'option transitoire `parcel_reduction` est facultative. Sans elle, les anciens calculs conservent leurs règles et leur empreinte d'entrée. Avec elle, le transport essaie de fusionner le lot d'entrée avec son voisin lorsqu'ils sont dans la même classe fixe pour chaque fraction molaire et du même côté de chaque seuil protégé. La fusion conserve la masse et les moles de chaque constituant. En thermique, elle conserve aussi `m(h + gz)`, récupère la température par inversion de l'EOS et conserve le filtre de température du moteur. Les deux sens d'écoulement emploient la même règle.
+The transient option `parcel_reduction` is optional. Without it, previous calculations retain their rules and input fingerprint. With it, transport attempts to merge the input work package with its neighbor when both are in the same fixed class for each molar fraction and on the same side of each protected threshold. The merge preserves the mass and moles of each constituent. In thermodynamics, it also preserves `m(h + gz)`, retrieves temperature via EOS inversion, and maintains the engine's temperature filter. Both flow directions apply the same rule.
 
-Les classes ont leurs bornes ancrées à zéro. Une moyenne pondérée par les moles reste dans l'intersection des classes et des demi-intervalles autour des seuils. Ce point est revérifié après calcul pour exclure le franchissement d'une borne par arrondi. Le transport des gaz par grandeurs globales maintient les moles de leurs pseudo-constituants. Un seuil d'espèce, dont la composition n'est pas identifiable dans ce mode, est refusé.
+Classes have their bounds anchored at zero. A mole-weighted average remains within the intersection of classes and half-intervals around the thresholds. This point is rechecked after calculation to exclude crossing a bound due to rounding. The transport of gases using global quantities preserves the moles of their pseudo-constituents. A species threshold, whose composition is not identifiable in this mode, is rejected.
 
-Le plafond porte sur chaque file de matière active. Sans fusion admissible, l'intégration signale la conduite et la capacité atteinte. Elle ne modifie pas l'état avant cet essai. La politique de réduction est sauvegardée avec les lots et reste active à la reprise. Un historique antérieur se lit sans nouvelle politique. Une activation explicite sur un historique déjà trop volumineux est refusée sans le tronquer.
+The ceiling applies to each active material stream. Without an admissible merge, integration signals the pipe and capacity reached. It does not modify the state prior to this test. The reduction policy is saved with the work packages and remains active upon restart. A prior history is read without a new policy. An explicit activation on a history already too voluminous is rejected without truncation.
 
 ```json
 {
@@ -46,15 +46,15 @@ Le plafond porte sur chaque file de matière active. Sans fusion admissible, l'i
 }
 ```
 
-Le contrôle d'une limite précise suppose de la déclarer. Les variations internes à une même classe peuvent être lissées. Le plafond de lots ne borne pas le nombre de pas conservés dans le résultat ni les allocations hydrauliques. Les tailles ci-dessous sont celles de l'historique matériel sérialisé par GazFlow, champs du réseau d'essai et politique compris.
+The control of a precise limit requires it to be declared. Internal variations within the same class may be smoothed. The lot size ceiling does not constrain the number of steps preserved in the result nor the hydraulic allocations. The sizes below are those of the material history serialized by GazFlow, network fields and policy included.
 
-| Horizon (s) | Lots historiques | Octets historiques | Lots réduits | Octets réduits |
+| Time horizon (s) | Historical lots | Historical bytes | Reduced lots | Reduced bytes |
 |---:|---:|---:|---:|---:|
 | 128 | 129 | 16 004 | 2 | 663 |
 | 256 | 257 | 31 620 | 2 | 663 |
 | 512 | 513 | 62 852 | 2 | 663 |
 
-L'essai de référence de la journée GasLib-4197 reste indépendant. Ces chiffres ne préjugent ni du plafond suffisant ni du coût par pas à cette échelle.
+The reference test for the day GasLib-4197 remains independent. These figures neither imply a sufficient upper bound nor the cost per time step at this scale.
 
 ```sh
 docker compose run --rm --no-deps back cargo test --locked -p gazflow-core \

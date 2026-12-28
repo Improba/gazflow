@@ -1,78 +1,28 @@
-# R23 · Dissociation en eau pure dans les essais de Semenov
+# R23 · Water dissociation in Semenov's tests
 
-**Six points sur douze sont encadrés en pression par la branche 569.
-Aucun des six ne touche une bande exclue et tous sont compatibles avec
-l’encadrement monotone.** Sur ces six points, l’interpolation sous-estime
-la température de dissociation de 0,047 à 0,139 K. L’erreur absolue
-moyenne vaut 0,084 K. La référence et les exclusions du [modèle
-E08](../../../model/hydrates-e08.md) sont restées fixes. Cette comparaison
-externe ne tranche donc aucun des [deux désaccords](../inversions/README.md).
+**Six out of twelve points are enclosed in pressure by branch 569. None of these six points touches an excluded band and all are consistent with the monotonic enclosure.** Among these six points, interpolation underestimates the dissociation temperature by 0.047 to 0.139 K. The mean absolute error is 0.084 K. The reference and exclusions from the [E08 model](../../../model/hydrates-e08.md) remain unchanged. This external comparison therefore does not resolve either of the [two disagreements](../inversions/README.md).
 
-## Une seule campagne retenue
+## One campaign retained
 
-Le [tableau 1 de Semenov et al., Data in Brief 53, 110138 (2024)](https://doi.org/10.1016/j.dib.2024.110138)
-donne les conditions triphasées à la dissociation. Le [lecteur](semenov.py)
-retient tout le système 1, eau déionisée et méthane annoncé à au moins
-99,99 % en volume, sans méthanol ni chlorure de magnésium. Le chauffage
-est de 0,1 K/h. L’assimilation au système binaire idéalement pur reste
-une approximation. L’essai exclut les mesures de nucléation et de gel.
+The [Table 1 of Semenov et al., Data in Brief 53, 110138 (2024)](https://doi.org/10.1016/j.dib.2024.110138) provides the three-phase conditions at dissociation. The [reader](semenov.py) retains the entire system 1, deionized water and methane declared at least 99.99% by volume, without methanol or magnesium chloride. Heating is at 0.1 K/h. Assimilating the system to an ideally pure binary remains an approximation. The test excludes measurements of nucleation and freezing.
 
-La [méthode de réduction des données brutes, Mendeley Data, version 1](https://data.mendeley.com/datasets/ngr2pntbmy/1)
-prescrit l’ajout de 1 bar aux lectures manométriques avant de déterminer
-l’intersection des droites et de convertir en MPa. Le lecteur prend donc
-les pressions du tableau comme absolues et les multiplie par un million
-pour obtenir des Pa. Il n’ajoute aucune pression atmosphérique. Il ne
-réestime pas l’intersection à partir des enregistrements bruts.
+The [data reduction method, Mendeley Data, version 1](https://data.mendeley.com/datasets/ngr2pntbmy/1) specifies adding 1 bar to manometric readings before determining line intersections and converting to MPa. The reader takes the table pressures as absolute values and multiplies them by one million to obtain Pa. It adds no atmospheric pressure and does not re-estimate the intersection from raw records.
 
-Les cinq couples du groupe DW du [tableau 1 de Semenov et al.,
-Data in Brief 46, 108892 (2023)](https://doi.org/10.1016/j.dib.2023.108892)
-coïncident avec les points 3 à 7 de 2024 à température identique et à
-0,005 MPa près, demi-unité du dernier chiffre de pression de 2023.
-Ils n’ajoutent aucun témoin. Les auteurs décrivent des essais distincts
-de la [référence SRD 156 et des séries ayant fixé les exclusions](../README.md).
-Les points d’un même dispositif peuvent partager des erreurs systématiques.
+The five pairs from the DW group in the [Table 1 of Semenov et al., Data in Brief 46, 108892 (2023)](https://doi.org/10.1016/j.dib.2023.108892) coincide with points 3 to 7 from 2024 at identical temperature and within 0.005 MPa, half the last digit of the 2023 pressure value. They include no reference case. The authors describe separate tests of the [reference SRD 156 and series that fixed exclusions](../README.md). Points from the same device may share systematic errors.
 
-## Écarts et refus
+## Deviations and rejections
 
-Le [rapport](comparaison.json) conserve le décompte avant exclusions, les
-lignes de référence et les résidus, définis par la température interpolée
-moins la température mesurée. Les points 7 à 12 dépassent la plage de
-pression. Aucune extrapolation. Les six résidus nominaux sont négatifs.
-Au point 1, l’écart absolu de 0,139 K dépasse à lui seul l’incertitude
-élargie de température de l’essai, 0,1 K.
+The [report](comparaison.json) retains the count before exclusions, reference lines, and residuals, defined as the interpolated temperature minus the measured temperature. The points 7 to 12 exceed the pressure range. No extrapolation is performed. The six nominal residuals are negative. At point 1, the absolute deviation of 0.139 K exceeds by itself the expanded uncertainty of temperature of the test, 0.1 K.
 
-Pour éprouver la sensibilité de l’interpolation, chaque pression et chaque
-température varie dans sa propre plage. Pour Semenov, les notes a et b
-du tableau donnent 0,1 K et 0,02 MPa, facteur d’élargissement 2. Pour les
-deux appuis NIST, on garde 0,02 K et 6 kPa. Aucun facteur supplémentaire
-n’est appliqué.
+To assess interpolation sensitivity, each pressure and each temperature varies within its own range. For Semenov, the notes a and b in the table give 0.1 K and 0.02 MPa, an expansion factor of 2. For the two NIST supports, 0.02 K and 6 kPa are retained. No additional factor is applied.
 
-Sur les six points, tout l’intervalle de pression de l’essai reste entre
-deux appuis consécutifs, incertitudes comprises. Pour maximiser le résidu
-sur ce segment croissant, on augmente la pression de l’essai et les
-températures des appuis, puis on diminue les pressions des appuis et la
-température de l’essai. Les choix inverses donnent le minimum.
-Les [tests](test_semenov.py) vérifient ces extrêmes par énumération des
-64 combinaisons sur un segment synthétique. **Les six plages de résidu
-contiennent zéro.** Cette sensibilité ignore les corrélations et l’erreur
-de forme de l’interpolation. Elle ne constitue ni un intervalle de
-confiance ni une justification pour corriger le biais.
+On the six points, the entire pressure range of the test remains between two consecutive supports, including uncertainties. To maximize the residual on this increasing segment, the test pressure and support temperatures are increased, while the support pressures and the test temperature are decreased. The reverse choices yield the minimum. The [tests](test_semenov.py) verify these extremes by enumerating all 64 combinations on a synthetic segment. **The six residual ranges contain zero.** This sensitivity ignores correlations and interpolation shape error. It neither constitutes a confidence interval nor justifies bias correction.
 
-Aucun essai ne fournit de point de rosée du gaz avant refroidissement.
-Au point 6, même avec une telle mesure, la borne haute de l’encadrement
-atteint 284,03 K et dépasse la rosée maximale admissible de 284,01 K.
-Le diagnostic y resterait indéterminé. Ces essais ne qualifient ni
-la condensation, ni la présence effective d’hydrates dans un tronçon.
+No test provides a dew point of the gas prior to cooling. At point 6, even with such a measurement, the upper bound of the enclosure reaches 284.03 K and exceeds the allowable maximum dew point of 284.01 K. The diagnosis would remain indeterminate. These tests neither qualify condensation nor confirm the actual presence of hydrates in a section.
 
 ## Reproduction
 
-Depuis la racine du dépôt, avec Python 3.10 ou plus récent et les
-[deux archives NIST vérifiées](../README.md#reproduction), respecter le
-[budget CPU partagé](../../../../plans/plan-implementation-simone.md#calcul-multicœur-et-vectorisation).
-Les deux XML de PMC Open Data restent hors dépôt. Les articles indiquent
-la licence [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/).
-Le lecteur refuse une empreinte différente avant l’analyse du XML.
-L’essai externe nécessite les deux variables d’environnement.
+Starting from the root of the repository, with Python 3.10 or later and the [two verified NIST archives](../README.md#reproduction), respect the [shared CPU budget](../../../../plans/plan-implementation-simone.md#multi-core-computing-and-vectorization). The two PMC Open Data XML files remain outside the repository. The articles indicate the license [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/). The reader rejects a different fingerprint before XML analysis. The external test requires both environment variables.
 
 ```sh
 set -eu

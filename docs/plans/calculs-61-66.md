@@ -1,66 +1,66 @@
-# Calcul et validation, lots 61 à 66
+# Computation and validation, work packages 61 to 66
 
-## Décisions et critères avant essais
+## Decisions and criteria set before testing
 
-Le témoin est le commit `3c6fa3e8`. Les [résultats du lot 60](qualification-60.md)
-et les journées brutes servent à contrôler les régressions. Chaque conteneur
-utilise deux CPU au plus, quatre au total. Respecter les
-[quotas du projet](../testing/cpu-budget.md). Garder les refus, les dépassements
-et les chronométrages défavorables. Les délais de 2 s sur D14, 300 s par
-journée sur GasLib-4197 et 3 600 s pour la recherche de consigne sont distincts.
+The reference is commit `3c6fa3e8`. Use the [work package 60 results](qualification-60.md)
+and the raw daily runs to check for regressions. Use at most two CPUs
+per container and four in total. Observe the [project quotas](../testing/cpu-budget.md).
+Retain rejections, violations and unfavorable timings. The time targets
+are separate for D14 (2 s), a day on GasLib-4197 (300 s) and the setpoint
+search (3 600 s).
 
-| Lot | Implémentation | Contrôle |
+| Work package | Implementation | Check |
 |---|---|---|
-| 61 | Limiter le pas au départ puis après les sauts de commande. Comparer les grilles 75 et 37,5 s avec plafonds respectifs de 18,75 et 9,375 s sur les 300 premières secondes. Garder les commandes et les seuils du banc. | Comparer les pressions horaires de tous les nœuds et les huit sondes aux dates communes sans interpolation. Viser moins de 5 Pa sur chaque ensemble. Vérifier phase, amplitude, bilan et heures sans observation. Mesurer aussi le démarrage thermique brutal de 20 s à réglages inchangés. |
-| 62 | Conserver en mémoire à 23 h l'état et le contrôleur du réglage à 75 s. Réutiliser uniquement pour les sondes et propositions compatibles. | Retrouver les huit trajectoires et les décisions. Exiger une confirmation depuis zéro et un contrôle à pas fin depuis zéro. Mesurer les pas réellement évités et le temps complet. |
-| 63 | Refaire le profil sur la journée combinée 1590 en relaxation. Mesurer mélange, déplacement, inventaire et Newton. Tester le parcours indexé sur le même scénario. | Comparer les sorties et les bilans hors temps et mémoire avant d'interpréter le gain. |
-| 64 | Classer les conduites du permanent par produit du débit massique absolu et de l'écart de pression absolu. Retenir le premier centile et les alimentations qui les atteignent en moins de 24 h. | Règle exploratoire choisie sur 1590, figée avant le test sur 2476. Aucun identifiant de conduite imposé. Comparer aux classes fines, en séparant effet de largeur et effet du temps. |
-| 65 | Comparer série et parallélisme borné sur les colonnes indépendantes. Conserver un seul ordre de cumul des bilans et un chemin de référence. | Contrôler le nombre effectif de travailleurs et l'identité des états. Garder le calcul parallèle facultatif si le gain est incertain. |
-| 66 | Réserver la nomination 2476 au transfert. Ajouter une bifurcation à réponse analytique avec inversion et réexaminer des données expérimentales indépendantes. | Publier les contre-exemples. Un accord entre deux discrétisations ne mesure pas l'erreur par rapport à un gazoduc instrumenté. |
+| 61 | Cap the time step at startup and after abrupt control changes. Compare the 75 and 37.5 s grids with respective caps of 18.75 and 9.375 s over the first 300 seconds. Keep the benchmark controls and thresholds. | Compare hourly pressures at all nodes and readings from the eight probes at common times without interpolation. Target less than 5 Pa for each set. Check phase, amplitude, balance and hours without observations. Also measure the abrupt 20 s thermal startup without changing the settings. |
+| 62 | At 23 h, keep the state and controller for the 75 s tuning run in memory. Reuse them only for compatible probes and proposals. | Reproduce all eight trajectories and decisions. Require a confirmation run from scratch and a fine-step check from scratch. Measure the actual number of steps saved and the full runtime. |
+| 63 | Profile the combined day for nomination 1590 again with thermal relaxation. Measure mixing, movement, inventory and Newton solves. Test indexed traversal on the same scenario. | Compare outputs and balances, excluding time and memory, before interpreting any gain. |
+| 64 | Rank pipes in the steady state by the product of absolute mass flow and absolute pressure difference. Keep the top percentile and the feeds that reach those pipes in less than 24 h. | Choose the exploratory rule on 1590 and freeze it before testing on 2476. Prescribe no pipe identifiers. Compare against fine classes, separating the effects of class width and time step. |
+| 65 | Compare serial execution with bounded parallelism on independent columns. Keep one summation order for balances and retain a reference path. | Check the actual number of workers and verify that states are identical. Keep parallel execution optional if the gain is uncertain. |
+| 66 | Reserve nomination 2476 for transfer testing. Add a branching junction with an analytical solution and flow reversal, and revisit independent experimental data. | Publish counterexamples. Agreement between two discretizations provides no measure of error against an instrumented pipeline. |
 
-La sonde 1758 donne un écart de 51,033 Pa à 75 s entre les grilles
-du lot 60, pour un maximum horaire de 3,793 Pa sur le réseau. Le seuil
-de 5 Pa est un critère de comparaison numérique interne. Un échec du
-critère ne signifie pas que les limites physiques sont dépassées.
+Probe 1758 shows a difference of 51.033 Pa at 75 s between the grids
+from work package 60, compared with an hourly maximum of 3.793 Pa across
+the network. The 5 Pa threshold is an internal numerical comparison
+criterion. Failing it does not imply a violation of physical limits.
 
-## Essai additionnel décidé après la paire 1590
+## Additional test decided after the 1590 pair
 
-Avec la sélection a priori de 270 conduites et le plafond au quart,
-l'écart aux sondes atteint encore 11,007 Pa à 18,75 s et 6,439 Pa
-à 37,5 s. Le maximum horaire vaut 3,384 Pa. Avant la lecture de la
-paire 2476, ajouter un essai à un seizième du pas sur les 300 premières
-secondes, soit 4,6875 et 2,34375 s, pour les deux nominations.
-Conserver le plafond au quart pour la comparaison avec les classes
-fines uniformes. Garder les deux résultats temporels et le seuil de 5 Pa.
+With the a priori selection of 270 pipes and the quarter-step cap, the
+difference at the probes still reaches 11.007 Pa at 18.75 s and 6.439 Pa
+at 37.5 s. The hourly maximum is 3.384 Pa. Before examining the 2476
+pair, add a test at one sixteenth of the time step over the first
+300 seconds, giving 4.6875 and 2.34375 s for both nominations.
+Retain the quarter-step cap for comparison with uniform fine classes.
+Keep both time refinement results and the 5 Pa threshold.
 
-Les quatre essais au seizième sont refusés sur les mailles de 2 km
-par le plancher du schéma. Avec le plafond au quart sur 2476, le seul
-dépassement horaire se situe à 2 h. Deux expériences complémentaires
-séparent donc les questions. Sur les 300 premières secondes, recalculer
-le permanent avec des mailles de 500 m et comparer les pas au seizième
-sur cette même discrétisation. Sur les journées complètes à 2 km, conserver
-le même départ de 9,375 s pendant 300 s, puis diviser par deux les plafonds
-globaux jusqu'à 2 h. La comparaison de ces journées ne qualifie pas le
-départ partagé. La fenêtre de 2 h est choisie après lecture de 2476.
+The scheme’s minimum step rules out all four tests at one sixteenth
+of the time step on the 2 km mesh. With the quarter-step cap on 2476,
+the only hourly violation occurs at 2 h. Two supplementary experiments
+therefore address the questions separately. For the first 300 seconds,
+recompute the steady state with 500 m cells and compare steps at one
+sixteenth of the original values on that same discretization. For full
+days with 2 km cells, keep the same initial step of 9.375 s for 300 s,
+then halve the global caps until 2 h. Comparing these days does not
+validate the shared startup. The 2 h window was chosen after examining 2476.
 
-Le croisement des deux essais à 2 km et 500 m donne jusqu'à 84,47 Pa
-sur les sondes de 2476. Pour isoler la sensibilité à la discrétisation
-spatiale, figer le pas à 9,375 s et la liste de classes locales choisie
-à 500 m. Comparer les mailles de 2 km, 1 km, 500 m, 250 m et 125 m sur
-300 s. Distinguer permanent, pression absolue, excursion depuis le départ
-et changement de régime des organes. Garder les 4 197 nœuds.
+Comparing the 2 km and 500 m experiments gives differences of up to
+84.47 Pa at the probes for 2476. To isolate sensitivity to spatial
+discretization, fix the time step at 9.375 s and keep the list of local
+classes selected at 500 m. Compare cell lengths of 2 km, 1 km, 500 m,
+250 m and 125 m over 300 s. Distinguish the steady state, absolute
+pressure, excursion from the initial value and changes in component
+operating modes. Keep all 4 197 nodes.
 
-## Résultats
+## Results
 
-| Lot | Décision |
+| Work package | Decision |
 |---|---|
-| 61 | [Plafonds et démarrage](../science/validation/transient/c05/calcul66/README.md). Les mailles de 2 km refusent les pas au seizième. Sur 300 s à 500 m, les deux nominations passent le contrôle temporel sur tous les nœuds. Une pression initiale commune dans la poche sans stockage rend les écarts spatiaux décroissants sur les cinq grilles. Le [curseur thermique](../science/model/demarrage61.md) conserve les dix trajectoires et réduit le temps moyen de 10,66 % sur le CPU fixe. |
-| 62 | [Pilote de stock](../science/validation/transient/c05/reprise62/README.md). Les huit observations sont reproduites. La session évite 5 630 pas. Les deux campagnes prennent 4 785 puis 2 258 s au mur. Seule la deuxième tient l'heure. |
-| 63 | [Profil de transport](../science/model/transport63.md). Déplacement et mélange consomment 83 % du temps d'avancement des parcelles. Le gain du parcours indexé dépend de la paire. Maintien du parcours historique par défaut. |
-| 64 | [Sélection a priori](../science/validation/transient/c05/calcul66/README.md#journées-à-commandes-fixes). Les écarts aux classes fines restent sous 5 Pa sur 1590 et 2476 pour la grille testée. |
-| 65 | Les deux blocs de transport donnent les mêmes trajectoires et prennent 12,9 % de plus sur le passage comparatif. Le parallélisme interne reste facultatif. Sur [D14](../science/validation/benchmarks/d14-full-networks/pool66/README.md), 42 trajectoires identiques, aucun passage sous 2 s. |
-| 66 | [Bifurcation](../science/validation/transient/independant66/README.md). Les fenêtres couvrant la propagation passent les contrôles avec 8,93 % d'étages en moins. La réanalyse de 24 délais expérimentaux sur l'air conserve les désaccords au petit orifice. |
+| 61 | [Step caps and startup](../science/validation/transient/c05/calcul66/README.md). The 2 km mesh precludes steps at one sixteenth of the original values. Over 300 s with 500 m cells, both nominations pass the time refinement check at every node. A common initial pressure in the pocket without storage makes spatial differences decrease across all five grids. The [read cursor for thermal projection](../science/model/demarrage61.md) preserves all ten trajectories and reduces mean runtime by 10.66% on the pinned CPU. |
+| 62 | [Linepack controller](../science/validation/transient/c05/reprise62/README.md). All eight observations are reproduced. The session saves 5 630 steps. Wall-clock times for the two campaigns are 4 785 and 2 258 s, respectively. Only the second finishes within the hour. |
+| 63 | [Transport profile](../science/model/transport63.md). Movement and mixing account for 83% of the time spent advancing parcels. The gain from indexed traversal varies between pairs. Historical traversal remains the default. |
+| 64 | [A priori selection](../science/validation/transient/c05/calcul66/README.md#daily-runs-with-fixed-controls). Differences from fine classes remain below 5 Pa on 1590 and 2476 for the grid tested. |
+| 65 | The two transport blocks produce the same trajectories and take 12.9% longer in the comparison run. Internal parallelism remains optional. On [D14](../science/validation/benchmarks/d14-full-networks/pool66/README.md), 42 trajectories match and no run finishes in under 2 s. |
+| 66 | [Branching junction](../science/validation/transient/independant66/README.md). Windows covering propagation pass the checks with 8.93% fewer stages. Reanalysis of 24 experimental delays in air confirms the discrepancies at the small orifice. |
 
-La [matrice](../science/validation/README.md#lots-61-à-66) délimite
-chaque preuve. Les seuils restent inchangés. Aucun calcul de journée
-GasLib-4197 de cette campagne ne tient 300 s.
+The [matrix](../science/validation/README.md#work-packages-61-to-66) defines the scope of each piece of evidence. Thresholds
+remain unchanged. No GasLib-4197 daily run in this campaign meets the 300 s target.

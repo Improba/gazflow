@@ -1,12 +1,6 @@
-# Newton adaptatif sur les conduites à gaz fixe
+# Adaptive Newton on fixed gas pipes
 
-Pour cette campagne, la bibliothèque utilisait `NewtonPolicy::Reference`
-par défaut. Voir le [réglage actuel et le test du constructeur](newton60.md). La politique
-[`Predict`](newton58.md) reste disponible avec son périmètre initial.
-[`Auto`](../../../back/crates/gazflow-core/src/steady/newton/policy.rs) apprend
-à quel rang de la recherche linéaire un calcul conjoint du résidu et de la
-jacobienne peut économiser un assemblage scalaire. Le choix reste local à
-l'intégrateur. Il faut le consigner séparément de l'estampille du modèle.
+For this campaign, the library defaulted to `NewtonPolicy::Reference`. See the [current setting and constructor test](newton60.md). The policy [`Predict`](newton58.md) remains available with its initial scope. [`Auto`](../../../back/crates/gazflow-core/src/steady/newton/policy.rs) learns at which stage of the linear search a joint computation of the residual and Jacobian can save a scalar assembly. The choice remains local to the integrator. It must be recorded separately from the model stamp.
 
 ```rust
 use gazflow_core::transient::{NewtonPolicy, TransientConfig};
@@ -17,107 +11,49 @@ let mut adaptive = reference.clone();
 adaptive.newton_policy = NewtonPolicy::Auto;
 ```
 
-## Décision et coût
+## Decision and cost
 
-Pour chaque étage, Auto conserve le nombre de corrections de la dernière
-résolution admissible et un score entier borné entre −2 et 2. Le premier
-rang observé initialise le score à zéro. Un score strictement positif
-autorise la prédiction de ce rang sur le prochain étage de même type.
-Seul un essai entier avec une direction issue des facteurs en cache peut
-déclencher la dérivation anticipée.
+For each stage, Auto preserves the number of corrections from the last acceptable resolution and an integer score bounded between −2 and 2. The first observed stage initializes the score to zero. A strictly positive score allows prediction of that stage on the next stage of the same type. Only a full trial with a direction derived from cached factors can trigger early differentiation.
 
-| Observation | Variation du score |
+| Observation | Score variation |
 |---|---:|
-| La jacobienne anticipée sert à vérifier les critères de résidu et de bilan déjà atteints | +1 |
-| La jacobienne anticipée arrive avant satisfaction de ces critères | −2 |
-| Sans dérivation anticipée, le nombre de corrections se répète | +1 |
-| Sans dérivation anticipée, le nombre de corrections change | −1 |
+| The anticipated Jacobian is used to verify whether the residual and balance criteria have already been met | +1 |
+| The anticipated Jacobian arrives before these criteria are satisfied | −2 |
+| Without early differentiation, the number of corrections repeats | +1 |
+| Without early differentiation, the number of corrections changes | −1 |
 
-Cette pondération est une hypothèse de coût. Une anticipation inutile
-suspend la suivante même au score maximal. Le temps mural ne participe à
-aucune décision. Une résolution sans correction remet l'historique de
-l'étage à zéro. Chaque historique est consommé avant la résolution et
-réécrit seulement après succès.
+This weighting is a cost assumption. An unnecessary anticipation suspends the next one even at maximum score. Wall time participates in no decision. A resolution without correction resets the stage history to zero. Each history is consumed before resolution and is rewritten only upon success.
 
-## Domaine et protection de la trajectoire
+## Trajectory domain and protection
 
-Les deux étages TR-BDF2 ont des historiques séparés. En stockage
-isotherme, ils conservent les mêmes facteurs numériques communs que la
-référence. En relaxation thermique développée par étage, leurs pentes de
-stockage peuvent différer et leurs facteurs restent distincts. Chaque
-nouvelle factorisation réinitialise les historiques avant d'enregistrer
-l'éventuel rang du nouvel étage. Une remise à zéro explicite de
-l'intégrateur conserve la politique.
+The two TR-BDF2 stages have separate histories. In isothermal storage, they preserve the same numerical factors as the reference. In stage-by-stage thermal relaxation, their storage slopes may differ and their factors remain distinct. Each new factorization resets the histories before recording the potential stage rank. An explicit integrator reset preserves the policy.
 
-Le domaine comprend les seules mailles de conduite, avec GERG-2008
-tabulé, gaz fixe, Colebrook-White sans surcharge, sans convection et
-facteur de durée d'échange fini strictement positif. Les dérivations
-contractées sont admises. Euler, l'isentrope, la relaxation exacte,
-les lois actives conservées et les transports de composition ou d'énergie
-gardent la référence. Les tests de compatibilité des facteurs
-[restent ceux du noyau](newton58.md#conditions-et-repli).
+The domain includes only pipe cells, using GERG-2008 tabulated data, fixed gas, Colebrook-White without overloading, without convection, and with a strictly positive finite exchange duration factor. Constricted branches are allowed. Euler, isentropic, exact relaxation, active laws preserved, and composition or energy transport maintain reference. Compatibility tests of factors [remain those of the core](newton58.md#conditions-and-rollback).
 
-Le [solveur](../../../back/crates/gazflow-core/src/steady/newton.rs)
-conserve la positivité des pressions, la recherche d'Armijo, les limites
-d'itérations, le contrôle du résidu, du bilan et du pas de Newton. Il
-recalcule le résidu seul au même point si la dérivation échoue. Cette
-situation, un échec de la direction en cache, un refus de cette direction,
-un essai accepté avec longueur réduite ou une norme résiduelle qui reste
-strictement supérieure à la moitié de la précédente suspendent Auto
-pour la fin de la résolution et effacent le rang de cet étage. La perte
-de contraction invalide aussi les facteurs selon la règle de référence.
-Aucun renouvellement préventif des facteurs n'est ajouté.
+The [solver](../../../back/crates/gazflow-core/src/steady/newton.rs) preserves pressure positivity, Armijo line search, iteration limits, residual, balance, and Newton step control. It recomputes the residual only at the same point if the branch fails. In such a case-failure of the direction, rejection of this direction, an accepted trial with a reduced step length, or a residual norm remaining strictly above half of the previous one-Auto is suspended at the end of the solution and the stage rank is erased. Loss of contraction also invalidates factors according to the reference rule. No preventive factor renewal is added.
 
-## Nature des preuves
+## Nature of the proofs
 
-* **Comparaison interne.** Les [essais du solveur](../../../back/crates/gazflow-core/src/steady/newton/policy/tests.rs)
-  contrôlent les rangs récurrents, tardifs et prématurés, les exclusions,
-  la reprise et le nombre d'essais scalaires. Sur quatre mailles, un
-  facteur construit avec quatre fois la jacobienne donne une correction
-  proche du quart de la correction usuelle. Ce témoin force la perte de
-  contraction. Le contrôle porte sur l'état, le rapport de convergence,
-  la jacobienne finale et les factorisations face à la même perturbation
-  en référence.
-* **Bilan analytique et comparaison interne.** Sur la [conduite de 20 m](../../../back/crates/gazflow-core/tests/transient_newton57.rs),
-  la masse est imposée par les débits aux deux extrémités. Le contrôle à
-  10⁻⁷ kg et la comparaison octet par octet des séries adaptatives couvrent
-  les deux estimateurs, la reprise Euler et les deux durées d'échange.
-  [La limite de ces estimateurs sur la pression](newton57.md#limite-des-deux-estimateurs-sur-une-conduite-courte)
-  subsiste même en cas d'identité des séries.
-* **Comparaison sur réseau public.** Le [contrôleur D14](../validation/benchmarks/d14-full-networks/paires59.py)
-  croise deux lois de stockage et deux estimateurs sur GasLib-135.
-  La rampe de soutirage de 0,01 % est construite et les 29 stations sont
-  en dérivation forcée. Chaque combinaison a sa propre référence.
-  L'accord avec le même solveur sur cette journée ne mesure aucune
-  erreur par rapport au terrain ou à des stations en régulation.
+* **Internal comparison.** The [solver tests](../../../back/crates/gazflow-core/src/steady/newton/policy/tests.rs) monitor recurrent, late, and premature ranks, exclusions, restarts, and scalar trial counts. On four cells, a factor built with four times the Jacobian yields a correction close to one-quarter of the usual correction. This reference case forces contraction loss. The control applies to the state, convergence ratio, final Jacobian, and factorizations under the same reference perturbation.
+* **Analytical balance and internal comparison.** On the [20 m pipe](../../../back/crates/gazflow-core/tests/transient_newton57.rs), mass is imposed by flow rates at both ends. Control at 10⁻⁷ kg and octet-by-octet comparison of adaptive series cover both estimators, the Euler restart and both exchange durations. [The pressure estimator limit](newton57.md#limit-of-the-two-estimators-on-a-short-pipe) persists even when the series are identical.
+* **Comparison on a public network.** The [D14 controller](../validation/benchmarks/d14-full-networks/paires59.py) compares two storage laws and two estimators on GasLib-135. A 0.01% drawdown ramp is constructed and the 29 stations are forced into derivation. Each combination has its own reference. Agreement with the same solver on this day shows no error relative to field data or regulated stations.
 
-## Mesures du 27 décembre 2026
+## Measurements from December 27, 2026
 
-Sur [GasLib-135, scénario publié](../validation/benchmarks/d14-full-networks/paires59.json),
-les quatre séries de vingt paires donnent les résultats suivants.
-La pression imposée vaut 6 MPa. Les 29 stations sont en dérivation.
-Les 168 simulations, chauffe incluse, couvrent chacune 86 400 s.
-Au sein de chaque ligne, toutes les séries sérialisées ont la même
-empreinte, les mêmes bilans, les mêmes pas et les mêmes compteurs contrôlés.
+On [GasLib-135, published scenario](../validation/benchmarks/d14-full-networks/paires59.json), the four series of twenty pairs yield the following results. The imposed pressure is 6 MPa. The 29 stations are in derivation. The 168 simulations, including heating, each cover 86,400 s. Within each pipe, all serial series share the same fingerprint, the same balances, the same steps, and the same controlled counters.
 
-| Stockage | Estimation | Référence médiane (s) | Auto médiane (s) | Auto p95 (s) | Variation médiane par paire | Variation CPU par paire, médiane |
+| Storage | Estimation | Median reference (s) | Auto median (s) | Auto p95 (s) | Median variation per pair | Median CPU variation per pair |
 |---|---|---:|---:|---:|---:|---:|
-| Relaxation | Doublement | 14,555 | 12,749 | 12,965 | −12,79 % | −14,28 % |
-| Relaxation | Embarquée | 4,898 | 4,264 | 4,540 | −12,74 % | −13,07 % |
-| Isotherme | Doublement | 10,346 | 8,609 | 8,861 | −16,58 % | −17,49 % |
-| Isotherme | Embarquée | 3,332 | 2,831 | 3,045 | −14,52 % | −14,14 % |
+| Relaxation | Doubling | 14.555 | 12.749 | 12.965 | −12.79 % | −14.28 % |
+| Relaxation | On-board | 4.898 | 4.264 | 4.540 | −12.74 % | −13.07 % |
+| Isothermal | Doubling | 10.346 | 8.609 | 8.861 | −16.58 % | −17.49 % |
+| Isothermal | On-board | 3.332 | 2.831 | 3.045 | −14.52 % | −14.14 % |
 
-Sur cette machine partagée, les 80 paires mesurées favorisent Auto.
-Les deux estimateurs suivent des trajectoires distinctes. Les résultats
-restent propres à ce réseau passif à gaz fixe avec deux fils de calcul.
-Ni le seuil de 2 s ni une généralisation à des stations actives ou à
-GasLib-4197 avec transport ne sont établis.
+On this shared machine, the 80 measured pairs favor Auto. The two estimators follow distinct trajectories. The results remain valid for this passive fixed-gas network with two computing threads. Neither a 2 s threshold nor a generalization to active stations or to GasLib-4197 with transport is established.
 
 ## Reproduction
 
-Dans le conteneur, depuis `back`, avec le [budget CPU](../../testing/cpu-budget.md),
-les données du corpus et un répertoire de résultats neuf, compiler sans
-`d14-timings`.
+In the container, since `back`, with the [CPU budget](../../testing/cpu-budget.md), the corpus data and a new results directory, compile without `d14-timings`.
 
 ```bash
 set -eu
@@ -135,21 +71,6 @@ python3 -B "$D/paires59.py" "$b" /results/d14 --pairs 20
 python3 -B "$D/paires59.py" /results/d14 --pairs 20
 ```
 
-Le premier appel au contrôleur crée le journal `paires59.jsonl` et le
-bilan `paires59.json`. Le second relit le journal. Pour un contrôle court,
-utiliser `--pairs 1` dans les deux commandes. Chaque combinaison commence
-par une paire de chauffe, puis l'ordre alterne en commençant par Auto.
-Le [banc](../../../back/crates/gazflow-io/benches/d14_full_networks.rs)
-lit `GAZFLOW_D14_NEWTON=auto` ou `reference`. Avec `GAZFLOW_D14_PROOF=1`,
-il calcule l'empreinte de la série sérialisée complète après le
-chronométrage de la simulation. Les temps CPU, les durées de processus
-et les pics résidents incluent cette opération. Le contrôleur vérifie
-les entrées, le binaire, les choix effectifs du modèle et du pas,
-l'empreinte, les bilans et les compteurs disponibles à chaque passage,
-chauffe comprise. Pour le temps de simulation et le temps CPU, les
-variations sont calculées par paire selon `100 × (Auto / Reference − 1)`.
-Le 95e centile est la valeur de rang `ceil(0,95 × n)` après tri croissant.
+The first call to the controller creates the log `paires59.jsonl` and the balance `paires59.json`. The second re-reads the log. For a short check, use `--pairs 1` in both commands. Each combination starts with a heating pair, then alternates, beginning with Auto. The [benchmark](../../../back/crates/gazflow-io/benches/d14_full_networks.rs) reads `GAZFLOW_D14_NEWTON=auto` or `reference`. With `GAZFLOW_D14_PROOF=1`, it computes the fingerprint of the complete serial series after simulating the run. CPU times, process durations, and resident peaks include this operation. The controller checks inputs, the binary, the selected model and time step, the fingerprint, balances, and available counters at each pass, including heating. For simulation and CPU times, variations are calculated per pair according to `100 × (Auto / Reference − 1)`. The 95th percentile is the rank value `ceil(0,95 × n)` after ascending sorting.
 
-Le rapport conserve `performance_qualified: false`. Une paire isolée
-contrôle la reproductibilité. Une décision sur la vitesse appelle vingt
-paires sur une machine dédiée et des sollicitations plus diverses.
+The report retains `performance_qualified: false`. An isolated pair controls reproducibility. A decision on speed calls twenty pairs on a dedicated machine and more diverse solicitations.

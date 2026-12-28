@@ -1,4 +1,4 @@
-"""Refuser une dérive du tableau ou un lien vers une section disparue."""
+"""Reject table drift and links to missing sections."""
 
 import tempfile
 import unittest
@@ -10,7 +10,7 @@ import check_science as science
 
 class TestScience(unittest.TestCase):
     def test_vessel_times_and_reading_consistency(self):
-        self.assertIn("3,280", science.vessel_passage_table())
+        self.assertIn("3.280", science.vessel_passage_table())
         for defect in ("time", "tolerance", "verdict"):
             data = science.read(science.VESSEL / "etude/mesures.json")
             if defect == "time":
@@ -25,11 +25,11 @@ class TestScience(unittest.TestCase):
     def test_public_coverage(self):
         science.check_coverage(science.ROOT)
         for file, before, after in (
-            ("docs/plans/essais-reprise.md", "22 parcours reproductibles", "12 parcours reproductibles"),
-            ("docs/plans/parite-donnees-publiques.md", "R21 Accident · ouvert", "R21 Accident · témoin"),
-            ("docs/plans/parite-donnees-publiques.md", "R08 Échelle · témoin", "R08 Échelle"),
+            ("docs/plans/essais-reprise.md", "22 reproducible workflows", "12 reproducible workflows"),
+            ("docs/plans/parite-donnees-publiques.md", "R21 Accident · open", "R21 Accident · reference case"),
+            ("docs/plans/parite-donnees-publiques.md", "R08 Scale · reference case", "R08 Scale"),
             ("docs/plans/plan-implementation-simone.md", "**R08** · F2", "**R08** · F1"),
-            ("README.md", "| 7 sur 8 |", "| 8 sur 8 |"),
+            ("README.md", "| 7 of 8 |", "| 8 of 8 |"),
         ):
             with self.subTest(file=file, before=before):
                 path = science.ROOT / file
@@ -44,7 +44,7 @@ class TestScience(unittest.TestCase):
                     science.check_coverage(science.ROOT)
 
     def test_recharge_report(self):
-        self.assertIn("6,178 s", science.inventory_table())
+        self.assertIn("6.178 s", science.inventory_table())
         original = science.read
         for defect in ("input", "time", "tolerance"):
             data = original(science.INVENTORY / "grilles.json")
@@ -60,7 +60,7 @@ class TestScience(unittest.TestCase):
 
     def test_inventory_sampling(self):
         data = science.read(science.VALIDATION / "transient/b13/pointes/mesures.json")
-        self.assertIn("139,64 kg", science.stock_chart(data))
+        self.assertIn("139.64 kg", science.stock_chart(data))
         window = data["inventory_window"]
         window["linepack_kg"][31] += 1
         with self.assertRaises(ValueError):
@@ -88,8 +88,8 @@ class TestScience(unittest.TestCase):
     def test_duration_excludes_warmup_and_requires_pairs(self):
         data = science.read(science.VALIDATION / "benchmarks/d14-full-networks/reemploi.json")
         expected = science.duration_chart(data)
-        self.assertIn("11,026 s", expected)
-        self.assertIn("10,072 s", expected)
+        self.assertIn("11.026 s", expected)
+        self.assertIn("10.072 s", expected)
         for row in data["rows"]:
             if row[0] == 0:
                 row[2] = 100000
@@ -122,7 +122,7 @@ class TestScience(unittest.TestCase):
     def test_vessel_rejects_moved_marker_or_wrong_count(self):
         points = science.read(science.VESSEL / "points.json")
         report = science.read(science.VESSEL / "comparaison.json")
-        self.assertIn("Décharge lente", science.vessel_chart(points, report))
+        self.assertIn("Slow blowdown", science.vessel_chart(points, report))
         points["slow"]["centers"][0][1] += 10
         with self.assertRaises(ValueError):
             science.vessel_chart(points, report)
@@ -180,7 +180,7 @@ class TestScience(unittest.TestCase):
                 patch.object(science, "stock_table", return_value="stock"),
                 patch.object(science, "ROOT", Path(d)),
             ):
-                with self.assertRaisesRegex(ValueError, "Tableau différent"):
+                with self.assertRaisesRegex(ValueError, "Table differs"):
                     science.check_tables(False)
             self.assertEqual(page.read_text(), original)
 
@@ -188,21 +188,21 @@ class TestScience(unittest.TestCase):
         report = science.read(science.VALIDATION / "series/eng2s-d02/resultats.json")
         report["models"]["dynamic"]["peak"] = {"count": 1}
         with patch.object(science, "read", return_value=report):
-            with self.assertRaisesRegex(ValueError, "réserve EnG2S"):
+            with self.assertRaisesRegex(ValueError, "EnG2S holdout set"):
                 science.eng2s_table()
 
     def test_censored_passages_are_not_counted_as_pairs(self):
         report = science.read(science.NITROGEN / "trajet/delais.json")
         report["summary"][0]["counts"]["paired"] += 1
         with patch.object(science, "read", return_value=report):
-            with self.assertRaisesRegex(ValueError, "passages observables"):
+            with self.assertRaisesRegex(ValueError, "observable crossings"):
                 science.delay_table()
 
     def test_mass_rejects_relabelled_failure(self):
         data = science.read(science.VALIDATION / "nominations/c12-day582/bilans.json")
         data[1]["accepted"] = True
         with patch.object(science, "read", return_value=data):
-            with self.assertRaisesRegex(ValueError, "Bilan du 582"):
+            with self.assertRaisesRegex(ValueError, "GasLib-582 balance"):
                 science.mass_table()
 
     def test_fuel_cannot_be_charged_twice(self):
@@ -210,21 +210,21 @@ class TestScience(unittest.TestCase):
         days = science.read(science.VALIDATION / "nominations/c12-day582/bilans.json")
         cost["hold"]["gas_purchase_eur"] += cost["hold"]["fuel_part_eur"]
         with patch.object(science, "read", side_effect=[cost, days]):
-            with self.assertRaisesRegex(ValueError, "Valorisation incompatible"):
+            with self.assertRaisesRegex(ValueError, "Costs inconsistent"):
                 science.energy_table()
 
     def test_scaling_rejects_repeated_pair(self):
         report = science.read(science.VALIDATION / "benchmarks/d14-full-networks/parallele.json")
         report["rows"][-1] = report["rows"][0]
         with patch.object(science, "read", return_value=report):
-            with self.assertRaisesRegex(ValueError, "campagne parallèle"):
+            with self.assertRaisesRegex(ValueError, "parallel benchmark"):
                 science.scaling_table()
 
     def test_service_rejects_mislabelled_balance(self):
         data = science.read(science.VALIDATION / "transient/b14/maillage11.json")
         data["studies"]["outage"]["cases"][0]["residual_kg"] = 1.01e-7
         with patch.object(science, "read", return_value=data):
-            with self.assertRaisesRegex(ValueError, "Décision incohérente"):
+            with self.assertRaisesRegex(ValueError, "Inconsistent decision"):
                 science.service_grid_table()
 
     def test_grid_refinement_requires_the_same_observation_times(self):
@@ -232,21 +232,21 @@ class TestScience(unittest.TestCase):
         fine = data["studies"]["peak"]["fine_time_at_300s"]
         fine["maxima"]["pressure_pa"]["time_s"] = 150
         with patch.object(science, "read", return_value=data):
-            with self.assertRaisesRegex(ValueError, "hors grille"):
+            with self.assertRaisesRegex(ValueError, "off-grid"):
                 science.service_grid_delta_table()
 
     def test_hydrogen_rejects_missing_outliers(self):
         data = science.read(science.VALIDATION / "h2-binary-thermophysics/detente-h2/resultats.json")
         data["overall"]["beyond_u"] = 0
         with patch.object(science, "read", return_value=data):
-            with self.assertRaisesRegex(ValueError, "Décompte"):
+            with self.assertRaisesRegex(ValueError, "Inconsistent expansion counts"):
                 science.hydrogen_jt_table()
 
     def test_bukacek_cannot_hide_a_missing_root(self):
         data = science.read(science.VALIDATION / "hydrates-e08/rosee/bukacek/resultats.json")
         data["fonseca"]["unbracketed"] = 0
         with patch.object(science, "read", return_value=data):
-            with self.assertRaisesRegex(ValueError, "Couverture de Bukacek"):
+            with self.assertRaisesRegex(ValueError, "Bukacek coverage"):
                 science.bukacek_tables()
 
     def test_dew_cannot_mix_sample_sizes(self):
@@ -254,7 +254,7 @@ class TestScience(unittest.TestCase):
         data["fonseca"]["heos"]["count"] = 6
         read = science.read
         with patch.object(science, "read", side_effect=lambda p: data if p.name == "apparie.json" else read(p)):
-            with self.assertRaisesRegex(ValueError, "non apparié"):
+            with self.assertRaisesRegex(ValueError, "Unpaired"):
                 science.paired_dew_table()
 
     def test_local_references(self):
@@ -268,7 +268,7 @@ class TestScience(unittest.TestCase):
             self.assertEqual(science.check_links(root, [page]), 1)
             for link in ("modèle.md#supprimée", "absent.rs", "../"):
                 page.write_text(f"[Source]({link})")
-                with self.assertRaisesRegex(ValueError, "Liens locaux"):
+                with self.assertRaisesRegex(ValueError, "Unresolved local links"):
                     science.check_links(root, [page])
 
 

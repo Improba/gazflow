@@ -1,156 +1,53 @@
-# GasLib-40, deux commandes de la station 4 à demande inchangée
+# GasLib-40, two commands at station 4 with unchanged demand
 
-L’[essai de deux journées](../../../../../back/crates/gazflow-io/tests/support/pair40.rs)
-demande si la station 4 peut ralentir après midi tout en conservant le service
-et le stock de gaz dans les conduites. La décision porte sur deux réglages
-synthétiques du [cas nominal B14](journee.md). Elle n’attribue aucun prix au gaz
-et n’établit aucun optimum.
+The [two-day test](../../../../../back/crates/gazflow-io/tests/support/pair40.rs) asks whether station 4 can reduce speed after noon while maintaining service and gas inventory in the pipes. The decision is based on two synthetic settings of the [nominal case B14](journee.md). It assigns no price to gas and establishes no optimum.
 
-## Choix arrêté avant calcul
+## Choice made prior to calculation
 
-| Instant physique | Conduite A | Conduite B |
+| Physical instant | Pipe A | Pipe B |
 |---|---:|---:|
-| De 0 à 43 200 s inclus | 7 000 tr/min | 7 000 tr/min |
-| De 43 200 à 46 800 s | 7 000 tr/min | Rampe linéaire de 7 000 à 6 500 tr/min |
-| De 46 800 à 86 400 s | 7 000 tr/min | 6 500 tr/min |
+| From 0 to 43,200 s inclusive | 7,000 tr/min | 7,000 tr/min |
+| From 43,200 to 46,800 s | 7,000 tr/min | Linear ramp from 7,000 to 6,500 tr/min |
+| From 46,800 to 86,400 s | 7,000 tr/min | 6,500 tr/min |
 
-Les témoins stationnaires du [crible B14](../../../../../back/crates/gazflow-io/tests/support/b14_calibration.rs)
-hors panne à 60 bar absolus, indices 16 et 15, ont accepté ces deux vitesses
-aux niveaux de demande de base, −1 %, +1 % et +3 %. Au point de base,
-le débit entrant moins le débit sortant de la station vaut respectivement
-0,143929 et 0,133376 kg/s environ. La puissance mécanique vaut environ
-1,498 et 1,582 MW. Le débit de combustible et la puissance mécanique
-varient donc en sens opposé sur ces deux témoins. Le débit de combustible
-est l’indicateur retenu. Ces points indépendants du temps ne suffisent
-pas à établir l’admissibilité de la rampe et de la journée.
+The steady-state references of [B14 sieve](../../../../../back/crates/gazflow-io/tests/support/b14_calibration.rs) outside outage at 60 bar absolute, indices 16 and 15, have accepted these two velocities at base demand levels of −1%, +1%, and +3%. At the base point, the incoming flow minus the outgoing flow from the station amounts to approximately 0.143929 and 0.133376 kg/s, respectively. The mechanical power is approximately 1.498 and 1.582 MW. Thus, the fuel flow and mechanical power vary in opposite directions on these two references. The fuel flow is retained as the indicator. These time-independent points are insufficient to establish the admissibility of the ramp and the day.
 
-Le banc reprend l’import complet des 40 nœuds et 45 arcs, les conditions
-nominales, la fermeture isotherme, le maillage et le solveur de B14.
-Une seule résolution stationnaire fournit un état initial commun. Le
-programme réutilise cet état en lecture seule pour deux simulations depuis
-zéro. Il conserve les trois alimentations nominales, dont la pression
-imposée de 6 MPa absolus à source_1. Les cinq autres stations sont en
-dérivation. La commande de vitesse concerne compressor_4 en config_1.
-Les 25 nœuds horaires des deux calendriers ne peuvent différer que par
-cette commande. Les deux utilisent la même interpolation linéaire
-des demandes et les limites physiques B14.
+The benchmark restarts the full import of 40 nodes and 45 arcs, nominal conditions, isothermal closure, mesh, and B14 solver. A single steady-state solution provides a common initial state. The program reuses this state in read-only mode for two simulations from scratch. It preserves the three nominal feedings, including the imposed pressure of 6 MPa absolute at source_1. The five other stations are in derivation. The speed control applies to compressor_4 in config_1. The 25 hourly nodes of both calendars can differ only by this control. Both calendars use the same linear interpolation of demands and the physical limits of B14.
 
-## Règles de comparaison
+## Comparison rules
 
-1. **Passé et admissibilité.** Le banc vérifie l’équilibre, la couverture
-   de 24 h, les marges, le bilan et le stock de B14. TR-BDF2 est configuré
-   à pas imposé de 300 s au plus. Les réductions et reprises sont consignées.
-   Le préfixe s’achève à midi inclus. Il doit contenir au moins 144 pas
-   acceptés et être identique en nombre et en empreinte. Chaque pas alimente
-   le SHA-256 avec l’instant, l’état accepté et les rapports des stations
-   selon la convention de trajectoire B14. La vitesse effective doit suivre
-   la consigne à la tolérance normalisée de la machine, soit
-   11 600 × 10⁻⁸ tr/min. Le banc exige la compression active sur consigne
-   et le combustible nul des cinq dérivations.
-2. **Service.** Chaque sortie de sink_1 à sink_29 reçoit 24 contrôles,
-   soit 696 masses par journée. Pour une heure de profil linéaire, la masse
-   demandée est 1 800 fois la somme des deux débits de retrait positifs
-   aux bornes, en kg. La mesure utilise la somme des champs
-   `exit_mass_kg` sur les pas acceptés du créneau, suivant la
-   [quadrature de service C11](../../planning/c11-service.md). L’écart à
-   la demande et l’écart entre les deux mesures sont chacun limités à
-   10⁻⁶ kg par client et par heure. Chaque conduite publie dans
-   `accepted_times_s` les instants de fin de pas, sans le départ à zéro,
-   et dans `withdrawal_kg_s` les débits de chaque client dans le même ordre.
-   Le retrait positif est l’opposé de l’injection nette calculée. Une mesure
-   absente vaut `null`. La comparaison requiert les 288 mêmes instants
-   de 300 à 86 400 s par pas de 300 s, sans rééchantillonnage. À chacun
-   des 8 352 couples client-instant, les écarts absolus entre A et sa
-   consigne, entre B et sa consigne, puis directement entre A et B doivent
-   tous rester au plus égaux à 10⁻⁸ kg/s. Aucune compensation entre clients
-   ou entre instants ne remplace un contrôle individuel.
-3. **Dérivations.** Les sorties sink_3, sink_11, sink_19 et sink_25 touchent
-   respectivement les stations 6, 2, 3 et 1. Le premier terme de TR-BDF2
-   demande une preuve du mode de dérivation ouverte, du débit signé aux
-   deux ports et de l’absence de combustible. Cette preuve provient de
-   l’équilibre initial vérifié puis des pas acceptés. En cas de preuve
-   manquante, la masse horaire est nulle au sens JSON `null`, et tout
-   classement est refusé. Un débit commandé ne remplace jamais une mesure.
-4. **Stock.** Chaque masse finale dans les conduites doit être au moins
-   égale au stock initial commun recalculé par intégration des densités.
-   La conduite qui consomme le moins doit aussi laisser au moins autant de
-   stock que l’autre à minuit. Les comparaisons portent sur les valeurs
-   numériques avant arrondi, sans tolérance de vidange.
-5. **Combustible.** Les couples `fuel_samples_s_kg_s` donnent l’instant
-   en secondes et le débit en kg/s au départ puis à chaque fin de pas
-   acceptée. À partir du même historique, les rectangles de gauche et
-   de droite somment la durée du pas multipliée par le débit initial ou
-   final du pas. Les trapèzes prennent la moyenne des deux sommes. Les trois
-   résultats en kg figurent dans `fuel_kg` dans cet ordre. Il faut que le
-   maximum d’une conduite soit strictement inférieur au minimum de l’autre.
-   Le recouvrement, y compris à une borne, laisse le classement ouvert.
-   Ce test de sensibilité à l’intégration ne donne ni borne garantie sur
-   la consommation continue, ni mesure indépendante sur site.
-6. **Rejeu.** Le premier passage laisse `preferred` à `null`. Un second
-   processus doit retrouver le même objet `evidence` complet, comprenant
-   préfixes, trajectoires, masses horaires, stocks, combustible, marges et
-   diagnostics. Les journaux portent les empreintes des états internes,
-   sans sérialiser tous ces états pour une expertise externe. Un refus
-   reproduit demeure un refus.
+1. **Past and admissibility.** The benchmark checks the balance, 24-hour coverage, margins, balance, and B14 inventory. TR-BDF2 is configured with a time step of up to 300 s. Reductions and restarts are recorded. The prefix ends at noon inclusive. It must contain at least 144 accepted steps and be identical in number and fingerprint. Each step feeds the SHA-256 with the timestamp, the accepted state, and the station reports according to the B14 trajectory convention. The effective speed must follow the setpoint within the machine's normalized tolerance of 11,600 × 10⁻⁸ tr/min. The benchmark requires active compression on setpoint and zero fuel flow for the five derivations.
+2. **Service.** Each outlet from sink_1 through sink_29 undergoes 24 checks, giving 696 mass values per day. For an hour with a linear profile, the requested mass is 1 800 times the sum of the two positive withdrawal rates at the endpoints, in kg. The measurement sums the `exit_mass_kg` fields over the accepted steps in the interval, following the [C11 service quadrature](../../planning/c11-service.md). The difference from demand and the difference between the two measurements are each limited to 10⁻⁶ kg per customer per hour. Each run publishes the step-end times in `accepted_times_s`, excluding the start at zero, and each customer's flows in the same order in `withdrawal_kg_s`. Positive withdrawal is the negative of the calculated net injection. A missing measurement is `null`. The comparison requires the same 288 timestamps from 300 to 86 400 s at 300 s intervals, with no resampling. For each of the 8 352 customer-time pairs, all absolute differences between A and its setpoint, between B and its setpoint, and directly between A and B must be at most 10⁻⁸ kg/s. Offsetting differences across customers or timestamps cannot replace individual checks.
+3. **Derivations.** The outputs sink_3, sink_11, sink_19, and sink_25 respectively affect stations 6, 2, 3, and 1. The first term of TR-BDF2 requires proof of an open derivation mode, of signed flow rates at both ports, and of the absence of fuel. This proof comes from the initial equilibrium check and from the accepted time steps. In case of missing proof, the hourly mass is zero according to JSON `null`, and all classifications are rejected. A commanded flow never replaces a measurement.
+4. **Inventory.** Each final mass in the pipes must be at least equal to the common initial inventory recalculated by integrating densities. The pipe that consumes the least must also leave at least as much inventory as the other at midnight. Comparisons are made on numerical values before rounding, without any drainage tolerance.
+5. **Combustible.** The `fuel_samples_s_kg_s` pairs provide the time in seconds and the flow rate in kg/s at the start and at the end of each accepted time step. From the same history, the left and right rectangles sum the duration of the step multiplied by the initial or final flow rate of the step, respectively. The trapezoids take the average of these two sums. The three resulting values in kg are stored in `fuel_kg` in this order. It must be strictly ensured that the maximum flow in one pipe is below the minimum flow in the other. Overlap, including at a boundary, leaves the ranking open. This sensitivity test to integration does not provide any guaranteed bound on continuous consumption nor any independent on-site measurement.
+6. **Rejeu.** On the first pass, `preferred` is transferred to `null`. A second process must recover the same complete object `evidence`, including prefixes, trajectories, hourly masses, inventories, fuel, margins, and diagnostics. Internal state fingerprints are recorded in the logs, without serializing all these states for external analysis. A rejection reproduced remains a rejection.
 
-## Exécution
+## Execution
 
-Après installation du corpus B14, dans le conteneur backend limité depuis
-`/app/back`, exécuter les cinq contrôles courts. Ils couvrent l’identité
-des commandes hors variation prévue, les masses absentes ou compensées,
-deux écarts individuellement tolérés mais incompatibles entre eux, un stock
-insuffisant, le recouvrement des plages, un préfixe différent et un journal
-de rejeu absent, différent ou dupliqué. Pour les débits, le contre-test
-ajoute 0,75 × 10⁻⁸ kg/s dans A et le retranche dans B au même instant.
-Chaque débit respecte alors la consigne mais l’écart de 1,5 × 10⁻⁸ kg/s
-interdit le classement. Le contrôle refuse aussi une mesure manquante
-et une série temporelle tronquée.
+After installing corpus B14 within the backend container limited by `/app/back`, execute the five short checks. They cover command identity outside expected variation, missing or compensated masses, two individually tolerated but incompatible deviations, an insufficient inventory, overlap of ranges, a different prefix, and a missing, differing, or duplicated replay log. For flow rates, the counter-test adds 0.75 × 10⁻⁸ kg/s to A and subtracts it from B at the same instant. Each flow rate then satisfies its setpoint, but the deviation of 1.5 × 10⁻⁸ kg/s prevents classification. The check also rejects a missing measurement and a truncated time series.
 
 ```sh
 cargo test --release --locked -p gazflow-io --test transient_day_active pair40:: -- --test-threads=1
 ```
 
-Lancer ensuite le témoin ignoré dans deux processus distincts. Conserver
-la sortie complète de chaque processus sous un nom différent, même si
-un essai est refusé. Le second processus reçoit le premier journal
-en lecture seule sous `/proofs/first.log`.
+Launch the ignored benchmark in two separate processes. Preserve the complete output of each process under a different name, even if one test is rejected. The second process receives the first log for read-only access under `/proofs/first.log`.
 
 ```sh
 cargo test --release --locked -p gazflow-io --test transient_day_active pair40::compare_days -- --ignored --exact --nocapture --test-threads=1
 GAZFLOW_PAIR40_FIRST_LOG=/proofs/first.log cargo test --release --locked -p gazflow-io --test transient_day_active pair40::compare_days -- --ignored --exact --nocapture --test-threads=1
 ```
 
-La ligne `B14-PAIR40` contient l’objet JSON. `replay` vaut `pending` au
-premier passage puis `matched` ou `invalid`. Lire les motifs dans
-`reason`, `replay_error` et les champs `failures` des deux conduites.
-Un stock final ou un combustible journalier absent ne vaut jamais zéro.
-Le classement limité à ces deux conduites exige à la fois un rejeu
-concordant et tous les contrôles ci-dessus.
+The `B14-PAIR40` line contains the JSON object. `replay` equals `pending` on the first pass and then `matched` or `invalid`. Read the reasons in `reason`, `replay_error` and the fields in `failures` of the two pipes. A final inventory or a daily fuel record that is missing is never zero. Classification limited to these two pipes requires both a consistent replay and all the above checks.
 
-## Contrôle hors du moteur
+## Control outside the engine
 
-Le [lecteur indépendant](../../../../../scripts/choix40/controle.py)
-reconstruit les demandes horaires et les 8 352 débits de fin de pas depuis
-le [fichier de consignes nominal](interface.md). Il exige les deux
-journaux complets et le fichier initial dont il connaît l’empreinte.
-Il recalcule les trois intégrales de combustible et contrôle le bilan
-de stock, les refus et les empreintes des trajectoires. Il ne refait
-pas la résolution hydraulique. Depuis la racine du dépôt, exécuter
+The [independent reader](../../../../../scripts/choix40/controle.py) reconstructs the hourly demands and the 8,352 flow rates at the end of each time step from the [nominal setpoint file](interface.md). It requires both complete logs and the initial file, whose fingerprint it knows. It recomputes the three fuel integrals and checks the linepack balance, rejections, and trajectory fingerprints. It does not recompute the hydraulic solution. Starting from the root of the repository, execute
 
 ```sh
 python3 -B scripts/choix40/controle.py premier.log second.log --nominal journees.b14 > choix.json
 ```
 
-Le code de sortie 0 indique une préférence sur cette paire. Le code 1
-indique que la comparaison ne tranche pas. Le code 2 signale des pièces
-manquantes ou incohérentes. Une synthèse JSON seule ne suffit pas à
-reproduire cette vérification.
+Output code 0 indicates a preference for this pair. Code 1 indicates that the comparison is inconclusive. Code 2 signals missing or inconsistent pieces. A single JSON summary is insufficient to reproduce this verification.
 
-Sur le banc du 17 décembre 2026, les 144 premiers pas coïncident et
-les 696 masses horaires ont un écart maximal de 1,10 × 10⁻¹¹ kg après
-arrondi vers le haut. Les 8 352 débits comparés entre A et B sont
-identiques. L’intégrale par trapèzes donne 12 435,13 kg de combustible
-pour A et 11 998,17 kg pour B. Le stock final de B est supérieur de
-162,53 kg à celui de A. La différence de combustible varie de 435,38 à
-438,55 kg entre les trois intégrations. Ces résultats ne valent que pour
-cette paire, avec le profil de référence et le modèle synthétique.
+On the benchmark of December 17, 2026, the first 144 time steps coincide, and the 696 hourly mass flows have a maximum deviation of 1.10 × 10⁻¹¹ kg after ceiling rounding. The 8,352 flow rates compared between A and B are identical. The trapezoidal integral yields 12,435.13 kg of fuel for A and 11,998.17 kg for B. The final linepack of B is 162.53 kg higher than that of A. The fuel difference varies between 435.38 kg and 438.55 kg across the three integrations. These results are valid only for this pair, with the reference profile and the synthetic model.

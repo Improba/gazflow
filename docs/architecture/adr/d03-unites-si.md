@@ -1,13 +1,13 @@
-# D3. Employer des unités SI explicites
+# D3. Use explicit SI units
 
-## Contexte
+## Context
 
-Les anciens débits de référence mélangent plusieurs températures de comptage.
+Legacy reference flows mix several metering temperatures.
 
-## Décision
+## Decision
 
-Le noyau manipule Pa absolus, kg/s et K. Les conversions nomment leur unité et les volumes conservent leurs conditions de référence.
+The core uses absolute Pa, kg/s and K. Conversions name their units and volumes retain their reference conditions.
 
-## Conséquences
+## Consequences
 
-Les interfaces assurent les conversions et le gaz source fournit sa densité de référence. Les tests de L1 couvrent les conversions et les entrées invalides.
+Interfaces handle conversions and the source gas supplies its reference density. L1 tests cover conversions and invalid inputs.

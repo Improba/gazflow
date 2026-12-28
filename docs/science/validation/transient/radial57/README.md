@@ -1,153 +1,79 @@
-# S4 · Essai de conduction après un échelon de 20 K
+# S4 · Heat conduction test after a 20 K step change
 
-[Modèle Rust](../../../model/radial57.md) ·
-[Protocole fixé avant calcul](protocole.md) ·
-[Confrontation au laboratoire sur eau](leeds.md)
+[Rust model](../../../model/radial57.md) · [Fixed protocol prior to calculation](protocole.md) · [Laboratory comparison on water](leeds.md)
 
-Le gaz d'une conduite fictive passe de 285 à 305 K, à champ lointain
-constant de 285 K. La paroi, le revêtement et le sol sont initialement
-à 285 K. Le [test Rust](../../../../../back/crates/gazflow-core/tests/radial_multilayer.rs)
-compare les transferts de chaleur à deux références distinctes.
+The gas in a fictitious pipe changes from 285 to 305 K, with a constant far-field temperature of 285 K. The wall, coating, and ground are initially at 285 K. The [Rust test](../../../../../back/crates/gazflow-core/tests/radial_multilayer.rs) compares heat transfers against two distinct references.
 
-## Résistance et capacités analytiques
+## Analytical resistances and capacities
 
-La somme des résistances cylindriques exactes, des deux contacts et du
-film donne 0,2284682673 m K/W et donc 87,5395093 W/m en régime permanent.
-La capacité totale est de 14 280 137 J/(m K). Sur quatre découpages,
-de 3 à 512 cellules, le test demande un écart relatif inférieur à
-5 × 10⁻¹⁴ pour la résistance et les trois capacités par matériau.
-Il vérifie le repos uniforme sans dérive, les régimes stationnaires
-de signes opposés et la symétrie du transfert avec une capacité de gaz
-finie. La reprise sur un changement des deux frontières doit rendre
-le même état et le même bilan que la continuation. Un autre contact,
-un maillage différent même à taille constante, un profil tronqué et un
-profil dépassant le budget sont refusés.
+The sum of the exact cylindrical resistances, the two contacts, and the film gives 0,2284682673 m·K/W, corresponding to 87,5395093 W/m in steady state. The total capacity is 14 280 137 J/(m·K). Over four subdivisions, from 3 to 512 cells, the test requires a relative error below 5 × 10⁻¹⁴ for resistance and the three material capacities. It verifies uniform rest without drift, steady-state regimes of opposite signs, and transfer symmetry with finite gas capacity. A restart following a change in both boundaries must recover the same state and the same balance as continuation. Any additional contact, a different mesh even at constant size, a truncated profile, or a profile exceeding the budget is rejected.
 
-## Référence transitoire indépendante
+## Independent transient reference
 
-Le [calcul Python](reference.py) travaille sur l'équation continue,
-sans volumes finis, marche en temps ni import du noyau Rust.
-Soit $\theta$ l'écart à la température initiale et $q$ le débit de
-chaleur par mètre, positif vers l'extérieur. Dans le domaine de
-Laplace, de variable $s$,
+The [Python calculation](reference.py) works on the continuous equation, without finite volumes, operates in time, and does not include the Rust kernel. Let $\theta$ be the deviation from the initial temperature and $q$ be the heat flux per meter, positive outward. In the Laplace domain, with variable $s$,
 
-$$
-\frac{d\widehat\theta}{dr}=-\frac{\widehat q}{2\pi r k},
-\qquad
-\frac{d\widehat q}{dr}=-s 2\pi r c \widehat\theta .
-$$
+$$ \frac{d\widehat\theta}{dr}=-\frac{\widehat q}{2\pi r k}, \qquad \frac{d\widehat q}{dr}=-s 2\pi r c \widehat\theta . $$
 
-Le calcul impose au rayon extérieur un écart nul et un flux unitaire
-provisoire. Il intègre vers le tube par Runge-Kutta d'ordre quatre,
-ajoute à chaque contact le saut de température dû au flux, puis la
-chute du film. En divisant les deux flux de bord par la température de
-gaz ainsi obtenue, on trouve les réponses par unité de sollicitation.
-La multiplication par $20/s$ donne la marche, puis une division
-supplémentaire par $s$ donne les énergies cumulées. L'inversion suit
-le contour de Talbot
-$s=(0{,}4 N/t)\alpha(\cot\alpha+i)$, avec $N=24$ points sur la moitié
-supérieure et la symétrie conjuguée. Le calcul contrôle aussi
-l'inversion d'une marche et d'une rampe connues. À fréquence nulle,
-il confronte les deux flux à la résistance stationnaire exacte.
+The calculation imposes a zero temperature gradient and a provisional unit flow at the outer radius. It integrates toward the pipe using a fourth-order Runge-Kutta method, adds the temperature jump due to flow at each contact, and then accounts for film drop. By dividing the two boundary flows by the resulting gas temperature, the responses per unit solicitation are obtained. Multiplication by $20/s$ yields the step, and a further division by $s$ gives the accumulated energies. Inversion follows Talbot's contour $s=(0{,}4 N/t)\alpha(\cot\alpha+i)$, with $N=24$ points on the upper half and conjugate symmetry. The calculation also checks the inversion of known steps and ramps. At zero frequency, it compares the two flows against the exact steady-state resistance.
 
-Chaque couche d'épaisseur $e$ utilise
-$32\max(16,\lceil e\sqrt{|s|c/k}\rceil)$ intervalles.
-En ramenant séparément le multiplicateur à 16 et le nombre de points
-du contour à 20, les plus grands écarts observés sont 2,69 × 10⁻⁶ W/m
-et 3,82 × 10⁻¹⁰ de l'énergie entrée à la même date. Ces différences
-évaluent la sensibilité numérique du témoin. Les valeurs au loin à
-1 h sont négligeables à la résolution de ce contrôle.
+Each layer of thickness $e$ uses $32\max(16,\lceil e\sqrt{|s|c/k}\rceil)$ intervals. By separately reducing the multiplier to 16 and the contour point count to 20, the largest observed differences are 2.69 × 10⁻⁶ W/m and 3.82 × 10⁻¹⁰ of the input energy at the same date. These differences evaluate the numerical sensitivity of the benchmark. Values at distant locations at 1 h are negligible at this control resolution.
 
-| Date | Gaz en W/m | Champ lointain en W/m | Gaz cumulé en MJ/m | Champ lointain cumulé en MJ/m |
+| Date | Gas in W/m | Distant field in W/m | Accumulated gas in MJ/m | Accumulated distant field in MJ/m |
 | --- | ---: | ---: | ---: | ---: |
-| 1 h | 237,349408 | ≈ 0 | 0,935964 | ≈ 0 |
-| 1 j | 136,579116 | 0,743030 | 14,473712 | 0,008626 |
-| 7 j | 93,118737 | 71,173435 | 69,351465 | 21,023012 |
-| 30 j | 87,542696 | 87,530156 | 244,793441 | 190,627522 |
+| 1 h | 237.349408 | ≈ 0 | 0.935964 | ≈ 0 |
+| 1 j | 136.579116 | 0.743030 | 14.473712 | 0.008626 |
+| 7 j | 93.118737 | 71.173435 | 69.351465 | 21.023012 |
+| 30 j | 87.542696 | 87.530156 | 244.793441 | 190.627522 |
 
-## Écarts observés le 26 décembre 2026
+## Observed differences on December 26, 2026
 
-Les six tests Rust passent. Le modèle réduit à 18 cellules et celui
-à 144 cellules respectent leurs cibles respectives de 3 % et 0,5 %
-sur les **échelles d'entrée** de ce cas. Le découpage minimal à une
-cellule par matériau conserve les résistances et capacités, mais son
-écart atteint 23,56 % à 7 j. Ce témoin à trois matériaux est distinct
-du modèle réseau historique à deux capacités.
+The six Rust tests pass. The model reduced to 18 cells and the one with 144 cells meet their respective targets of 3% and 0.5% on the **input scales** of this case. The minimal mesh with one cell per material preserves resistances and capacities, but its error reaches 23.56% at day 7. This three-material benchmark is distinct from the historical network model with two capacities.
 
-Pour chaque date, le tableau donne le maximum de quatre écarts absolus,
-en pourcentage. Les deux puissances sont rapportées à la puissance côté
-gaz de référence. Les deux énergies cumulées sont rapportées à l'énergie
-entrée de référence. Le pas de base vaut successivement 30, 300, 1 800
-et 3 600 s sur les intervalles terminés aux quatre dates. La colonne
-« Diviseur » s'applique à ces quatre pas.
+For each date, the table provides the maximum of four absolute differences, in percentage. The two powers are referenced to the gas-side reference power. The two accumulated energies are referenced to the reference input energy. The base step successively takes values of 30, 300, 1,800, and 3,600 s over the intervals ending at the four dates. The "Divider" column applies to these four steps.
 
-| Paroi / revêtement / sol | Diviseur | 1 h | 1 j | 7 j | 30 j |
+| Wall / coating / floor | Divider | 1 h | 1 j | 7 j | 30 j |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 1 / 1 / 1 | 4 | 18,76023 | 18,15775 | 23,55779 | 10,57204 |
-| 1 / 1 / 16 | 4 | 0,36987 | 0,10241 | 0,24656 | 0,06717 |
-| 2 / 2 / 32 | 4 | 0,10235 | 0,02932 | 0,08335 | 0,01681 |
-| 4 / 4 / 64 | 4 | 0,03438 | 0,01245 | 0,04294 | 0,00419 |
-| 8 / 8 / 128 | 4 | 0,01732 | 0,01092 | 0,03286 | 0,00104 |
-| 8 / 8 / 128 | 2 | 0,02893 | 0,02134 | 0,06234 | 0,00102 |
-| 8 / 8 / 128 | 1 | 0,05213 | 0,04217 | 0,12124 | 0,00099 |
+| 1 / 1 / 1 | 4 | 18.76023 | 18.15775 | 23.55779 | 10.57204 |
+| 1 / 1 / 16 | 4 | 0.36987 | 0.10241 | 0.24656 | 0.06717 |
+| 2 / 2 / 32 | 4 | 0.10235 | 0.02932 | 0.08335 | 0.01681 |
+| 4 / 4 / 64 | 4 | 0.03438 | 0.01245 | 0.04294 | 0.00419 |
+| 8 / 8 / 128 | 4 | 0.01732 | 0.01092 | 0.03286 | 0.00104 |
+| 8 / 8 / 128 | 2 | 0.02893 | 0.02134 | 0.06234 | 0.00102 |
+| 8 / 8 / 128 | 1 | 0.05213 | 0.04217 | 0.12124 | 0.00099 |
 
-Sur la grille la plus fine, le pire écart des quatre dates diminue
-à chaque division du pas. À 30 j, il augmente légèrement. Un seul
-instant peut masquer la compensation entre erreurs de temps et d'espace.
+On the finest grid, the worst of the four date differences decreases with each halving of the step. At 30 days, it increases slightly. A single instant may mask the compensation between time and spatial errors.
 
-En comparant directement les deux découpages au quart du pas, on
-obtient les écarts signés suivants, modèle réduit moins modèle fin.
+By directly comparing the two meshes at a quarter time step, the signed differences are obtained, reduced model minus full model.
 
-| Date | Gaz en W/m | Champ lointain en W/m | Gaz cumulé en kJ/m | Champ lointain cumulé en kJ/m |
+| Date | Gas in W/m | Distant field in W/m | Cumulated gas energy in kJ/m. | Cumulated distant field energy in kJ/m. |
 | --- | ---: | ---: | ---: | ---: |
-| 1 h | −0,80346 | ≈ 0 | −3,300 | ≈ 0 |
-| 1 j | +0,04389 | +0,13141 | −5,242 | +2,766 |
-| 7 j | +0,03478 | −0,19899 | +13,904 | −88,779 |
-| 30 j | +0,00013 | −0,00044 | +29,852 | −161,897 |
+| 1 h | −0.80346 | ≈ 0 | −3.300 | ≈ 0 |
+| 1 j | +0.04389 | +0.13141 | −5.242 | +2.766 |
+| 7 j | +0.03478 | −0.19899 | +13.904 | −88.779 |
+| 30 j | +0.00013 | −0.00044 | +29.852 | −161.897 |
 
-**Le choix du dénominateur compte au bord lointain.** À 1 j, ce bord
-a reçu seulement 8 625,54 J/m, pour 14,47 MJ/m entrés. Le modèle réduit
-donne 11 587,38 J/m et le fin 8 821,28 J/m. Rapportés à l'énergie reçue
-à ce bord, les écarts atteignent respectivement 34,34 % et 2,27 %.
-Pour sa puissance instantanée, les écarts correspondants valent 18,82 %
-et 1,14 %. Le respect des cibles ci-dessus ne garantit donc pas une
-précision relative uniforme sur les échanges loin du tube.
+**The choice of denominator depends on the distant boundary.** At day 1, this boundary received only 8,625.54 J/m out of 14.47 MJ/m entering. The reduced model gives 11,587.38 J/m and the full model 8,821.28 J/m. Normalized by the energy received at this boundary, the differences reach 34.34% and 2.27%, respectively. For instantaneous power, the corresponding differences are 18.82% and 1.14%. Thus, satisfying the above targets does not guarantee uniform relative accuracy in distant exchanges.
 
-À chaque pas, la différence entre chaleur entrante et sortante par
-matériau est comparée à la variation de stock du solveur puis à celle
-recalculée à partir des températures conservées. Sur les marches et les
-sensibilités, le plus grand écart vaut 4,031 × 10⁻⁷ J/m, sous 10⁻⁵ J/m.
-Aux quatre dates, l'intégrale entrée moins sortie et le stock total
-recalculé depuis le départ diffèrent de moins de 10⁻³ J/m.
+At each time step, the difference between heat entering and leaving by material is compared to the solver's inventory variation and to the one recalculated from preserved temperatures. On steps and sensitivities, the largest discrepancy is 4.031 × 10⁻⁷ J/m, below 10⁻⁵ J/m. At all four time points, the integral of energy entering minus leaving and the total inventory recalculated from the start differ by less than 10⁻³ J/m.
 
-## Sensibilité des échanges
+## Sensitivity of exchanges
 
-Variation de la puissance cédée par le gaz, en W/m, par rapport au
-calcul 8/8/128 au quart du pas. Chaque ligne modifie un seul paramètre
-ou les deux contacts ensemble. Les amplitudes sont illustratives.
+Variation of power delivered by gas, in W/m, relative to the 8/8/128 calculation at a quarter time step. Each line modifies only one parameter or both contacts simultaneously. The amplitudes are illustrative.
 
 | Variation | 1 h | 1 j | 7 j | 30 j |
 | --- | ---: | ---: | ---: | ---: |
-| Film −20 % | −38,578 | −12,998 | −6,281 | −5,922 |
-| Film +20 % | +35,007 | +10,052 | +4,668 | +4,450 |
-| Conductivité du sol −20 % | −2,740 | −9,955 | −10,720 | −12,677 |
-| Conductivité du sol +20 % | +2,174 | +8,195 | +9,647 | +11,152 |
-| Résistances de contact −20 % | +0,694 | +0,349 | +0,164 | +0,155 |
-| Résistances de contact +20 % | −0,686 | −0,347 | −0,164 | −0,155 |
+| Film −20 % | −38.578 | −12.998 | −6.281 | −5.922 |
+| Film +20 % | +35.007 | +10.052 | +4.668 | +4.450 |
+| Soil conductivity −20 % | −2.740 | −9.955 | −10.720 | −12.677 |
+| Soil conductivity +20 % | +2.174 | +8.195 | +9.647 | +11.152 |
+| Contact resistances −20 % | +0.694 | +0.349 | +0.164 | +0.155 |
+| Contact resistances +20 % | −0.686 | −0.347 | −0.164 | −0.155 |
 
-Le film domine à 1 h, la conductivité du sol à 30 j. Pour comparaison,
-l'écart absolu de puissance côté gaz entre le modèle réduit et la
-référence continue vaut 0,790 W/m à 1 h et 0,00018 W/m à 30 j.
-Ces sensibilités portent sur les propriétés choisies pour l'essai,
-sans loi de probabilité ni calibration sur site.
+The film dominates at 1 h, soil conductivity at 30 d. For comparison, the absolute power discrepancy between the reduced model and the reference at the gas side is 0.790 W/m at 1 h and 0.00018 W/m at 30 d. These sensitivities pertain to the properties selected for the test, without any probability law or on-site calibration.
 
-## Reproduire
+## Reproduce
 
-Depuis la racine. Python 3.10 ou plus récent, bibliothèque standard.
-Sans argument, le script recalcule et vérifie le
-[témoin enregistré](reference.json). Seul `--write` le remplace.
-Les tests du noyau utilisent directement le témoin enregistré et ne
-demandent aucune donnée extérieure.
+From the root. Python 3.10 or later, standard library. Without arguments, the script recalculates and verifies the [reference case](reference.json). Only `--write` replaces it. Core tests directly use the recorded reference case and require no external data.
 
 ```sh
 python3 docs/science/validation/transient/radial57/reference.py

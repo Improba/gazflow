@@ -1,0 +1,7 @@
+> English translation. [Original evidence file](bridge-protocol.md) preserved verbatim.
+
+# D02 · Restart after loss of boundary flow rate
+
+The [four-ramp test](holdout.md) fails after complete loss of flow meters. Maintaining the last setpoint during the gap modifies the linepack. The [variant](bridge.py) adjusts only the terminal flow of a ramp smoothly interpolated over the missing package duration. It solves three Gauss-Newton steps for pressure variation errors at positions 81 and 121. The inlet remains the observed upstream pressure. Route 40 is excluded for this correction without redundant flow. If required pressures are missing at the beginning of the interval, retain both the maintenance and its rejection. No estimated flow is published during the gap.
+
+Keep the first failure. Evaluate the variant on the same development observations, then on a second unknown trajectory at design, option `--recovery`. It includes notably an increasing drawdown ramp during the outage, instead of the decreasing ramp from the first trial. Keep the same measurement errors to isolate the effect of load. Apply the [notation](holdout.md) procedure with `bridge.py` instead of `propagate.py` for the sole forecasting step. Independently verify the fingerprints of the two programs and the generator. The 59 dates, masks, rejections, criteria, targets, and comparator remain unchanged. Keep all results regardless of the verdict. The comparison on synthetic states does not verify field readings nor uncertainties from another pipe.

@@ -1,32 +1,32 @@
-# Campagne ODRÉ sur une conduite fictive
+# ODRÉ campaign on a fictitious pipe
 
-Le lot A02 couvre les cas R03 et R06 du [plan d’implémentation](../../../../plans/plan-implementation-simone.md). Les consommations ODRÉ donnent la forme de la demande à imposer à une conduite fictive. Les pressions, débits et stocks de cette conduite sont simulés. Les quatre régimes constants disposent d’une solution analytique indépendante. Le test transitoire vérifie la restitution sur les pas acceptés.
+Work package A02 covers cases R03 and R06 of the [implementation plan](../../../../plans/plan-implementation-simone.md). The ODRÉ consumption profiles provide the demand shape to impose on a fictitious pipe. The pressure, flow rates, and linepacks of this pipe are simulated. The four steady-state regimes have independent analytical solutions. The transient test verifies the reconstruction on accepted steps.
 
-## Sources et extraction
+## Sources and extraction
 
-Extraction des deux exports ODRÉ le 16 décembre 2026, statut « Définitif » et dates en `Europe/Paris`. La [Licence Ouverte 2.0](https://www.data.gouv.fr/pages/legal/licences/etalab-2-0) s’applique aux données ODRÉ redistribuées ici. Le [manifeste](manifest.json) donne producteurs, identifiants, adresses d’export, empreintes et comptages. Les valeurs d’énergie du [CSV](profils.csv) conservent la précision du texte source.
+Extraction of the two ODRÉ exports dated December 16, 2026, status "Definitive" and dates in `Europe/Paris`. The [Open License 2.0](https://www.data.gouv.fr/pages/legal/licences/etalab-2-0) applies to the redistributed ODRÉ data here. The [manifest](manifest.json) lists producers, identifiers, export addresses, fingerprints, and counts. The energy values in the [CSV](profils.csv) retain the precision of the source text.
 
-| Profil | Date source | Colonnes dans l’ordre de l’export | Sélection sur 2025 | Source |
+| Profile | Source date | Columns in export order | Selection for 2025 | Source |
 |---|---|---|---|---|
-| `hiver` | 14 janvier | 06 h à 05 h | Maximum du total journalier publié | [Distribution, hors Teréga](https://odre.opendatasoft.com/explore/dataset/conso-jour-nat-eldgrd-grt/) |
-| `ete` | 16 août | 06 h à 05 h | Minimum du total journalier publié | [Distribution, hors Teréga](https://odre.opendatasoft.com/explore/dataset/conso-jour-nat-eldgrd-grt/) |
-| `rampe` | 14 mars | 00 h à 23 h | Plus grand écart absolu entre deux colonnes consécutives du même jour | [Centrales à cycle combiné](https://odre.opendatasoft.com/explore/dataset/conso-horaire-cccg-nat/) |
+| `hiver` | January 14 | 06 h to 05 h | Maximum of the daily total published | [Distributions, excluding Teréga](https://odre.opendatasoft.com/explore/dataset/conso-jour-nat-eldgrd-grt/) |
+| `ete` | August 16 | 06 h to 05 h | Minimum of the daily total published | [Distributions, excluding Teréga](https://odre.opendatasoft.com/explore/dataset/conso-jour-nat-eldgrd-grt/) |
+| `rampe` | March 14 | 00 h to 23 h | Largest absolute difference between two consecutive columns of the same day | [Combined cycle power plants](https://odre.opendatasoft.com/explore/dataset/conso-horaire-cccg-nat/) |
 
-La recette exclut les données incomplètes et, par prudence, les 29 et 30 mars ainsi que les 25 et 26 octobre. Les trois profils éligibles sélectionnés ont chacun 24 valeurs complètes. On rebase chaque série séparément à `t = 0` sur sa première colonne. On calcule le facteur sans dimension `Eᵢ / moyenne(E)` sur les 24 énergies en MWh PCS à 0 °C. Le débit soutiré de la conduite vaut `12 × facteur` en kg/s et devient une injection négative pour l’API. Il s’agit d’une mise à l’échelle de la forme de demande. La consommation agrégée n’est jamais convertie physiquement en masse.
+The acceptance test excludes incomplete data and, for caution, excludes the 29 and 30 March and the 25 and 26 October. The three eligible profiles selected each have 24 complete values. Each series is individually rebased at `t = 0` on its first column. The dimensionless factor `Eᵢ / moyenne(E)` is calculated on the 24 energy values in MWh PCS at 0 °C. The withdrawn flow rate from the pipe is `12 × facteur` kg/s and becomes a negative injection for the API. This is a scaling of the demand shape. The aggregated consumption is never physically converted into mass.
 
-| Profil | Somme des colonnes (MWh PCS) | Total journalier publié (MWh PCS) | Écart somme − total (MWh PCS) |
+| Profile | Sum of columns (MWh PCS) | Daily total published (MWh PCS) | Difference between sum and total (MWh PCS) |
 |---|---:|---:|---:|
 | `hiver` | 1 610 554 | 1 610 565 | −11 |
 | `ete` | 94 680 | 94 693 | −13 |
-| `rampe` | 136 518,453494 | 136 518,453494 | 0 |
+| `rampe` | 136 518.453494 | 136 518.453494 | 0 |
 
-La normalisation utilise la somme des colonnes horaires. La demande prescrite intégrée vaut 1 036 800 kg sur la journée en paliers ou avec des transitions linéaires centrées de 10 min. Le lissage modifie la répartition à l’intérieur des heures.
+Normalization uses the sum of hourly columns. The integrated prescribed demand amounts to 1,036,800 kg over the day, with stepwise or linearly interpolated transitions centered at 10-minute intervals. Smoothing modifies the distribution within hours.
 
-Les fichiers proviennent de `GazFlow-banc-public.zip`. Les empreintes de l’archive et des entrées concernées figurent dans `manifest.json`. Les seules transformations des pièces du kit sont les fins de ligne LF dans le CSV versionné et l’extraction des quatre conduites de `attendus.json` avec leurs unités explicites. Le XML de conduite est repris à l’identique.
+The files originate from `GazFlow-banc-public.zip`. The fingerprints of the archive and related inputs are stored in `manifest.json`. The only transformations of the kit components are line endings LF in the versioned CSV and the extraction of the four pipes from `attendus.json` with explicit units. The pipe XML is copied verbatim.
 
-### Reconstituer la sélection
+### Reconstruct the selection
 
-Depuis la racine du dépôt, disposer des exports historiques `consommations.csv` et `centrales.csv` dans le même dossier. Les URL de téléchargement exactes sont dans les champs `export_url` du manifeste. Les exports publics évoluent. La reconstruction refuse une empreinte différente de celle des exports historiques du 16 décembre 2026. La campagne et son contrôle rapide utilisent l’extrait versionné.
+From the root of the repository, place the historical exports `consommations.csv` and `centrales.csv` in the same folder. The exact download URLs are in the fields `export_url` of the manifest. Public exports evolve. Reconstruction rejects any fingerprint different from that of the historical exports from December 16, 2026. The campaign and its rapid check use the versioned excerpt.
 
 ```sh
 ODRE=docs/testing/corpus/synthetic/odre
@@ -34,49 +34,49 @@ python3 "$ODRE/reconstruire-profils.py" /chemin/vers/exports > /tmp/odre-profils
 cmp /tmp/odre-profils.csv "$ODRE/profils.csv"
 ```
 
-### Inventaire F0
+### Inventory F0
 
-Pour R03, l’observable indépendante disponible ici est la pression aval calculée en Pa absolus sur quatre équilibres de la conduite, avec le débit massique à l’amont comme second contrôle. Pour R06, on compare les pressions aux pas acceptés et les états complets aux mêmes instants dans les deux restitutions. L’extrait ODRÉ porte seulement sur les sollicitations. Les sources suivantes complètent le recensement pour la future référence dynamique de B05.
+For R03, the available independent observable here is the downstream pressure calculated in absolute Pa over four pipe equilibria, with the upstream mass flow rate as the second control. For R06, pressures at accepted time steps and complete states at the same instants are compared between the two restorations. The ODRÉ excerpt covers only the solicitations. The following sources complete the inventory for the future dynamic reference of B05.
 
-| Piste | Contenu et décision pour A02 |
+| Trace | Content and decision for A02 |
 |---|---|
-| [TRR154, données transitoires](https://www.trr154.fau.de/transient-data/) et [rapport du corpus](https://www.trr154.fau.de/wp-content/uploads/2022/01/Report.pdf) | Les fichiers `.bcd` décrivent les conditions aux limites et les fichiers `.state` l’état initial. Voir le [corpus opérationnel](../../README.md) pour GasLib-11. Ces données ne donnent pas la pression aval de la conduite ODRÉ. Aucune nouvelle acquisition A02. |
-| [morgen v1.2, DOI 10.5281/zenodo.7157808](https://zenodo.org/records/7157808) et [modèles de référence](https://github.com/mpimd-csc/morgen) | Le cas Cha09 constitue une piste de calcul numérique indépendant à paramètres alignés. Aucun candidat de cette bibliothèque n’entre dans les attentes A02. |
-| [GasTranSim.jl](https://github.com/kaarthiksundar/GasTranSim.jl) | Simulateur indépendant qui pourra servir après mise en correspondance du modèle, des conditions et de la discrétisation. Aucun résultat de ce code n’entre dans les attentes A02. |
+| [TRR154, transient data](https://www.trr154.fau.de/transient-data/) and [corpus report](https://www.trr154.fau.de/wp-content/uploads/2022/01/Report.pdf) | The `.bcd` files describe the boundary conditions and the `.state` files describe the initial state. See the [operational corpus](../../README.md) for GasLib-11. These data do not provide the downstream pipe pressure of the ODRÉ. No new acquisition A02. |
+| [morgen v1.2, DOI 10.5281/zenodo.7157808](https://zenodo.org/records/7157808) and [reference models](https://github.com/mpimd-csc/morgen) | The Cha09 case constitutes an independent numerical calculation with aligned parameters. No candidate from this library meets the requirements of A02. |
+| [GasTranSim.jl](https://github.com/kaarthiksundar/GasTranSim.jl) | An independent simulator that could be used after model, condition, and discretization alignment. No result from this code meets the requirements of A02. |
 
-## Quatre équilibres calculables
+## Four calculable equilibria
 
-La conduite horizontale mesure 20 km, avec 0,4 m de diamètre et 10 µm de rugosité. À l’amont, on impose 5 MPa absolus. Gaz parfait isotherme à 288,15 K avec `R = 518 J/(kg K)`, frottement de Nikuradse et convection désactivée. L’intégrale stationnaire s’écrit `p₂² = p₁² − λ(L/D) RT q |q| / A²`, avec `A = πD²/4` et `λ = [2 log₁₀(3,7D/k)]⁻²`.
+The horizontal pipe is 20 km long, with a 0.4 m diameter and 10 µm roughness. At the upstream end, a pressure of 5 MPa absolute is imposed. Ideal gas isothermal at 288.15 K with `R = 518 J/(kg K)`, Nikuradse friction and convection deactivated. The steady-state integral is written as `p₂² = p₁² − λ(L/D) RT q |q| / A²`, with `A = πD²/4` and `λ = [2 log₁₀(3,7D/k)]⁻²`.
 
-| Débit soutiré (kg/s) | Pression aval attendue (Pa absolus, arrondie) |
+| Suction flow rate (kg/s) | Expected downstream pressure (absolute Pa, rounded) |
 |---:|---:|
-| 0 | 5 000 000,000 |
-| 6 | 4 984 062,918 |
-| 12 | 4 935 942,938 |
-| 18 | 4 854 683,156 |
+| 0 | 5 000 000.000 |
+| 6 | 4 984 062.918 |
+| 12 | 4 935 942.938 |
+| 18 | 4 854 683.156 |
 
-L’[oracle figé](attendus.json) conserve les valeurs non arrondies du kit. Le contrôle hors ligne les recalcule sans GazFlow. Sur les dix pas acceptés jusqu’à 600 s, le contrôle API compare la pression aval à 0,01 Pa près et le débit à chaque extrémité à 10⁻⁶ kg/s près. Le débit à l’aval teste l’application de la condition imposée. L’aval en pression et l’amont en débit restent des sorties du calcul.
+The [fixed oracle](attendus.json) preserves the unrounded values from the kit. Offline checks recalculate these values without using GazFlow. Over the ten accepted time steps up to 600 s, the API check compares the downstream pressure to within 0.01 Pa and the flow rate at each end to within 10⁻⁶ kg/s. The downstream flow rate tests the application of the imposed condition. Downstream pressure and upstream flow rate remain as output from the calculation.
 
-## Contrôle rapide
+## Rapid check
 
-Python 3.10+ avec la bibliothèque standard, depuis la racine du dépôt.
+Python 3.10+ with the standard library, from the root of the repository.
 
 ```sh
 python3 scripts/validate-odre.py
 python3 docs/testing/corpus/synthetic/odre/test_odre.py -v
 ```
 
-Le contrôle lit les empreintes, les unités, les profils et leurs axes, vérifie les intégrales des sollicitations et retrouve les quatre pressions analytiques. Les tests vérifient notamment le rejet des valeurs altérées, y compris si leur empreinte a été recalculée, ainsi que le rejet d’une pression relative déclarée à la place d’une pression absolue.
+The control reads fingerprints, units, profiles, and their axes, checks the integrals of solicitations, and retrieves the four analytical pressures. Tests verify, in particular, the rejection of corrupted values, including when their fingerprint has been recomputed, as well as the rejection of a relative pressure declared instead of an absolute pressure.
 
-## Campagne complète
+## Full campaign
 
-La CI nocturne exécute la commande suivante avec un conteneur dédié, sans port publié. La sortie standard est un rapport JSON à archiver en cas de succès.
+The night CI executes the following command using a dedicated container, without published ports. Standard output is a JSON report to be archived upon success.
 
 ```sh
 docker compose run --rm --no-deps -T back sh /app/scripts/odre-nightly.sh "$(git rev-parse HEAD)" > /tmp/odre-a02.json
 ```
 
-Pour piloter la campagne manuellement, démarrer un serveur isolé avec une base jetable. Le script importe la conduite et l’API enregistre les calculs dans cette base. Exemple sur le port local 3101, depuis la racine du dépôt.
+To manually drive the campaign, start an isolated server with a disposable database. The script imports the pipe and the API records computations within this database. Example on local port 3101, from the repository root.
 
 ```sh
 docker compose run --rm --no-deps --build -p 127.0.0.1:3101:3001 \
@@ -84,15 +84,15 @@ docker compose run --rm --no-deps --build -p 127.0.0.1:3101:3001 \
   cargo run --locked -p gazflow-server --bin gazflow-back
 ```
 
-Depuis la révision utilisée pour construire le serveur, lancer dans un autre terminal.
+From the revision used to build the server, launch in another terminal.
 
 ```sh
 python3 scripts/validate-odre.py --api http://127.0.0.1:3101/api/v2 \
   --engine-revision "$(git rev-parse HEAD)" --output /tmp/odre-a02.json
 ```
 
-La commande vérifie les quatre régimes, puis lance les 19 trajectoires complètes et les cinq restitutions réduites. Les dix pas des régimes constants et les trajets de 24 h doivent atteindre leur dernier instant. Les trajectoires partent de l’équilibre au premier débit et utilisent la grille du plan §6. Les cinq paires ont le même calendrier de sortie de 1 h à 24 h, avec un pas maximal de 60 s et une maille maximale de 1 000 m. L’identité du nombre de pas, de l’estampille et des états horaires est exigée. Le contrôle des résumés intégraux reste reporté jusqu’à leur exposition par l’API au lot A07.
+The command checks the four operating modes, then launches the 19 full trajectories and the five reduced restorations. The ten steps of steady-state regimes and the 24-hour trajectories must reach their final time step. The trajectories start from equilibrium at the first flow rate and use the grid from section §6. The five pairs share the same output schedule from 1 h to 24 h, with a maximum step size of 60 s and a maximum cell size of 1,000 m. The number of steps, timestamp, and hourly states must be preserved. The integral summaries control remains deferred until their exposure by the API in work package A07.
 
-Le témoin fixé est le profil des centrales du 14 mars 2025 en paliers, Euler implicite, 60 s et 1 000 m. Le contrôle exige un maximum aval à un pas interhoraire, strictement supérieur à toutes les valeurs horaires. Le kit à la révision `bf4d662` observait 5 007 245,593 Pa absolus à 7 260 s, avec un écart horaire de 7 245,841 Pa (72,458 mbar). Le rapport donne les valeurs réellement rejouées. Le résultat historique renseigne l’ordre de grandeur et le calendrier. Le maximum concerne les pas acceptés de la conduite fictive. La résolution entre ces pas et la précision physique sur un réseau réel restent hors du domaine de l’essai.
+The fixed reference is the power plant profile on March 14, 2025, in steps, implicit Euler, 60 s and 1,000 m. The control requires a downstream maximum at an inter-hourly step, strictly exceeding all hourly values. The kit at revision `bf4d662` recorded 5,007,245.593 Pa absolute at 7,260 s, with an hourly deviation of 7,245.841 Pa (72.458 mbar). The report provides the actually replayed values. The historical result gives an order of magnitude and a schedule. The maximum refers to the accepted steps of the fictitious pipe. Resolution between these steps and physical accuracy on a real network remain outside the scope of the test.
 
-Le rapport JSON d’une campagne achevée indique la révision déclarée du serveur, les empreintes du corpus, les identifiants API, les états aux heures communes, les statuts, la couverture et les extrema. Il donne aussi les cumuls signé et absolu des défauts de stock signalés par le moteur. Ces cumuls sont des diagnostics enregistrés à chaque pas complet, avec un signe pour le premier et les valeurs absolues pour le second.
+The JSON report from a completed campaign indicates the declared server revision, the corpus fingerprints, API identifiers, common-time states, statuses, coverage, and extremes. It also provides the signed and absolute cumulative values of inventory deficiency defects reported by the solver. These cumulants are recorded at each full step, with a sign for the first and absolute values for the second.

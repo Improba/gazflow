@@ -1,33 +1,28 @@
-# Témoins synthétiques L6
+# Synthetic benchmarks L6
 
-Le gaz idéal de référence a `Rₛ=500 J/(kg·K)`, `T=300 K` et une vitesse acoustique isotherme `c=√(Rₛ T)`. L'onde stationnaire dans une conduite horizontale de 1 000 m sans frottement a une pression fixée à une extrémité et un débit nul à l'autre. Sa période est `4 L/c` et sa pression à l'extrémité fermée est évaluée après un huitième de cette période. La perturbation initiale a une amplitude de 1 000 Pa. [Oracles Rust](../../../../back/crates/gazflow-core/tests/transient_acoustics.rs)
+The ideal gas reference has `Rₛ=500 J/(kg·K)`, `T=300 K`, and an isothermal sound speed `c=√(Rₛ T)`. A steady-state wave in a horizontal 1 000 m pipe with no friction has a fixed pressure at one end and zero flow at the other. Its period is `4 L/c`, and the pressure at the closed end is evaluated after one-eighth of this period. The initial perturbation has an amplitude of 1 000 Pa. [Rust Oracles](../../../../back/crates/gazflow-core/tests/transient_acoustics.rs)
 
-| Méthode | Erreur de pression, 8 pas | 16 pas | 32 pas |
+| Method | Pressure error, 8 time steps | 16 time steps | 32 time steps |
 |---|---:|---:|---:|
-| Euler implicite | 24,916349 Pa | 13,051768 Pa | 6,674638 Pa |
-| TR-BDF2 | 0,209876 Pa | 0,049410 Pa | 0,009111 Pa |
+| Euler implicit | 24.916349 Pa | 13.051768 Pa | 6.674638 Pa |
+| TR-BDF2 | 0.209876 Pa | 0.049410 Pa | 0.009111 Pa |
 
-L'estimation temporelle utilise le même maillage de 160 mailles. Un deuxième calcul isole la troncature spatiale en imposant exactement la dérivée temporelle de l'onde manufacturée. Au passage sous le plancher inverse de Courant, le mode caractéristique de la boîte alterne de signe dans l'oracle local. Le solveur réseau refuse un pas de 0,2 s lorsque la borne est de 0,322748612 s. [Sentinelles réseau](../../../../back/crates/gazflow-core/tests/transient_network.rs)
+The temporal estimation uses the same mesh of 160 cells. A second calculation isolates the spatial truncation error by enforcing exactly the manufactured wave's temporal derivative. As the solution passes the inverse Courant floor, the characteristic mode of the box alternates sign in the local oracle. The network solver rejects a time step of 0.2 s when the bound is 0,322748612 s. [Network Sentinels](../../../../back/crates/gazflow-core/tests/transient_network.rs)
 
-## Vérification de l'échelle dynamique près du débit nul
+## Dynamic scale verification near zero flow
 
-Sur les pas Euler de l'onde ci-dessus, le plus grand rapport brut du défaut à la somme du module de la variation de stock et des débits de port vaut `1,394176e−10`. Le pas 2 sur 32 à la maille 160 présente ce rapport avec `Δt=0,040343576522993925 s`, une longueur de 6,25 m et les deux débits entrants dans l'identité signée `−0,0006246939756218829` et `0` kg/s. Le défaut en double précision à partir de la différence des pressions vaut `1,74186620e−13 kg/s`.
+On the Euler steps of the wave above, the largest raw defect ratio relative to the sum of the inventory variation modulus and inlet flow rates reaches `1,394176e−10`. Step 2 out of 32 at cell 160 exhibits this ratio with `Δt=0,040343576522993925 s`, a length of 6.25 m, and the two inlet flows in the signed identity `−0,0006246939756218829` and `0` kg/s. The defect in double precision from pressure difference is `1,74186620e−13 kg/s`.
 
-| Entrée du recalcul | Port amont | Port aval |
+| Entry of recalculation | Upstream port | Downstream port |
 |---|---:|---:|
-| Pression précédente, Pa abs | 3 000 999,3497982393 | 3 000 999,397960267 |
-| Pression courante, Pa abs | 3 000 998,146501789 | 3 000 998,194605826 |
-| Densité précédente mémorisée, kg/m³ | 20,006662331988263 | 20,006662653068446 |
-| Débit courant, kg/s | −0,0006246939756218829 | 0 |
+| Previous pressure, Pa abs | 3 000 999.3497982393 | 3 000 999.397960267 |
+| Current pressure, Pa abs | 3 000 998.146501789 | 3 000 998.194605826 |
+| Previous density stored, kg/m³ | 20.006662331988263 | 20.006662653068446 |
+| Current flow rate, kg/s | −0.0006246939756218829 | 0 |
 
-Le diamètre vaut 0,8 m et `Rₛ T=150 000 J/kg`. La marge d'arrondi de huit fois
-`ε × échelle de stock` vaut `5,53490591618e−12 kg/s` dans cette maille.
-Une sentinelle injecte séparément une erreur de débit de `1e−9 kg/s` à
-l'amont d'une maille courte. La seule norme de stock passerait sous
-`1e−12`. Le critère dynamique refuse l'état et nomme l'équation de
-continuité. [Sentinelle de rejet](../../../../back/crates/gazflow-core/src/assembly/system/tests.rs)
+The diameter is 0.8 m and `Rₛ T=150 000 J/kg`. The rounding margin of eight times `ε × échelle de stock` is `5,53490591618e−12 kg/s` in this cell. A sentinel separately injects a flow error of `1e−9 kg/s` at the upstream side of a short cell. The only inventory norm would drop below `1e−12`. The dynamic criterion rejects the state and names the continuity equation. [Rejection Sentinel](../../../../back/crates/gazflow-core/src/assembly/system/tests.rs)
 
-Le test imprime un objet JSON avec les pressions aux deux dates et les densités mémorisées. Un recalcul avec 70 chiffres décimaux et les valeurs binaires exactes de cet objet donne `1,74186677098450e−13 kg/s` avec `Δp/(Rₛ T)` et `1,70099587285614e−13 kg/s` avec `p^{n+1}/(Rₛ T) − ρⁿ`. La comparaison conserve le signe, l'unité et l'échelle dynamique. Le défaut absolu du bilan global est contrôlé à `1e−8 kg` à chaque pas du témoin.
+The test prints a JSON object with pressures at two timestamps and stored densities. A recalculation with 70 decimal digits and exact binary values of this object yields `1,74186677098450e−13 kg/s` with `Δp/(Rₛ T)` and `1,70099587285614e−13 kg/s` with `p^{n+1}/(Rₛ T) − ρⁿ`. The comparison preserves the sign, unit, and dynamic scale. The absolute defect of the global balance is controlled at `1e−8 kg` at each reference case step.
 
 ```bash
 docker compose run --rm --no-deps back cargo test --locked -p gazflow-core \
@@ -35,44 +30,18 @@ docker compose run --rm --no-deps back cargo test --locked -p gazflow-core \
 sed -n 's/^Worst Euler density-difference witness //p' /tmp/onde-l6.log
 ```
 
-Dans un calcul décimal, convertir chaque nombre binaire avec `Decimal.from_float`. Multiplier la somme des deux différences de densité par `π D² L/(8 Δt)` puis ajouter le débit du port aval et retrancher le débit du port amont. Pour la formule avec pressions, calculer chaque différence de pression avant la division par `Rₛ T`.
+In a decimal calculation, convert each binary number using `Decimal.from_float`. Multiply the sum of the two density differences by `π D² L/(8 Δt)`, then add the downstream flow rate and subtract the upstream flow rate. For the pressure-based formula, compute each pressure difference before dividing by `Rₛ T`.
 
-## Propagation, période et fermeture rapide
+## Propagation, period, and rapid closure
 
-Pour l'onde sans frottement à 100 mailles et 80 pas par période, la période
-mesurée entre deux passages descendants est de 10,33032146 s avec TR-BDF2 et
-de 10,34900177 s avec Euler, pour une valeur analytique de 10,32795559 s.
-Au bout d'une période analytique, le rapport entre amplitude numérique
-et perturbation initiale vaut 0,999988 avec TR-BDF2 et 0,781865 avec Euler.
-[Essai d'oscillation](../../../../back/crates/gazflow-core/tests/transient_acoustics.rs)
+For a frictionless wave with 100 cells and 80 time steps per period, the measured period between two descending passages is 10,33032146 s with TR-BDF2 and 10,34900177 s with Euler, for an analytical value of 10,32795559 s. After one analytical period, the ratio between numerical amplitude and initial perturbation is 0.999988 with TR-BDF2 and 0.781865 with Euler. [Oscillation test](../../../../back/crates/gazflow-core/tests/transient_acoustics.rs)
 
-La fermeture instantanée du port aval d'une conduite sans frottement
-initialement à 2 kg/s impose une surpression de `c Δṁ / A`, soit
-1 541,011110 Pa. À la moitié du temps de parcours, le calcul avec reprise
-Euler puis TR-BDF2 donne 1 541,011110 Pa au port fermé. Au port amont,
-l'instant où le débit atteint le milieu des deux plateaux est de
-2,59895722 s pour une valeur analytique de 2,58198890 s. Le pas est de
-0,03797043 s et la maille mesure 8,33 m. L’écart de 0,01697 s est
-inférieur au temps de traversée d’une maille, 0,02152 s.
-[Essai de fermeture](../../../../back/crates/gazflow-core/tests/transient_acoustics.rs)
+The instantaneous closure of the downstream port of a frictionless pipe initially operating at 2 kg/s induces a superpressure of `c Δṁ / A`, i.e., 1 541.011110 Pa. At half the transit time, the Euler restart followed by TR-BDF2 calculation yields 1 541.011110 Pa at the closed port. At the upstream port, the time when the flow rate reaches the midpoint between the two plateaus is 2,59895722 s, with an analytical value of 2,58198890 s. The time step is 0,03797043 s and the cell length is 8.33 m. The error of 0.01697 s is below the transit time of a cell, 0.02152 s. [Closure test](../../../../back/crates/gazflow-core/tests/transient_acoustics.rs)
 
-## Calendrier et inversion
+## Schedule and inversion
 
-La rampe de retrait de 2 à 8 kg/s sur 20 s produit cinq essais rejetés.
-Les pas acceptés mesurent successivement 20, 6,0214, 6,2737, 8,5818 et
-19,1230 s. L'erreur différentielle normalisée reste au plus égale à un
-avec la tolérance relative de 0,005, les deux tolérances absolues de
-1e−6 dans leurs unités SI et le rapport maximal de pas de quatre.
+A ramp withdrawal from 2 to 8 kg/s over 20 s results in five rejected trials. The accepted time steps successively measure 20, 6.0214, 6.2737, 8.5818, and 19.1230 s. The normalized differential error remains at most equal to one with a relative tolerance of 0.005, two absolute tolerances of 1e−6 in SI units, and a maximum time step ratio of four.
 
-Sur une boucle à deux pressions imposées, un soutirage transformé en
-injection inverse le débit d'une conduite. Inverser le sens dans
-lequel cette conduite est stockée conserve les pressions à 1e−6 Pa
-près et inverse les débits de port à 1e−8 kg/s près, avec Euler et
-TR-BDF2. Le défaut absolu de masse reste inférieur à 1e−8 kg par
-pas et le défaut cumulé à 1e−7 kg.
-[Essais réseau](../../../../back/crates/gazflow-core/tests/transient_network.rs)
+On a two-pressure loop, a suction operation transformed into reverse injection reverses the flow rate in a pipe. Reversing the storage direction of this pipe preserves pressures to within 1e−6 Pa and reverses the port flow rates to within 1e−8 kg/s, using both Euler and TR-BDF2. The absolute mass defect remains below 1e−8 kg per time step and the cumulative defect stays at 1e−7 kg. [Network tests](../../../../back/crates/gazflow-core/tests/transient_network.rs)
 
-Pour un même retrait final, étendre la rampe de 1 h à 4 h réduit
-l'écart absolu entre le débit transitoire et le débit stationnaire
-à l'entrée de 5,14574e−4 à 1,28884e−4 kg/s. Le maillage et le pas
-de 20 s restent constants. [Essai de cohérence](../../../../back/crates/gazflow-core/tests/transient_network.rs)
+For the same final withdrawal, extending the ramp from 1 h to 4 h reduces the absolute difference between transient and steady-state flow rates at the inlet from 5.14574e−4 to 1.28884e−4 kg/s. The mesh and time step of 20 s remain constant. [Consistency protocol](../../../../back/crates/gazflow-core/tests/transient_network.rs)

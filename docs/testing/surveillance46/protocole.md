@@ -1,63 +1,21 @@
-# Protocole R14 · Disponibilité des bilans
+# Protocol R14 · Availability of balances
 
-Critères fixés avant le calcul des nouveaux scores sur les reçus de la
-[campagne à index indépendants](../surveillance45/protocole.md). L’unité
-d’observation est une clôture à la minute, dans un seul rejeu.
+Criteria established prior to computing new scores on the receipts from the [independent-index campaign](../surveillance45/protocole.md). The observation unit is a minute closure, within a single replay.
 
-## Diagnostic
+## Diagnosis
 
-1. Lire les reçus de `gazflow-shift-result/v1` dans l’ordre du collecteur. Le
-   jeu de tronçons est `up` et `down`. À chaque clôture, exiger que
-   `assessment.unobservable_sections` complète exactement les clés de
-   `assessment.balances`. Fonder les fenêtres sur ce seul champ. Le
-   diagnostic de disponibilité ignore les verdicts, alarmes, conclusions
-   sur la pression et étiquettes de perte.
-2. Isoler la première clôture, dont les bilans demandent un état antérieur.
-   Grouper les clôtures suivantes par tronçon et séries de minutes
-   consécutives. Les fenêtres UTC incluent la première clôture et excluent
-   la borne suivant la dernière clôture. Conserver la première réception
-   de chaque fenêtre.
-3. Compter séparément les réceptions strictement plus de 60 s après la
-   clôture et les cycles commis sans reçu. Ces derniers forment un suffixe
-   et leur disponibilité reste inconnue. Leur position UTC reste inconnue
-   si aucun reçu ni première clôture déclarée ne donne l’origine de la
-   série. Un reçu tardif garde son état de disponibilité à la clôture.
-4. Les contrôles d’index figurent comme contexte du reçu. Une contradiction
-   ou une absence de données peut rendre un bilan indisponible. Une
-   indisponibilité établit une insuffisance du bilan, sans cause physique
-   ni localisation de perte attribuée.
+1. Read the `gazflow-shift-result/v1` receipts in collector order. The segment set is `up` and `down`. At each closure, require that `assessment.unobservable_sections` exactly completes the keys of `assessment.balances`. Base the windows on this single field. The availability diagnostic ignores verdicts, alarms, pressure conclusions, and loss labels.
+2. Isolate the first closure, whose balances request a prior state. Group the subsequent closures by segment and consecutive minute series. The UTC windows include the first closure and exclude the next boundary after the last closure. Retain the first receipt within each window.
+3. Count separately the receipts strictly more than 60 seconds after closure and cycles performed without any receipt. These latter form a suffix and their availability remains unknown. Their UTC position remains unknown if neither a receipt nor the first closure declares the origin of the series. A late receipt retains its availability status at closure.
+4. Index controls are treated as receipt context. A contradiction or absence of data may render a balance unavailable. An unavailability establishes a balance deficiency without any physical cause or loss location attribution.
 
-## Notation rétrospective
+## Retrospective notation
 
-Exiger les 35 résultats complets de la campagne, vingt cycles reçus chacun.
-Les 32 essais appariés croisent les deux trajectoires, huit défauts
-(`entry`, `middle`, `exit`, `multiple`, `shared`, `late`, `reset`,
-`outage`) et deux versions (`meters`, `registers`). Pour l’indice de
-trajectoire `i` égal à 0 ou 1, les clôtures annotées de la perte sont
-`3+i` à `5+i` en amont et `9+i` à `11+i` en aval, bornes incluses.
-Les trois essais `common`, `late` et `missing` ont deux pertes aval, aux
-clôtures 1 à 3 et 6 à 8. Ces fenêtres viennent des scénarios de la campagne
-45. La première clôture a l’indice zéro.
+Require all 35 complete campaign results, each with twenty received cycles. The 32 paired runs cover combinations of the two trajectories, eight faults (`entry`, `middle`, `exit`, `multiple`, `shared`, `late`, `reset`, `outage`) and two versions (`meters`, `registers`). For trajectory index `i` equal to 0 or 1, the annotated loss windows cover cycle closes `3+i` to `5+i` upstream and `9+i` to `11+i` downstream, inclusive. The three runs `common`, `late` and `missing` have two downstream outages, at cycle closes 1 to 3 and 6 to 8. These windows come from the campaign scenarios
+45. The first closure has index zero.
 
-Le groupe ciblé est fixé aux six essais `late`, `reset` et `outage`
-avec index et les deux trajectoires. Une perte est manquée si aucun reçu
-émis dans ses clôtures annotées ne porte d’alarme `simulated_loss`,
-localisée ou ambiguë. La mesure de disponibilité est produite avant d’ouvrir
-ces alarmes pour établir le dénominateur des pertes manquées.
+The targeted group is fixed to the six tests `late`, `reset` and `outage` with indices and the two trajectories. A loss is missed if no received signal issued within its annotated closures carries an alarm `simulated_loss`, either localized or ambiguous. The availability measure is computed before opening these alarms to establish the denominator of missed losses.
 
-Une perte manquée est couverte si au moins une de ses clôtures porte
-l’indisponibilité du tronçon annoté. Compter par épisode les clôtures
-couvertes et indiquer la première réception de ce signal intersectant
-l’épisode, même lorsque la fenêtre d’indisponibilité commence plus tôt.
-Mesurer son délai depuis le début physique (60 s avant la première clôture
-annotée) et depuis cette première clôture. Comparer aussi l’heure reçue à
-la fin physique de l’épisode, égale à la dernière clôture annotée.
+A missed loss is covered if at least one of its closures carries the unavailability of the annotated section. Count, per episode, the closures covered and indicate the first reception of a signal intersecting the episode, even when the unavailability window starts earlier. Measure the delay from the physical start (60 s before the first annotated closure) to the first annotated closure, and also from this first closure. Compare the received time to the physical end of the episode, equal to the last annotated closure.
 
-En dehors de toutes les pertes annotées, compter, hors amorçage, les
-minutes où au moins un tronçon est non observable. Une minute tronçon est
-comptée une fois sur chacun de ses tronçons, une minute de rejeu une seule
-fois même si les deux sont indisponibles. Rapporter ces deux dénominateurs,
-ainsi que les groupes ciblés par défaut et par tronçon. Les minutes hors
-perte signalées restent des indisponibilités de données. Le protocole ne
-fixe aucun seuil de réussite, corrige aucun verdict de perte et ne qualifie
-aucune indépendance instrumentale en exploitation.
+Outside all annotated losses, count, excluding initialization, the minutes during which at least one pipe is not observable. A pipe minute is counted once per pipe, and a replay minute is counted only once even if both pipes are unavailable. Report these two denominators, as well as the default and per-pipe targeted groups. Minutes outside loss signals remain data unavailability events. The protocol sets no success threshold, corrects no loss verdict, and qualifies no instrumental independence in operation.

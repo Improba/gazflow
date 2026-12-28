@@ -1,129 +1,63 @@
-# R21 · Décharge d’air sur vingt branches fermées
+# R21 · Air discharge onto twenty closed branches
 
-**Le surcroît de délai dû aux branches de 5,5 m est mieux reproduit
-que les délais eux-mêmes.** À la plus petite ouverture, le calcul
-place la chute de pression de 17 % à 8,29 s au fond de la dernière
-branche, contre environ 9,32 s sur le graphique expérimental. Le
-témoin sans branche arrive lui aussi trop tôt. Retrancher le temps
-du témoin masque donc une grande partie de l’erreur.
+**The delay surplus due to 5.5 m branches is better reproduced than the delays themselves.** At the smallest opening, the calculation places the pressure drop at 17% at 8.29 s at the end of the last branch, compared to approximately 9.32 s on the experimental curve. The reference case without branches also arrives too early. Subtracting the reference case time thus masks a significant portion of the error.
 
-[Sensibilité à la contraction](../branches51/README.md) · [Sensibilité thermique](thermique.md) · Le maintien de la paroi à 288 K inverse le sens de l’écart au petit orifice.
+[Sensitivity to contraction](../branches51/README.md) · [Thermal sensitivity](thermique.md) · Maintaining the wall at 288 K reverses the sign of the deviation at the small orifice.
 
-[Protocole avant calcul](protocole.md) · [Mesures et méthode](methode.md) ·
-[Coordonnées des marques](lectures.csv) · [Trace des 36 calculs](trace.csv) ·
-[Rejeu](#rejeu)
+[Pre-computation protocol](protocole.md) · [Measurements and methodology](methode.md) · [Mark coordinates](lectures.csv) · [Trace of 36 calculations](trace.csv) · [Replay](#replay)
 
-[Hasegawa, Kawaguchi et Tanaka, 1988, fig. 1, 7 et 8](https://www.jstage.jst.go.jp/article/kikaib1979/54/503/54_503_1602/_pdf/-char/en#page=2)
-ont déchargé de l’air comprimé à l’atmosphère depuis une conduite
-fermée à l’autre bout. Sur la ligne de 443,2 m, vingt piquages relient
-le tronc à des branches de même longueur. Un montage sans branches
-sert de témoin. La pression initiale est de 591 kPa, prise en absolu.
-Le [calcul autonome](banc.cpp) résout les équations d’Euler avec
-frottement et paroi adiabatique. L’orifice s’ouvre instantanément.
+[Hasegawa, Kawaguchi and Tanaka, 1988, figs. 1, 7 and 8](https://www.jstage.jst.go.jp/article/kikaib1979/54/503/54_503_1602/_pdf/-char/en#page=2) discharged compressed air to the atmosphere from a pipe closed at the other end. On the 443.2 m line, twenty takeoffs connect the trunk to branches of equal length. An arrangement without branches serves as the reference. The initial pressure is 591 kPa, taken as absolute. The [standalone calculation](banc.cpp) solves the Euler equations with friction and an adiabatic wall. The orifice opens instantaneously.
 
-## Délai au fond de la dernière branche
+## Delay at the end of the last branch
 
-Le point 6 est à 432,1 m de la sortie le long du tronc, puis à la
-distance Y du té. Chaque paire donne en secondes **lecture / calcul**,
-sur 880 mailles du tronc. N est le rapport nominal des sections
-d’orifice et de conduite. La dernière colonne compare les délais
-avec Y = 5,5 m et Y = 0 sur une même ouverture.
+Point 6 is located at 432.1 m from the outlet along the trunk, then at distance Y from the tee. Each pair provides in seconds **reading / calculation**, over 880 cells of the trunk. N is the nominal area ratio of the orifice to the pipe. The last column compares delays with Y = 5.5 m and Y = 0 on the same opening.
 
-| N | Sans branche | Y = 1,5 m | Y = 5,5 m | Retard dû aux bras de 5,5 m |
+| N | Without branches | Y = 1.5 m | Y = 5.5 m | Delay due to 5.5 m arms |
 |---:|---:|---:|---:|---:|
-| 0,07 | 7,51 / 6,63 | 7,55 / 7,08 | 9,32 / 8,29 | 1,80 / 1,66 |
-| 0,24 | 4,34 / 4,30 | 4,64 / 4,59 | 5,71 / 5,36 | 1,37 / 1,06 |
-| 0,40 | 4,05 / 4,06 | 4,19 / 4,33 | 5,08 / 5,06 | 1,03 / 1,00 |
-| 1,00 | 3,87 / 3,93 | 4,00 / 4,19 | 4,84 / 4,89 | 0,97 / 0,96 |
+| 0.07 | 7.51 / 6.63 | 7.55 / 7.08 | 9.32 / 8.29 | 1.80 / 1.66 |
+| 0.24 | 4.34 / 4.30 | 4.64 / 4.59 | 5.71 / 5.36 | 1.37 / 1.06 |
+| 0.40 | 4.05 / 4.06 | 4.19 / 4.33 | 5.08 / 5.06 | 1.03 / 1.00 |
+| 1.00 | 3.87 / 3.93 | 4.00 / 4.19 | 4.84 / 4.89 | 0.97 / 0.96 |
 
-Les quatre retards dus aux bras longs sont positifs et compatibles
-avec les différences de lecture à ±0,40 s. En revanche, seuls **8 des
-12 délais** sont dans les plages à ±0,20 s. Les trois dates à N = 0,07
-et celle à N = 0,24 avec Y = 5,5 m sont trop précoces. La petite
-ouverture donne un écart de 1,03 s avec les bras longs, contre 0,89 s
-sans bras. Sur les trois grilles, le même écart de l’ordre d’une
-seconde subsiste déjà sans jonction. Le corriger uniquement par une
-loi de té laisserait donc le témoin en défaut.
+The four delays caused by long arms are positive and consistent with the measured differences of ±0.40 s. However, only **8 out of 12 delays** fall within the ±0.20 s range. The delays at N = 0.07 and at N = 0.24 with Y = 5.5 m are too early. The small orifice results in a 1.03 s discrepancy with long arms, compared to 0.89 s without arms. On all three meshes, a discrepancy of about one second persists even without junctions. Correcting this solely via a tee law would therefore leave the reference case invalid.
 
-## Où apparaît l’écart ?
+## Where does the discrepancy appear?
 
-La figure 7 permet d’examiner trois autres positions, avec la même
-convention de lecture et les mêmes unités.
+Figure 7 allows examination of three additional positions, with the same reading convention and units.
 
-| N | Y (m) | Prise 3 à 99,8 m | Prise 4 à 210,6 m | Prise 5 à 321,3 m |
+| N | Y (m) | Take 3 at 99.8 m | Take 4 at 210.6 m | Take 5 at 321.3 m |
 |---:|---:|---:|---:|---:|
-| 0,07 | 0 | 6,09 / 5,05 | 7,13 / 6,15 | 7,54 / 6,56 |
-| 0,07 | 5,5 | 7,40 / 6,32 | 8,92 / 7,69 | 9,32 / 8,20 |
-| 0,40 | 0 | 1,14 / 1,19 | 3,09 / 3,06 | 3,97 / 3,91 |
-| 0,40 | 5,5 | 1,46 / 1,53 | 3,82 / 3,82 | 5,08 / 4,87 |
+| 0.07 | 0 | 6.09 / 5.05 | 7.13 / 6.15 | 7.54 / 6.56 |
+| 0.07 | 5.5 | 7.40 / 6.32 | 8.92 / 7.69 | 9.32 / 8.20 |
+| 0.40 | 0 | 1.14 / 1.19 | 3.09 / 3.06 | 3.97 / 3.91 |
+| 0.40 | 5.5 | 1.46 / 1.53 | 3.82 / 3.82 | 5.08 / 4.87 |
 
-Sur ces douze dates supplémentaires, **cinq** sont dans la plage.
-Les six temps de la petite ouverture sont trop courts, de 0,98 à
-1,23 s. Le septième désaccord est à la prise 5 avec N = 0,40 et Y = 5,5 m.
-Au total, **13 sur 24** sont dans la plage et **11 sont trop précoces**.
-Toutes les dates ont été atteintes. Les deux séries échouent donc au
-critère fixé avant calcul.
+On these twelve additional times, **five** fall within the acceptable range. The six times for the small orifice are too short, ranging from 0.98 to 1.23 s. The seventh disagreement occurs at take 5 with N = 0.40 and Y = 5.5 m. In total, **13 out of 24** times are within the range, and **11 are too early**. All times have been reached. The two series thus fail the pre-calculated criterion.
 
-La décision emploie les valeurs avant arrondi. Un contrôle exploratoire
-décale chaque marque d’un pixel vers le haut puis vers le bas. Deux
-décisions sont sensibles à cette variation, le dernier désaccord à la
-prise 5 (écart de 0,202 s) et l’accord à la prise 6 pour N = 1 et
-Y = 1,5 m (écart de 0,196 s). Le constat sur la petite ouverture
-reste inchangé.
+The decision uses values before rounding. An exploratory check shifts each mark one pixel upward and then downward. Two decisions are sensitive to this variation: the last disagreement at take 5 (error of 0.202 s) and the agreement at take 6 for N = 1 and Y = 1.5 m (error of 0.196 s). The assessment on the small opening remains unchanged.
 
-## Raffinement et conservation
+## Refinement and conservation
 
-Sur les 24 confrontations, l’écart maximal entre calculs successifs
-passe de 0,085 s (220 puis 440 mailles) à 0,046 s (440 puis 880 mailles).
-Les 24 décisions sont stables sur les deux dernières grilles. Le
-dernier écart respecte le repère de 0,05 s. Ces comparaisons entre
-grilles ne bornent pas l’erreur vis-à-vis de la solution continue.
-La durée sonique calculée peut rester plus sensible à la grille que
-les délais contrôlés. À N = 0,40, Y = 5,5 m, elle passe de 3,22 s à
-3,13 s entre les deux dernières grilles.
+Among the 24 comparisons, the maximum error between successive calculations decreases from 0.085 s (220 then 440 cells) to 0.046 s (440 then 880 cells). The 24 decisions are stable on the last two grids. The final error respects the 0.05 s benchmark. These comparisons between grids do not bound the error with respect to the continuous solution. The sonic duration calculated may remain more sensitive to the grid than the controlled delays. At N = 0.40, Y = 5.5 m, it decreases from 3.22 s to 3.13 s between the last two grids.
 
-Pour N = 0,07 et Y = 5,5 m sur la grille fine, le calcul laisse
-2,026 kg dans les conduites et en rejette 0,340 kg à l’arrêt. Les
-énergies correspondantes valent 395,0 et 94,0 kJ. Le CFL maximal des
-36 calculs est inférieur à 0,356. Les défauts relatifs de bilan à
-l’arrêt restent sous 4,4 × 10⁻¹⁵ pour le réseau et 1,6 × 10⁻¹⁴ pour
-chacune des branches, en masse et en énergie. Ce sont des contrôles
-numériques. L’expérience ne contrôle pas ces masses et ces énergies.
+For N = 0.07 and Y = 5.5 m on the fine grid, the calculation leaves 2.026 kg in the pipes and rejects 0.340 kg at shutdown. The corresponding energies are 395.0 and 94.0 kJ. The maximum CFL of the 36 calculations is below 0.356. The relative balance errors at shutdown remain below 4.4 × 10⁻¹⁵ for the network and 1.6 × 10⁻¹⁴ for each branch, both in mass and energy. These are numerical checks. The experiment does not control these masses and energies.
 
-## Portée
+## Scope
 
-Le banc ajoute des délais mesurés après une détente importante à
-plusieurs branches d’un même réseau. Il manque la loi d’ouverture
-mesurée, les séries brutes synchronisées, les températures de gaz
-et de paroi et un bilan du débit rejeté. Le coefficient de contraction
-et le frottement viennent d’[une étude numérique de 1993](https://www.jstage.jst.go.jp/article/isfp1989/1993/2/1993_2_595/_pdf/-char/en#page=3)
-qui connaissait déjà ces expériences. On ne peut pas attribuer
-l’avance sur le petit orifice à une cause unique. Une prochaine
-comparaison devrait isoler les effets de la paroi et du débit de
-sortie sur le témoin droit avant d’examiner leur transfert au réseau.
+The benchmark adds measured delays after a significant expansion at several branches of the same network. It lacks the measured opening law, synchronized raw data series, gas and wall temperatures, and a balance of rejected flow. The contraction coefficient and friction come from [a numerical study of 1993](https://www.jstage.jst.go.jp/article/isfp1989/1993/2/1993_2_595/_pdf/-char/en#page=3) which already included these experiments. The advance on the small orifice cannot be attributed to a single cause. A next comparison should isolate the effects of the wall and outlet flow on the right reference before examining their transfer to the network.
 
-Même en pleine section, une décharge par une extrémité équipée
-d’un dispositif d’ouverture ne reproduit pas une rupture à deux
-lèvres. L’air à 591 kPa ne caractérise pas le gaz naturel à haute
-pression. **Le [refus R21](../README.md) demeure nécessaire.**
-Aucun calcul du moteur de réseau n’intervient ici.
+Even in full cross-section, a discharge through an end equipped with an opening device does not reproduce a two-lip rupture. Air at 591 kPa does not characterize natural gas at high pressure. **The [rejection R21](../README.md) remains necessary.** No network engine calculation is involved here.
 
-## Rejeu
+## Replay
 
-Depuis ce dossier, le contrôle rapide utilise la bibliothèque standard
-Python et vérifie les lectures, les bilans, les trois grilles, les
-décisions et les cas de rejet sur la trace conservée.
+From this directory, the rapid check uses the standard Python library and verifies readings, balances, three meshes, decisions, and rejection cases based on the preserved trace.
 
 ```sh
 python3 -B -m unittest -v test_branches.py
 python3 -B comparer.py
 ```
 
-Le rejeu scientifique requiert aussi un compilateur C++17 (ici G++ 13.3).
-Le programme n’a pas accès aux valeurs expérimentales. Il imprime une
-ligne par configuration et par grille, avec des temps en secondes. Les
-tests comparent toutes les grandeurs au rejeu avec une tolérance relative
-de 10⁻⁸ ou absolue de 10⁻¹⁰ pour les très petites valeurs.
+The scientific replay requires also a C++17 compiler (here G++ 13.3). The program has no access to experimental values. It prints one line per configuration and per mesh, with times in seconds. The tests compare all quantities at replay with a relative tolerance of 10⁻⁸ or an absolute tolerance of 10⁻¹⁰ for very small values.
 
 ```sh
 set -eu

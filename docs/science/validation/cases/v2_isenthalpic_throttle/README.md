@@ -1,20 +1,20 @@
-# Détente isenthalpique du méthane et de l’hydrogène
+# Isenthalpic expansion of methane and hydrogen
 
-Le régulateur adiabatique reçoit un gaz pur à 300 K et 6 MPa absolus. La pression aval prescrite vaut 3 MPa. CoolProp HEOS 7.1.0 calcule l’enthalpie massique à l’entrée, puis détermine la température aval par flash à pression et enthalpie imposées. Les enthalpies des deux fluides gardent leur propre référence pendant chaque détente.
+The adiabatic regulator receives a pure gas at 300 K and 6 MPa absolute. The downstream pressure is prescribed at 3 MPa. CoolProp HEOS 7.1.0 calculates the specific enthalpy at the inlet, then determines the downstream temperature via flash at fixed pressure and enthalpy. The specific enthalpies of both fluids maintain their own reference throughout each expansion.
 
-| Gaz | Pression aval (MPa abs) | Température aval (K) | Variation (K) |
+| Gas | Downstream pressure (MPa abs) | Downstream temperature (K) | Variation (K) |
 |---|---:|---:|---:|
-| Méthane | 3 | 287,477024 | −12,522976 |
-| Hydrogène | 3 | 300,977813 | +0,977813 |
-| Méthane, pression constante | 6 | 300,000000 | 0,000000 |
+| Methane | 3 | 287.477024 | −12.522976 |
+| Hydrogen | 3 | 300.977813 | +0.977813 |
+| Methane, constant pressure | 6 | 300.000000 | 0.000000 |
 
-Le seuil de recoupement entre fermetures est fixé avant la comparaison à 0,1 K sur la variation de température, soit environ un dixième du plus petit effet non nul de cet essai. À pressions égales, l’identité a un seuil propre de 10⁻⁸ K. La fermeture du bilan dans la résolution HEOS est meilleure que 5 × 10⁻¹⁰ J/kg dans les trois cas. Les champs du fichier de sortie séparent température aval, variation et résidu énergétique.
+The convergence threshold between closures is set before comparison at 0.1 K on temperature variation, approximately one-tenth of the smallest non-zero effect in this test. At equal pressures, identity has its own threshold of 10⁻⁸ K. The energy balance closure in HEOS is better than 5 × 10⁻¹⁰ J/kg in all three cases. The output file fields separate downstream temperature, variation, and energy residual.
 
-Depuis la racine du dépôt, ces commandes reproduisent le calcul avec les dépendances épinglées.
+From the root of the deposit, these commands reproduce the calculation with pinned dependencies.
 
 ```bash
 docker build -t gazflow-lv-coolprop:7.1.0 -f back/oracles/coolprop/Dockerfile back/oracles
 back/oracles/run.sh coolprop v2_isenthalpic_throttle --generated-on 2026-12-04
 ```
 
-[API de calcul de l’état CoolProp](https://coolprop.org/coolprop/LowLevelAPI.html)
+[CoolProp state calculation API](https://coolprop.org/coolprop/LowLevelAPI.html)
