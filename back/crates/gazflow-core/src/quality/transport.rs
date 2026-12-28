@@ -3,10 +3,14 @@
 mod delivery;
 mod forward;
 mod plan;
+mod sweep;
+#[cfg(test)]
+mod sweep_tests;
 mod thermal;
 
 use delivery::{AuditRun, AuditState};
 use plan::*;
+pub use sweep::TransportExecution;
 use thermal::ThermalRun;
 pub use thermal::{PipeThermalCell, PipeThermalForcing, ThermalPhase, ThermalTransportBalance};
 
@@ -219,6 +223,8 @@ impl ParcelRefinement {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TransportState {
+    #[serde(skip)]
+    execution: TransportExecution,
     columns: BTreeMap<String, BatchColumn>,
     nodes: BTreeMap<String, Composition>,
     topology: BTreeMap<String, ElementPorts>,
@@ -315,6 +321,7 @@ impl TransportState {
             BTreeMap::new()
         };
         let result = Self {
+            execution: TransportExecution::default(),
             columns,
             nodes,
             topology: topology(network)?,
@@ -652,6 +659,13 @@ impl TransportState {
         self.node_temperatures.as_ref()
     }
 
+    /// Set a runtime execution policy. Clones share the supplied pool.
+    /// A serialized checkpoint contains no worker configuration and
+    /// restarts in reference mode until this method is called again.
+    pub fn set_execution(&mut self, execution: TransportExecution) {
+        self.execution = execution;
+    }
+
     /// Advances one hydraulic flux snapshot, stopping internally at every
     /// composition front. An invalid interval leaves the input state intact.
     pub fn advance(
@@ -681,6 +695,7 @@ impl TransportState {
                 None,
                 None,
                 true,
+                self.execution.configured(self.columns.len()),
             )?
             .0)
     }
@@ -702,6 +717,7 @@ impl TransportState {
             Some(phase),
             None,
             true,
+            TransportExecution::Reference,
         )?;
         Ok((
             material,
@@ -729,6 +745,7 @@ impl TransportState {
             Some(phase),
             model,
             false,
+            TransportExecution::Reference,
         )?;
         Ok((
             material,
@@ -753,6 +770,7 @@ impl TransportState {
             Some(phase),
             Some(model),
             true,
+            TransportExecution::Reference,
         )?;
         Ok((
             material,
@@ -770,6 +788,7 @@ impl TransportState {
         phase: Option<&ThermalPhase<'_>>,
         model: Option<&DynamicThermalInput>,
         sources: bool,
+        execution: TransportExecution,
     ) -> Result<(TransportBalance, Option<ThermalTransportBalance>), String> {
         if !duration_s.is_finite() || duration_s <= 0.0 {
             return Err("transport interval must be finite and positive".into());
@@ -802,15 +821,6 @@ impl TransportState {
                 .collect();
             (policy, selected)
         });
-        // One hydraulic interval, including its final sample. A subsequent
-        // advance borrows a new plan, even when the network is unchanged.
-        let mut mixer = mixing::FixedMixing::new(
-            &plan.node_ids,
-            &plan.direct,
-            &plan.incoming,
-            &plan.outgoing,
-            plan.negligible_kg_s,
-        );
         let mut audit = self
             .delivery_audit
             .as_ref()
@@ -843,8 +853,6 @@ impl TransportState {
             initial_moles,
             ..Default::default()
         };
-        let mut remaining = duration_s;
-        let mut clock_correction = 0.0;
         let mut defect = HydraulicDefect::default();
         // Within one fixed plan, unchanged outlets give the same mixing
         // system, including reachability. Idle nodes retain their old values.
@@ -855,102 +863,118 @@ impl TransportState {
         } else {
             None
         };
-        while remaining > 0.0 {
-            let interval = plan
-                .pipes
-                .iter()
-                .zip(columns.values())
-                .map(|(pipe, column)| column.next_front_s(pipe.out_of_pipe))
-                .fold(remaining, f64::min);
-            if !(interval > 0.0 && interval.is_finite()) {
-                return Err("transport front time is outside floating-point range".into());
+        let reduction = |index: usize| match &local {
+            Some((policy, selected)) if selected[index] => Some(policy),
+            _ => self.parcel_reduction.as_ref(),
+        };
+        if let Some(cache) = forward
+            .as_mut()
+            .filter(|_| !matches!(execution, TransportExecution::Reference))
+        {
+            sweep::Sweep {
+                plan: &plan,
+                nodes: &mut nodes,
+                cache,
+                balance: &mut balance,
+                defect: &mut defect,
             }
+            .run(&mut columns, reduction, duration_s, execution)?;
+        } else {
+            // One hydraulic interval, including its final sample. A subsequent
+            // advance borrows a new plan, even when the network is unchanged.
+            let mut mixer = mixing::FixedMixing::new(
+                &plan.node_ids,
+                &plan.direct,
+                &plan.incoming,
+                &plan.outgoing,
+                plan.negligible_kg_s,
+            );
+            integrate(duration_s, |remaining| {
+                let interval = plan
+                    .pipes
+                    .iter()
+                    .zip(columns.values())
+                    .map(|(pipe, column)| column.next_front_s(pipe.out_of_pipe))
+                    .fold(remaining, f64::min);
+                let interval = front_interval(interval)?;
+                if let Some(cache) = &mut forward {
+                    cache.update(&plan, &columns, &mut nodes)?;
+                } else if mix_required {
+                    nodes = plan.mix(&mut mixer, &columns, &nodes)?;
+                }
+                if let Some(thermal) = thermal.as_mut() {
+                    if sources {
+                        thermal.relax(&mut columns, 0.5 * interval)?;
+                    }
+                    thermal.mix(&plan, &columns, &nodes)?;
+                    thermal.exchange(&plan, interval);
+                }
+                if let Some(audit) = audit.as_mut() {
+                    audit.mix(&plan, &columns)?;
+                    audit.observe(&plan, &nodes, interval);
+                }
+                let concentration = |i: usize| {
+                    forward.as_ref().map_or_else(
+                        || constituents.concentrations_mol_kg(&nodes[i]),
+                        |cache| cache.actual[i],
+                    )
+                };
+                plan.exchange(concentration, interval, &mut balance);
+                plan.measure_hydraulic_defect(concentration, interval, &mut defect);
+                mix_required = thermal.is_some() || audit.is_some();
+                for (index, (pipe, column)) in
+                    plan.pipes.iter().zip(columns.values_mut()).enumerate()
+                {
+                    let previous =
+                        (forward.is_none() && !mix_required).then(|| pipe.outlet_bits(column));
+                    let mut column_changed = column
+                        .withdraw_ports(pipe.out_of_pipe.map(|flow| flow * interval))
+                        .map_err(|why| format!("{}: {why}", pipe.id))?;
+                    for (port, end) in [End::Left, End::Right].into_iter().enumerate() {
+                        let mass_kg = pipe.into_pipe[port] * interval;
+                        if mass_kg == 0.0 {
+                            continue;
+                        }
+                        let node = pipe.nodes[port];
+                        let mut parcel = thermal.as_ref().map_or_else(
+                            || Batch::isothermal(mass_kg, nodes[node]),
+                            |thermal| thermal.parcel(mass_kg, nodes[node], node),
+                        );
+                        if let Some(audit) = audit.as_ref().filter(|_| mass_kg > 0.0) {
+                            parcel.origins = Some(audit.origins(node));
+                        }
+                        let merge = thermal.as_ref().map(|thermal| thermal.merge_rule(node));
+                        column_changed |= column
+                            .feed(
+                                end,
+                                parcel,
+                                MERGE_MOLE_FRACTION_TOLERANCE,
+                                reduction(index),
+                                merge.as_ref(),
+                                constituents,
+                            )
+                            .map_err(|why| format!("{}: {why}", pipe.id))?;
+                    }
+                    if column_changed && let Some(cache) = &mut forward {
+                        cache.invalidate(pipe);
+                    }
+                    if previous.is_some_and(|bits| bits != pipe.outlet_bits(column)) {
+                        mix_required = true;
+                    }
+                    if column.at(End::Left).is_none() {
+                        return Err(format!("{}: transport would empty the pipe", pipe.id));
+                    }
+                }
+                if let Some(thermal) = thermal.as_mut().filter(|_| sources) {
+                    thermal.relax(&mut columns, 0.5 * interval)?;
+                }
+                Ok(interval)
+            })?;
             if let Some(cache) = &mut forward {
                 cache.update(&plan, &columns, &mut nodes)?;
             } else if mix_required {
                 nodes = plan.mix(&mut mixer, &columns, &nodes)?;
             }
-            if let Some(thermal) = thermal.as_mut() {
-                if sources {
-                    thermal.relax(&mut columns, 0.5 * interval)?;
-                }
-                thermal.mix(&plan, &columns, &nodes)?;
-                thermal.exchange(&plan, interval);
-            }
-            if let Some(audit) = audit.as_mut() {
-                audit.mix(&plan, &columns)?;
-                audit.observe(&plan, &nodes, interval);
-            }
-            let concentration = |i: usize| {
-                forward.as_ref().map_or_else(
-                    || constituents.concentrations_mol_kg(&nodes[i]),
-                    |cache| cache.actual[i],
-                )
-            };
-            plan.exchange(concentration, interval, &mut balance);
-            plan.measure_hydraulic_defect(concentration, interval, &mut defect);
-            mix_required = thermal.is_some() || audit.is_some();
-            for (index, (pipe, column)) in plan.pipes.iter().zip(columns.values_mut()).enumerate() {
-                let previous =
-                    (forward.is_none() && !mix_required).then(|| pipe.outlet_bits(column));
-                let mut column_changed = column
-                    .withdraw_ports(pipe.out_of_pipe.map(|flow| flow * interval))
-                    .map_err(|why| format!("{}: {why}", pipe.id))?;
-                for (port, end) in [End::Left, End::Right].into_iter().enumerate() {
-                    let mass_kg = pipe.into_pipe[port] * interval;
-                    if mass_kg == 0.0 {
-                        continue;
-                    }
-                    let node = pipe.nodes[port];
-                    let mut parcel = thermal.as_ref().map_or_else(
-                        || Batch::isothermal(mass_kg, nodes[node]),
-                        |thermal| thermal.parcel(mass_kg, nodes[node], node),
-                    );
-                    if let Some(audit) = audit.as_ref().filter(|_| mass_kg > 0.0) {
-                        parcel.origins = Some(audit.origins(node));
-                    }
-                    let merge = thermal.as_ref().map(|thermal| thermal.merge_rule(node));
-                    column_changed |= column
-                        .feed(
-                            end,
-                            parcel,
-                            MERGE_MOLE_FRACTION_TOLERANCE,
-                            match &local {
-                                Some((policy, selected)) if selected[index] => Some(policy),
-                                _ => self.parcel_reduction.as_ref(),
-                            },
-                            merge.as_ref(),
-                            constituents,
-                        )
-                        .map_err(|why| format!("{}: {why}", pipe.id))?;
-                }
-                if column_changed && let Some(cache) = &mut forward {
-                    cache.invalidate(pipe);
-                }
-                if previous.is_some_and(|bits| bits != pipe.outlet_bits(column)) {
-                    mix_required = true;
-                }
-                if column.at(End::Left).is_none() {
-                    return Err(format!("{}: transport would empty the pipe", pipe.id));
-                }
-            }
-            if let Some(thermal) = thermal.as_mut().filter(|_| sources) {
-                thermal.relax(&mut columns, 0.5 * interval)?;
-            }
-            if interval == remaining {
-                break;
-            }
-            // A short-lived parcel can occupy less than one ulp of the clock.
-            // Retain that elapsed time for the next subtraction.
-            let increment = -interval - clock_correction;
-            let next = remaining + increment;
-            clock_correction = (next - remaining) - increment;
-            remaining = next;
-        }
-        if let Some(cache) = &mut forward {
-            cache.update(&plan, &columns, &mut nodes)?;
-        } else if mix_required {
-            nodes = plan.mix(&mut mixer, &columns, &nodes)?;
         }
         (balance.final_mass_kg, balance.final_moles) = inventory(&columns, constituents)?;
         balance.check(&defect)?;
@@ -966,12 +990,10 @@ impl TransportState {
                 thermal.finish(&columns, &plan.node_ids, duration_s)
             })
             .transpose()?;
-        self.nodes = plan
-            .node_ids
-            .into_iter()
-            .map(str::to_owned)
-            .zip(nodes)
-            .collect();
+        // Both views follow the unchanged topology in node identifier order.
+        for (previous, next) in self.nodes.values_mut().zip(nodes) {
+            *previous = next;
+        }
         self.columns = columns;
         if let Some(interval) = finished_audit {
             balance.delivery_audit = Some(
@@ -989,6 +1011,35 @@ impl TransportState {
         });
         Ok((balance, thermal))
     }
+}
+
+fn front_interval(interval: f64) -> Result<f64, String> {
+    if interval > 0.0 && interval.is_finite() {
+        Ok(interval)
+    } else {
+        Err("transport front time is outside floating-point range".into())
+    }
+}
+
+fn integrate(
+    duration_s: f64,
+    mut step: impl FnMut(f64) -> Result<f64, String>,
+) -> Result<(), String> {
+    let mut remaining = duration_s;
+    let mut clock_correction = 0.0;
+    while remaining > 0.0 {
+        let interval = step(remaining)?;
+        if interval == remaining {
+            break;
+        }
+        // A short-lived parcel can occupy less than one ulp of the clock.
+        // Retain that elapsed time for the next subtraction.
+        let increment = -interval - clock_correction;
+        let next = remaining + increment;
+        clock_correction = (next - remaining) - increment;
+        remaining = next;
+    }
+    Ok(())
 }
 
 fn check_profiles(

@@ -335,6 +335,9 @@ impl RefinementStudy<'_> {
         let controls = self.solver.step_control;
         super::windows::validate(&self.config.step_windows, self.duration_s, controls)
             .map_err(invalid)?;
+        if let Some(policy) = self.config.post_jump {
+            policy.validate(controls).map_err(invalid)?;
+        }
         if self.config.initial_step_s.is_some_and(|h| {
             !(controls.min_seconds..=controls.max_seconds).contains(&h)
         }) {
@@ -470,6 +473,9 @@ impl RefinementStudy<'_> {
         validated.step_control.max_seconds = target_s.max(solver.step_control.min_seconds);
         let ceiling = validated.step_control.max_seconds;
         config.initial_step_s = config.initial_step_s.map(|h| h.min(ceiling));
+        if let Some(policy) = &mut config.post_jump {
+            policy.max_seconds = policy.max_seconds.min(ceiling);
+        }
         for w in &mut config.step_windows {
             w.max_seconds = w.max_seconds.min(ceiling);
         }
@@ -499,7 +505,9 @@ impl RefinementStudy<'_> {
             config.exchange_time_factor.to_bits(),
             config.exact_relaxed_storage,
         );
-        let input = if growth != ThermalGrowth::Standard {
+        let input = if let Some(policy) = config.post_jump {
+            serde_json::to_vec(&(boundaries, departure, &config.step_windows, config.initial_step_s, growth, policy))
+        } else if growth != ThermalGrowth::Standard {
             serde_json::to_vec(&(boundaries, departure, &config.step_windows, config.initial_step_s, growth))
         } else if departure.is_some() || !config.step_windows.is_empty() || config.initial_step_s.is_some() {
             serde_json::to_vec(&(boundaries, departure, &config.step_windows, config.initial_step_s))

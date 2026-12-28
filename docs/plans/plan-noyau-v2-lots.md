@@ -1,5 +1,12 @@
 # Plan noyau v2 — lots de travail
 
+**Lots 61 à 66 réalisés.** Le [plan et les résultats](calculs-61-66.md)
+couvrent le démarrage, la reprise à 23 h, le profil du transport, la
+sélection des conduites, le parallélisme borné et la validation sur une
+bifurcation. Le pilote de stock passe sous une heure sur le témoin 1590.
+Les cibles de durée par journée et la validation sur réseau instrumenté
+restent ouvertes. Voir la [matrice](../science/validation/README.md#lots-61-à-66).
+
 **Lot 60 réalisé.** Les [résultats](qualification-60.md#résultats)
 couvrent le raffinement des parcelles, la restitution du stock sur
 GasLib-4197, Newton Auto par défaut sur les étages admissibles et le

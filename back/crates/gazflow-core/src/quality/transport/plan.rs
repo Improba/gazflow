@@ -119,8 +119,9 @@ impl<'a> FluxPlan<'a> {
         }
         plan.negligible_kg_s *= tolerance[0];
 
-        for (id, element) in &state.topology {
-            let ports = flows.element_ports_kg_s[id];
+        // The ordered keys were checked above, including direct links.
+        for ((id, element), &ports) in state.topology.iter().zip(flows.element_ports_kg_s.values())
+        {
             if ports.iter().any(|q| !q.is_finite()) {
                 return Err(format!("{id}: nonfinite element port flux"));
             }

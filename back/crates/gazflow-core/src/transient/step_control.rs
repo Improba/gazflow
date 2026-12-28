@@ -20,6 +20,11 @@ use super::{
     study::{ExitOrigin, ModeSnapshot, ill_posed, initial_equilibrium},
 };
 
+#[cfg(feature = "c12-prefix")]
+mod stock;
+#[cfg(feature = "c12-prefix")]
+pub use stock::{StockPrefix, StockReport, StockWork};
+
 mod error;
 mod sizing;
 mod trial;
@@ -93,7 +98,7 @@ pub struct TransientSeries {
 }
 
 /// Diagnostics recorded before a transient calculation stopped.
-#[derive(Debug, Default, Serialize)]
+#[derive(Clone, Debug, Default, Serialize)]
 pub struct TransientDiagnostics {
     pub step_reductions: Vec<StepReduction>,
     pub restart_euler_steps: u32,
@@ -193,8 +198,28 @@ pub(super) fn integrate_observed(
     duration_s: f64,
     stamp: ModelStamp,
     thermal_growth: ThermalGrowth,
+    observe: impl FnMut(&TransientState, &TimedSample, &TransientDiagnostics) -> bool,
+    diagnostics: &mut TransientDiagnostics,
+) -> Result<Option<TransientSeries>, SolveError> {
+    integrate_inner(
+        network, schedule, config, initial, duration_s, stamp, thermal_growth, observe, diagnostics,
+        #[cfg(feature = "c12-prefix")]
+        None,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn integrate_inner(
+    network: &Network,
+    schedule: &BoundarySchedule,
+    config: &TransientConfig<'_>,
+    initial: &TransientState,
+    duration_s: f64,
+    stamp: ModelStamp,
+    thermal_growth: ThermalGrowth,
     mut observe: impl FnMut(&TransientState, &TimedSample, &TransientDiagnostics) -> bool,
     diagnostics: &mut TransientDiagnostics,
+    #[cfg(feature = "c12-prefix")] mut stock: Option<&mut Option<stock::Point>>,
 ) -> Result<Option<TransientSeries>, SolveError> {
     if !duration_s.is_finite() || duration_s <= 0.0 {
         return Err(ill_posed(&stamp, "invalid series duration in s", vec![]));
@@ -219,8 +244,13 @@ pub(super) fn integrate_observed(
     }
     super::windows::validate(&config.step_windows, duration_s, controls)
         .map_err(|why| ill_posed(&stamp, why, vec![]))?;
+    if let Some(policy) = config.post_jump {
+        policy.validate(controls).map_err(|why| ill_posed(&stamp, why, vec![]))?;
+    }
     #[cfg(feature = "c12-prefix")]
-    if config.prefix.is_some() && (!config.step_windows.is_empty() || config.initial_step_s.is_some()) {
+    if config.prefix.is_some()
+        && (config.post_jump.is_some() || !config.step_windows.is_empty() || config.initial_step_s.is_some())
+    {
         return Err(ill_posed(&stamp, "C12 prefix does not carry local step limits or an initial step", vec![]));
     }
     let algebraic_momentum = network
@@ -387,6 +417,19 @@ pub(super) fn integrate_observed(
         study.stages = checkpoint.stages;
         study.stepper.cache = checkpoint.cache.clone();
     }
+    #[cfg(feature = "c12-prefix")]
+    if let Some(Some(point)) = stock.as_deref() {
+        time = point.last.time_s;
+        samples.push(point.last.clone());
+        proposed = point.proposed;
+        last_seconds = Some(point.seconds);
+        accepted_steps = point.accepted;
+        rejected_steps = point.rejected;
+        *diagnostics = point.diagnostics.clone();
+        study.stages = point.stages;
+        study.stepper.cache = point.cache.clone();
+    }
+    let mut last_jump_s = 0.0;
     while time < duration_s {
         let start = samples.last();
         let origin = start.map_or_else(
@@ -395,6 +438,9 @@ pub(super) fn integrate_observed(
         );
         let previous = origin.state;
         let jump = study.schedule.jumps_at(time) || (time == 0.0 && initial_jump);
+        if jump {
+            last_jump_s = time;
+        }
         if jump || mode_horizon.is_some_and(|upper| time >= upper) {
             mode_horizon = None;
         }
@@ -411,8 +457,22 @@ pub(super) fn integrate_observed(
             .next_break(time)
             .unwrap_or(duration_s)
             .min(duration_s);
+        // A restart enforces the ratio even on fixed grids. Approach a
+        // dated jump before reaching it instead of violating that ratio.
+        let next_jump = config.post_jump
+            .filter(|_| stop < duration_s && study.schedule.jumps_at(stop))
+            .map(|policy| (stop - time, policy.max_seconds));
         let (stop, ceiling) =
             super::windows::limit(&config.step_windows, time, stop, controls.max_seconds);
+        let ceiling = config.post_jump
+            .filter(|rule| time - last_jump_s < rule.span_s)
+            .map_or(ceiling, |rule| ceiling.min(rule.max_seconds));
+        let ceiling = if let Some((until_jump, cap)) = next_jump {
+            let ratio = controls.max_step_ratio;
+            ceiling.min((until_jump * (1.0 - ratio.recip())).max(ratio * cap))
+        } else {
+            ceiling
+        };
         let ceiling = if controls.adaptive && !config.step_windows.is_empty() {
             super::windows::approach(&config.step_windows, time, ceiling, controls.max_step_ratio)
         } else {
@@ -814,6 +874,22 @@ pub(super) fn integrate_observed(
                             samples.last().expect("accepted sample"), seconds, proposed, study.stages,
                             clean, &study.stepper.cache, &stamp,
                         )?;
+                    }
+                    // Exclusive to the fixed-step stock bench. A pending
+                    // restart, unresolved event or derivative disallows reuse.
+                    #[cfg(feature = "c12-prefix")]
+                    if time == stock::CUT && let Some(slot) = stock.as_deref_mut()
+                        && slot.is_none() && !filtered_restart && !post_switch
+                        && smoothing.is_none() && mode_horizon.is_none()
+                        && bracket.is_none() && !actions_changed && study.fsal.is_none()
+                        && !study.stepper.estimate_euler_error && conditional.is_empty()
+                    {
+                        *slot = Some(stock::Point {
+                            last: samples.last().expect("accepted step").clone(),
+                            proposed, seconds, stages: study.stages, accepted: accepted_steps,
+                            rejected: rejected_steps, diagnostics: diagnostics.clone(),
+                            cache: study.stepper.cache.clone(),
+                        });
                     }
                     if actions_changed {
                         actions_changed = false;

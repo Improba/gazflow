@@ -1,0 +1,189 @@
+--- src/thermal/multilayer.rs
++++ src/thermal/multilayer.rs
+@@ -1,7 +1,7 @@
+ //! Optional cylindrical conduction per metre of pipe, independent of the historical
+ //! two-temperature network model. The caller owns the time grid and boundary history.
+
+-use std::{f64::consts::TAU, fmt};
++use std::{f64::consts::TAU, fmt, sync::Arc};
+
+ use serde::{Deserialize, Deserializer, Serialize, de};
+ use thiserror::Error;
+@@ -76,25 +76,46 @@
+ }
+
+ /// Checkpoint in order of increasing radius. Boundary histories belong to the caller.
++#[derive(Clone, Debug, PartialEq)]
++pub struct State(Arc<Profile>);
++
++// Share a snapshot between read-only histories. The wire format remains
++// the single profile, including the original mesh and material fingerprint.
+ #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+-#[serde(deny_unknown_fields)]
+-pub struct State {
++#[serde(rename = "State", deny_unknown_fields)]
++struct Profile {
+     model_sha256: Fingerprint,
+     #[serde(deserialize_with = "bounded_profile")]
+     temperatures_k: Vec<Temperature>,
+ }
+
++impl Serialize for State {
++    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
++        self.0.as_ref().serialize(serializer)
++    }
++}
++
++impl<'de> Deserialize<'de> for State {
++    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
++        Profile::deserialize(deserializer).map(|p| Self(Arc::new(p)))
++    }
++}
++
+ impl State {
+     /// Temperatures of the wall, coating and soil cells in radial order.
+     pub fn temperatures_k(&self) -> &[Temperature] {
+-        &self.temperatures_k
++        &self.0.temperatures_k
++    }
++
++    fn temperatures_k_mut(&mut self) -> &mut [Temperature] {
++        &mut Arc::make_mut(&mut self.0).temperatures_k
+     }
+ }
+
+ // Enforce the budget while reading, before allocating an arbitrary input array.
+ fn bounded_profile<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<Temperature>, D::Error> {
+-    struct Profile;
+-    impl<'de> de::Visitor<'de> for Profile {
++    struct BoundedProfile;
++    impl<'de> de::Visitor<'de> for BoundedProfile {
+         type Value = Vec<Temperature>;
+
+         fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+@@ -112,7 +133,7 @@
+             Ok(profile)
+         }
+     }
+-    d.deserialize_seq(Profile)
++    d.deserialize_seq(BoundedProfile)
+ }
+
+ /// One implicit step. Transfers are positive towards increasing radii.
+@@ -234,7 +255,9 @@
+     }
+
+     pub(crate) fn check_state(&self, state: &State) -> Result<(), Error> {
+-        if state.model_sha256 != self.fingerprint || state.temperatures_k.len() != self.capacity.len() {
++        if state.0.model_sha256 != self.fingerprint
++            || state.temperatures_k().len() != self.capacity.len()
++        {
+             return Err(Error::IncompatibleState);
+         }
+         Ok(())
+@@ -261,10 +284,10 @@
+                 gas.kelvin() + (far.kelvin() - gas.kelvin()) * (cumulative / total),
+             )?);
+         }
+-        Ok(State {
++        Ok(State(Arc::new(Profile {
+             model_sha256: self.fingerprint.clone(),
+             temperatures_k,
+-        })
++        })))
+     }
+
+     /// Backward Euler with a prescribed temperature at the external soil radius.
+@@ -295,7 +318,7 @@
+         };
+
+         let (delta, r) = (reduced[0], factors[0].resistance);
+-        let flux = ((gas.kelvin() - origin.temperatures_k[0].kelvin()) - delta)
++        let flux = ((gas.kelvin() - origin.temperatures_k()[0].kelvin()) - delta)
+             / checked(gas_r + self.resistance[0] + r)?;
+         let mut state = origin.clone();
+         let (transfers, stored) = self.recover(&mut state, &factors, &reduced, far, seconds, flux)?;
+@@ -354,6 +377,7 @@
+         seconds: f64,
+         gas_flux_w_m: f64,
+     ) -> Result<([f64; 4], [f64; 3]), Error> {
++        let temperatures = state.temperatures_k_mut();
+         let mut stored = [0.0; 3];
+         let mut transfers = [0.0; 4];
+         let mut inside = 0.0;
+@@ -361,7 +385,7 @@
+         for layer in 0..3 {
+             let range = self.faces[layer]..self.faces[layer + 1];
+             for (i, &equilibrium) in range.zip(&reduced[self.faces[layer]..]) {
+-                let t = state.temperatures_k[i].kelvin();
++                let t = temperatures[i].kelvin();
+                 let flux = if i == 0 {
+                     gas_flux_w_m
+                 } else {
+@@ -372,7 +396,7 @@
+                 }
+                 change = equilibrium + factors[i].resistance * flux;
+                 stored[layer] += self.capacity[i] * change;
+-                state.temperatures_k[i] = temperature(t + change)?;
++                temperatures[i] = temperature(t + change)?;
+                 inside = t;
+             }
+         }
+@@ -383,3 +407,26 @@
+         Ok((transfers, stored))
+     }
+ }
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn trial_detaches_before_writing_and_preserves_checkpoint_fields() {
++        let wire = serde_json::json!({
++            "model_sha256": "a".repeat(64),
++            "temperatures_k": [310.0, 303.0, 286.0]
++        });
++        let saved: State = serde_json::from_value(wire.clone()).unwrap();
++        let mut trial = saved.clone();
++        assert!(Arc::ptr_eq(&saved.0, &trial.0));
++        trial.temperatures_k_mut()[0] = temperature(309.0).unwrap();
++        assert!(!Arc::ptr_eq(&saved.0, &trial.0));
++        assert_eq!(serde_json::to_value(&saved).unwrap(), wire);
++        assert_ne!(saved, trial);
++        let mut invalid = wire;
++        invalid["extra"] = serde_json::json!(true);
++        assert!(serde_json::from_value::<State>(invalid).is_err());
++    }
++}
+--- src/thermal/multilayer/contacts.rs
++++ src/thermal/multilayer/contacts.rs
+@@ -117,7 +117,7 @@
+         for state in states {
+             for (layer, faces) in self.faces.windows(2).enumerate() {
+                 for i in faces[0]..faces[1] {
+-                    let t = state.temperatures_k[i].kelvin();
++                    let t = state.temperatures_k()[i].kelvin();
+                     let capacity = length_m * self.capacity[i];
+                     stock_j[layer] += capacity * (t - 273.15);
+                     roundoff_j[layer] += 8.0 * f64::EPSILON * capacity * t;
+@@ -156,7 +156,7 @@
+             let first = profiles.len();
+             Self::reduce(&factors, state, far, &mut profiles);
+             nodes.push(Branch {
+-                base: state.temperatures_k[0].kelvin(),
++                base: state.temperatures_k()[0].kelvin(),
+                 delta: profiles[first],
+                 r: checked(factors[0].resistance / length_m)?,
+             });
+--- src/thermal/multilayer/time.rs
++++ src/thermal/multilayer/time.rs
+@@ -213,7 +213,7 @@
+         let weight = if admissible {
+             for (state, candidate) in states.iter_mut().zip(trial) {
+                 for (a, b) in state
+-                    .temperatures_k
++                    .temperatures_k_mut()
+                     .iter_mut()
+                     .zip(candidate.temperatures_k())
+                 {

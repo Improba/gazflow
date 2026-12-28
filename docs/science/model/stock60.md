@@ -5,7 +5,11 @@ le [pilote de gazflow-study](pilotage59.md) règle la pression de
 `source_11` à 24 h. Le simulateur externe conserve les amorces, le transport
 par parcelles et les instruments du [banc de relaxation](../validation/transient/c05/fenetre59/README.md).
 La commande de 23 h et toutes les commandes de débit restent fixes.
-L'option de reprise C12 ne s'applique pas à ce réseau.
+La [reprise du lot 62](../validation/transient/c05/reprise62/README.md)
+réutilise le préfixe du témoin pour les sondes et propositions à 75 s.
+Elle conserve le transport et les rejets du contrôleur. La confirmation
+et la journée à 37,5 s repartent du permanent. L'expérience hydraulique
+C12 conserve son propre domaine.
 
 ## Calcul partagé avec le pilote multisource
 

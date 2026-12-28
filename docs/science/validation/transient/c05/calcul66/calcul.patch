@@ -1,0 +1,147 @@
+--- front60.rs
++++ calcul66.rs
+@@ -122,4 +122,58 @@
+     assert!(previous.is_none());
+     anchors.insert("source_11".into(), nominated.kg_per_second());
++}
++
++fn permits_split(available: usize, get: impl Fn(&str) -> Option<String>) -> bool {
++    if available < 2 || get("RAYON_NUM_THREADS").as_deref() != Some("2") {
++        return false;
++    }
++    let slots = get("GAZFLOW_MAX_CONCURRENT_SIMULATIONS")
++        .map_or(1, |s| s.parse::<usize>().unwrap_or_default());
++    let maximum =
++        get("GAZFLOW_MAX_THREADS").map_or(available, |s| s.parse::<usize>().unwrap_or_default());
++    // Outside a quota-bound container, use local capacity, even if a stale
++    // declaration of a larger host remains in the environment.
++    let declared = get("GAZFLOW_CPU_QUOTA");
++    let host = match (declared.as_ref(), get("GAZFLOW_CPU_HOST_CAPACITY")) {
++        (Some(_), Some(s)) => s.parse::<f64>().unwrap_or_default(),
++        _ => available as f64,
++    };
++    let cap = (host / 2.0).floor().min(4.0);
++    let quota = declared.map_or(cap, |s| s.parse::<f64>().unwrap_or_default());
++    slots > 0
++        && host.is_finite()
++        && (2.0..=cap).contains(&quota)
++        && available.min(maximum).min(quota as usize) / slots >= 2
++}
++
++#[cfg(test)]
++#[test]
++fn explicit_two_worker_budget_only() {
++    let allows = |available, threads: &str, host: &str, quota: &str, maximum: &str, slots: &str| {
++        permits_split(available, |key| {
++            let value = match key {
++                "RAYON_NUM_THREADS" => threads,
++                "GAZFLOW_CPU_HOST_CAPACITY" => host,
++                "GAZFLOW_CPU_QUOTA" => quota,
++                "GAZFLOW_MAX_THREADS" => maximum,
++                "GAZFLOW_MAX_CONCURRENT_SIMULATIONS" => slots,
++                _ => panic!("unexpected budget key"),
++            };
++            (!value.is_empty()).then(|| value.to_owned())
++        })
++    };
++    assert!(allows(2, "2", "22", "2", "", "1"));
++    assert!(allows(4, "2", "", "", "", ""));
++    assert!(allows(8, "2", "", "4", "", "2"));
++    assert!(!allows(2, "2", "", "", "", ""));
++    assert!(!allows(3, "2", "22", "", "", ""));
++    assert!(!allows(2, "2", "3", "2", "", ""));
++    assert!(!allows(8, "", "", "2", "", ""));
++    assert!(!allows(8, "4", "", "2", "", ""));
++    assert!(!allows(8, "2", "", "1.99", "", ""));
++    assert!(!allows(8, "2", "", "5", "", ""));
++    assert!(!allows(8, "2", "", "2", "1", ""));
++    assert!(!allows(8, "2", "", "2", "", "2"));
++    assert!(!allows(8, "2", "", "2", "", "0"));
+ }
+
+@@ -417,18 +471,31 @@
+     };
+     use gazflow_core::quality::transport::ParcelRefinement;
+-    let selection: ParcelRefinement = serde_json::from_slice(
+-        &fs::read(std::env::var("SELECTION").unwrap()).unwrap(),
+-    ).unwrap();
+-    initial
+-        .quality
+-        .as_mut()
+-        .unwrap()
+-        .transport
+-        .enable_refined_parcel_reduction(ParcelReduction {
+-            max_parcels_per_pipe: limit,
+-            mole_fraction_bin_width: width,
+-            protected_mole_fractions: Default::default(),
+-        }, selection.clone())
+-        .unwrap();
++    let selection = match std::env::var("SELECTION").unwrap().as_str() {
++        "auto" => {
++            let count = initial.quality.as_ref().unwrap().transport.columns().len().div_ceil(100);
++            let area = ParcelRefinement::from_stationary(network, &initial, count, 86400., 10)
++                .unwrap().expect("active pipes");
++            eprintln!("LOCAL {} pipes", area.pipes.len());
++            Some(area)
++        }
++        "uniforme" => None,
++        path => Some(serde_json::from_slice(&fs::read(path).unwrap()).unwrap()),
++    };
++    let transport = &mut initial.quality.as_mut().unwrap().transport;
++    let policy = ParcelReduction {
++        max_parcels_per_pipe: limit,
++        mole_fraction_bin_width: width,
++        protected_mole_fractions: Default::default(),
++    };
++    match &selection {
++        Some(local) => transport.enable_refined_parcel_reduction(policy, local.clone()),
++        None => transport.enable_parcel_reduction(policy),
++    }.unwrap();
++    if let Ok(value) = std::env::var("PLAFOND") {
++        config.post_jump = Some(gazflow_core::transient::PostJump {
++            span_s: 300.,
++            max_seconds: value.parse().unwrap(),
++        });
++    }
+     let (schedule, times) = match &actions {
+         Some(a) => pilotage42::controlled_schedule(conditions, a),
+@@ -448,4 +515,15 @@
+         (schedule,times,86400.)
+     };
++    use gazflow_core::quality::transport::TransportExecution;
++    let available = std::thread::available_parallelism().map_or(1, usize::from);
++    let execution = match std::env::var("GAZFLOW_TRANSPORT").as_deref() {
++        Ok("reference") => TransportExecution::Reference,
++        Ok("parallel") if permits_split(available, |key| std::env::var(key).ok()) => {
++            let pool = rayon::ThreadPoolBuilder::new().num_threads(2).build().unwrap();
++            TransportExecution::Parallel(std::sync::Arc::new(pool))
++        }
++        _ => TransportExecution::Serial,
++    };
++    initial.quality.as_mut().unwrap().transport.set_execution(execution);
+     let initial_hash = fingerprint(&initial);
+     let initial_mass = if origin.is_some() { initial.linepack_kg(network).unwrap() } else { initial_mass };
+@@ -480,4 +558,6 @@
+     .unwrap();
+     let started = Instant::now();
++    #[cfg(feature = "d14-timings")]
++    drop(gazflow_core::timings::take());
+     let mut steps = Vec::new();
+     let series = simulate_observed(
+@@ -600,8 +680,15 @@
+         },
+     );
++    #[cfg(feature = "d14-timings")]
++    eprintln!("COUT {}", json!(gazflow_core::timings::take()));
+     let mut result = json!({"elapsed_s": started.elapsed().as_secs_f64(), "steps": steps, "initial_mass_kg": initial_mass});
+     if strict {
+         result["solver"] = json!(solver);
+-        result["refinement"] = json!(selection);
++        if let Some(selected) = selection {
++            result["refinement"] = json!(selected);
++        }
++        if let Some(rule) = config.post_jump {
++            result["post_jump"] = json!(rule);
++        }
+         result["parcel_reduction"] = json!({"width":width,"limit":limit});
+         result["sensitivity"] = json!("source");

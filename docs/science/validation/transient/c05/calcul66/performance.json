@@ -1,0 +1,322 @@
+{
+  "trajectory": "b9e77da4abe401d5db0397f772dfb51d6437cc7f6f4b0decb2d38ef094d7018e",
+  "observed_steps": 1179,
+  "balance_kg": 1.113767211791128e-08,
+  "stock_change_kg": -0.04181418940424919,
+  "previous": {
+    "hourly": {
+      "t_s": 86400.0,
+      "gap_pa": 3.7933358727023005,
+      "node": "innode_2099",
+      "under_5_pa": true,
+      "pairs": 100728,
+      "above_5_pa": 0
+    },
+    "probes": {
+      "t_s": 75.0,
+      "gap_pa": 51.03273291327059,
+      "node": "p_1758_pa",
+      "under_5_pa": false,
+      "pairs": 2664,
+      "above_5_pa": 6,
+      "dates": 333,
+      "first_s": 75.0,
+      "max_interval_s": 3600.0,
+      "dates_first_300_s": 4,
+      "steps_only_left": 846,
+      "steps_only_right": 1992,
+      "startup_pa": 51.03273291327059
+    },
+    "front": {
+      "probe": "p_1758_pa",
+      "left": {
+        "peak_pa": -2399.1959295244887,
+        "peak_s": 300.0,
+        "half_s": [
+          150.0,
+          225.0
+        ]
+      },
+      "right": {
+        "peak_pa": -2400.043093085289,
+        "peak_s": 300.0,
+        "half_s": [
+          150.0,
+          187.5
+        ]
+      },
+      "amplitude_difference_pa": 0.8471635608002543,
+      "phase_interval_s": [
+        -37.5,
+        75.0
+      ]
+    },
+    "passed": false
+  },
+  "runs": {
+    "profil": {
+      "sha256": "e94eb8c9bf40ce79e5c787c9a96eb3fb9d96b94fac3a00bc3470d33ff3be7de7",
+      "elapsed_s": 1876.811407172,
+      "peak_rss_kib": 502396,
+      "costs": {
+        "advance": {
+          "calls": 5920,
+          "seconds": 1305.843598331
+        },
+        "transport": {
+          "calls": 1193,
+          "seconds": 685.797710363
+        },
+        "move_parcels": {
+          "calls": 702479,
+          "seconds": 604.284624385
+        },
+        "mix": {
+          "calls": 702479,
+          "seconds": 483.156568428
+        },
+        "forward": {
+          "calls": 702479,
+          "seconds": 482.818614287
+        },
+        "newton_total": {
+          "calls": 2374,
+          "seconds": 216.742828993
+        },
+        "assembly": {
+          "calls": 21551,
+          "seconds": 106.843726185
+        },
+        "assembly_jacobian": {
+          "calls": 15846,
+          "seconds": 81.421851056
+        },
+        "next_front": {
+          "calls": 702479,
+          "seconds": 52.265943444
+        },
+        "gas_field": {
+          "calls": 2375,
+          "seconds": 52.184946837
+        },
+        "factorization": {
+          "calls": 10324,
+          "seconds": 48.628111046
+        },
+        "exchange": {
+          "calls": 702479,
+          "seconds": 46.987067482
+        },
+        "history": {
+          "calls": 2374,
+          "seconds": 45.027612114
+        },
+        "results": {
+          "calls": 2374,
+          "seconds": 36.372476665
+        },
+        "preparation": {
+          "calls": 2374,
+          "seconds": 33.482999367
+        },
+        "assembly_residual": {
+          "calls": 5705,
+          "seconds": 25.403440848
+        },
+        "state": {
+          "calls": 2374,
+          "seconds": 15.761788159
+        },
+        "inventory": {
+          "calls": 11840,
+          "seconds": 13.3320654
+        },
+        "column_clone": {
+          "calls": 5920,
+          "seconds": 9.281224803
+        },
+        "linear_solve": {
+          "calls": 10323,
+          "seconds": 3.800510697
+        },
+        "symbolic": {
+          "calls": 15,
+          "seconds": 0.079263248
+        }
+      }
+    },
+    "reference": {
+      "sha256": "c55b27029909a9735280f3877ca08f29b3bbe7d842a9705ac202308c9ffa41a2",
+      "elapsed_s": 1272.662190104,
+      "peak_rss_kib": 504684,
+      "costs": {
+        "transport": {
+          "calls": 1193,
+          "seconds": 465.271293135
+        },
+        "newton_total": {
+          "calls": 2374,
+          "seconds": 144.932040482
+        },
+        "assembly": {
+          "calls": 21551,
+          "seconds": 60.768448291
+        },
+        "assembly_jacobian": {
+          "calls": 15846,
+          "seconds": 46.215996781
+        },
+        "factorization": {
+          "calls": 10324,
+          "seconds": 36.801686826
+        },
+        "history": {
+          "calls": 2374,
+          "seconds": 28.29976226
+        },
+        "results": {
+          "calls": 2374,
+          "seconds": 25.512094888
+        },
+        "preparation": {
+          "calls": 2374,
+          "seconds": 23.840873205
+        },
+        "assembly_residual": {
+          "calls": 5705,
+          "seconds": 14.531790144
+        },
+        "state": {
+          "calls": 2374,
+          "seconds": 11.864359462
+        },
+        "linear_solve": {
+          "calls": 10323,
+          "seconds": 2.877273595
+        },
+        "symbolic": {
+          "calls": 15,
+          "seconds": 0.056892286
+        }
+      }
+    },
+    "serie": {
+      "sha256": "29080ab3dd4947c3da06394fb968dce685588487f532f29f8df34021e5c18cb1",
+      "elapsed_s": 1564.740638726,
+      "peak_rss_kib": 504752,
+      "costs": {
+        "transport_serial": {
+          "calls": 5920,
+          "seconds": 913.875336717
+        },
+        "transport": {
+          "calls": 1193,
+          "seconds": 533.989766796
+        },
+        "newton_total": {
+          "calls": 2374,
+          "seconds": 203.571453133
+        },
+        "assembly": {
+          "calls": 21551,
+          "seconds": 96.859899902
+        },
+        "assembly_jacobian": {
+          "calls": 15846,
+          "seconds": 73.898178725
+        },
+        "factorization": {
+          "calls": 10324,
+          "seconds": 47.285137432
+        },
+        "history": {
+          "calls": 2374,
+          "seconds": 42.166626268
+        },
+        "results": {
+          "calls": 2374,
+          "seconds": 34.726333429
+        },
+        "preparation": {
+          "calls": 2374,
+          "seconds": 33.06424257
+        },
+        "assembly_residual": {
+          "calls": 5705,
+          "seconds": 22.941623417
+        },
+        "state": {
+          "calls": 2374,
+          "seconds": 15.433093828
+        },
+        "linear_solve": {
+          "calls": 10323,
+          "seconds": 3.787752357
+        },
+        "symbolic": {
+          "calls": 15,
+          "seconds": 0.071311669
+        }
+      }
+    },
+    "parallele": {
+      "sha256": "7c0bba1390c09af5752de37d3f4ac749dc1128e3f07035710ead104f89a70893",
+      "elapsed_s": 1766.162409936,
+      "peak_rss_kib": 505172,
+      "costs": {
+        "transport_two_blocks": {
+          "calls": 5920,
+          "seconds": 1037.423011667
+        },
+        "transport": {
+          "calls": 1193,
+          "seconds": 613.17215586
+        },
+        "newton_total": {
+          "calls": 2374,
+          "seconds": 206.427133674
+        },
+        "assembly": {
+          "calls": 21551,
+          "seconds": 90.944404136
+        },
+        "assembly_jacobian": {
+          "calls": 15846,
+          "seconds": 69.254748877
+        },
+        "factorization": {
+          "calls": 10324,
+          "seconds": 52.09133963
+        },
+        "history": {
+          "calls": 2374,
+          "seconds": 44.603103687
+        },
+        "preparation": {
+          "calls": 2374,
+          "seconds": 38.816608275
+        },
+        "results": {
+          "calls": 2374,
+          "seconds": 37.174040094
+        },
+        "assembly_residual": {
+          "calls": 5705,
+          "seconds": 21.667528981
+        },
+        "state": {
+          "calls": 2374,
+          "seconds": 17.900369891
+        },
+        "linear_solve": {
+          "calls": 10323,
+          "seconds": 4.247335336
+        },
+        "symbolic": {
+          "calls": 15,
+          "seconds": 0.096998843
+        }
+      }
+    }
+  }
+}

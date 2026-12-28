@@ -1,0 +1,233 @@
+--- sources59.rs
++++ reprise62.rs
+@@ -275,19 +275,24 @@
+                 "quality_iterations": quality.iterations,
+             });
+             if args.get(4).is_some() {
+-                fs::write(&args[2], serde_json::to_vec(&document).unwrap()).unwrap();
+-                document["day"] = run_day(
++                assert_eq!(args.len(), 6);
++                assert!(strict && adjustments.is_empty());
++                run_day(
+                     &study.network,
+                     &study.conditions,
+                     &config,
+                     &solution,
+                     args.get(5).map(|p| load_json(p)),
+                     &adjustments,
+-                    DayOptions {
+-                        tune: args.len() == 7,
+-                        strict,
++                    |day, work| {
++                        document["day"] = day;
++                        document["work62"] = work;
++                        fs::write(&args[2], serde_json::to_vec(&document).unwrap()).unwrap();
++                        println!("ready");
++                        std::io::Write::flush(&mut std::io::stdout()).unwrap();
+                     },
+                 );
++                return;
+             }
+         }
+     }
+@@ -381,13 +386,9 @@
+     network.validate().unwrap();
+ }
+
++#[allow(dead_code)]
+ #[path = "echelle40/pilotage42.rs"]
+ mod pilotage42;
+-
+-struct DayOptions {
+-    tune: bool,
+-    strict: bool,
+-}
+
+ fn run_day(
+     network: &Network,
+@@ -396,17 +397,17 @@
+     stationary: &gazflow_core::result::Solution<gazflow_core::steady::SteadyResult>,
+     actions: Option<[pilotage42::Action; 24]>,
+     adjustments: &[BoundEdit],
+-    DayOptions { tune, strict }: DayOptions,
+-) -> Value {
++    mut emit: impl FnMut(Value, Value),
++) {
+     use gazflow_core::{
+         options::{Integrator, StepControl},
+         quality::transport::ParcelReduction,
+-        transient::{TransientConfig, initial_state, simulate_observed},
++        transient::{TransientConfig, initial_state, StockPrefix},
+     };
+     let mut config = TransientConfig::new(hydraulic.clone());
+     let mut initial = match initial_state(network, &config, stationary) {
+         Ok(state) => state,
+-        Err(error) => return json!({"initializer_refusal": error.to_string()}),
++        Err(error) => panic!("initializer: {error}"),
+     };
+     let initial_mass = initial.linepack_kg(network).unwrap();
+     let (width, limit) = match std::env::var("CLASSES").as_deref() {
+@@ -426,31 +427,10 @@
+             protected_mole_fractions: Default::default(),
+         })
+         .unwrap();
+-    let (schedule, times) = match &actions {
+-        Some(a) => pilotage42::controlled_schedule(conditions, a),
+-        None => day_profile::day_schedule(conditions),
+-    };
+-    use gazflow_core::transient::{BoundaryKnot, BoundarySchedule, Transition, pressure_refinement};
+-    let origin = std::env::var("REPRISE").ok();
+-    let (schedule, times, duration) = if let Some(source) = &origin {
+-        initial = serde_json::from_slice(&fs::read(source).unwrap()).unwrap();
+-        let knots = (0..=3).map(|h| BoundaryKnot {
+-            time_s: h as f64 * 3600.,
+-            conditions: schedule.sample((17 + h) as f64 * 3600.).unwrap(),
+-            transition: if h == 0 { Transition::Hold } else { Transition::Linear },
+-        }).collect();
+-        (BoundarySchedule::new(knots).unwrap(), vec![3600.,7200.,10800.],10800.)
+-    } else {
+-        (schedule,times,86400.)
+-    };
++    assert_eq!((width, limit), (0.001, 8192));
+     let initial_hash = fingerprint(&initial);
+-    let initial_mass = if origin.is_some() { initial.linepack_kg(network).unwrap() } else { initial_mass };
+-    if let Ok(path) = std::env::var("INDICATEURS") {
+-        let observations = serde_json::from_slice::<Vec<(f64, f64)>>(&fs::read(path).unwrap()).unwrap();
+-        let local = std::env::var("PAS_LOCAL").unwrap().parse().unwrap();
+-        config.step_windows = pressure_refinement(&observations, 5., local).unwrap();
+-    }
+-    config.output_times_s = Some(times);
++    let mut actions = actions.expect("actions for 24 hours");
++    config.output_times_s = Some((1..=24).map(|h| h as f64 * 3600.).collect());
+     config.retain_outputs_only = true;
+     let mut solver = SolverOptions {
+         integrator: Integrator::TrBdf2,
+@@ -462,28 +442,11 @@
+         },
+         ..Default::default()
+     };
+-    if strict {
+-        solver.relative_tolerance = 2e-13;
+-        solver.continuity_tolerance = 1e-14;
+-    }
+-    let stamp = ModelStamp::new(
+-        *stationary.stamp().model_options(),
+-        solver,
+-        fingerprint(network),
+-        fingerprint(&schedule),
+-        EosEvaluation::Direct,
+-    )
+-    .unwrap();
+-    let started = Instant::now();
+-    let mut steps = Vec::new();
+-    let series = simulate_observed(
+-        network,
+-        &schedule,
+-        &config,
+-        &initial,
+-        duration,
+-        stamp,
+-        |sample| {
++    solver.relative_tolerance = 2e-13;
++    solver.continuity_tolerance = 1e-14;
++    assert_eq!(solver.step_control.max_seconds, 75.);
++    let record =
++        |sample: &gazflow_core::transient::TimedSample| {
+             let state = &sample.values.state;
+             let high_nodes = network
+                 .nodes
+@@ -529,17 +492,14 @@
+                 "net_boundary_kg": state.cumulative_boundary_mass_kg,
+                 "q_110_kg_s": state.element_inlet_flow_kg_s["controlValve_110"],
+             });
+-            if actions.is_some() {
++            {
+                 pilotage42::annotate(&mut step, network, adjustments, state, high_nodes);
+                 if adjustments.is_empty() {
+                     pilotage42::original_limits(&mut step, network, state);
+                 }
+             }
+             let transport = &state.quality.as_ref().unwrap().transport;
+-            if sample.time_s == 61200. && let Ok(path) = std::env::var("SAUVEGARDE") {
+-                fs::write(path, serde_json::to_vec(state).unwrap()).unwrap();
+-            }
+-            if origin.is_some() || (61200.0..=72000.).contains(&sample.time_s) {
++            if (61200.0..=72000.).contains(&sample.time_s) {
+                 let id = "pipe_2239";
+                 let col = &transport.columns()[id];
+                 let points = &state.pipes[id];
+@@ -592,38 +552,51 @@
+             if sample.detailed {
+                 eprintln!("JOUR {}", sample.time_s);
+             }
+-            steps.push(step);
+-        },
+-    );
+-    let mut result = json!({"elapsed_s": started.elapsed().as_secs_f64(), "steps": steps, "initial_mass_kg": initial_mass});
+-    if strict {
++            step
++        };
++    let mut session = StockPrefix::new(network, &config, &initial);
++    let mut frozen = Vec::new();
++    loop {
++        let (schedule, _) = pilotage42::controlled_schedule(conditions, &actions);
++        let stamp = ModelStamp::new(
++            *stationary.stamp().model_options(),
++            solver,
++            fingerprint(network),
++            fingerprint(&schedule),
++            EosEvaluation::Direct,
++        )
++        .unwrap();
++        let started = Instant::now();
++        let mut steps = Vec::new();
++        let (report, work) = session.run(&schedule, stamp, |sample| steps.push(record(sample))).unwrap();
++        let reused = work.reused_steps;
++        let work = json!(work);
++        if reused > 0 {
++            assert_eq!(reused, frozen.len());
++            assert!(steps[0]["t_s"].as_f64().unwrap() > 82800.);
++            steps.splice(..0, frozen.iter().cloned());
++        } else if frozen.is_empty() && !work["checkpoint"].is_null() {
++            frozen.extend(steps.iter().take_while(|s| s["t_s"].as_f64().unwrap() <= 82800.).cloned());
++        }
++        assert_eq!(steps.len(), report.accepted);
++        let mut result = json!({"elapsed_s": started.elapsed().as_secs_f64(), "steps": steps, "initial_mass_kg": initial_mass});
+         result["solver"] = json!(solver);
+         result["parcel_reduction"] = json!({"width":width,"limit":limit});
+         result["sensitivity"] = json!("source");
+         result["windows"] = json!(config.step_windows);
+         result["origin_sha256"] = json!(initial_hash);
+-        result["restart_s"] = json!(if origin.is_some() {61200} else {0});
+-    }
+-    if actions.is_some() {
++        result["restart_s"] = json!(0);
+         result["peak_rss_kib"] = json!(pilotage42::peak_rss_kib());
+         result["actions"] = json!(actions);
+         result["schedule_sha256"] = json!(fingerprint(&schedule));
+-    }
+-    match series {
+-        Ok(series) => {
+-            result["report"] = json!({
+-                "accepted": series.accepted_steps, "rejected": series.rejected_steps,
+-                "stages": series.implicit_stages, "reductions": series.step_reductions,
+-                "last_s": series.samples.last().map(|sample| sample.time_s),
+-            });
+-            if tune {
+-                result["shooting"] =
+-                    pilotage42::tune_terminal(network, &schedule, &config, &series, initial_mass);
+-            }
++        result["report"] = json!(report);
++        emit(result, work);
++        let mut line = String::new();
++        if std::io::stdin().read_line(&mut line).unwrap() == 0 {
++            return;
+         }
+-        Err(error) => result["refusal"] = json!(error),
+-    }
+-    result
++        actions = serde_json::from_str(&line).unwrap();
++    }
+ }
+
+ #[cfg(test)]

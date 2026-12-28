@@ -123,6 +123,15 @@ impl Forward {
         nodes: &mut [Composition],
     ) -> Result<(), String> {
         let pipes: Vec<_> = columns.values().collect();
+        self.update_columns::<false>(plan, |i| pipes[i], nodes)
+    }
+
+    pub(super) fn update_columns<'a, const INDEXED: bool>(
+        &mut self,
+        plan: &FluxPlan<'_>,
+        column: impl Fn(usize) -> &'a BatchColumn,
+        nodes: &mut [Composition],
+    ) -> Result<(), String> {
         for &i in &self.order {
             if !self.dirty[i] {
                 continue;
@@ -136,17 +145,30 @@ impl Forward {
                 self.upstream[i].as_slice(),
             ) {
                 (Some(gas), [], []) => Some(gas),
-                (None, [inlet], []) => pipes[inlet.pipe].at(inlet.end).map(|p| p.composition),
+                (None, [inlet], []) => column(inlet.pipe).at(inlet.end).map(|p| p.composition),
                 (None, [], [(from, _)]) if plan.incoming[*from] > 0.0 => Some(nodes[*from]),
                 _ => None,
             };
             if let Some(gas) = single {
-                let c = plan.constituents.concentrations_mol_kg(&gas);
-                let known = c.map(|value| value * plan.incoming[i]);
-                plan.check_mixture(i, known, c)?;
+                let c = if INDEXED && let [(from, _)] = self.upstream[i].as_slice() {
+                    // The single direct predecessor has already converted
+                    // these exact fractions in the same constituent basis.
+                    self.actual[*from]
+                } else {
+                    plan.constituents.concentrations_mol_kg(&gas)
+                };
+                // On a single inlet, both sides of the balance are the same
+                // product, component by component. A finite product has zero
+                // residual. Preserve the full diagnostic on overflow.
+                let rate = plan.incoming[i];
+                if !INDEXED || !c.iter().all(|&value| (value * rate).is_finite()) {
+                    plan.check_mixture(i, c.map(|value| value * rate), c)?;
+                }
                 nodes[i] = gas;
                 self.actual[i] = c;
-                self.solved[i] = c;
+                if !INDEXED || !self.children[i].is_empty() {
+                    self.solved[i] = c;
+                }
                 for &child in &self.children[i] {
                     self.dirty[child] = true;
                 }
@@ -161,7 +183,7 @@ impl Forward {
                 );
             }
             for inlet in &self.feeds[i] {
-                let parcel = pipes[inlet.pipe].at(inlet.end).ok_or_else(|| {
+                let parcel = column(inlet.pipe).at(inlet.end).ok_or_else(|| {
                     format!("{}: no material at outflow port", plan.pipes[inlet.pipe].id)
                 })?;
                 add_scaled(
@@ -180,7 +202,9 @@ impl Forward {
             let composition = Composition::from_molar_concentrations(values).map_err(|why| {
                 format!("{}: invalid nodal molar mixture: {why}", plan.node_ids[i])
             })?;
-            self.solved[i] = values;
+            if !INDEXED || !self.children[i].is_empty() {
+                self.solved[i] = values;
+            }
             self.actual[i] = plan.constituents.concentrations_mol_kg(&composition);
             plan.check_mixture(i, known, self.actual[i])?;
             nodes[i] = composition;

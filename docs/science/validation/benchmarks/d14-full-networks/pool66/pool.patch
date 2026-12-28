@@ -1,0 +1,51 @@
+--- a/back/crates/gazflow-io/benches/d14_full_networks.rs
++++ b/back/crates/gazflow-io/benches/d14_full_networks.rs
+@@ -538,14 +538,34 @@
+     #[cfg(feature = "d14-timings")]
+     gazflow_core::timings::take_eos_evaluations();
++    ensure!(
++        !cfg!(feature = "d14-timings"),
++        "phase probes use caller-local storage"
++    );
++    let in_pool = match std::env::var("GAZFLOW_D14_CALLER").as_deref() {
++        Ok("main") => false,
++        Ok("pool") => true,
++        _ => anyhow::bail!("GAZFLOW_D14_CALLER must be main or pool"),
++    };
++    let run = || {
++        let worker = rayon::current_thread_index();
++        let series = simulate(
++            &case.network,
++            &schedule,
++            &config,
++            &initial,
++            DAY_SECONDS,
++            provenance,
++        );
++        (worker, series)
++    };
++    // Include pool dispatch and completion in the measured interval.
+     let start = Instant::now();
+-    let series = simulate(
+-        &case.network,
+-        &schedule,
+-        &config,
+-        &initial,
+-        DAY_SECONDS,
+-        provenance,
+-    );
++    let (worker, series) = if in_pool {
++        rayon::scope(|_| run())
++    } else {
++        run()
++    };
+     let duration_ms = start.elapsed().as_secs_f64() * 1000.0;
++    ensure!(worker.is_some() == in_pool, "unexpected caller in simulate");
+     let series =
+         series.with_context(|| format!("24-hour transient failed after {duration_ms:.3} ms"))?;
+@@ -650,4 +670,5 @@
+             "series_sha256": fingerprint(&series)?,
+             "newton_default": policy_override.is_err(),
++            "worker_index": worker,
+             "pipe_storage": series.model_stamp.model_options().pipe_storage,
+             "estimator": control.error_estimator,

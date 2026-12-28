@@ -126,6 +126,8 @@ formulaire dans l’interface et leurs essais restent partiels.
 - [Comparaison de renforcements](science/validation/nominations/c08/README.md) sur réseaux passifs
 - [Comptage d’énergie](science/model/comptage-energie-e04.md) par intervalle
 - [Raffinement des classes de composition](science/model/sensibilite59.md#raffinement-spatial-des-classes-de-composition) sur des conduites choisies, avec conservation du réglage à la reprise
+- [Choix des conduites à partir du permanent et plafonnement du pas après manœuvre](science/model/raffinement61.md) dans l'API Rust du noyau
+- [Transport de composition indexé](science/model/transport63.md) en option, en série ou sur deux blocs sous quota, lorsque le graphe des organes sans stockage le permet
 - [Démarrage thermique multicouche](science/model/demarrage60.md) avec observation au fil des pas et amortissement facultatif du pas suivant
 - [Pilotage de simulations externes](science/model/stock60.md) pour les études avec une initialisation ou des instruments propres au banc
 

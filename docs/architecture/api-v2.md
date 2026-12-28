@@ -52,6 +52,8 @@ Le champ facultatif `gerg_isothermal_table` est commun aux requêtes HTTP, au fl
 
 Le moteur sélectionne [Newton Auto](../science/model/newton60.md) pour les étages TR-BDF2 admissibles avec cette table. Une loi active conservée ou un pas de reprise Euler entraîne le retour à la référence. Ce choix d’assemblage est interne au moteur. Les requêtes, les réponses et l’estampille du modèle gardent le même format.
 
+Le [transport de composition](../science/model/transport63.md) conserve le parcours historique par défaut. L'application Rust peut choisir le parcours indexé en série ou fournir un groupe de deux fils. Les réglages de [résolution temporelle et spatiale](../science/model/raffinement61.md) sont des options du noyau Rust. La reprise du pilote à 23 h reste réservée au banc de validation. Ces travaux ne modifient pas le contrat HTTP.
+
 Pour [le transitoire local](../testing/calcul-transient.json), choisir `kind: "transient"` dans l’enveloppe de calcul. Le champ `request` reprend `POST /api/v2/simulate/transient` avec `delivery: "batch"` obligatoire. Le résultat conserve le calendrier, le statut et les pas publiés. Le code 0 indique la convergence, y compris si une borne a été franchie. Le code 3 conserve le diagnostic en cas d’arrêt.
 
 `POST /api/v2/exports/read` accepte aussi le résultat local transitoire dans la limite de 64 Mio. Les six champs de l’enveloppe sont obligatoires, `replay` vaut `null` et l’empreinte doit correspondre à `result.model_stamp.network_sha256`. La réponse reprend l’enveloppe `gazflow-export/v2` et conserve le résultat brut. La lecture ne crée aucune archive. Une concordance d’empreintes ne certifie ni la provenance ni l’exactitude du fichier.

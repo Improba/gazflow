@@ -4,6 +4,27 @@ Les résultats qualifient le réseau, les commandes et les conditions du calcul.
 
 [Dossier scientifique](README.md) · [Matrice de validation](validation/README.md) · [Registre des usages](../plans/plan-implementation-simone.md#registre-des-23-usages)
 
+## Domaine des lots 61 à 66
+
+La [matrice](validation/README.md#lots-61-à-66) distingue la validation
+analytique, l'accord entre discrétisations, le rejeu identique et les
+données de laboratoire. Sur GasLib-4197, les huit sondes ne couvrent pas
+les extrema entre pas. L'intervalle entre deux relevés communs atteint
+une heure. Les journées à départ partagé n'évaluent pas l'erreur des
+300 premières secondes. Leur contrôle à 500 m porte uniquement sur
+ces cinq minutes. La pression conservée dans une zone sans stockage est
+une condition initiale à documenter. Une pression admissible commune aux
+cinq grilles permet de comparer les calculs, sans déterminer la pression
+de terrain.
+
+Le choix automatique des conduites et le réglage de la pression finale
+ont été vérifiés séparément. La reprise du pilote sur 1590 conserve
+des classes uniformes, une commande réglable et une grille de recherche
+de 75 s. Les conditions de reprise et les preuves de durée sont propres
+à ce banc. Les nouvelles commandes des lanceurs de validation ne sont
+pas des paramètres de l'API HTTP. Ces résultats ne démontrent pas
+l'équivalence industrielle avec SIMONE.
+
 ## Domaine des calculs du 27 décembre
 
 Sur [GasLib-4197](validation/transient/c05/stock58/README.md), les quatre

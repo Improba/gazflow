@@ -12,7 +12,7 @@ from audit50 import (NETWORK_SHA, bound_points, cdf_audit, check_flows, hydrauli
 from pression import summarize_day
 
 
-def stationary(folder, network, code, doc):
+def stationary(folder, network, code, doc, *, mesh_m=2000):
     nodes, links, _, groups = network
     name = f"nomination_hot_{code}.scn"
     data = (folder / FOLDER / name).read_bytes()
@@ -26,8 +26,8 @@ def stationary(folder, network, code, doc):
              for e in xml.findall("{*}node")}
     r, c = doc["result"], doc["conditions"]
     check_flows(nodes, flows, c, doc["nominated_reference_kg_s"])
-    service = hydraulic_service(nodes, links, flows, r, c)
-    points = list(bound_points(nodes, links, r, c, doc["bounds_density_kg_m3"]))
+    service = hydraulic_service(nodes, links, flows, r, c, mesh_m=mesh_m)
+    points = list(bound_points(nodes, links, r, c, doc["bounds_density_kg_m3"], mesh_m=mesh_m))
     bad = violations(points, [])
     decisions = cdf_audit(groups, links, c, r)
     technical = [k for k, v in r["modes"].items()

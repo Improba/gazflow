@@ -65,6 +65,8 @@ pub struct TransientConfig<'a> {
     /// Ordered, disjoint time windows with stricter step ceilings. Endpoints
     /// are mandatory instants, without changing any boundary interpolation.
     pub step_windows: Vec<super::StepWindow>,
+    /// Optional startup and command-jump ceiling, including triggered commands.
+    pub post_jump: Option<super::PostJump>,
     /// First proposed duration in seconds. Defaults to the study ceiling.
     /// CFL, error control, calendar and step windows apply to this trial too.
     pub initial_step_s: Option<f64>,
@@ -94,6 +96,7 @@ impl<'a> TransientConfig<'a> {
             retain_outputs_only: false,
             measure_exit_masses: false,
             step_windows: Vec::new(),
+            post_jump: None,
             initial_step_s: None,
             exchange_time_factor: 1.0,
             exact_relaxed_storage: false,

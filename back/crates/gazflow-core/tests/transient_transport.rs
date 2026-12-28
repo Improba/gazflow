@@ -76,6 +76,53 @@ fn check_balance(balance: &TransportBalance) {
 }
 
 #[test]
+fn stationary_refinement_follows_signed_flows_and_excludes_idle_pipes() {
+    use gazflow_core::{
+        quality::transport::ParcelRefinement,
+        transient::{TransientQualityState, TransientState},
+    };
+    let net = network(
+        &["a", "b", "c", "d"],
+        vec![pipe("p", "a", "b"), pipe("q", "c", "b"), pipe("r", "c", "d")],
+    );
+    let mut initial = TransientState {
+        pressure_pa_abs: [("a", 9.), ("b", 8.), ("c", 3.), ("d", 3.)]
+            .map(|(id, p)| (id.into(), p * 1e5))
+            .into(),
+        element_inlet_flow_kg_s: [("p", 2.), ("q", -2.), ("r", 0.)]
+            .map(|(id, q)| (id.into(), q))
+            .into(),
+        quality: Some(TransientQualityState {
+            transport: state(&net, &[("p", 10.), ("q", 4.), ("r", 7.)]),
+            flows: Default::default(),
+            station_discharge_temperature_k: Default::default(),
+            pressure_rates: None,
+            pipe_linepack_error_kg: Default::default(),
+        }),
+        pipes: Default::default(),
+        stationary_station_values: Default::default(),
+        pipe_cell_density_kg_m3: Default::default(),
+        pipe_mass_defect_kg: Default::default(),
+        pipe_isentropic_reference_pa_abs: Default::default(),
+        pipe_cell_temperature_offset_k: Default::default(),
+        modes: None,
+        logic_stopped_stations: Default::default(),
+        cumulative_boundary_mass_kg: 0.,
+        cumulative_balance_error_kg: 0.,
+    };
+    let select = |s: &TransientState, h: f64| {
+        ParcelRefinement::from_stationary(&net, s, 1, h, 10)
+    };
+    assert_eq!(select(&initial, 2.).unwrap().unwrap().pipes, ["q".into()].into());
+    assert_eq!(select(&initial, 3.).unwrap().unwrap().pipes, ["p".into(), "q".into()].into());
+    assert!(select(&initial, f64::NAN).is_err());
+    initial.element_inlet_flow_kg_s.values_mut().for_each(|q| *q = 0.);
+    assert!(select(&initial, 3.).unwrap().is_none());
+    initial.element_inlet_flow_kg_s.remove("r");
+    assert!(select(&initial, 3.).is_err());
+}
+
+#[test]
 fn front_events_cross_multiple_pipes_in_one_step_with_sharp_mass_coordinates() {
     // At 2 kg/s, the 4 kg and 6 kg columns have flight times of 2 and 3 s.
     let net = network(

@@ -1,0 +1,90 @@
+--- a/back/crates/gazflow-core/src/quality/transport.rs
++++ b/back/crates/gazflow-core/src/quality/transport.rs
+@@ -772,4 +772,6 @@
+         sources: bool,
+     ) -> Result<(TransportBalance, Option<ThermalTransportBalance>), String> {
++        #[cfg(feature = "d14-timings")]
++        let _advance = crate::timings::scope("advance");
+         if !duration_s.is_finite() || duration_s <= 0.0 {
+             return Err("transport interval must be finite and positive".into());
+@@ -827,4 +829,6 @@
+             .map(|phase| ThermalRun::new(self, &plan, phase, model))
+             .transpose()?;
++        #[cfg(feature = "d14-timings")]
++        let _column_clone = crate::timings::scope("column_clone");
+         let mut columns = self.columns.clone();
+         // validate_storage checks exactly the storage keys. FluxPlan keeps all
+@@ -837,4 +841,6 @@
+                 .eq(columns.keys().map(String::as_str))
+         );
++        #[cfg(feature = "d14-timings")]
++        drop(_column_clone);
+         let mut nodes: Vec<_> = self.nodes.values().copied().collect();
+         let (initial_mass_kg, initial_moles) = inventory(&columns, constituents)?;
+@@ -857,4 +863,6 @@
+         };
+         while remaining > 0.0 {
++            #[cfg(feature = "d14-timings")]
++            let _next_front = crate::timings::scope("next_front");
+             let interval = plan
+                 .pipes
+@@ -863,8 +871,14 @@
+                 .map(|(pipe, column)| column.next_front_s(pipe.out_of_pipe))
+                 .fold(remaining, f64::min);
++            #[cfg(feature = "d14-timings")]
++            drop(_next_front);
++            #[cfg(feature = "d14-timings")]
++            let _mix = crate::timings::scope("mix");
+             if !(interval > 0.0 && interval.is_finite()) {
+                 return Err("transport front time is outside floating-point range".into());
+             }
+             if let Some(cache) = &mut forward {
++                #[cfg(feature = "d14-timings")]
++                let _forward = crate::timings::scope("forward");
+                 cache.update(&plan, &columns, &mut nodes)?;
+             } else if mix_required {
+@@ -888,6 +902,14 @@
+                 )
+             };
++            #[cfg(feature = "d14-timings")]
++            drop(_mix);
++            #[cfg(feature = "d14-timings")]
++            let _exchange = crate::timings::scope("exchange");
+             plan.exchange(concentration, interval, &mut balance);
+             plan.measure_hydraulic_defect(concentration, interval, &mut defect);
++            #[cfg(feature = "d14-timings")]
++            drop(_exchange);
++            #[cfg(feature = "d14-timings")]
++            let _move_parcels = crate::timings::scope("move_parcels");
+             mix_required = thermal.is_some() || audit.is_some();
+             for (index, (pipe, column)) in plan.pipes.iter().zip(columns.values_mut()).enumerate() {
+@@ -1051,4 +1073,6 @@
+     constituents: &Constituents,
+ ) -> Result<(f64, Moles), String> {
++    #[cfg(feature = "d14-timings")]
++    let _inventory = crate::timings::scope("inventory");
+     let mut mass = 0.0;
+     let mut moles = [0.0; COMPONENT_COUNT];
+--- a/back/crates/gazflow-core/src/transient/quality.rs
++++ b/back/crates/gazflow-core/src/transient/quality.rs
+@@ -203,4 +203,6 @@
+     prediction: Option<&'a Prediction>,
+ ) -> Result<Option<GasField<'a>>, String> {
++    #[cfg(feature = "d14-timings")]
++    let _gas_field = crate::timings::scope("gas_field");
+     let Some(quality) = &state.quality else {
+         if tracks_parcels(config) || !state.pipe_cell_density_kg_m3.is_empty() {
+--- a/back/crates/gazflow-io/examples/front60.rs
++++ b/back/crates/gazflow-io/examples/profil63.rs
+@@ -479,4 +479,5 @@
+     )
+     .unwrap();
++    drop(gazflow_core::timings::take());
+     let started = Instant::now();
+     let mut steps = Vec::new();
+@@ -595,4 +596,5 @@
+             }
+             if sample.detailed {
++                eprintln!("COUT {} {}",sample.time_s, json!(gazflow_core::timings::take()));
+                 eprintln!("JOUR {}", sample.time_s);
+             }

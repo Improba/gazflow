@@ -142,6 +142,48 @@ impl BatchColumn {
         left_kg: f64,
         right_kg: f64,
     ) -> Result<Composition, String> {
+        self.scan().mean_between_in(constituents, left_kg, right_kg)
+    }
+
+    /// Mass-average enthalpy and composition on a cell, flashed at its centre
+    /// pressure and elevation to recover its representative temperature.
+    pub fn thermal_mean_between(
+        &self,
+        left_kg: f64,
+        right_kg: f64,
+        eos: &dyn Eos,
+        pressure: Pressure,
+        elevation_m: f64,
+    ) -> Result<(Composition, Temperature), String> {
+        self.scan()
+            .thermal_mean_between(left_kg, right_kg, eos, pressure, elevation_m)
+    }
+
+    /// Read successive cells in stored order, for one immutable parcel inventory.
+    pub(crate) fn scan(&self) -> CellScan<'_> {
+        CellScan {
+            column: self,
+            index: 0,
+            coordinate_kg: 0.0,
+        }
+    }
+}
+
+/// Cursor at the left edge of the first parcel still needed by the next cell.
+#[derive(Clone)]
+pub(crate) struct CellScan<'a> {
+    column: &'a BatchColumn,
+    index: usize,
+    coordinate_kg: f64,
+}
+
+impl CellScan<'_> {
+    fn mean_between_in(
+        &mut self,
+        constituents: &Constituents,
+        left_kg: f64,
+        right_kg: f64,
+    ) -> Result<Composition, String> {
         let mut moles = [0.; COMPONENT_COUNT];
         let mut first = None;
         let mut homogeneous = true;
@@ -162,17 +204,18 @@ impl BatchColumn {
             .map_err(|why| why.to_string())
     }
 
-    /// Mass-average enthalpy and composition on a cell, flashed at its centre
-    /// pressure and elevation to recover its representative temperature.
-    pub fn thermal_mean_between(
-        &self,
+    /// Revisit only the overlapping parcels for the enthalpy integral.
+    pub(crate) fn thermal_mean_between(
+        &mut self,
         left_kg: f64,
         right_kg: f64,
         eos: &dyn Eos,
         pressure: Pressure,
         elevation_m: f64,
     ) -> Result<(Composition, Temperature), String> {
-        let mix = self.mean_between(left_kg, right_kg)?;
+        let mix = self
+            .clone()
+            .mean_between_in(&Constituents::Gerg, left_kg, right_kg)?;
         let mut enthalpy = 0.0;
         let mut temperatures = 0.0;
         let mut mass = 0.0;
@@ -198,7 +241,7 @@ impl BatchColumn {
     }
 
     fn visit_interval(
-        &self,
+        &mut self,
         left_kg: f64,
         right_kg: f64,
         mut visit: impl FnMut(&Batch, f64) -> Result<(), String>,
@@ -206,14 +249,23 @@ impl BatchColumn {
         if !(left_kg.is_finite() && right_kg.is_finite() && 0. <= left_kg && left_kg < right_kg) {
             return Err("invalid mass interval".into());
         }
-        let mut coordinate = 0.;
+        if left_kg < self.coordinate_kg {
+            return Err("material scan cannot move backwards".into());
+        }
+        let mut coordinate = self.coordinate_kg;
         let mut visited = false;
-        for batch in self.parcels() {
+        for batch in self.column.0.range(self.index..) {
             let next = coordinate + batch.mass_kg;
             let overlap = next.min(right_kg) - coordinate.max(left_kg);
             if overlap > 0. {
                 visit(batch, overlap)?;
                 visited = true;
+            }
+            // Keep a straddling parcel and its original left edge. Never
+            // subtract a consumed mass from it or change the sum order.
+            if next <= right_kg {
+                self.index += 1;
+                self.coordinate_kg = next;
             }
             coordinate = next;
             if coordinate >= right_kg {
@@ -225,7 +277,9 @@ impl BatchColumn {
         }
         Ok(())
     }
+}
 
+impl BatchColumn {
     pub(super) fn parcels_mut(&mut self) -> impl Iterator<Item = &mut Batch> {
         self.0.iter_mut()
     }
@@ -315,6 +369,42 @@ impl BatchColumn {
             b.mass_kg = difference;
         }
         Ok(())
+    }
+
+    /// The indexed sweep has already validated that the whole inventory is
+    /// isothermal and unaudited. Avoid constructing a temporary Batch for
+    /// the common case of repeated injections with identical fractions.
+    #[inline]
+    pub(super) fn feed_isothermal(
+        &mut self,
+        end: End,
+        mass_kg: f64,
+        recipe: &Composition,
+        merge_tolerance: f64,
+        reduction: Option<&ParcelReduction>,
+        constituents: &Constituents,
+    ) -> Result<bool, String> {
+        if mass_kg > 0.0
+            && mass_kg.is_finite()
+            && let Some(inlet) = self.at_mut(end)
+            && inlet.composition == *recipe
+        {
+            debug_assert!(inlet.thermal.is_none() && inlet.origins.is_none());
+            let mass = inlet.mass_kg + mass_kg;
+            if !mass.is_finite() {
+                return Err("nonfinite merged parcel mass".into());
+            }
+            inlet.mass_kg = mass;
+            return Ok(false);
+        }
+        self.feed(
+            end,
+            Batch::isothermal(mass_kg, *recipe),
+            merge_tolerance,
+            reduction,
+            None,
+            constituents,
+        )
     }
 
     /// True if the opposite port gained material after emptying or its
@@ -549,6 +639,42 @@ mod tests {
 
     fn masses(column: &BatchColumn) -> Vec<f64> {
         column.parcels().map(|parcel| parcel.mass_kg).collect()
+    }
+
+    #[test]
+    fn thermal_scan_matches_fresh_integrals_at_and_across_parcel_edges() {
+        let eos = crate::gas::eos::IdealGas::new(2200.0).unwrap();
+        let p = Pressure::from_pascals(3e6).unwrap();
+        let batches = [0.1, 0.2, 0.3, 0.4, 2.1].map(|m| {
+            let mixture = Composition::methane_hydrogen(m / 5.0).unwrap();
+            let temp = Temperature::from_kelvin(280.0 + 10.0 * m).unwrap();
+            Batch::thermal(m, mixture, &eos, p, temp, 5.0 * m).unwrap()
+        });
+        let mut column = BatchColumn::from_batches(batches).unwrap();
+        for _ in 0..2 {
+            let mut scan = column.scan();
+            let mut left = 0.0;
+            // 0.3 and 0.1 + 0.2 differ by one ulp. A cell can also span
+            // several parcels, or divide one parcel into multiple cells.
+            for right in [0.1, 0.3, 0.35, 0.41, 2.0, column.mass_kg()] {
+                let fresh = column
+                    .thermal_mean_between(left, right, &eos, p, 12.0)
+                    .unwrap();
+                let next = scan
+                    .thermal_mean_between(left, right, &eos, p, 12.0)
+                    .unwrap();
+                assert_eq!(next, fresh);
+                left = right;
+            }
+            assert_eq!(scan.index, column.0.len());
+            assert_eq!(scan.coordinate_kg, column.mass_kg());
+            assert!(scan.thermal_mean_between(0.0, left, &eos, p, 12.0).is_err());
+            assert!(
+                scan.thermal_mean_between(left, left + 1.0, &eos, p, 12.0)
+                    .is_err()
+            );
+            column.0.make_contiguous().reverse();
+        }
     }
 
     #[test]

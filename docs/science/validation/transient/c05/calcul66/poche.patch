@@ -1,0 +1,22 @@
+--- maille66.rs
++++ poche66.rs
+@@ -463,4 +463,13 @@
+         Err(error) => return json!({"initializer_refusal": error.to_string()}),
+     };
++    // Sensitivity study only. The two nodes carry no inventory.
++    let pocket: f64 = std::env::var("POCHE").unwrap().parse().unwrap();
++    for link in ["resistor_27", "controlValve_40", "controlValve_78"] {
++        assert!(initial.element_inlet_flow_kg_s[link].abs() < 1e-10);
++    }
++    assert!(pocket.is_finite() && pocket > 0.);
++    for id in ["innode_4", "innode_3133"] {
++        *initial.pressure_pa_abs.get_mut(id).unwrap() = pocket;
++    }
+     let initial_mass = initial.linepack_kg(network).unwrap();
+     let (width, limit) = match std::env::var("CLASSES").as_deref() {
+@@ -692,4 +701,5 @@
+     let mut result = json!({"elapsed_s": started.elapsed().as_secs_f64(), "steps": steps, "initial_mass_kg": initial_mass});
+     if strict {
++        result["pocket_start_pa"] = json!(pocket);
+         result["mesh_m"] = json!(hydraulic.max_cell_length_m);
+         result["solver"] = json!(solver);

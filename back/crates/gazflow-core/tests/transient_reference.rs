@@ -50,6 +50,59 @@ fn conditions(demand_c: f64, demand_d: f64) -> SimulationConditions {
 type Probe = (f64, f64, f64, f64, f64, f64);
 
 #[test]
+fn restart_ceiling_tracks_the_actual_jump_and_releases_after_the_front() {
+    use gazflow_core::transient::PostJump;
+    let net = network();
+    let start = conditions(-6.0, -4.0);
+    let schedule = BoundarySchedule::new(vec![
+        BoundaryKnot { time_s: 0., conditions: start.clone(), transition: Transition::Hold },
+        BoundaryKnot { time_s: 120., conditions: conditions(-6.01, -4.), transition: Transition::Hold },
+    ]).unwrap();
+    let gas = Composition::pure(Component::Methane);
+    let eos = IdealGas::with_specific_gas_constant(1750., 500.).unwrap();
+    let mut hydraulic = SteadyConfig::new(&eos, &gas, Temperature::from_kelvin(300.).unwrap());
+    hydraulic.max_cell_length_m = Some(500.);
+    let mut config = TransientConfig::new(hydraulic);
+    for adaptive in [false, true] {
+        let stamp = ModelStamp::new(
+            ModelOptions { eos: EosModel::IdealGas, ..Default::default() },
+            SolverOptions {
+                integrator: Integrator::TrBdf2,
+                step_control: StepControl {
+                    adaptive, min_seconds: 1., max_seconds: 40., max_step_ratio: 2.,
+                    relative_tolerance: 0.01, ..Default::default()
+                },
+                ..Default::default()
+            },
+            Fingerprint::from_bytes(&serde_json::to_vec(&net).unwrap()),
+            Fingerprint::from_bytes(&serde_json::to_vec(&schedule).unwrap()),
+            EosEvaluation::Direct,
+        ).unwrap();
+        let steady = solve(&net, &start, &config.hydraulic, None, stamp.clone()).unwrap();
+        let initial = initial_state(&net, &config, &steady).unwrap();
+        config.post_jump = Some(PostJump { span_s: 30., max_seconds: 10. });
+        let series = simulate(&net, &schedule, &config, &initial, 240., stamp.clone()).unwrap();
+        let mut previous = 0.;
+        let mut crossed = false;
+        let mut released = [false; 2];
+        for sample in series.samples {
+            let t = sample.time_s;
+            crossed |= t == 120.;
+            let phase = usize::from(previous >= 120.);
+            if previous - 120. * (phase as f64) < 30. {
+                assert!(t - previous <= 10. + 1e-12);
+            } else {
+                released[phase] |= t - previous > 10.;
+            }
+            previous = t;
+        }
+        assert!(crossed && released == [true, true] && previous == 240.);
+        config.post_jump = Some(PostJump { span_s: 30., max_seconds: 0.5 });
+        assert!(simulate(&net, &schedule, &config, &initial, 240., stamp).is_err());
+    }
+}
+
+#[test]
 fn local_refinement_respects_a_ramp_without_inserting_boundary_knots() {
     use gazflow_core::transient::pressure_refinement;
     let net = network();

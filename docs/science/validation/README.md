@@ -1,5 +1,19 @@
 # Matrice de validation du noyau v2
 
+## Lots 61 à 66
+
+Le [plan d'essais](../../plans/calculs-61-66.md) précise les critères et les contrôles ajoutés après observation des premiers résultats.
+
+| Épreuve | Preuve et portée | Limite |
+|---|---|---|
+| [GasLib-4197, classes locales](transient/c05/calcul66/README.md#journées-à-commandes-fixes) | Sensibilité numérique sur deux nominations. À 75 s, écarts horaires aux classes fines de 2,156 et 1,064 Pa. | La règle initiale ne suit pas les changements de sens. Les commandes de ces journées sont fixes. |
+| [GasLib-4197, temps et espace](transient/c05/calcul66/README.md) | Avec départ partagé, les maxima horaires atteignent 3,426 et 1,280 Pa. Sur 300 s à 500 m, les deux pas donnent moins de 2,8 Pa d'écart sur tous les nœuds. | Le premier contrôle temporel dépasse 11 Pa aux sondes. Le raffinement spatial dépend de la pression initiale d'une poche sans stockage. Aucune qualification sur 24 h à 500 m. |
+| [Reprise du pilote de stock](transient/c05/reprise62/README.md) | Rejeu de 1590 en relaxation. Les cinq reprises évitent 5 630 pas. Les huit trajectoires sont retrouvées et le pas fin donne −0,760 kg. | 4 785 s en série et 2 258 s avec les deux confirmations simultanées et le transport révisé. Un seul programme de réglage. |
+| [Bifurcation et inversion](transient/independant66/README.md) | Réponse acoustique analytique. En couvrant la propagation, erreur maximale de 3,594 % et 306 pas contre 336. | Les seules fenêtres aux commandes ou aux arrivées échouent. Une datation de la fermeture à 10 ms reste non résolue. |
+| [Décharge d'air sur vingt tés](transient/independant66/laboratoire.md) | Réanalyse expérimentale de 24 délais avec le solveur distinct E06. Les désaccords au petit orifice résistent aux variantes de lecture. | Mesures déjà exploitées. La validation indépendante sur réseau gazier instrumenté reste ouverte. |
+| [Démarrage multicouche](../model/demarrage61.md) | Dix trajectoires identiques. À CPU fixe, moyenne de 53,112 s contre 59,451 s sur le cas de 20 s. | La première série ne confirme pas le gain. Les refus à mailles grossières sont conservés. |
+| [Transport](../model/transport63.md) et [D14](benchmarks/d14-full-networks/pool66/README.md) | Identité des états sur le témoin 1590. Sur GasLib-135, les 42 trajectoires reproduisent le lot 60. | Aucun passage D14 sous 2 s. Les trois parcours de transport mesurés dépassent 300 s sur la journée 1590. |
+
 ## Qualification du lot 60
 
 | Épreuve | Preuve et portée | Limite |

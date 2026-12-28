@@ -529,7 +529,15 @@ de 75 s** et **1 556 s à 37,5 s**. Les déficits de stock correspondants
 sont de 0,042 et 0,809 kg. Ces durées isolées excluent la recherche
 de la consigne. Elles dépassent l’objectif de 300 s par journée.
 
-La [matrice de validation](docs/science/validation/README.md#qualification-du-lot-60)
+Le [pilote avec reprise à 23 h](docs/science/validation/transient/c05/reprise62/README.md)
+retrouve les huit journées du réglage à classes uniformes. Les deux
+contrôles à froid exécutés simultanément ramènent la durée totale observée
+à **37 min 38 s** avec le transport révisé. À pas fin, le déficit final
+est de 0,760 kg. La [sélection automatique des conduites](docs/science/validation/transient/c05/calcul66/README.md)
+est évaluée séparément sur les nominations 1590 et 2476. L'écart maximal
+aux pressions horaires à classes fines est de 2,16 Pa sur ces deux essais.
+
+La [matrice de validation](docs/science/validation/README.md#lots-61-à-66)
 précise les hypothèses, les seuils et les limites de ces comparaisons numériques.
 
 ### Chronométrages antérieurs à Newton Auto

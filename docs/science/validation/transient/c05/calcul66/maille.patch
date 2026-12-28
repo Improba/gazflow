@@ -1,0 +1,37 @@
+--- calcul66.rs
++++ maille66.rs
+@@ -249,5 +249,5 @@
+         SteadyConfig::new(&nominal, &composition, study.temperature).with_source_gas(&gas);
+     config.constant_viscosity_pa_s = Some(1.1e-5);
+-    config.max_cell_length_m = Some(2000.0);
++    config.max_cell_length_m = Some(std::env::var("MAILLE").unwrap().parse().unwrap());
+     config.quality = Some(&input);
+     config.assembly = AssemblyMode::Parallel;
+@@ -533,5 +533,13 @@
+         config.step_windows = pressure_refinement(&observations, 5., local).unwrap();
+     }
+-    config.output_times_s = Some(times);
++    let zoom = std::env::var("ZOOM").is_ok();
++    let duration = if zoom { 300. } else { duration };
++    if !zoom {
++        config.step_windows = vec![gazflow_core::transient::StepWindow {
++            start_s: 0., end_s: 7200.,
++            max_seconds: std::env::var("PAS_MAX").unwrap().parse::<f64>().unwrap()/2.,
++        }];
++    }
++    config.output_times_s = Some(if zoom { vec![300.] } else { times });
+     config.retain_outputs_only = true;
+     let mut solver = SolverOptions {
+@@ -660,5 +668,5 @@
+                 "mode_78": modes["controlValve_78"],
+             });
+-            if sample.time_s % 3600.0 == 0.0 {
++            if zoom || sample.time_s % 3600.0 == 0.0 {
+                 step["p"] = json!(state.pressure_pa_abs);
+                 for id in ["pipe_2245", "pipe_2244", "pipe_2243", "pipe_2235", "pipe_2241", "pipe_2240", "pipe_2239"] {
+@@ -684,4 +692,5 @@
+     let mut result = json!({"elapsed_s": started.elapsed().as_secs_f64(), "steps": steps, "initial_mass_kg": initial_mass});
+     if strict {
++        result["mesh_m"] = json!(hydraulic.max_cell_length_m);
+         result["solver"] = json!(solver);
+         if let Some(selected) = selection {

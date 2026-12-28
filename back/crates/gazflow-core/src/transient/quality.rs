@@ -292,6 +292,7 @@ pub(super) fn field<'a>(
                 let mut cumulative = 0.0;
                 let mut left = 0.0;
                 let mut cells = Vec::with_capacity(masses.len());
+                let mut thermal_cells = batches.scan();
                 for (index, (stock, ports)) in
                     masses.iter().zip(state.pipes[id].windows(2)).enumerate()
                 {
@@ -309,7 +310,7 @@ pub(super) fn field<'a>(
                             index,
                             masses.len(),
                         );
-                        batches
+                        thermal_cells
                             .thermal_mean_between(left, right, config.eos, pressure, elevation)
                             .map_err(|why| format!("{id}[{}]: {why}", index + 1))?
                     } else {

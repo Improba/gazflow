@@ -75,7 +75,7 @@ def strict_cuts(folder):
                     graphs["controlValve_110", "controlValve_28"], sources)))
 
 
-def bound_points(nodes, links, state, conditions, common_density):
+def bound_points(nodes, links, state, conditions, common_density, *, mesh_m=2000):
     """Valeurs mesurées et bornes XML, converties dans les unités du noyau."""
     def rows(object_id, bounds, measured, low, high, tolerance):
         yield (object_id, bounds + "/min", measured, low, -1, tolerance)
@@ -104,7 +104,7 @@ def bound_points(nodes, links, state, conditions, common_density):
         yield from rows(key, "/mass_flow_bounds_kg_s", q[key], lo, hi, Q_TOL)
         if category == "pipe":
             faces = state["internal"][key]
-            check(len(faces) + 1 == math.ceil(value(edge, "length", "km") / 2)
+            check(len(faces) + 1 == math.ceil(value(edge, "length", "km") * 1000 / mesh_m)
                   and all(math.isfinite(face) and face > 0. for face in faces), f"mailles de {key}")
             yield above(key, "/pressure_max_pa_abs", max(from_p, to_p, *faces), bar(edge, "pressureMax"))
         if category == "valve" and key in closed:
@@ -161,7 +161,7 @@ def friction_weight(flow, diameter, roughness):
     return laminar + blend * (turbulent - laminar)
 
 
-def pipe_residual(nodes, links, result):
+def pipe_residual(nodes, links, result, *, mesh_m=2000):
     worst = (0., "")
     count = 0
     check(result["pipe_density"].keys() == result["internal"].keys(), "couverture EOS des conduites")
@@ -171,6 +171,8 @@ def pipe_residual(nodes, links, result):
         pressures = [result["p"][from_id], *inner, result["p"][to_id]]
         density = result["pipe_density"][key]
         cells = len(pressures) - 1
+        check(cells == math.ceil(value(edge, "length", "km") * 1000 / mesh_m),
+              f"maillage de {key}")
         check(len(density) == cells and all(math.isfinite(x) and x > 0. for x in density),
               f"densités de {key}")
         length = value(edge, "length", "km") * 1000 / cells
@@ -189,11 +191,13 @@ def pipe_residual(nodes, links, result):
             residual = ((left - right) * (left + right) - right**2 * math.expm1(slope) - loss) / (left + right)
             worst = max(worst, (abs(residual), key))
             count += 1
-    check(count == 4292 and worst[0] <= .1, f"équation des conduites {worst}")
+    counts = {2000: 4292, 1000: 5970, 500: 10493, 250: 18660, 125: 35307}
+    check(count == counts.get(mesh_m) and worst[0] <= .1,
+          f"équation des conduites {worst}")
     return dict(cells=count, maximum_error_pa=worst[0], location=worst[1])
 
 
-def hydraulic_service(nodes, links, nominated, result, conditions):
+def hydraulic_service(nodes, links, nominated, result, conditions, *, mesh_m=2000):
     p, q, injection, rho = (result[k] for k in ("p", "flow", "injection", "density"))
     verify_fields(p, nodes, positive=True)
     verify_fields(q, links)
@@ -258,7 +262,7 @@ def hydraulic_service(nodes, links, nominated, result, conditions):
                 references=refs, required_regulators=values, station_limits=station_errors,
                 floating=result["floating"],
                 pressure_range_pa=[min(p.values()), max(p.values())],
-                pipe_momentum=pipe_residual(nodes, links, result))
+                pipe_momentum=pipe_residual(nodes, links, result, mesh_m=mesh_m))
 
 
 def day_summary(day):

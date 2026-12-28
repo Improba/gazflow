@@ -31,6 +31,7 @@ use gazflow_core::{
     units::{Pressure, Temperature},
 };
 use serde_json::json;
+use sha2::{Digest, Sha256};
 
 const P: f64 = 3e6;
 const CP: f64 = 2200.0;
@@ -304,6 +305,7 @@ fn startup(departure: ThermalDeparture, duration_s: f64, growth: Option<ThermalG
     let mut previous = None;
     let mut last_time = 0.0;
     let mut count = 0;
+    let mut trajectory = Sha256::new();
     let mut verify = |initial: &TransientState, sample: &TimedSample| {
         count += 1;
         if count == 1 {
@@ -323,6 +325,20 @@ fn startup(departure: ThermalDeparture, duration_s: f64, growth: Option<ThermalG
         let mass = v.linepack_balance_error_kg.abs();
         let mismatch = v.state.quality.as_ref().unwrap().pipe_linepack_error_kg["p"].abs();
         let energy = heat.coupled_internal_energy_residual_j.unwrap().abs();
+        // Compare every accepted endpoint across binaries without retaining profiles.
+        for value in [sample.time_s, err, v.linepack_kg, mass, mismatch, energy] {
+            trajectory.update(value.to_le_bytes());
+        }
+        for point in &v.state.pipes["p"] {
+            trajectory.update(point.pressure_pa_abs.to_le_bytes());
+            trajectory.update(point.mass_flow_kg_s.to_le_bytes());
+        }
+        for t in heat.cell_temperature_k["p"]
+            .iter()
+            .chain(heat.multilayer_cells["p"].iter().flat_map(|cell| cell.temperatures_k()))
+        {
+            trajectory.update(t.kelvin().to_le_bytes());
+        }
         assert!(mass < 1e-7 && mismatch < 1e-7 && v.state.cumulative_balance_error_kg.abs() < 1e-7);
         let dp = v.state.pressure_pa_abs["b"] - initial.pressure_pa_abs["b"];
         let dq = v.state.pipes["p"][0].mass_flow_kg_s - 0.1;
@@ -380,6 +396,7 @@ fn startup(departure: ThermalDeparture, duration_s: f64, growth: Option<ThermalG
         heat.multilayer_cells["p"][0].temperatures_k()[0].kelvin(),
     ];
     eprintln!("endpoint [Pa, kg/s, kg, K gas outlet cell, K first wall] {endpoint:?}");
+    eprintln!("trajectory sha256 {:x}", trajectory.finalize());
     eprintln!(
         "startup {departure:?} {duration_s}s, {} cells, {} accepted, {} rejected, {} stages, floor {}s, maxima [err, kg, J, Pa, kg/s] {maxima:?}",
         grid["p"], series.accepted_steps, series.rejected_steps, series.implicit_stages, replay.peak_floor_s

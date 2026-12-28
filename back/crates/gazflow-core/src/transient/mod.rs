@@ -12,12 +12,13 @@ pub(crate) mod quality;
 pub mod prefix;
 mod events;
 mod mode_change;
+mod refinement;
 mod schedule;
 mod step_control;
 mod study;
 mod thermal;
 mod windows;
-pub use windows::{StepWindow, pressure_refinement};
+pub use windows::{PostJump, StepWindow, maneuver_windows, pressure_refinement};
 
 /// Per-study work scheduling for the implicit solver. No variant
 /// changes tolerances, Armijo acceptance or the step controller.
@@ -48,6 +49,8 @@ pub use schedule::{
     BoundaryKnot, BoundarySchedule, InjectionCompositionKnot, InjectionTemperatureKnot,
     ScheduleError, Transition,
 };
+#[cfg(feature = "c12-prefix")]
+pub use step_control::{StockPrefix, StockReport, StockWork};
 pub use step_control::{
     InterruptedTransient, StationSwitchInterval, StepReduction, TimedSample, TransientDiagnostics,
     TransientSeries, simulate, simulate_observed, simulate_observed_with_diagnostics,

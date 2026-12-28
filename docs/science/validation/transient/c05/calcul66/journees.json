@@ -1,0 +1,538 @@
+{
+  "1590": {
+    "runs": {
+      "normal": {
+        "sha256": "f54ac63173eb5634002cf803c99263f05e7609c0bf5d3c917e4f375200900d2e",
+        "trajectory": "5abb8b4dd72615c4b4a7f6cc90d270d8927c4e05b19248f23f2f491ae1104781",
+        "initial": "77c3e08d2514d92cf7d3afbe67ad371532d53edf07b4a1cc63c8f8ecfaa4b5b2",
+        "selection": "d261409d9dfdae66cbcef25a38a5c5c95e8fbb6933d8894cb314e562cbc7414d",
+        "count": 270,
+        "balance_kg": 7.479684427380562e-09,
+        "elapsed_s": 1109.319739616,
+        "observed_steps": 1193,
+        "rejected": 15,
+        "stock_change_kg": -1330.7985061891377,
+        "peak_rss_kib": 528856,
+        "max_parcels_per_pipe": 992,
+        "peak_total_parcels": 43465,
+        "gates": {
+          "limits_and_mass": true,
+          "inventory_within_1kg": false,
+          "under_300_s": false
+        }
+      },
+      "half": {
+        "sha256": "1087d6224216138b6817f790773a78955fb98e64aee06b28294b862a4cdb0fcf",
+        "trajectory": "809489fa58e46d68654cf3f12f131b3ec1bf1ab9829a48509d5c272779d941c0",
+        "initial": "77c3e08d2514d92cf7d3afbe67ad371532d53edf07b4a1cc63c8f8ecfaa4b5b2",
+        "selection": "d261409d9dfdae66cbcef25a38a5c5c95e8fbb6933d8894cb314e562cbc7414d",
+        "count": 270,
+        "balance_kg": 1.3882527127861977e-08,
+        "elapsed_s": 1623.405125511,
+        "observed_steps": 2351,
+        "rejected": 13,
+        "stock_change_kg": -1331.5272397771478,
+        "peak_rss_kib": 567760,
+        "max_parcels_per_pipe": 1584,
+        "peak_total_parcels": 52395,
+        "gates": {
+          "limits_and_mass": true,
+          "inventory_within_1kg": false,
+          "under_300_s": false
+        }
+      },
+      "uniform": {
+        "sha256": "ee0e060776cd8c19473729c307fb955fae56d5b4a0df23bb585388352e310eb5",
+        "trajectory": "3538d104f329eec1130e931964ae6a149da390d80ca23c77e978ebaa7162fdf8",
+        "initial": "77c3e08d2514d92cf7d3afbe67ad371532d53edf07b4a1cc63c8f8ecfaa4b5b2",
+        "selection": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "count": 0,
+        "balance_kg": 1.1088559404015541e-08,
+        "elapsed_s": 3591.967429235,
+        "observed_steps": 1195,
+        "rejected": 17,
+        "stock_change_kg": -1330.823453180492,
+        "peak_rss_kib": 927812,
+        "max_parcels_per_pipe": 2909,
+        "peak_total_parcels": 148488,
+        "gates": {
+          "limits_and_mass": true,
+          "inventory_within_1kg": false,
+          "under_300_s": false
+        }
+      },
+      "start": {
+        "sha256": "36fe2a5e2ab22d035b55bf61b53290b9237d0c1375823943c6a441a83ae7504c",
+        "trajectory": "5fd704ed47552fda2b371daa54e2530f21468b596ee84f44718ce9b823202f9a",
+        "initial": "77c3e08d2514d92cf7d3afbe67ad371532d53edf07b4a1cc63c8f8ecfaa4b5b2",
+        "selection": "d261409d9dfdae66cbcef25a38a5c5c95e8fbb6933d8894cb314e562cbc7414d",
+        "count": 270,
+        "balance_kg": 8.96397978067398e-09,
+        "elapsed_s": 1189.614545482,
+        "observed_steps": 1301,
+        "rejected": 15,
+        "stock_change_kg": -1330.7998603023589,
+        "peak_rss_kib": 530772,
+        "max_parcels_per_pipe": 1044,
+        "peak_total_parcels": 43910,
+        "gates": {
+          "limits_and_mass": true,
+          "inventory_within_1kg": false,
+          "under_300_s": false
+        }
+      },
+      "start_half": {
+        "sha256": "08ad7f28f4459d54926b45222fe46b1896487242d9c27f2951ff2fbe42c31802",
+        "trajectory": "14dc63eed5ca427f312cc11122fe899f1bdb54e03db3e93e36e04c15ecf9998f",
+        "initial": "77c3e08d2514d92cf7d3afbe67ad371532d53edf07b4a1cc63c8f8ecfaa4b5b2",
+        "selection": "d261409d9dfdae66cbcef25a38a5c5c95e8fbb6933d8894cb314e562cbc7414d",
+        "count": 270,
+        "balance_kg": 1.9012077245861292e-08,
+        "elapsed_s": 1863.985669365,
+        "observed_steps": 2533,
+        "rejected": 12,
+        "stock_change_kg": -1331.5274528302252,
+        "peak_rss_kib": 568916,
+        "max_parcels_per_pipe": 1650,
+        "peak_total_parcels": 52356,
+        "gates": {
+          "limits_and_mass": true,
+          "inventory_within_1kg": false,
+          "under_300_s": false
+        }
+      }
+    },
+    "time": {
+      "hourly": {
+        "t_s": 86400.0,
+        "gap_pa": 3.3841554950922728,
+        "node": "innode_2099",
+        "under_5_pa": true,
+        "pairs": 100728,
+        "above_5_pa": 0
+      },
+      "probes": {
+        "t_s": 18.75,
+        "gap_pa": 11.007011163048446,
+        "node": "p_1758_pa",
+        "under_5_pa": false,
+        "pairs": 2696,
+        "above_5_pa": 2,
+        "dates": 337,
+        "first_s": 18.75,
+        "max_interval_s": 3600.0,
+        "dates_first_300_s": 16,
+        "steps_only_left": 856,
+        "steps_only_right": 2014,
+        "startup_pa": 11.007011163048446
+      },
+      "front": {
+        "probe": "p_1758_pa",
+        "left": {
+          "peak_pa": -2400.3345263795927,
+          "peak_s": 300.0,
+          "half_s": [
+            168.75,
+            187.5
+          ]
+        },
+        "right": {
+          "peak_pa": -2400.4076371109113,
+          "peak_s": 300.0,
+          "half_s": [
+            168.75,
+            178.125
+          ]
+        },
+        "amplitude_difference_pa": 0.07311073131859303,
+        "phase_interval_s": [
+          -9.375,
+          18.75
+        ]
+      },
+      "passed": false
+    },
+    "width": {
+      "hourly": {
+        "t_s": 61200.0,
+        "gap_pa": 2.155755953397602,
+        "node": "sink_186",
+        "under_5_pa": true,
+        "pairs": 100728,
+        "above_5_pa": 0
+      },
+      "probes": {
+        "t_s": 68367.59259259258,
+        "gap_pa": 0.4571374226361513,
+        "node": "p_1758_pa",
+        "under_5_pa": true,
+        "pairs": 9384,
+        "above_5_pa": 0,
+        "dates": 1173,
+        "first_s": 18.75,
+        "max_interval_s": 1575.0,
+        "dates_first_300_s": 16,
+        "steps_only_left": 20,
+        "steps_only_right": 22,
+        "startup_pa": 0.00025943852961063385
+      },
+      "front": {
+        "probe": "p_1758_pa",
+        "left": {
+          "peak_pa": -2400.3345263795927,
+          "peak_s": 300.0,
+          "half_s": [
+            168.75,
+            187.5
+          ]
+        },
+        "right": {
+          "peak_pa": -2400.334610292688,
+          "peak_s": 300.0,
+          "half_s": [
+            168.75,
+            187.5
+          ]
+        },
+        "amplitude_difference_pa": 8.391309529542923e-05,
+        "phase_interval_s": [
+          -18.75,
+          18.75
+        ]
+      },
+      "passed": true
+    },
+    "common_start": {
+      "hourly": {
+        "t_s": 86400.0,
+        "gap_pa": 3.425992790609598,
+        "node": "innode_2099",
+        "under_5_pa": true,
+        "pairs": 100728,
+        "above_5_pa": 0
+      },
+      "probes": {
+        "t_s": 21675.0,
+        "gap_pa": 3.0931303882971406,
+        "node": "p_1758_pa",
+        "under_5_pa": true,
+        "pairs": 3640,
+        "above_5_pa": 0,
+        "dates": 455,
+        "first_s": 9.375,
+        "max_interval_s": 3600.0,
+        "dates_first_300_s": 32,
+        "steps_only_left": 846,
+        "steps_only_right": 2078,
+        "startup_pa": 0.0
+      },
+      "front": {
+        "probe": "p_1758_pa",
+        "left": {
+          "peak_pa": -2400.4076371109113,
+          "peak_s": 300.0,
+          "half_s": [
+            168.75,
+            178.125
+          ]
+        },
+        "right": {
+          "peak_pa": -2400.4076371109113,
+          "peak_s": 300.0,
+          "half_s": [
+            168.75,
+            178.125
+          ]
+        },
+        "amplitude_difference_pa": 0.0,
+        "phase_interval_s": [
+          -9.375,
+          9.375
+        ]
+      },
+      "passed": true,
+      "identical_through_s": 300
+    },
+    "refused": {
+      "75": {
+        "sha256": "f3bdd08ef444cdecf449c3d944be83d188e656ab4f35acdebeac9d19d759496a",
+        "steps": 1,
+        "reason": "at 4.687500000 s cannot fit a step of at least 8.646006006 s before 3600.000000000 s within the step limits; inverse CFL at pipe_1002[1] requires each implicit stage above 2.532353997 s"
+      },
+      "37.5": {
+        "sha256": "880cc2f6b19d7f31fae145db3589efce4df438627e50353e56ae6791c24bf743",
+        "steps": 0,
+        "reason": "at 0.000000000 s cannot fit a step of at least 2.532356529 s before 3600.000000000 s within the step limits; inverse CFL at pipe_1002[1] requires each implicit stage above 2.532353997 s"
+      }
+    },
+    "original_passed": false
+  },
+  "2476": {
+    "runs": {
+      "normal": {
+        "sha256": "08c37c3690b1116923a293346c58762d77e029e5d15c9201d69e3fb0e77e4fec",
+        "trajectory": "29c97f38ea40c2278c0d9a3d8cd9bf44364ebca5632cd7bac9a4a7fe1d3e29ad",
+        "initial": "a916134c7d6a0fc4abe520f943a688d08f1fdf1f602d86a6737da9527f7c6a36",
+        "selection": "c3041748f26eca50157ab3f84fcb58389b070e68a74f2c0e32156722059ad67e",
+        "count": 268,
+        "balance_kg": 9.487848728895187e-09,
+        "elapsed_s": 1063.822243525,
+        "observed_steps": 1177,
+        "rejected": 7,
+        "stock_change_kg": -1158.683258574456,
+        "peak_rss_kib": 541184,
+        "max_parcels_per_pipe": 1001,
+        "peak_total_parcels": 44465,
+        "gates": {
+          "limits_and_mass": true,
+          "inventory_within_1kg": false,
+          "under_300_s": false
+        }
+      },
+      "half": {
+        "sha256": "be05b0e0d8a34d6a18a16a756125c8f3df67e9a0d9eab77f81e5e6a9198a5796",
+        "trajectory": "33a7b56c08492dcb61619193ae4b341454995a763907cfd85501c6a020826de8",
+        "initial": "a916134c7d6a0fc4abe520f943a688d08f1fdf1f602d86a6737da9527f7c6a36",
+        "selection": "c3041748f26eca50157ab3f84fcb58389b070e68a74f2c0e32156722059ad67e",
+        "count": 268,
+        "balance_kg": 1.2218151823617518e-08,
+        "elapsed_s": 1714.704787818,
+        "observed_steps": 2349,
+        "rejected": 9,
+        "stock_change_kg": -1157.9726610966027,
+        "peak_rss_kib": 572460,
+        "max_parcels_per_pipe": 1593,
+        "peak_total_parcels": 53534,
+        "gates": {
+          "limits_and_mass": true,
+          "inventory_within_1kg": false,
+          "under_300_s": false
+        }
+      },
+      "uniform": {
+        "sha256": "ff1505d3928ee5232fc4d0841f588436a135834175de7cf696f909a7e02fcf9a",
+        "trajectory": "2ad60a4d51c55f1e156542d88b5893ccd18f9129ddc7d0f041d7183a0cc5985b",
+        "initial": "a916134c7d6a0fc4abe520f943a688d08f1fdf1f602d86a6737da9527f7c6a36",
+        "selection": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "count": 0,
+        "balance_kg": 6.606569513678551e-09,
+        "elapsed_s": 2844.543797538,
+        "observed_steps": 1179,
+        "rejected": 10,
+        "stock_change_kg": -1158.6404076330364,
+        "peak_rss_kib": 955872,
+        "max_parcels_per_pipe": 2842,
+        "peak_total_parcels": 147449,
+        "gates": {
+          "limits_and_mass": true,
+          "inventory_within_1kg": false,
+          "under_300_s": false
+        }
+      },
+      "start": {
+        "sha256": "c72f7b82d927246c152e21ae2d6c5a3f5b91059f1d2285bd741fab698a9399f7",
+        "trajectory": "e22a1115bc33cec5fb2d075c1c799a9686d53398cb1a064d45b0a430d9a3b7c1",
+        "initial": "a916134c7d6a0fc4abe520f943a688d08f1fdf1f602d86a6737da9527f7c6a36",
+        "selection": "c3041748f26eca50157ab3f84fcb58389b070e68a74f2c0e32156722059ad67e",
+        "count": 268,
+        "balance_kg": 1.3975295587442815e-08,
+        "elapsed_s": 1176.986147446,
+        "observed_steps": 1286,
+        "rejected": 8,
+        "stock_change_kg": -1158.6843563094735,
+        "peak_rss_kib": 544120,
+        "max_parcels_per_pipe": 1098,
+        "peak_total_parcels": 44547,
+        "gates": {
+          "limits_and_mass": true,
+          "inventory_within_1kg": false,
+          "under_300_s": false
+        }
+      },
+      "start_half": {
+        "sha256": "b0e8530488695be516cac6001acafe81f46a4f95afc025826df450eb0d97aeb9",
+        "trajectory": "f15f5d9b3cef317ea3af520e0261bebe3dd28f8a426b6ebf96e92a9e46da6086",
+        "initial": "a916134c7d6a0fc4abe520f943a688d08f1fdf1f602d86a6737da9527f7c6a36",
+        "selection": "c3041748f26eca50157ab3f84fcb58389b070e68a74f2c0e32156722059ad67e",
+        "count": 268,
+        "balance_kg": 9.913492249324918e-09,
+        "elapsed_s": 1794.289123225,
+        "observed_steps": 2531,
+        "rejected": 8,
+        "stock_change_kg": -1157.9721795730293,
+        "peak_rss_kib": 575476,
+        "max_parcels_per_pipe": 1718,
+        "peak_total_parcels": 53681,
+        "gates": {
+          "limits_and_mass": true,
+          "inventory_within_1kg": false,
+          "under_300_s": false
+        }
+      }
+    },
+    "time": {
+      "hourly": {
+        "t_s": 7200.0,
+        "gap_pa": 7.756610804237425,
+        "node": "innode_633",
+        "under_5_pa": false,
+        "pairs": 100728,
+        "above_5_pa": 13
+      },
+      "probes": {
+        "t_s": 18.75,
+        "gap_pa": 11.663206776604056,
+        "node": "p_1758_pa",
+        "under_5_pa": false,
+        "pairs": 3776,
+        "above_5_pa": 3,
+        "dates": 472,
+        "first_s": 18.75,
+        "max_interval_s": 3600.0,
+        "dates_first_300_s": 16,
+        "steps_only_left": 705,
+        "steps_only_right": 1877,
+        "startup_pa": 11.663206776604056
+      },
+      "front": {
+        "probe": "p_1758_pa",
+        "left": {
+          "peak_pa": -2547.763133325614,
+          "peak_s": 300.0,
+          "half_s": [
+            168.75,
+            187.5
+          ]
+        },
+        "right": {
+          "peak_pa": -2547.826417014934,
+          "peak_s": 300.0,
+          "half_s": [
+            168.75,
+            178.125
+          ]
+        },
+        "amplitude_difference_pa": 0.06328368932008743,
+        "phase_interval_s": [
+          -9.375,
+          18.75
+        ]
+      },
+      "passed": false
+    },
+    "width": {
+      "hourly": {
+        "t_s": 68400.0,
+        "gap_pa": 1.0639801220968366,
+        "node": "sink_186",
+        "under_5_pa": true,
+        "pairs": 100728,
+        "above_5_pa": 0
+      },
+      "probes": {
+        "t_s": 85050.0,
+        "gap_pa": 1.982993209734559,
+        "node": "p_1758_pa",
+        "under_5_pa": true,
+        "pairs": 9096,
+        "above_5_pa": 0,
+        "dates": 1137,
+        "first_s": 18.75,
+        "max_interval_s": 1950.0,
+        "dates_first_300_s": 16,
+        "steps_only_left": 40,
+        "steps_only_right": 42,
+        "startup_pa": 0.0005883732810616493
+      },
+      "front": {
+        "probe": "p_1758_pa",
+        "left": {
+          "peak_pa": -2547.763133325614,
+          "peak_s": 300.0,
+          "half_s": [
+            168.75,
+            187.5
+          ]
+        },
+        "right": {
+          "peak_pa": -2547.7632419699803,
+          "peak_s": 300.0,
+          "half_s": [
+            168.75,
+            187.5
+          ]
+        },
+        "amplitude_difference_pa": 0.00010864436626434326,
+        "phase_interval_s": [
+          -18.75,
+          18.75
+        ]
+      },
+      "passed": true
+    },
+    "common_start": {
+      "hourly": {
+        "t_s": 82800.0,
+        "gap_pa": 1.2800128571689129,
+        "node": "sink_819",
+        "under_5_pa": true,
+        "pairs": 100728,
+        "above_5_pa": 0
+      },
+      "probes": {
+        "t_s": 18075.0,
+        "gap_pa": 3.434235501103103,
+        "node": "p_1758_pa",
+        "under_5_pa": true,
+        "pairs": 5360,
+        "above_5_pa": 0,
+        "dates": 670,
+        "first_s": 9.375,
+        "max_interval_s": 3600.0,
+        "dates_first_300_s": 32,
+        "steps_only_left": 616,
+        "steps_only_right": 1861,
+        "startup_pa": 0.0
+      },
+      "front": {
+        "probe": "p_1758_pa",
+        "left": {
+          "peak_pa": -2547.826417014934,
+          "peak_s": 300.0,
+          "half_s": [
+            168.75,
+            178.125
+          ]
+        },
+        "right": {
+          "peak_pa": -2547.826417014934,
+          "peak_s": 300.0,
+          "half_s": [
+            168.75,
+            178.125
+          ]
+        },
+        "amplitude_difference_pa": 0.0,
+        "phase_interval_s": [
+          -9.375,
+          9.375
+        ]
+      },
+      "passed": true,
+      "identical_through_s": 300
+    },
+    "refused": {
+      "75": {
+        "sha256": "a92d7bab8ae1ed8b5ed8b73bc252f347302a679788ed817bc5fccddfe33e1acd",
+        "steps": 1,
+        "reason": "at 4.687500000 s cannot fit a step of at least 8.646021515 s before 3600.000000000 s within the step limits; inverse CFL at pipe_1002[1] requires each implicit stage above 2.532358539 s"
+      },
+      "37.5": {
+        "sha256": "5f4b9175982e60049745e6aa892fb57e612491f93b9f986cbf03e5303d397d36",
+        "steps": 0,
+        "reason": "at 0.000000000 s cannot fit a step of at least 2.532361071 s before 3600.000000000 s within the step limits; inverse CFL at pipe_1002[1] requires each implicit stage above 2.532358539 s"
+      }
+    },
+    "original_passed": false
+  }
+}

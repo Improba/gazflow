@@ -1,0 +1,174 @@
+{
+  "1590": {
+    "coarse": {
+      "sha256": "e9993be32ffe8b4f6fde23c29b2d9006d4c6c973e5fc9e7b7fa71604333e1855",
+      "trajectory": "af4e81f432a97051f6d816bb78fdc32925235ce5737c81e6f47c583709cfd8f8",
+      "balance_kg": 4.754994398226131e-09,
+      "steps": 64,
+      "rejected": 0,
+      "elapsed_s": 31.973139056,
+      "initial": "b35ae173dee796803500f8dbdb3c23a4d63a1a94860c953cb5660944ab031636",
+      "origin": "7e89db73dee09acbcbac0b1c321fa4ebdf24057ac19962340e675984019485ce",
+      "selected": 268,
+      "initial_mass_kg": 33379892.75619219
+    },
+    "fine": {
+      "sha256": "3e292c0f8597990c2b84435aeaf4c6582417f9c1dc0982f58458a2aab2d86eec",
+      "trajectory": "44849839e64a64f98306ed6cf09ca66c4d390e0be041e8b57e09e0b83e8f449b",
+      "balance_kg": 1.916049541250686e-08,
+      "steps": 128,
+      "rejected": 0,
+      "elapsed_s": 68.820167014,
+      "initial": "b35ae173dee796803500f8dbdb3c23a4d63a1a94860c953cb5660944ab031636",
+      "origin": "7e89db73dee09acbcbac0b1c321fa4ebdf24057ac19962340e675984019485ce",
+      "selected": 268,
+      "initial_mass_kg": 33379892.75619219
+    },
+    "common_dates": 64,
+    "nodes": {
+      "t_s": 84.375,
+      "gap_pa": 2.7861096132546663,
+      "node": "sink_98",
+      "under_5_pa": true,
+      "pairs": 268608,
+      "above_5_pa": 0
+    },
+    "probes": {
+      "t_s": 4.6875,
+      "gap_pa": 1.5966600766405463,
+      "node": "p_1758_pa",
+      "under_5_pa": true,
+      "pairs": 512,
+      "above_5_pa": 0
+    },
+    "front": {
+      "probe": "p_1758_pa",
+      "left": {
+        "peak_pa": -2396.819886278361,
+        "peak_s": 300.0,
+        "half_s": [
+          168.75,
+          173.4375
+        ]
+      },
+      "right": {
+        "peak_pa": -2396.824634375982,
+        "peak_s": 300.0,
+        "half_s": [
+          168.75,
+          171.09375
+        ]
+      },
+      "amplitude_difference_pa": 0.004748097620904446,
+      "phase_interval_s": [
+        -2.34375,
+        4.6875
+      ]
+    },
+    "passed": true,
+    "cross_mesh": {
+      "absolute": {
+        "t_s": 9.375,
+        "gap_pa": 4.810737853869796,
+        "node": "p_1758_pa",
+        "under_5_pa": true,
+        "pairs": 256,
+        "above_5_pa": 0
+      },
+      "excursion": {
+        "t_s": 9.375,
+        "gap_pa": 5.198068101890385,
+        "node": "p_1758_pa",
+        "under_5_pa": false,
+        "pairs": 256,
+        "above_5_pa": 1
+      }
+    }
+  },
+  "2476": {
+    "coarse": {
+      "sha256": "c6180e6cf214e9f767491f4dcf8bda2ad3004b2266af0c44a2e7b0f8508389a6",
+      "trajectory": "8556ac39ab040a143c5f0db84882c1545ed330563e51b8bd077dadcc86bbe59f",
+      "balance_kg": 1.61044795277121e-08,
+      "steps": 64,
+      "rejected": 0,
+      "elapsed_s": 34.221173224,
+      "initial": "fa792b823fa648a1c33c2661932c02b30d59235fdacfd434f6b912ed40640fd1",
+      "origin": "382ee378b3f885181c0d35884066633f648830650871aa9d49eda735cd44c3b9",
+      "selected": 265,
+      "initial_mass_kg": 33443428.052082468
+    },
+    "fine": {
+      "sha256": "723c9f24cc71afe4038a86ad7d0422304196b391ced10f77fd8c854de2d43312",
+      "trajectory": "d1f79d52cebf41a42c3ccecddaf1ec249118a8f4c4c3abf1dcd85314fce5c40a",
+      "balance_kg": 3.708902340804343e-08,
+      "steps": 128,
+      "rejected": 0,
+      "elapsed_s": 68.511811956,
+      "initial": "fa792b823fa648a1c33c2661932c02b30d59235fdacfd434f6b912ed40640fd1",
+      "origin": "382ee378b3f885181c0d35884066633f648830650871aa9d49eda735cd44c3b9",
+      "selected": 265,
+      "initial_mass_kg": 33443428.052082468
+    },
+    "common_dates": 64,
+    "nodes": {
+      "t_s": 84.375,
+      "gap_pa": 2.792990858666599,
+      "node": "sink_98",
+      "under_5_pa": true,
+      "pairs": 268608,
+      "above_5_pa": 0
+    },
+    "probes": {
+      "t_s": 4.6875,
+      "gap_pa": 1.6886665616184473,
+      "node": "p_1758_pa",
+      "under_5_pa": true,
+      "pairs": 512,
+      "above_5_pa": 0
+    },
+    "front": {
+      "probe": "p_1758_pa",
+      "left": {
+        "peak_pa": -2544.0361845111474,
+        "peak_s": 300.0,
+        "half_s": [
+          168.75,
+          173.4375
+        ]
+      },
+      "right": {
+        "peak_pa": -2544.04072493501,
+        "peak_s": 300.0,
+        "half_s": [
+          168.75,
+          171.09375
+        ]
+      },
+      "amplitude_difference_pa": 0.004540423862636089,
+      "phase_interval_s": [
+        -2.34375,
+        4.6875
+      ]
+    },
+    "passed": true,
+    "cross_mesh": {
+      "absolute": {
+        "t_s": 9.375,
+        "gap_pa": 84.46720103919506,
+        "node": "p_4_pa",
+        "under_5_pa": false,
+        "pairs": 256,
+        "above_5_pa": 65
+      },
+      "excursion": {
+        "t_s": 300.0,
+        "gap_pa": 37.48297403473407,
+        "node": "p_4_pa",
+        "under_5_pa": false,
+        "pairs": 256,
+        "above_5_pa": 19
+      }
+    }
+  }
+}

@@ -1,0 +1,370 @@
+{
+  "1590": {
+    "selection": "809ca6523e9e17d2524a6c1d0b426247cb4c1580aea299122ed26daaa9a7265a",
+    "runs": {
+      "2000": {
+        "sha256": "f10e65bd2d3c879948b6f897f1cd61b84e3d37393c7b172214779ad4c55c8453",
+        "trajectory": "4410908b777122150bcdfd855169136b85efa31300096bf341b949ff1f870709",
+        "balance_kg": 3.064464237922948e-09,
+        "steps": 32,
+        "rejected": 0,
+        "elapsed_s": 10.463309526,
+        "initial": "8395936321382b0b99632889b67a1d95ae05d0f194400c5b5246b9118ec1e928",
+        "origin": "98e8b5b71755963ecc4b0f8553b55ea895b2c3e763a42c3afa9bba9734d657d9",
+        "selected": 268,
+        "initial_mass_kg": 33378787.70462058,
+        "steady_pocket_pa": 5522808.490448479
+      },
+      "1000": {
+        "sha256": "ba85cd839281c85ee0e10a62887a40caf1384080c8d2d250341748a6430ad2d5",
+        "trajectory": "d53bfcf02b748275b6ddb997514c0fb5b7825e69f023b9772a737cdc3bec40a4",
+        "balance_kg": 3.98813426727429e-09,
+        "steps": 32,
+        "rejected": 0,
+        "elapsed_s": 11.574221793,
+        "initial": "838fc954b7e7b468b80c84b79c786dc5c15c40ad2314d5c39301f782d46df551",
+        "origin": "42d3bdd44a0f056c767d75c2efae62d1d38fe203554c102746ad706a7966e7d5",
+        "selected": 268,
+        "initial_mass_kg": 33379645.789045095,
+        "steady_pocket_pa": 5522808.534895228
+      },
+      "500": {
+        "sha256": "b48c5a77b778a62a9057a2cc04550adf7950febad17a7d37f10b467359745f5e",
+        "trajectory": "d4d123b813e68f78b570526c20db991af8426a2d69f83370ce5fc14f1b51028b",
+        "balance_kg": 3.2701836794046812e-09,
+        "steps": 32,
+        "rejected": 0,
+        "elapsed_s": 15.94257505,
+        "initial": "b35ae173dee796803500f8dbdb3c23a4d63a1a94860c953cb5660944ab031636",
+        "origin": "90a84b37f09264b7b24ac44e7b132a205c17f148d0e762693399e7c09891b854",
+        "selected": 268,
+        "initial_mass_kg": 33379892.75619219,
+        "steady_pocket_pa": 5522808.212226966
+      },
+      "250": {
+        "sha256": "57c35bcb87bada0bc1a8c087160d9b3f662cad42020e279f0c98db45a8191f0f",
+        "trajectory": "18e10c84f0200ed20f17855373cb3f8748dd0aa7c62a132605c5f3163889a895",
+        "balance_kg": 3.861543973471271e-09,
+        "steps": 32,
+        "rejected": 0,
+        "elapsed_s": 21.852709885,
+        "initial": "83d886141e1b42c383226ed99849b716809640316e9f4f5b40fe2ccc6b872b9b",
+        "origin": "e791cdcb0a6527af0d8ae6818a1936769f40d94a21d09a3505e2b512af7e65e3",
+        "selected": 268,
+        "initial_mass_kg": 33379675.220163498,
+        "steady_pocket_pa": 5522795.479415979
+      },
+      "125": {
+        "sha256": "6824f7bf3fc2e1d8dbe8cfc6743b0b6fb573233d2c787d94fb108667f191c96a",
+        "trajectory": "672fc425120045ccd907bf5eb0731f96f695df33e43353c5b676f477ef60a8ca",
+        "balance_kg": 2.644156893438776e-09,
+        "steps": 32,
+        "rejected": 0,
+        "elapsed_s": 35.600586094,
+        "initial": "daa4d9db17d69cfbccd7d850c083dc0bdce6ee65a319bc61008abde9e1320434",
+        "origin": "582538d6edac087c12b6427238f8e53aad787b8fc120c09903c59169d4fd4852",
+        "selected": 268,
+        "initial_mass_kg": 33379668.004904985,
+        "steady_pocket_pa": 5522806.459363332
+      }
+    },
+    "comparisons": {
+      "2000-1000": {
+        "steady": {
+          "t_s": 0,
+          "gap_pa": 57.33227708097547,
+          "node": "innode_2084",
+          "under_5_pa": false,
+          "pairs": 4197,
+          "above_5_pa": 7
+        },
+        "modes_changed": [],
+        "absolute": {
+          "t_s": 281.25,
+          "gap_pa": 57.41878547985107,
+          "node": "innode_2084",
+          "under_5_pa": false,
+          "pairs": 134304,
+          "above_5_pa": 224
+        },
+        "excursion": {
+          "t_s": 300.0,
+          "gap_pa": 2.840005222707987,
+          "node": "sink_704",
+          "under_5_pa": true,
+          "pairs": 134304,
+          "above_5_pa": 0
+        }
+      },
+      "1000-500": {
+        "steady": {
+          "t_s": 0,
+          "gap_pa": 6.3654008489102125,
+          "node": "sink_202",
+          "under_5_pa": false,
+          "pairs": 4197,
+          "above_5_pa": 1
+        },
+        "modes_changed": [
+          "controlValve_78"
+        ],
+        "absolute": {
+          "t_s": 75.0,
+          "gap_pa": 6.369296647142619,
+          "node": "sink_202",
+          "under_5_pa": false,
+          "pairs": 134304,
+          "above_5_pa": 32
+        },
+        "excursion": {
+          "t_s": 300.0,
+          "gap_pa": 0.7641724804416299,
+          "node": "sink_704",
+          "under_5_pa": true,
+          "pairs": 134304,
+          "above_5_pa": 0
+        }
+      },
+      "500-250": {
+        "steady": {
+          "t_s": 0,
+          "gap_pa": 4.850421245209873,
+          "node": "sink_231",
+          "under_5_pa": true,
+          "pairs": 4197,
+          "above_5_pa": 0
+        },
+        "modes_changed": [],
+        "absolute": {
+          "t_s": 206.25,
+          "gap_pa": 4.854434036649764,
+          "node": "sink_231",
+          "under_5_pa": true,
+          "pairs": 134304,
+          "above_5_pa": 0
+        },
+        "excursion": {
+          "t_s": 18.75,
+          "gap_pa": 0.6642289110459387,
+          "node": "sink_197",
+          "under_5_pa": true,
+          "pairs": 134304,
+          "above_5_pa": 0
+        }
+      },
+      "250-125": {
+        "steady": {
+          "t_s": 0,
+          "gap_pa": 2.593908127397299,
+          "node": "innode_3167",
+          "under_5_pa": true,
+          "pairs": 4197,
+          "above_5_pa": 0
+        },
+        "modes_changed": [],
+        "absolute": {
+          "t_s": 9.375,
+          "gap_pa": 2.592195985838771,
+          "node": "innode_3167",
+          "under_5_pa": true,
+          "pairs": 134304,
+          "above_5_pa": 0
+        },
+        "excursion": {
+          "t_s": 18.75,
+          "gap_pa": 0.16492522740736604,
+          "node": "sink_197",
+          "under_5_pa": true,
+          "pairs": 134304,
+          "above_5_pa": 0
+        }
+      }
+    },
+    "anchor_pa": 5522808.490448479
+  },
+  "2476": {
+    "selection": "74c6bbfc3103c161181b515b698ea9eed37c3a1a786e43106528830ccd45045f",
+    "runs": {
+      "2000": {
+        "sha256": "8dce6d864d4be2558cc156fa83e6b89cd66cbba8bd598518cb4cadbb8f876d3b",
+        "trajectory": "a25979997ed85b072d885eb5a15db7b502856517cfef45c4ccde785a0467a780",
+        "balance_kg": 4.74997818855627e-09,
+        "steps": 32,
+        "rejected": 0,
+        "elapsed_s": 10.468803772,
+        "initial": "567d38df43b6a929c2b9c149b077fdf7b28546286ee606649b4ec1345a4f75d4",
+        "origin": "e4b6a8e566c1876c55d2cadcd6b979b95a2799978e01866520045c8128ae4c9d",
+        "selected": 265,
+        "initial_mass_kg": 33442486.803027924,
+        "steady_pocket_pa": 5533612.772337231
+      },
+      "1000": {
+        "sha256": "77ba54521d3fa953ce95d9faa603373e2d70982fd806996704557d982ebec56b",
+        "trajectory": "7ab1b96cd9b249771e24ef01fed78b41168c9de851bbaf563229cf839e85c410",
+        "balance_kg": 3.7086351767356973e-09,
+        "steps": 32,
+        "rejected": 0,
+        "elapsed_s": 12.019893516,
+        "initial": "efe2fb3aec5461128336878ddf5c7f673dcebcd22efee62f6e578081dfad4f07",
+        "origin": "3a6858d87d1477b26675e6efb6050d5aa2a38b411435f2335b7203ab5db0b060",
+        "selected": 265,
+        "initial_mass_kg": 33443491.245028734,
+        "steady_pocket_pa": 5533528.102818071
+      },
+      "500": {
+        "sha256": "1f888031446f35df48717796f5c6233f52f546441646846ae9c893c0ba7eea7f",
+        "trajectory": "f918b2a3023152dcdfe4895b5c976c76240aee96818b5a7ce54bff5aa8ccfb5b",
+        "balance_kg": 4.506034656515112e-09,
+        "steps": 32,
+        "rejected": 0,
+        "elapsed_s": 15.896208042,
+        "initial": "fa792b823fa648a1c33c2661932c02b30d59235fdacfd434f6b912ed40640fd1",
+        "origin": "a023d1b98cdea931906c814b7a50fbf00d9d35fdacc298f81cf1b1d431613cb4",
+        "selected": 265,
+        "initial_mass_kg": 33443428.052082468,
+        "steady_pocket_pa": 5533528.305136192
+      },
+      "250": {
+        "sha256": "f97c91ade7e02609430444dd911f839d641646d7e3834803c2195999f864dc50",
+        "trajectory": "b1ffa68d90e6223346bbebada485657b638cecc39a5e5d56b6d03689343928fb",
+        "balance_kg": 3.2593163723504404e-09,
+        "steps": 32,
+        "rejected": 0,
+        "elapsed_s": 22.451590702,
+        "initial": "be5b4df57634440797f556712e00b3474ad19061790c456ec3a18ac792931313",
+        "origin": "e4bb4f7f46854e69d6a3e52df4290bc6957154222ba065c08e479c9d70a963c3",
+        "selected": 265,
+        "initial_mass_kg": 33443202.46455499,
+        "steady_pocket_pa": 5533628.724187113
+      },
+      "125": {
+        "sha256": "9560fa19d34f287eda1dffa2a6743d984f9a1710f1e1807e016fde3cfe515047",
+        "trajectory": "785328f4304cc1a09645142a01d31bbe11d4860e9f2ac2869cf763452d6c194c",
+        "balance_kg": 3.281172666902421e-09,
+        "steps": 32,
+        "rejected": 0,
+        "elapsed_s": 35.835771062,
+        "initial": "d0586c8544234a3744bf87ef638b5a36d9683c6babc7b3a5b93c0c423c62396c",
+        "origin": "e27055fc36c51eb12e856b419f42c7707a0b51d00cb1be1ea3bb6b6221b67eff",
+        "selected": 265,
+        "initial_mass_kg": 33443224.795056943,
+        "steady_pocket_pa": 5533626.198144711
+      }
+    },
+    "comparisons": {
+      "2000-1000": {
+        "steady": {
+          "t_s": 0,
+          "gap_pa": 46.19251910597086,
+          "node": "innode_2084",
+          "under_5_pa": false,
+          "pairs": 4197,
+          "above_5_pa": 7
+        },
+        "modes_changed": [],
+        "absolute": {
+          "t_s": 281.25,
+          "gap_pa": 46.292395050637424,
+          "node": "innode_2084",
+          "under_5_pa": false,
+          "pairs": 134304,
+          "above_5_pa": 224
+        },
+        "excursion": {
+          "t_s": 300.0,
+          "gap_pa": 2.9829284325242043,
+          "node": "sink_704",
+          "under_5_pa": true,
+          "pairs": 134304,
+          "above_5_pa": 0
+        }
+      },
+      "1000-500": {
+        "steady": {
+          "t_s": 0,
+          "gap_pa": 6.506707291584462,
+          "node": "sink_202",
+          "under_5_pa": false,
+          "pairs": 4197,
+          "above_5_pa": 1
+        },
+        "modes_changed": [],
+        "absolute": {
+          "t_s": 75.0,
+          "gap_pa": 6.510439307894558,
+          "node": "sink_202",
+          "under_5_pa": false,
+          "pairs": 134304,
+          "above_5_pa": 32
+        },
+        "excursion": {
+          "t_s": 300.0,
+          "gap_pa": 0.8215171759948134,
+          "node": "sink_704",
+          "under_5_pa": true,
+          "pairs": 134304,
+          "above_5_pa": 0
+        }
+      },
+      "500-250": {
+        "steady": {
+          "t_s": 0,
+          "gap_pa": 4.989869510754943,
+          "node": "sink_231",
+          "under_5_pa": true,
+          "pairs": 4197,
+          "above_5_pa": 0
+        },
+        "modes_changed": [
+          "controlValve_78"
+        ],
+        "absolute": {
+          "t_s": 206.25,
+          "gap_pa": 4.992537352256477,
+          "node": "sink_231",
+          "under_5_pa": true,
+          "pairs": 134304,
+          "above_5_pa": 0
+        },
+        "excursion": {
+          "t_s": 18.75,
+          "gap_pa": 0.6095539275556803,
+          "node": "sink_197",
+          "under_5_pa": true,
+          "pairs": 134304,
+          "above_5_pa": 0
+        }
+      },
+      "250-125": {
+        "steady": {
+          "t_s": 0,
+          "gap_pa": 0.9109022588236257,
+          "node": "innode_250",
+          "under_5_pa": true,
+          "pairs": 4197,
+          "above_5_pa": 0
+        },
+        "modes_changed": [
+          "controlValve_78"
+        ],
+        "absolute": {
+          "t_s": 281.25,
+          "gap_pa": 0.9113289333181456,
+          "node": "innode_250",
+          "under_5_pa": true,
+          "pairs": 134304,
+          "above_5_pa": 0
+        },
+        "excursion": {
+          "t_s": 18.75,
+          "gap_pa": 0.15169117273762822,
+          "node": "sink_197",
+          "under_5_pa": true,
+          "pairs": 134304,
+          "above_5_pa": 0
+        }
+      }
+    },
+    "anchor_pa": 5533612.772337231
+  }
+}

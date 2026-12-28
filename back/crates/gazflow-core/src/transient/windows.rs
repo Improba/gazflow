@@ -2,6 +2,28 @@
 //! remains the only source of interpolated conditions.
 use crate::options::StepControl;
 
+/// Bound steps starting in the first `span_s` seconds after startup or
+/// a boundary jump. The last step may end after the interval. This avoids
+/// imposing an extra, possibly unreachable calendar stop.
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PostJump {
+    pub span_s: f64,
+    pub max_seconds: f64,
+}
+
+impl PostJump {
+    pub(super) fn validate(self, controls: StepControl) -> Result<(), &'static str> {
+        if !self.span_s.is_finite()
+            || self.span_s <= 0.0
+            || !(controls.min_seconds..=controls.max_seconds).contains(&self.max_seconds)
+        {
+            return Err("invalid duration or step ceiling after boundary jumps");
+        }
+        Ok(())
+    }
+}
+
 /// Local step ceiling, in seconds, on [start_s, end_s).
 #[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -9,6 +31,46 @@ pub struct StepWindow {
     pub start_s: f64,
     pub end_s: f64,
     pub max_seconds: f64,
+}
+
+/// Limit step sizes at startup and after known command changes. Events can
+/// be unsorted or shared by multiple devices. The schedule itself still
+/// imposes its stops even when the corresponding windows overlap.
+pub fn maneuver_windows(
+    duration_s: f64,
+    events: &[f64],
+    span_s: f64,
+    max_seconds: f64,
+) -> Result<Vec<StepWindow>, String> {
+    if [duration_s, span_s, max_seconds]
+        .iter()
+        .any(|v| !v.is_finite() || *v <= 0.0)
+        || events.iter().any(|t| !(0.0..=duration_s).contains(t))
+    {
+        return Err("invalid maneuver window or event outside the simulation".into());
+    }
+    let mut starts = events.to_vec();
+    starts.sort_unstable_by(f64::total_cmp);
+    let mut windows = vec![StepWindow {
+        start_s: 0.0,
+        end_s: span_s.min(duration_s),
+        max_seconds,
+    }];
+    for start_s in starts {
+        if start_s == duration_s {
+            continue;
+        }
+        let end_s = (start_s + span_s).min(duration_s);
+        if end_s <= start_s {
+            return Err("maneuver window below clock resolution".into());
+        }
+        if let Some(last) = windows.last_mut().filter(|w| start_s <= w.end_s) {
+            last.end_s = last.end_s.max(end_s);
+        } else {
+            windows.push(StepWindow { start_s, end_s, max_seconds });
+        }
+    }
+    Ok(windows)
 }
 
 /// Mark intervals ending at observations where two preliminary runs disagree.
@@ -98,6 +160,20 @@ pub(super) fn approach(windows: &[StepWindow], time: f64, mut cap: f64, ratio: f
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn maneuver_windows_merge_clip_and_reject_invalid_events() {
+        let w = maneuver_windows(100., &[90., 10., 20., 10., 100.], 20., 2.).unwrap();
+        assert_eq!(w.len(), 2);
+        assert_eq!(limit(&w, 0., 100., 10.), (40., 2.));
+        assert_eq!(limit(&w, 40., 100., 10.), (90., 10.));
+        assert_eq!(limit(&w, 90., 100., 10.), (100., 2.));
+        for bad in [f64::NAN, -1., 101.] {
+            assert!(maneuver_windows(100., &[bad], 1., 0.5).is_err());
+        }
+        assert!(maneuver_windows(100., &[], 0., 0.5).is_err());
+        assert!(maneuver_windows(100., &[], 1., f64::INFINITY).is_err());
+    }
     #[test]
     fn approach_allows_the_first_fine_step() {
         let windows = pressure_refinement(&[(4., 0.), (8., 2.)], 1., 0.5).unwrap();
