@@ -1,5 +1,7 @@
 # GazFlow architecture
 
+[Documentation](../README.md) · [API v2](api-v2.md) · [OpenAPI](../contracts/openapi-v2.yaml) · [Tests](../testing/README.md)
+
 ## Simulation workflow
 
 The Vue/Quasar UI sends a typed request under `/api/v2`. The Axum server validates inputs, reserves a computation slot and runs the core in `spawn_blocking`. HTTP provides the final result and archives. The transient WebSocket stream publishes accepted steps and the terminal state. Archived data retain their version stamp and units. See the [API v2 contract](api-v2.md).
@@ -14,6 +16,21 @@ The Vue/Quasar UI sends a typed request under `/api/v2`. The Axum server validat
 | `gazflow-server` | `gazflow-back` binary, API v2, WebSocket streaming and SQLite study persistence | `gazflow-core`, `gazflow-io`, `gazflow-study` |
 
 The core receives all parameters and study data through its Rust API. Adapters handle file access, HTTP networking and process settings. Each result includes separate fingerprints for the network and boundary conditions, together with the EOS, options and model references. [Conventions](../science/model/00-conventions.md)
+
+## Development workflow
+
+Start with the [local installation](../../README.md#installation-and-verification). Run Cargo and npm inside Docker. For a targeted change, choose the relevant [test procedure](../testing/README.md). For full verification, run the commands below from the repository root. The first two download the test data.
+
+The server image installs IPOPT and enables `nlp-ipopt` for NoVa, capacity and N-1.
+
+```bash
+./scripts/fetch-import-corpus.sh
+./scripts/fetch_test_corpus.sh
+./scripts/ci.sh
+./scripts/validation.sh validation
+```
+
+Review the [numerical method](../science/model/07-numerics.md) and [performance reports](../performance.md) when a change affects runtime or solver accuracy.
 
 ## Checks
 

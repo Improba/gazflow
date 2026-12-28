@@ -1,20 +1,6 @@
 # Verify GazFlow
 
-[Restore the 62 transferred actions](reprise50/README.md) · [Check continuity across multiple networks](../science/validation/planning/newton50/README.md) · [Test another nomination](../science/validation/transient/c05/nomination50/README.md)
-
-[Restore a GFS2 log](reprise49/README.md) · [Control nitrogen expansion from CLI](../science/validation/transient/e06/tube49/mesures/README.md) · [Measure the effect of delays on linepack](../science/validation/transient/regulation49/README.md)
-
-[Identify a persistent balance discrepancy without indexing](surveillance47/README.md) · [Adjust hourly timing](prevoir47.md) · [Replay observed delay](prevoir47b.md) · [Cylinder in CLI and in the interface](../science/validation/transient/e06/cuve/etude/README.md)
-
-[Detect a segment-wise balance interruption](surveillance46/README.md) · [Provide backup during a measurement outage](prevoir46.md)
-
-[Interpret mass indices](surveillance45/README.md) · [Compare predictions in case of failure](prevoir45.md)
-
-[Resume monitoring after an interruption](surveillance42/README.md) · [Test a hourly forecast on ODRÉ](prevoir42.md)
-
-[Track estimation, prediction, losses, and minute-by-minute publication continuously](surveillance40.md) · [Replay the six projects](../plans/six-chantiers.md)
-
-[Re-read three folders on a clean server](passation40/rejeu.md) · [Test alarms without pressure forecast](r14-inventaires.md) · [Monitor the 23 use cases](../plans/parite-donnees-publiques.md)
+[Documentation](../README.md) · [Development workflow](../architecture/overview.md#development-workflow) · [Prepare the data](#prepare-the-data) · [Backend and API](#backend-and-api) · [Performance](#scientific-validation-and-performance)
 
 The tests run in Docker. The [automatic suite](../../scripts/ci.sh) also controls compression balances, inventory scheduling calendars, hydrate tests without archives, and the branched prototype. Tests requiring measurements or a local corpus are replayed according to each scientific document. The [scientific matrix](../science/validation/README.md) specifies the input data, independent reference, and tolerance for each case.
 
@@ -105,3 +91,21 @@ The script first compiles the two revisions, then measures them in alternating c
 The [Criterion Comparator](../../scripts/compare-bench.py) pairs cycles of the same number and computes, for each benchmark, the candidate/base ratio per cycle. A benchmark regresses if the median of these ratios exceeds 1.25, if at least three out of four cycles exceed 1.10, and if the median deviation exceeds 10 ns: a benchmark of a few nanoseconds, sensitive to processor frequency, does not decide alone. A global guard also fails if the geometric mean of the median ratios exceeds 1.10. A measured benchmark on only one side (added, renamed, or removed) and an absent base trigger a warning, not a failure. Thresholds are set via options (`--help`). The [Rule Tests](../../scripts/test_compare_bench.py) are launched with `python3 -B scripts/test_compare_bench.py`. These relative thresholds are independent of the duration objectives for a 24-hour transient simulation. The [Verification #135 Balance](../science/validation/benchmarks/d14-full-networks/bilan-20-decembre.md) retains both passes and binary constant local checks.
 
 CI checks the generated types from OpenAPI and then validates TypeScript files and Vue components with `vue-tsc`. It runs on every update to `main` and every pull request. The Criterion benchmark compares the pull request against its base, or the push to `main` at the commit preceding it. It is **blocking for pull requests**; on `main`, it publishes the same table in the task summary and a warning, without failing. If the base fails to compile with current benchmarks, or during manual launch, CI records only the head measurements. Four cycles fit within the 90-minute task limit: two release compilations totaling approximately 20 to 25 minutes, followed by eight 4- to 5-minute measurements; a fifth cycle would leave insufficient margin. The [0.2.x Kernel Archives](../archive/v1/README.en.md) preserve the protocol and prior results prior to the switch.
+
+## Replay scenarios
+
+[Restore the 62 transferred actions](reprise50/README.md) · [Check continuity across multiple networks](../science/validation/planning/newton50/README.md) · [Test another nomination](../science/validation/transient/c05/nomination50/README.md)
+
+[Restore a GFS2 log](reprise49/README.md) · [Control nitrogen expansion from CLI](../science/validation/transient/e06/tube49/mesures/README.md) · [Measure the effect of delays on linepack](../science/validation/transient/regulation49/README.md)
+
+[Identify a persistent balance discrepancy without indexing](surveillance47/README.md) · [Adjust hourly timing](prevoir47.md) · [Replay observed delay](prevoir47b.md) · [Cylinder in CLI and in the interface](../science/validation/transient/e06/cuve/etude/README.md)
+
+[Detect a segment-wise balance interruption](surveillance46/README.md) · [Provide backup during a measurement outage](prevoir46.md)
+
+[Interpret mass indices](surveillance45/README.md) · [Compare predictions in case of failure](prevoir45.md)
+
+[Resume monitoring after an interruption](surveillance42/README.md) · [Test an hourly forecast on ODRÉ](prevoir42.md)
+
+[Track estimation, prediction, losses, and minute-by-minute publication continuously](surveillance40.md) · [Replay the six projects](../plans/six-chantiers.md)
+
+[Re-read three folders on a clean server](passation40/rejeu.md) · [Test alarms without pressure forecast](r14-inventaires.md) · [Monitor the 23 use cases](../plans/parite-donnees-publiques.md)

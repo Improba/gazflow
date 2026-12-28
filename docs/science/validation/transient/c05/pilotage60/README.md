@@ -17,7 +17,15 @@ The [control](controle.py) reads the 24 outputs on 4,197 nodes per pair, includi
 | [120 pipes](amont-resultat.json) | 1.874 | 1.940 | 3.387 | 44 638 | 1 074 / 1 579 |
 | 0.0001 everywhere | Reference | Reference | 3.397 | 174 623 | 2 842 / 3 632 |
 
-With 120 pipes, the maxima relative to fine classes shift from output 704 to output 186, respectively at 6 h and 17 h. Between the two steps, the maximum occurs at node 2099 at midnight. The three maxima exceed the 5 Pa threshold. At 37.5 s, the maximum number of parcels on the network decreases by 74.4% compared to uniform fine classes. These times are isolated measurements on a shared workstation. The uniform reference cases originate from the previous series. The gain in accuracy relative to the intermediate width increases the cost, and the objective of 300 s per day remains unattainable for these passages.
+With uniform 0.001 bins, the largest hourly difference from the fine
+reference occurs at `sink_704` at 14 h on both time grids. Refining 120
+pipes shifts that maximum to `sink_186` at 6 h on the 75 s grid and
+17 h on the 37.5 s grid. The largest difference between the two refined
+runs occurs at `innode_2099` at midnight. **All three hourly maxima for
+the 120-pipe selection are below 5 Pa.** The [recorded comparisons](amont-resultat.json)
+cover 100,728 node-time pairs each.
+
+At 37.5 s, the maximum number of parcels on the network decreases by 74.4% compared to uniform fine classes. These times are isolated measurements on a shared workstation. The uniform reference cases originate from the previous series. The gain in accuracy relative to the intermediate width increases the cost, and the objective of 300 s per day remains unattainable for these passages.
 
 ## End-of-day pressure at uniform classes
 
@@ -89,7 +97,7 @@ Without `--simulate`, the inventory launcher only re-reads existing days and rec
 
 After the campaign with uniform classes, enforce the retained command on the 120 refined conduits, at two steps. The [control](combiner.py) requires an unchanged history up to 23 h compared to the reference case with the same classes and the same grid. It retains thresholds of 0.05 and 1 kg, as well as 5 Pa between the two temporal grids. The field `width_effect` quantifies the deviation from the uniform classes of 0.001, which are coarser. It is not part of the verdict. This experiment does not re-trigger pressure regulation.
 
-The [combined result](combine.json) yields −0.041814 kg at 75 s and −0.809424 kg at 37.5 s. The maximum temporal pressure drop reaches 3.793 Pa at node 2099 at midnight. The two previous histories prior to the ramp are preserved. The deviations relative to the **coarser setting** remain at 10.635 and 10.844 Pa at 14 h, i.e., before the setpoint modification. Comparisons to the fine reference are based on the initial program. The two combined days require 1,169 s and then 1,556 s. The last replay at 75 s (`frontfinal`, same launcher sources as `front60`) also includes Newton and thermal modifications. It reproduces the steady state and the complete fingerprint of the day identically, except for time and memory usage.
+The [combined result](combine.json) yields −0.041814 kg at 75 s and −0.809424 kg at 37.5 s. The maximum pressure difference between the two time steps reaches 3.793 Pa at node 2099 at midnight. The two previous histories prior to the ramp are preserved. The deviations relative to the **coarser setting** remain at 10.635 and 10.844 Pa at 14 h, i.e., before the setpoint modification. Comparisons to the fine reference are based on the initial program. The two combined days require 1,169 s and then 1,556 s. The last replay at 75 s (`frontfinal`, same launcher sources as `front60`) also includes Newton and thermal modifications. It reproduces the steady state and the complete fingerprint of the day identically, except for time and memory usage.
 
 ```bash
 python3 -B -c 'import json,sys; print(json.dumps(json.load(sys.stdin)["day"]["actions"]))' \

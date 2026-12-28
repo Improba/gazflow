@@ -1,6 +1,6 @@
 # Features and usage modes
 
-[Home](../README.md) · [Getting started](quickstart.md) · [Choose a study](parcours.md) · [Sources](sources.md) · [Limitations](science/limitations.md)
+[Documentation](README.md) · [Getting started](quickstart.md) · [Choose a study](parcours.md) · [Sources](sources.md) · [Limitations](science/limitations.md)
 
 GazFlow calculates pressures, flows, linepack and, on request, gas
 temperature and composition in a transmission network. It supports

@@ -4,7 +4,11 @@ This file defines contribution rules for agents/assistants only. Detailed execut
 
 ## Sources of truth
 
-- Setup, scripts, and current UI (study-first / day and peak demo): `README.md`
+- Public introduction and first study: `README.md`
+- Documentation index: `docs/README.md`
+- Setup, current UI and day/peak demo: `docs/quickstart.md`
+- Worked examples: `docs/examples/`
+- Benchmark history and comparison coverage: `docs/performance.md` and `docs/comparison.md`
 - Web deployment, desktop application, thread limit: `deployment/README.md`
 - Test execution: `docs/testing/README.md`
 - Operational test corpus (P6–P13): `docs/testing/corpus/README.md`
@@ -28,7 +32,7 @@ This file defines contribution rules for agents/assistants only. Detailed execut
 5. **If plan tasks are impacted**: update the status in `docs/plans/plan-noyau-v2-lots.md`.
 6. **Never version GasLib data** in `back/dat/`.
 7. **Temporary plan files**: use `docs/temp/` (ignored by git; create it if absent).
-8. **If the study UI or demo path changes**: update `README.md` (Studies and user interface), `docs/quickstart.md`, `docs/personas/ingenieur-reseau.md` §8, and `docs/science/limitations.md` §2.2.
+8. **If the study UI or demo path changes**: update `README.md` (First study), `docs/quickstart.md`, `docs/personas/ingenieur-reseau.md` §8, and `docs/science/limitations.md` §2.2.
 
 ### Docker checks for the Cargo workspace
 
@@ -51,7 +55,7 @@ From the repository root, `docker compose run --rm --no-deps back cargo test --w
 
 ## Anti-redundancy principle
 
-Do not duplicate here sections already maintained elsewhere (scripts, quickstart, catalogues). Add a link to the source of truth rather than a copy.
+Keep the public README focused on the product, installation and the first study. Put detailed walkthroughs in the guides, benchmark history in the performance report and use case counts in the comparison. Link to the authoritative evidence and run `python3 -B scripts/check_science.py` after documentation changes. Keep this file limited to contribution instructions.
 
 ## Cursor Cloud specific instructions
 

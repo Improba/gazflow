@@ -1,27 +1,8 @@
 # GazFlow v2 scientific model
 
-[Work packages 61 to 66](../plans/calculs-61-66.md) · [Time and composition](model/raffinement61.md) · [Thermal simulation](model/demarrage61.md) · [Transport and parallel execution](model/transport63.md) · [Linepack at 23 h](validation/transient/c05/reprise62/README.md) · [GasLib comparisons](validation/transient/c05/calcul66/README.md) · [Y-shaped network and laboratory tests](validation/transient/independant66/README.md)
+[Documentation](../README.md) · [First study](../quickstart.md) · [Validation matrix](validation/README.md) · [Model limitations](limitations.md) · [Data sources](../sources.md)
 
-[Qualification of work package 60](../plans/qualification-60.md) · [Refinement and linepack on GasLib-4197](validation/transient/c05/pilotage60/README.md) · [Newton policy](model/newton60.md) · [Thermal startup](model/demarrage60.md) · [External replay controller](model/stock60.md)
-
-[Simulation and control](../plans/calcul-pilotage-59.md) · [Time refinement](model/fenetre59.md) · [Mixture sensitivity](model/sensibilite59.md) · [Newton Auto](model/newton59.md) · [Multilayer soil](model/radial59.md) · [Commissioning](model/demarrage59.md) · [Linepack recovery](model/pilotage59.md)
-
-[Simulation and validation on 26 December](validation/README.md#simulation-and-validation-on-26-december-2026) · [Plan for the six workstreams](../plans/calcul-validation-26.md)
-
-[Home](../../README.md) · [First study](../quickstart.md) · [Validation matrix](validation/README.md) · [Model limitations](limitations.md)
-
-## Results for 23 December 2026
-
-The [settings for 4,197 nodes](validation/transient/c05/secteurs54/README.md) satisfy the steady-state limits for two
-nominations. With [three zero-flow components closed](validation/transient/c05/isolement55/README.md), both 24 h runs
-also satisfy these limits at step ends, even with [steps one quarter as long](validation/transient/c05/pas55/README.md).
-By default, the solver now [solves for flow and gas composition together](validation/transient/couplage56/README.md),
-which [reduces time step error](validation/transient/c05/composition56/README.md). A schedule can be [revised at 6 h](validation/planning/matin55/README.md)
-after demand shifts, even [starting from an estimated state](validation/planning/estime56/README.md), under both
-thermal relaxation and isothermal conditions. The [comparison with mode switches](validation/planning/regimes54/README.md) passes all checks since the introduction of [mass defect carryover](validation/planning/report55/README.md).
-The studies on [rupture in a branched network](validation/transient/e06/ramifie54/README.md), [measurement reconstruction](validation/estimation54/README.md),
-[hydrate-forming mixtures](validation/hydrates-e08/melanges54/README.md) and [recovery after loss of the primary](../testing/reprise54/README.md)
-detail the checks and experimental limitations.
+For a new study, read the [model conventions](model/00-conventions.md) and [input requirements](#preparing-the-inputs). To review an existing result, trace the [physical assumptions](#from-flow-to-gas-inventory), [numerical checks](#checking-the-numerical-solution) and [type of evidence](#interpreting-the-evidence) before comparing [timings](../performance.md).
 
 ## Principles
 
@@ -32,7 +13,7 @@ pressure is adequate, the gas available in the pipes may decrease over the day.
 Check both the trajectory and the final inventory to determine whether the
 schedule could be repeated the next day.
 
-This directory describes the v2 engine as documented on **22 December 2026**.
+The v2 overview dates from **22 December 2026**. Later campaigns are listed in the [dated reports](#dated-reports).
 Each benchmark records its own revision, data and protocol. The figures below
 come from several campaigns. The [use case register](../plans/plan-implementation-simone.md#register-of-23-use-cases) tracks decisions on
 replacing SIMONE separately. There are **22 reproducible workflows across 23 use cases**. Some remain limited to a benchmark or lead to rejection.
@@ -41,6 +22,35 @@ This count includes [scaling with independent network patterns](validation/trans
 reference case. See the [gaps by use case](../plans/ecarts-simone.md). None of the four families meets
 all replacement criteria. The [public data plan](../plans/parite-donnees-publiques.md) lists the tests completed
 and the evidence still needed for each use case.
+
+## Transient pipe storage
+
+Transient simulations use a single default storage law with no need to enable
+an option. This has been the default since 24 December 2026 and has applied
+to coupled thermal simulations since 25 December. Gas temperature changes
+with compression or expansion, adiabatically during a rapid maneuver, then
+relaxes toward the wall temperature over a calculated heat transfer
+timescale. For a DN500 pipe at 70 bar, this takes roughly a minute with
+flow and several minutes at rest. A sudden closure therefore propagates at
+the adiabatic speed of sound, which for methane is 20% higher than the
+isothermal speed at 40 bar and 32% higher at 100 bar. The pressure surge
+follows `ρ c Δv`. A ramp lasting several hours stays within 0.03% of the
+isothermal calculation. With thermal coupling, the same relaxation follows
+the heat transfer in the study’s thermal model. The `isothermal` and
+`isentropic` laws remain available in `model_options.pipe_storage` outside
+coupled thermal simulations. The result stamp identifies the law used.
+
+Only the radial model in coupled thermal simulations accounts for the steel
+wall’s heat capacity. In other models, the wall stays at the reference
+temperature. Over timescales from a minute to an hour, this removes roughly
+a third of the temperature difference that real gas would retain. Free
+convection in stationary gas is known only to within a factor of two.
+[Equations, tests and cost](model/02-pipe.md#thermal-relaxation-storage) · [Model limitations](limitations.md)
+
+Many earlier transient network results predate this change and used
+isothermal storage. Each report identifies the law or includes a dated
+note. Standalone studies (vessel, nitrogen tube, reservoir) have their
+own thermal assumptions.
 
 ## Which settings can be reused?
 
@@ -524,3 +534,26 @@ physical replays are separate. The [update procedure](validation/coherence.md) d
 The [24 December 2026 review](relecture-2026-12-24.md) lists independent checks, corrections and
 open findings. The [December 2026 audit](audit-2026-12.md) retains historical findings on
 engine 0.2.
+
+## Dated reports
+
+[Work packages 61 to 66](../plans/calculs-61-66.md) · [Time and composition](model/raffinement61.md) · [Thermal simulation](model/demarrage61.md) · [Transport and parallel execution](model/transport63.md) · [Linepack at 23 h](validation/transient/c05/reprise62/README.md) · [GasLib comparisons](validation/transient/c05/calcul66/README.md) · [Y-shaped network and laboratory tests](validation/transient/independant66/README.md)
+
+[Qualification of work package 60](../plans/qualification-60.md) · [Refinement and linepack on GasLib-4197](validation/transient/c05/pilotage60/README.md) · [Newton policy](model/newton60.md) · [Thermal startup](model/demarrage60.md) · [External replay controller](model/stock60.md)
+
+[Simulation and control](../plans/calcul-pilotage-59.md) · [Time refinement](model/fenetre59.md) · [Mixture sensitivity](model/sensibilite59.md) · [Newton Auto](model/newton59.md) · [Multilayer soil](model/radial59.md) · [Commissioning](model/demarrage59.md) · [Linepack recovery](model/pilotage59.md)
+
+[Simulation and validation on 26 December](validation/README.md#simulation-and-validation-on-26-december-2026) · [Plan for the six workstreams](../plans/calcul-validation-26.md)
+
+### Results for 23 December 2026
+
+The [settings for 4,197 nodes](validation/transient/c05/secteurs54/README.md) satisfy the steady-state limits for two
+nominations. With [three zero-flow components closed](validation/transient/c05/isolement55/README.md), both 24 h runs
+also satisfy these limits at step ends, even with [steps one quarter as long](validation/transient/c05/pas55/README.md).
+By default, the solver now [solves for flow and gas composition together](validation/transient/couplage56/README.md),
+which [reduces time step error](validation/transient/c05/composition56/README.md). A schedule can be [revised at 6 h](validation/planning/matin55/README.md)
+after demand shifts, even [starting from an estimated state](validation/planning/estime56/README.md), under both
+thermal relaxation and isothermal conditions. The [comparison with mode switches](validation/planning/regimes54/README.md) passes all checks since the introduction of [mass defect carryover](validation/planning/report55/README.md).
+The studies on [rupture in a branched network](validation/transient/e06/ramifie54/README.md), [measurement reconstruction](validation/estimation54/README.md),
+[hydrate-forming mixtures](validation/hydrates-e08/melanges54/README.md) and [recovery after loss of the primary](../testing/reprise54/README.md)
+detail the checks and experimental limitations.

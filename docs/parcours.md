@@ -1,10 +1,27 @@
 # Choosing a study in GazFlow
 
-[Home](../README.md) · [Step-by-step guide](quickstart.md) · [Models and evidence](science/README.md)
+[Documentation](README.md) · [Step-by-step guide](quickstart.md) · [Models and evidence](science/README.md)
 
 For a first study, start with the demand to be met. Then check whether
 the network can sustain delivery over time and whether the days you compare
 provide the same service. Keep the revision, starting conditions and diagnostics.
+
+## Which study should I choose?
+
+| Question | Workflow | What to examine |
+|---|---|---|
+| What happens if an asset is unavailable? | [N-1 outages and capacity](parcours.md#checking-a-delivery) | Exits served, binding limits and cases with no verified solution |
+| When is pressure lowest? | [A day with compression](quickstart.md#check-a-day-with-compression) | Node pressure curve, time of the minimum and time step |
+| Which plan should I choose for tomorrow? | [Transport planning for today and tomorrow (D/D+1)](quickstart.md#prepare-and-compare-two-days-of-transport) | Demand served, starting state, final linepack and cost difference at comparable service and linepack levels |
+| When does a wave reach a sensor? | [Isolated nitrogen tube](quickstart.md#track-an-expansion-wave-in-an-isolated-tube) | Direct arrival, echo, pressure drop and discrepancy with the experiment |
+| When does the vessel reach a given pressure? | [Vessel blowdown](quickstart.md#compare-two-vessel-blowdowns) | Sensitivity to cooling and mass discharged |
+| Where should I place an incident for a drill? | [Route preparation](quickstart.md#prepare-a-rupture-drill) | Direction, kilometer marker, diameter and network revision, without simulating an accident |
+| Does a suspicious flow rate indicate a loss? | [Shift review after an interruption](quickstart.md#check-a-shift-after-an-interruption) | Section, balance availability, receipt time and type of signal |
+| How can I keep a study reproducible? | [Import, revisions and archives](quickstart.md#6-import-edit-and-archive) | Network revision, assumptions, controls and run identifier |
+
+## Worked examples
+
+[Delivery limits](examples/network.md) · [Transport planning](examples/planning.md) · [Measurement replay](examples/monitoring.md) · [Standalone experiments](examples/experiments.md)
 
 ## Checking a delivery
 

@@ -57,7 +57,7 @@ class Courant(unittest.TestCase):
                         for series in values.values())
             self.assertIn(f"| {old} | {new} |", DOC)
             if column == 2:
-                for path in (HERE.parents[4] / "README.md", HERE.parents[2] / "README.md"):
+                for path in (HERE.parents[4] / "docs/performance.md", HERE.parents[2] / "README.md"):
                     self.assertIn(f"{new} s", path.read_text(encoding="utf-8"))
 
 

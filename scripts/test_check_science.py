@@ -22,6 +22,23 @@ class TestScience(unittest.TestCase):
             with patch.object(science, "read", return_value=data), self.assertRaises(ValueError):
                 science.vessel_passage_table()
 
+    def test_public_timings(self):
+        science.check_public_timings(science.ROOT)
+        read = science.read
+        for dataset, error in (("pool66.json", "GasLib-135"), ("combine.json", "GasLib-4197")):
+            def altered(path):
+                data = read(path)
+                if path.name == dataset:
+                    if dataset == "pool66.json":
+                        data["main"]["duration_ms"]["values"] = [9999] * data["pairs"]
+                    else:
+                        data["runs"]["75"]["elapsed_s"] += 1
+                return data
+
+            with self.subTest(dataset=dataset), patch.object(science, "read", altered):
+                with self.assertRaisesRegex(ValueError, error):
+                    science.check_public_timings(science.ROOT)
+
     def test_public_coverage(self):
         science.check_coverage(science.ROOT)
         for file, before, after in (
@@ -29,7 +46,8 @@ class TestScience(unittest.TestCase):
             ("docs/plans/parite-donnees-publiques.md", "R21 Accident · open", "R21 Accident · reference case"),
             ("docs/plans/parite-donnees-publiques.md", "R08 Scale · reference case", "R08 Scale"),
             ("docs/plans/plan-implementation-simone.md", "**R08** · F2", "**R08** · F1"),
-            ("README.md", "| 7 of 8 |", "| 8 of 8 |"),
+            ("docs/comparison.md", "| 7 of 8 |", "| 8 of 8 |"),
+            ("docs/comparison.md", "22 reproducible workflows", "23 reproducible workflows"),
         ):
             with self.subTest(file=file, before=before):
                 path = science.ROOT / file

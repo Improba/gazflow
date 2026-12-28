@@ -1,5 +1,9 @@
 # Core v2 validation matrix
 
+[Documentation](../../README.md) · [Scientific model](../README.md) · [Limitations](../limitations.md) · [Benchmark timings](../../performance.md)
+
+Start by [choosing a check](#choosing-a-check) and identifying [what the evidence supports](#types-of-evidence-and-scope-of-acceptance-tests). For each case, compare the inputs, reference, tolerance and observed result. The dated reports below preserve both accepted and rejected runs.
+
 ## Work packages 61 to 66
 
 The [test plan](../../plans/calculs-61-66.md) specifies the criteria and the checks added after reviewing initial results.

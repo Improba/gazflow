@@ -936,6 +936,27 @@ def check_links(root, paths):
     return count
 
 
+def check_public_timings(root):
+    """Keep the two public examples tied to their specific workloads and units."""
+    validation = root / "docs/science/validation"
+    pool = read(validation / "benchmarks/d14-full-networks/pool66/pool66.json")
+    runs = read(validation / "transient/c05/pilotage60/combine.json")["runs"]
+    report = (root / "docs/performance.md").read_text(encoding="utf-8")
+    home = (root / "README.md").read_text(encoding="utf-8")
+    for arm, label in (("main", "Main thread"), ("pool", "Rayon worker")):
+        solver = median(pool[arm]["duration_ms"]["values"]) / 1000
+        process = median(pool[arm]["elapsed_s"]["values"])
+        row = f"| {label} | {solver:.3f} s | {process:.3f} s |"
+        if row not in report or (arm == "main" and f"**{solver:.3f} s**" not in home):
+            raise ValueError(f"Check the GasLib-135 timing for {label}")
+    for step in ("75", "37.5"):
+        seconds = f'{runs[step]["elapsed_s"]:,.0f} s'
+        if seconds.replace(",", " ") not in report or (
+            step == "75" and f"**{seconds}**" not in home
+        ):
+            raise ValueError(f"Check the GasLib-4197 timing at {step} s")
+
+
 def check_coverage(root):
     """Compare the current public ledger to the register, family counts and summaries."""
     plans = root / "docs/plans"
@@ -959,18 +980,18 @@ def check_coverage(root):
     if [(code, group) for code, group, _ in rows] != families:
         raise ValueError("Use cases or families differ between the public plan and the register")
     summary = f"**{sum(covered for _, _, covered in rows)} reproducible workflows across {len(rows)} use cases**"
-    readme = root / "README.md"
-    for path in (readme, register, public, plans / "essais-reprise.md", root / "docs/science/README.md"):
+    comparison = root / "docs/comparison.md"
+    for path in (comparison, register, public, plans / "essais-reprise.md", root / "docs/science/README.md"):
         if path.read_text(encoding="utf-8").count(summary) != 1:
             raise ValueError(f"Update the count in {path} (expected {summary})")
     counts = re.findall(r"^\| (F[1-4]) · [^|]+ \| (\d+) of (\d+) \|",
-                        readme.read_text(encoding="utf-8"), re.MULTILINE)
+                        comparison.read_text(encoding="utf-8"), re.MULTILINE)
     expected_counts = []
     for group in ("F1", "F2", "F3", "F4"):
         covered = [ok for _, family, ok in rows if family == group]
         expected_counts.append((group, str(sum(covered)), str(len(covered))))
     if counts != expected_counts:
-        raise ValueError("Inconsistent family counts in the README")
+        raise ValueError(f"Inconsistent family counts in {comparison}")
 
 
 def main():
@@ -1046,10 +1067,11 @@ def main():
     # English evidence copies and historical originals. Skip local docs/temp drafts.
     for folder in (".", "docs", "scripts/nova", "back/oracles/pandapipes", "deployment"):
         files.extend((ROOT / folder).glob("*.md"))
-    for folder in ("architecture", "archive", "contracts", "personas", "plans", "testing"):
+    for folder in ("architecture", "archive", "contracts", "examples", "personas", "plans", "testing"):
         files.extend((ROOT / "docs" / folder).rglob("*.md"))
     files = sorted(set(files))
     check_coverage(ROOT)
+    check_public_timings(ROOT)
     count = check_links(ROOT, files)
     print(
         f"{count} local links checked in {len(files)} documents, {tables} tables and {len(figures)} figures verified."

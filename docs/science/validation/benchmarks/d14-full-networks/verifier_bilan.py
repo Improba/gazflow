@@ -59,7 +59,7 @@ class MeasuredPerformance(unittest.TestCase):
     def check_display(self, label, values, unit):
         numbers = " | ".join(f"{fmt(x)} {unit}" for x in (median(values), min(values), max(values)))
         self.assertIn(f"| {label} | {len(values)} | {numbers} |", REPORT)
-        for path in (ROOT / "README.md", SCIENCE / "README.md"):
+        for path in (ROOT / "docs/performance.md", SCIENCE / "README.md"):
             self.assertIn(f"{fmt(median(values))} {unit}", path.read_text(encoding="utf-8"))
 
     def test_remaining_cost(self):

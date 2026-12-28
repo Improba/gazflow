@@ -1,11 +1,8 @@
 # Getting started
 
-This guide starts GazFlow locally and walks you through your first study.
-Without Docker, install the [desktop application](../deployment/README.md#desktop-application) and skip to step 4.
-To go further, [choose another study](parcours.md) or
-[review the calculation assumptions](science/README.md).
+For your first run, follow steps 1–4 and compare the daytime and peak cases on GasLib-11. If you have the [desktop application](../deployment/README.md#desktop-application), [start at step 4](#4-validate-a-nomination). The interface labels below match the French application.
 
-[Go directly to the calculation engine](#run-calculations-from-the-command-line)
+[Documentation](README.md) · [Choose a study](parcours.md) · [Command line](#run-calculations-from-the-command-line) · [Model assumptions](science/README.md) · [Shutdown](#shutdown)
 
 ## Prerequisites
 
@@ -96,6 +93,52 @@ Expand **Justification du moteur** to find the value and tolerance.
 These two tests use different assumptions.
 
 [Verification criteria and scope of proofs](science/model/08-nova.md)
+
+## 5. Follow a transient run
+
+1. Open **Étude transitoire**, choose the network and set the initial absolute pressure reference.
+2. Enter the duration in seconds. In **Demande au cours de la journée**, choose the withdrawal node and enter positive demand in kg/s. **Options avancées** provides access to the other conditions and the model.
+3. Leave **Résultats à conserver** blank to keep each accepted step. Enter **1** for the final state alone or **24** over **86 400 s** for one output per hour, from hour 1 to hour 24. The form accepts 1 to 10 000 results. Each requested time forces the solver to end a step. Outputs too close together may conflict with the minimum step. The summary reports extrema between outputs. Keep all steps to examine the detailed shape of the peak.
+4. Start the study and move through results with the slider. The counter distinguishes published results from accepted steps. If the run stops, the JSON archive contains the outputs already published, the reason for stopping and the time of the last accepted step, even between outputs.
+
+5. For a run with stations, open **Stations sur les pas acceptés** and expand each asset. Check the step count per mode and coverage of each flow. Record the time of the smallest margin and, if applicable, the first violation. Reaching a control limit can still satisfy the constraint. Older results may contain reports only for published outputs.
+
+For a first run, keep all accepted steps. Before reducing the output frequency, [check how much can happen between hourly readings](performance.md#sampling-and-time-step). For other configurations, see [model and time step settings](#set-the-model-and-time-step).
+
+## 6. Import, edit and archive
+
+**Réseau → Importer un réseau** accepts GasLib files, geospatial layers with their typed mapping or CSV tables. To try **Tables CSV**, select all eleven files from the [GasLib-11 example](testing/corpus/synthetic/tables-gaslib-11) together. Examine the flagged assumptions and click **Exporter les tables CSV** to retrieve the network and its steady-state conditions. After import, **Carte et révisions → Éditer** saves a revised typed topology. The revision is checked against the fingerprint of the open version.
+
+If **Minima d’entrée à vérifier** appears for a GasLib topology, verify the source of the bounds with the provider. Confirm the 0 barg interpretation or enter a confirmed absolute minimum for each asset. Exporting the review lets you reuse the decisions with the same topology and atmospheric pressure. The receipt shows the original values and applied minima. [GasLib-39 acceptance test](testing/corpus/README.md#gaslib-39-boundary-zero-diagnosis)
+
+To share the converted network, extract the ZIP and include
+`inlet_pressure_review.json`, if present, with the CSV files in **Tables CSV**.
+Check the row for each asset under **Déclaration externe**.
+Pressures are already in absolute Pa. The [declaration](architecture/import-tables.md#transferring-reviewed-minimum-pressures) omits the
+original justification text. Keep the `.scn` nominations and original
+GasLib review separately.
+
+In protected mode the Lecture and Validation roles can find history and diagnostics in **Carte et révisions → Révisions**. They can export tables and examine results. To run NoVa or approve an archived version, use the Validation or Administration role. [Interface permissions](testing/access-and-restore-d06.md)
+
+Select the network in **Carte et révisions → Éditer**. Use **Ajouter un nœud** to create a point, then check which component lacks a pressure reference. In **Ajouter un ouvrage**, connect the point to the network. Check absolute pressure bounds and coordinates. Try splitting a pipe, then click **Annuler la dernière action**. Compare the draft with the loaded version. **Enregistrer la révision** changes the current network for subsequent studies. Reopen an older revision to compare and edit it before saving.
+
+**Dossiers → Archives d’étude** lists recent runs. Search by network, type, status, short reference or identifier fragment. From the nomination, **Ouvrir dans les archives** opens the displayed result. Expand **Identifiant complet** in the selected study to obtain the reference to share. Paste a reference to open another saved result or open a JSON archive from your computer. An archived v1 result carries its historical model label. If the server rejects a new transient request, the previous result remains available in the archives. It disappears from the page to avoid attributing its data to the rejected request.
+
+To read the GasLib-40 comparison with unchanged demand, select the JSON produced by the independent reader under **Lire un fichier JSON GazFlow**. The local summary shows the stated preference or the reason the ranking remains open. The displayed quantities come from the file. Open **Provenance déclarée** to find the fingerprints of the setpoints and both logs to verify with the independent reader. [GasLib-40 protocol](science/validation/transient/b14/choix40.md)
+
+To review an **R23 free water and hydrate profile**, select the offline diagnostic JSON in the same field. Record distances from the pipe origin, free water status and hydrate status. Filter by hydrate status or pipe and check the reason for indeterminate sections. **Provenance déclarée** shows the model and observation fingerprint reported in the file. [Example and review scenario](testing/hydrates-e08-profile.md)
+
+## Shutdown
+
+Run this in a second terminal at the repository root.
+
+```bash
+./scripts/stop.sh
+```
+
+## More workflows
+
+[Change demand](#check-a-change-in-demand) · [Steady state](#calculate-a-steady-state) · [Command line](#run-calculations-from-the-command-line) · [Linepack recovery](#restore-linepack-using-source-setpoints) · [Measurement replay](#check-a-shift-after-an-interruption)
 
 ### Check a change in demand
 
@@ -295,14 +338,7 @@ repeat the calculation in direct mode. Compare margins, linepack and
 critical times. To [investigate a dip in linepack](science/validation/transient/b13/pointes/minima.md#identify-a-timestamp-to-examine-in-its-own-file), keep all step ends.
 [Local engine comparison protocol](science/validation/transient/b13/pointes/campagne/cli.md)
 
-## 5. Follow a transient run
-
-1. Open **Étude transitoire**, choose the network and set the initial absolute pressure reference.
-2. Enter the duration in seconds. In **Demande au cours de la journée**, choose the withdrawal node and enter positive demand in kg/s. **Options avancées** provides access to the other conditions and the model.
-3. Leave **Résultats à conserver** blank to keep each accepted step. Enter **1** for the final state alone or **24** over **86 400 s** for one output per hour, from hour 1 to hour 24. The form accepts 1 to 10 000 results. Each requested time forces the solver to end a step. Outputs too close together may conflict with the minimum step. The summary reports extrema between outputs. Keep all steps to examine the detailed shape of the peak.
-4. Start the study and move through results with the slider. The counter distinguishes published results from accepted steps. If the run stops, the JSON archive contains the outputs already published, the reason for stopping and the time of the last accepted step, even between outputs.
-
-5. For a run with stations, open **Stations sur les pas acceptés** and expand each asset. Check the step count per mode and coverage of each flow. Record the time of the smallest margin and, if applicable, the first violation. Reaching a control limit can still satisfy the constraint. Older results may contain reports only for published outputs.
+## Transient settings and transport plans
 
 ### Set the model and time step
 
@@ -424,35 +460,6 @@ Links to the archived run and map appear after verification. The map shows the t
 Choose the **Nœud observé** before clicking **Exporter le rapport comparatif**. The `pressure_comparison` block records the node, number of common times, both absolute pressures in Pa and their signed and absolute differences at the point of greatest discrepancy. Time is in elapsed seconds.
 
 In **Analyse des résultats**, open a constraint. The tabs retain the selected object and time. Check time and provenance, then choose **Carte temporelle**, **Courbes XY** or **Table et groupes**. If the time comes from the off-grid summary, read the minimum in the summary, then click **Revenir aux sorties publiées** to view the details actually available. The **Exporter le rapport comparatif** button preserves summaries and event coverage for both variants.
-
-## 6. Import, edit and archive
-
-**Réseau → Importer un réseau** accepts GasLib files, geospatial layers with their typed mapping or CSV tables. To try **Tables CSV**, select all eleven files from the [GasLib-11 example](testing/corpus/synthetic/tables-gaslib-11) together. Examine the flagged assumptions and click **Exporter les tables CSV** to retrieve the network and its steady-state conditions. After import, **Carte et révisions → Éditer** saves a revised typed topology. The revision is checked against the fingerprint of the open version.
-
-If **Minima d’entrée à vérifier** appears for a GasLib topology, verify the source of the bounds with the provider. Confirm the 0 barg interpretation or enter a confirmed absolute minimum for each asset. Exporting the review lets you reuse the decisions with the same topology and atmospheric pressure. The receipt shows the original values and applied minima. [GasLib-39 acceptance test](testing/corpus/README.md#gaslib-39-boundary-zero-diagnosis)
-
-To share the converted network, extract the ZIP and include
-`inlet_pressure_review.json`, if present, with the CSV files in **Tables CSV**.
-Check the row for each asset under **Déclaration externe**.
-Pressures are already in absolute Pa. The [declaration](architecture/import-tables.md#transferring-reviewed-minimum-pressures) omits the
-original justification text. Keep the `.scn` nominations and original
-GasLib review separately.
-
-In protected mode the Lecture and Validation roles can find history and diagnostics in **Carte et révisions → Révisions**. They can export tables and examine results. To run NoVa or approve an archived version, use the Validation or Administration role. [Interface permissions](testing/access-and-restore-d06.md)
-
-Select the network in **Carte et révisions → Éditer**. Use **Ajouter un nœud** to create a point, then check which component lacks a pressure reference. In **Ajouter un ouvrage**, connect the point to the network. Check absolute pressure bounds and coordinates. Try splitting a pipe, then click **Annuler la dernière action**. Compare the draft with the loaded version. **Enregistrer la révision** changes the current network for subsequent studies. Reopen an older revision to compare and edit it before saving.
-
-**Dossiers → Archives d’étude** lists recent runs. Search by network, type, status, short reference or identifier fragment. From the nomination, **Ouvrir dans les archives** opens the displayed result. Expand **Identifiant complet** in the selected study to obtain the reference to share. Paste a reference to open another saved result or open a JSON archive from your computer. An archived v1 result carries its historical model label. If the server rejects a new transient request, the previous result remains available in the archives. It disappears from the page to avoid attributing its data to the rejected request.
-
-To read the GasLib-40 comparison with unchanged demand, select the JSON produced by the independent reader under **Lire un fichier JSON GazFlow**. The local summary shows the stated preference or the reason the ranking remains open. The displayed quantities come from the file. Open **Provenance déclarée** to find the fingerprints of the setpoints and both logs to verify with the independent reader. [GasLib-40 protocol](science/validation/transient/b14/choix40.md)
-
-To review an **R23 free water and hydrate profile**, select the offline diagnostic JSON in the same field. Record distances from the pipe origin, free water status and hydrate status. Filter by hydrate status or pipe and check the reason for indeterminate sections. **Provenance déclarée** shows the model and observation fingerprint reported in the file. [Example and review scenario](testing/hydrates-e08-profile.md)
-
-## Shutdown
-
-```bash
-./scripts/stop.sh
-```
 
 ## Prepare a rupture drill
 
