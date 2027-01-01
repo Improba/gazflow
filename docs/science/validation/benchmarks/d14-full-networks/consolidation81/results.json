@@ -1,0 +1,313 @@
+{
+  "inputs": {
+    "after": {
+      "compressor_stations": 29,
+      "elements": 170,
+      "nodes": 135,
+      "pipes": 141,
+      "regulators": 0,
+      "resistors": 0,
+      "short_pipes": 0,
+      "valves": 0
+    },
+    "before": {
+      "compressor_stations": 29,
+      "elements": 170,
+      "nodes": 135,
+      "pipes": 141,
+      "regulators": 0,
+      "resistors": 0,
+      "short_pipes": 0,
+      "valves": 0
+    },
+    "budget_ms": 2000.0,
+    "bypass_directions": {},
+    "closed_elements": [],
+    "conditions_hash": "b3dcfda7d31c61c6d772ab049a0ac9cc1fc9a006c674fa91c0c21e0c26f0da76",
+    "dataset": "GasLib-135",
+    "input_hashes": {
+      "GasLib-135.cs": "712063f5800dfd26a801d41c4a969aaca6fe97791a9e46b961a35c3df46ceb71",
+      "GasLib-135.net": "bdc83a37183a2bb737b5799951f74ce429d0d1fb64ddaff88ca28546c6f058e7",
+      "GasLib-135.scn": "e8055a42be241aa2eae469d290ff920060049ee4a6d96722831079190a78f057"
+    },
+    "mass_boundaries": 104,
+    "network_hash": "98f7516faf926dbc2215f75359abdd66303f7c2de45a116b6a53f15c4f8b0b78",
+    "nomination": "nomination_1",
+    "pressure_boundaries": {
+      "source_1": 6000000.0
+    },
+    "rayon_threads": 1,
+    "reference_density_kg_m3": 0.7174442220849301,
+    "regulation_commands": {},
+    "scenario": "published_flows",
+    "station_commands": {
+      "compressorStation_1": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_10": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_11": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_12": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_13": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_14": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_15": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_16": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_17": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_18": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_19": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_2": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_20": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_21": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_22": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_23": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_24": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_25": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_26": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_27": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_28": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_29": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_3": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_4": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_5": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_6": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_7": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_8": {
+        "command": "forced_bypass"
+      },
+      "compressorStation_9": {
+        "command": "forced_bypass"
+      }
+    },
+    "study": "transient",
+    "worker_budget": 1
+  },
+  "binaries": {
+    "before": "f03cadb6e4b95c7039599c63c0e07f0c9246ad78b246b014fd56bc808ae2c578",
+    "after": "92ddaed6a1a501e83d72ac1dd95129a60323802817d60d0a3be00b43e8bed5d0"
+  },
+  "identities": {
+    "isothermal": {
+      "accepted_mode_changes": 0,
+      "accepted_steps": 288,
+      "cells": 3533,
+      "factorizations": 2,
+      "implicit_stages": 580,
+      "linepack_balance_error_kg": 6.975258847047305e-06,
+      "max_local_balance_error_kg_s": 7.1399609247418776e-12,
+      "max_local_relative_imbalance": 1.9674220684078953e-12,
+      "physical_pipes": 141,
+      "proof": {
+        "adaptive": true,
+        "estimator": "embedded",
+        "max_seconds": 300.0,
+        "pipe_storage": "isothermal",
+        "series_sha256": "5c09eb791e39abce2625aa4bdf952edffa1371837c1c8df806559658f2d9b30b"
+      },
+      "rejected_steps": 0,
+      "simulated_seconds": 86400.0,
+      "station_modes_at_end": {
+        "compressorStation_1": "bypass",
+        "compressorStation_10": "bypass",
+        "compressorStation_11": "bypass",
+        "compressorStation_12": "bypass",
+        "compressorStation_13": "bypass",
+        "compressorStation_14": "bypass",
+        "compressorStation_15": "bypass",
+        "compressorStation_16": "bypass",
+        "compressorStation_17": "bypass",
+        "compressorStation_18": "bypass",
+        "compressorStation_19": "bypass",
+        "compressorStation_2": "bypass",
+        "compressorStation_20": "bypass",
+        "compressorStation_21": "bypass",
+        "compressorStation_22": "bypass",
+        "compressorStation_23": "bypass",
+        "compressorStation_24": "bypass",
+        "compressorStation_25": "bypass",
+        "compressorStation_26": "bypass",
+        "compressorStation_27": "bypass",
+        "compressorStation_28": "bypass",
+        "compressorStation_29": "bypass",
+        "compressorStation_3": "bypass",
+        "compressorStation_4": "bypass",
+        "compressorStation_5": "bypass",
+        "compressorStation_6": "bypass",
+        "compressorStation_7": "bypass",
+        "compressorStation_8": "bypass",
+        "compressorStation_9": "bypass"
+      },
+      "terminal_state_hash": "e50bfaeff4c8aaf73f9fe89f93f26e26fba2d593ffbf915d985b19a6d077ed27"
+    },
+    "thermal_relaxation": {
+      "accepted_mode_changes": 0,
+      "accepted_steps": 288,
+      "cells": 3533,
+      "factorizations": 4,
+      "implicit_stages": 580,
+      "linepack_balance_error_kg": -1.0683848306394794e-07,
+      "max_local_balance_error_kg_s": 3.745379427064731e-12,
+      "max_local_relative_imbalance": 2.0230655407396347e-12,
+      "physical_pipes": 141,
+      "proof": {
+        "adaptive": true,
+        "estimator": "embedded",
+        "max_seconds": 300.0,
+        "pipe_storage": "thermal_relaxation",
+        "series_sha256": "336bca798b6b59b328b60003af4e95bca14186da7dae58b8503b5816d9e135f3"
+      },
+      "rejected_steps": 0,
+      "simulated_seconds": 86400.0,
+      "station_modes_at_end": {
+        "compressorStation_1": "bypass",
+        "compressorStation_10": "bypass",
+        "compressorStation_11": "bypass",
+        "compressorStation_12": "bypass",
+        "compressorStation_13": "bypass",
+        "compressorStation_14": "bypass",
+        "compressorStation_15": "bypass",
+        "compressorStation_16": "bypass",
+        "compressorStation_17": "bypass",
+        "compressorStation_18": "bypass",
+        "compressorStation_19": "bypass",
+        "compressorStation_2": "bypass",
+        "compressorStation_20": "bypass",
+        "compressorStation_21": "bypass",
+        "compressorStation_22": "bypass",
+        "compressorStation_23": "bypass",
+        "compressorStation_24": "bypass",
+        "compressorStation_25": "bypass",
+        "compressorStation_26": "bypass",
+        "compressorStation_27": "bypass",
+        "compressorStation_28": "bypass",
+        "compressorStation_29": "bypass",
+        "compressorStation_3": "bypass",
+        "compressorStation_4": "bypass",
+        "compressorStation_5": "bypass",
+        "compressorStation_6": "bypass",
+        "compressorStation_7": "bypass",
+        "compressorStation_8": "bypass",
+        "compressorStation_9": "bypass"
+      },
+      "terminal_state_hash": "9294cba8cf7cdf112383d5b0fa49760f6b9785a192f7a30e1c70c8006b907f59"
+    }
+  },
+  "samples": {
+    "isothermal": {
+      "before": [
+        8589.995491,
+        8028.048183999999,
+        9481.767527,
+        9269.08099,
+        10168.073852,
+        8855.825481,
+        8130.090499999999,
+        9811.686276
+      ],
+      "after": [
+        8206.510587,
+        7454.931561,
+        8109.317276000001,
+        7948.264015000001,
+        9466.510632,
+        9087.401356999999,
+        8460.273074,
+        8022.2245379999995
+      ],
+      "paired_ratio_min_median_max": [
+        0.8176193482279253,
+        0.9298070230925759,
+        1.0406124106490575
+      ],
+      "median_ms": {
+        "before": 9062.453235500001,
+        "after": 8157.913931500001
+      },
+      "within_budget": false,
+      "within_regression_limit": true
+    },
+    "thermal_relaxation": {
+      "before": [
+        12394.033491,
+        17812.716091,
+        16517.871493000002,
+        15969.854175,
+        15818.655376,
+        12889.534267,
+        11858.803135,
+        12048.03308
+      ],
+      "after": [
+        10103.488725,
+        15280.065391,
+        12484.368932000001,
+        15116.386206,
+        16863.432722999998,
+        12073.582006,
+        10977.516507,
+        12164.426487
+      ],
+      "paired_ratio_min_median_max": [
+        0.7558097868294149,
+        0.9311907781960712,
+        1.066047165335249
+      ],
+      "median_ms": {
+        "before": 14354.0948215,
+        "after": 12324.397709500001
+      },
+      "within_budget": false,
+      "within_regression_limit": true
+    }
+  }
+}

@@ -4,6 +4,23 @@
 
 Start by [choosing a check](#choosing-a-check) and identifying [what the evidence supports](#types-of-evidence-and-scope-of-acceptance-tests). For each case, compare the inputs, reference, tolerance and observed result. The dated reports below preserve both accepted and rejected runs.
 
+## Work packages 76 to 81
+
+See the [local acceptance plan](../../plans/consolidation-76-81.md) and
+[regression tests](../../testing/regression77.md). Reproducing a failed
+physical check can pass a software regression test.
+
+| Check | Evidence | Result and scope |
+|---|---|---|
+| [Generated networks](generated78/README.md) | Representation and similarity on 24 constructed acoustic cases | All 72 changes of orientation or name pass. At the original tolerance, 47 of 48 geometric comparisons and all 24 inverted loads exceed the absolute budgets. |
+| [Tighter Newton control](generated78/tolerance.md) | Repeat with a relative tolerance of 10⁻¹⁰ | All 53 available similarity and inverted-load pairs pass. 19 pairs are unavailable. On the common subset, 273 of 406 free signals exceed 5% at both tolerances. |
+| [Wave prediction](generated78/README.md#accuracy-against-the-delay-solution) | Independent analytical delay solution | All 24 cases exceed 1 g inventory error. At least one free signal exceeds 5% in every case. |
+| [Five-run memory](../model/memory79.md) | Same code, two retention policies in separate processes | Normalised reports agree. Peak resident memory falls by 75.5% and 81.6% on the two trees. |
+| [Rapid manoeuvres](precision80/README.md) | Numerical comparison and independent wave solution on five cases | Refining space and time together from D to E improves all 55 signals. On E, 22 exceed 5% and all five inventories exceed 1 g. |
+
+These comparisons do not provide field validation. The wave solutions
+assume an ideal, isothermal and frictionless gas without convection.
+
 ## Work packages 67 to 74
 
 The [campaign protocol](../../plans/qualification-67-74.md) defines separate acceptance criteria.

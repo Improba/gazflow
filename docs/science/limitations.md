@@ -18,6 +18,13 @@ histories and continuous commands. Agreement cannot exclude a peak
 between two fine dates. A [compact replay](model/memory79.md) discards
 intermediate samples after observing them and cannot serve as that history.
 
+On [generated acoustic networks](validation/generated78/README.md), the
+same representation checks can pass while geometric similarity fails.
+[Tightening Newton](validation/generated78/tolerance.md) helps available
+comparisons but interrupts 24 of 168 runs and leaves the same number of
+analytical signal failures on the common subset. Always report missing
+comparisons separately.
+
 [Local refinement](../architecture/refinement71.md) is optional. A step ceiling
 can conflict with the mesh-dependent lower bound. Composition refinement ranks
 pipes in the initial steady state. A later reversal can redirect a front

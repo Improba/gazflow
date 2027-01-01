@@ -70,6 +70,10 @@ simulations with phase timing disabled. It distinguishes the 2 s target,
 the relative 20% check between versions and the limitations of comparison
 with SIMONE.
 
+The [passive layout comparison](consolidation81/README.md) measures a
+single worker with two pipe storage laws on GasLib-135. The full series
+digests match between builds. Both median durations remain above 2 s.
+
 ## Successive engine comparisons
 
 The [compact residual calculation](residus-compacts.md) separates the four balance values

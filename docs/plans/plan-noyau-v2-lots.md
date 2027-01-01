@@ -1,5 +1,11 @@
 # Core plan v2 - work packages
 
+**Work packages 76 to 81.** The [consolidation campaign](consolidation-76-81.md)
+covers the transient controller, regression assertions, generated networks,
+compact refinement histories, rapid reversals and layout reuse. All six
+packages have local results. [Analytical wave accuracy and scaling](../science/validation/README.md#work-packages-76-to-81)
+and the two-second time target remain open.
+
 **Work packages 67 to 74.** The [generality campaign](qualification-67-74.md)
 covers restart eligibility, separate grid controls, reserved wave tests, CPU
 limits, request options, demonstration data, generated results and native

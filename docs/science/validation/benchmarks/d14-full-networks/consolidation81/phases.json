@@ -1,0 +1,236 @@
+{
+  "binaries": {
+    "before": "b57f96a2d73c0eee154906015347356d3da50708e7d8f7bd1be535be5f0b5b0c",
+    "after": "1f752f0289af164f90bd317fb98ebf80416950cd0636beb5d98a16d4d2a3af07"
+  },
+  "samples": {
+    "isothermal": {
+      "before": {
+        "calls_ns": {
+          "assembly": [
+            1676,
+            5605214207
+          ],
+          "assembly_jacobian": [
+            584,
+            3441961716
+          ],
+          "assembly_residual": [
+            1092,
+            2161994800
+          ],
+          "factorization": [
+            2,
+            4763050
+          ],
+          "history": [
+            580,
+            841421314
+          ],
+          "linear_solve": [
+            1160,
+            258139580
+          ],
+          "newton_predicted_trial": [
+            570,
+            3371775464
+          ],
+          "newton_total": [
+            580,
+            6221147006
+          ],
+          "preparation": [
+            580,
+            587475852
+          ],
+          "results": [
+            580,
+            1970039083
+          ],
+          "state": [
+            580,
+            475462357
+          ],
+          "symbolic": [
+            2,
+            4626779
+          ]
+        },
+        "gerg_evaluations": 580,
+        "sample_bytes": 395028971,
+        "samples_sha256": "32e5c7abb48d52dc164459b9dd3f30dd2d299dab3339b58a5bcd64f390abdc6e",
+        "serialization_ms": 1097.1983599999999
+      },
+      "after": {
+        "calls_ns": {
+          "assembly": [
+            1676,
+            5034294762
+          ],
+          "assembly_jacobian": [
+            584,
+            3166800048
+          ],
+          "assembly_residual": [
+            1092,
+            1866355788
+          ],
+          "factorization": [
+            2,
+            8499682
+          ],
+          "history": [
+            580,
+            801261621
+          ],
+          "linear_solve": [
+            1160,
+            258763210
+          ],
+          "newton_predicted_trial": [
+            570,
+            3078519949
+          ],
+          "newton_total": [
+            580,
+            5642885865
+          ],
+          "preparation": [
+            580,
+            277700630
+          ],
+          "results": [
+            580,
+            1930757453
+          ],
+          "state": [
+            580,
+            354099721
+          ],
+          "symbolic": [
+            2,
+            8139202
+          ]
+        },
+        "gerg_evaluations": 580,
+        "sample_bytes": 395028971,
+        "samples_sha256": "32e5c7abb48d52dc164459b9dd3f30dd2d299dab3339b58a5bcd64f390abdc6e",
+        "serialization_ms": 854.476677
+      }
+    },
+    "thermal_relaxation": {
+      "before": {
+        "calls_ns": {
+          "assembly": [
+            1733,
+            5877858168
+          ],
+          "assembly_jacobian": [
+            586,
+            3059784938
+          ],
+          "assembly_residual": [
+            1147,
+            2816832667
+          ],
+          "factorization": [
+            4,
+            9677841
+          ],
+          "history": [
+            580,
+            2464483854
+          ],
+          "linear_solve": [
+            1160,
+            194065741
+          ],
+          "newton_predicted_trial": [
+            569,
+            2972815093
+          ],
+          "newton_total": [
+            580,
+            6395892929
+          ],
+          "preparation": [
+            580,
+            496286352
+          ],
+          "results": [
+            580,
+            1655197526
+          ],
+          "state": [
+            580,
+            668078804
+          ],
+          "symbolic": [
+            2,
+            5005311
+          ]
+        },
+        "gerg_evaluations": 1669,
+        "sample_bytes": 443144828,
+        "samples_sha256": "2f8d3289d4aeac2cfacfa3846edaaf553c3bd4b4c0125ba367f83b69b2101101",
+        "serialization_ms": 1265.7986270000001
+      },
+      "after": {
+        "calls_ns": {
+          "assembly": [
+            1733,
+            5998016024
+          ],
+          "assembly_jacobian": [
+            586,
+            3146503803
+          ],
+          "assembly_residual": [
+            1147,
+            2850315719
+          ],
+          "factorization": [
+            4,
+            14550016
+          ],
+          "history": [
+            580,
+            2674868058
+          ],
+          "linear_solve": [
+            1160,
+            208718080
+          ],
+          "newton_predicted_trial": [
+            569,
+            3030599540
+          ],
+          "newton_total": [
+            580,
+            6548364637
+          ],
+          "preparation": [
+            580,
+            237326771
+          ],
+          "results": [
+            580,
+            1740544194
+          ],
+          "state": [
+            580,
+            693855189
+          ],
+          "symbolic": [
+            2,
+            6954465
+          ]
+        },
+        "gerg_evaluations": 1669,
+        "sample_bytes": 443144828,
+        "samples_sha256": "2f8d3289d4aeac2cfacfa3846edaaf553c3bd4b4c0125ba367f83b69b2101101",
+        "serialization_ms": 1429.045085
+      }
+    }
+  }
+}

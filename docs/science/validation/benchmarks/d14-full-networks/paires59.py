@@ -28,10 +28,11 @@ def schedule(pairs, arms=ARMS):
                     yield law, estimator, pair, arm
 
 
-def measure(binary, key):
+def measure(binary, key, *, workers=2):
     law, estimator, _, arm = key
     env = {k: v for k, v in os.environ.items() if not k.startswith("GAZFLOW_D14_")}
     env.update(SETTINGS, GAZFLOW_D14_PIPE_STORAGE=law, GAZFLOW_D14_ESTIMATOR=estimator)
+    env.update(GAZFLOW_D14_WORKERS=str(workers), RAYON_NUM_THREADS=str(workers))
     if arm != "default":
         env["GAZFLOW_D14_NEWTON"] = arm
     binary_hash = sha256(binary.read_bytes()).hexdigest()
@@ -47,7 +48,7 @@ def measure(binary, key):
                 elapsed_s=elapsed, cpu_s=usage.ru_utime + usage.ru_stime, peak_rss_kib=usage.ru_maxrss)
 
 
-def inspect_run(row, key, *, check_default=False):
+def inspect_run(row, key, *, check_default=False, workers=2):
     law, estimator, _, arm = key
     require(tuple(row["key"]) == key, f"{key} ordre des paires incohérent")
     inputs = row["record"].copy()
@@ -64,7 +65,7 @@ def inspect_run(row, key, *, check_default=False):
     stations = inputs["station_commands"]
     require(inputs["dataset"] == "GasLib-135" and inputs["study"] == "transient"
             and inputs["scenario"] == "published_flows" and inputs["nomination"] == "nomination_1"
-            and inputs["worker_budget"] == inputs["rayon_threads"] == 2
+            and inputs["worker_budget"] == inputs["rayon_threads"] == workers
             and inputs["pressure_boundaries"] == {"source_1": 6e6} and inputs["mass_boundaries"] == 104
             and len(stations) == 29 and all(v["command"] == "forced_bypass" for v in stations.values())
             and detail["station_modes_at_end"] == dict.fromkeys(stations, "bypass")

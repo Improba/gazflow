@@ -6,6 +6,13 @@
 
 Start with the same network revision, demand, station controls, gas properties and time step policy. Compare the resulting pressures, delivered flows and final linepack before comparing speed. Record the processor, [thread limit](../deployment/README.md#thread-count), solver revision and whether initialization, setpoint search and export are timed.
 
+The [single-worker comparison](science/validation/benchmarks/d14-full-networks/consolidation81/README.md)
+checks complete GasLib-135 trajectories before comparing time. Median
+paired time fell by about 7% for both storage laws on the test host.
+Both variants still exceed the 2 s target. For five-run refinement, the
+[compact Rust diagnostic](science/model/memory79.md) reduces peak resident
+memory by 75.5% and 81.6% on two constructed networks.
+
 The [native triangle protocol](plans/qualification-67-74.md#native-architecture-protocol)
 compares complete processes on two Linux architectures. One process solves
 ten cases, each lasting one simulated day. Its timings have a different scope

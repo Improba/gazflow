@@ -40,6 +40,13 @@ solver tests, nominations, connector replays and HTTP contracts.
 
 To replay a specific task, start from the [usage deviations](../plans/ecarts-simone.md). The [acceptance test R12](observation-prevision-r12.md) follows a hidden pressure and a hourly forecast. The [acceptance test C10](transport-plan-c10.md) verifies that two plans provide the same service before comparing their costs.
 
+## Transient regression tests
+
+The [regression guide](regression77.md) distinguishes historical observations
+from executable error limits. The [local campaign](../plans/consolidation-76-81.md)
+links the generated networks, rapid manoeuvres and memory tests. Keep the
+long replays and paired measurements off the hosted runner.
+
 ## Check the form and local calculation
 
 The [three examples](../quickstart.md#run-calculations-from-the-command-line) use GasLib-11. The `cargo test --locked -p gazflow-server --features nlp-ipopt --test stationary_service --test offline_transient` suite within the `back` container verifies, in particular, that a nomination replay matches the HTTP archive after normalizing execution identifier values.
