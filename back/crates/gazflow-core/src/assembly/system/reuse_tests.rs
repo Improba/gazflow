@@ -10,7 +10,7 @@ use crate::{
         integrator::{INITIAL_BDF_WEIGHT, StageScheme},
         pipe::PipeHistory,
     },
-    units::Temperature,
+    units::{Pressure, Temperature},
 };
 use serde_json::json;
 
@@ -47,7 +47,7 @@ fn fixture() -> (Network, SimulationConditions, TransientState) {
 }
 
 #[test]
-fn same_layout_recycles_only_work_arrays_and_uses_absolute_history() {
+fn same_layout_reuses_cells_and_work_arrays_but_reads_absolute_history() {
     let (network, conditions, latest) = fixture();
     let mut initial = latest.clone();
     initial.pipes.get_mut("p").unwrap()[0].pressure_pa_abs = 3000011.;
@@ -79,6 +79,58 @@ fn same_layout_recycles_only_work_arrays_and_uses_absolute_history() {
     let first = prepare(&mut layout);
     let next = prepare(&mut layout);
     let fresh = prepare(&mut LayoutCache::default());
+    assert!(Arc::ptr_eq(&first.cells, &next.cells));
+    assert!(!Arc::ptr_eq(&first.cells, &fresh.cells));
+    let interior = topology.groups.len();
+    assert!(Arc::ptr_eq(
+        &first.points[interior].id,
+        &next.points[interior].id
+    ));
+    // A changed boundary value must reach the new points without
+    // invalidating immutable cells or modifying a previously bound system.
+    let mut changed = conditions.clone();
+    changed
+        .pressure_pa_abs
+        .insert("a".into(), Pressure::from_pascals(3.2e6).unwrap());
+    let topology2 = structure::build_transient(&network, &changed, false).unwrap();
+    let rebound = System::prepare_transient(
+        &network,
+        &topology2,
+        &config,
+        &options,
+        &changed,
+        &latest,
+        None,
+        Some(&mut layout),
+    )
+    .unwrap();
+    assert!(Arc::ptr_eq(&first.cells, &rebound.cells));
+    let anchor = topology.node_group[0];
+    assert_eq!(
+        first.points[anchor].pressure_fixed,
+        3e6 / first.pressure_ref
+    );
+    assert_eq!(
+        rebound.points[anchor].pressure_fixed,
+        3.2e6 / rebound.pressure_ref
+    );
+
+    // An equal network with a different discretization needs a fresh binding.
+    let mut refined = config.clone();
+    refined.hydraulic.max_cell_length_m = Some(500.);
+    let finer = System::prepare_transient(
+        &network,
+        &topology,
+        &refined,
+        &options,
+        &conditions,
+        &latest,
+        None,
+        Some(&mut layout),
+    )
+    .unwrap();
+    assert_eq!(finer.cells.len(), 4);
+    assert!(!Arc::ptr_eq(&first.cells, &finer.cells));
     // One interior pressure row and one extra outlet row, even on a cache hit.
     for system in [&first, &next, &fresh] {
         let mask = &system.transient.as_ref().unwrap().continuity_rows;

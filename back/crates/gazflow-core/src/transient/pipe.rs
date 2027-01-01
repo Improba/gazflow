@@ -328,7 +328,7 @@ pub fn euler_box_with_momentum<R: Real, E: Eos + ?Sized>(
     box_with_forcing(
         cell,
         current,
-        PipeForcing::euler(previous, None, seconds),
+        &PipeForcing::euler(previous, None, seconds),
         gas,
         model,
         None,
@@ -377,8 +377,8 @@ impl PipeForcing {
         self
     }
 
-    pub(crate) fn storage(&self) -> [StorageLaw; 2] {
-        self.storage
+    pub(crate) fn storage(&self) -> &[StorageLaw; 2] {
+        &self.storage
     }
 
     pub fn equilibrium(history: PipeHistory) -> Self {
@@ -438,7 +438,7 @@ impl PipeForcing {
     }
 
     fn density_change<R: Real>(
-        self,
+        &self,
         current: [R; 2],
         density: [R; 2],
         ideal_chi: Option<f64>,
@@ -538,7 +538,7 @@ pub(crate) fn previous_momentum_rate<E: Eos + ?Sized>(
 pub(crate) fn box_with_forcing<R: Real, E: Eos + ?Sized>(
     cell: &PipeCell,
     current: PipePorts<R>,
-    forcing: PipeForcing,
+    forcing: &PipeForcing,
     gas: &IsothermalGas<'_, E>,
     model: MomentumModel,
     cached: Option<&PipeSpatial>,
@@ -685,7 +685,7 @@ mod tests {
         for convective in [false, true] {
             let model = MomentumModel::Inertial { convective };
             let evaluate = |forcing, previous: Option<&PipeSpatial>| {
-                box_with_forcing(&cell, ports, forcing, &gas, model, previous)
+                box_with_forcing(&cell, ports, &forcing, &gas, model, previous)
             };
             let (cold, mut cache) = evaluate(base, None).unwrap();
             let (heated, _) = evaluate(warm(5.), None).unwrap();

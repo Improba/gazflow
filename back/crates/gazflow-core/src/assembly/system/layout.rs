@@ -3,7 +3,7 @@
 //! Between two stages of one study the boundary values, the previous state and the step change,
 //! while the cells, the unknowns, their labels, the sparse pattern and the scatter slots depend
 //! only on the topology and on the shape of the station laws. The first stage builds them; the
-//! next ones copy them after checking that every input of that construction is unchanged.
+//! next ones reuse them after checking that every input of that construction is unchanged.
 
 use std::{collections::BTreeMap, ops::Range, sync::Arc};
 
@@ -132,11 +132,19 @@ struct SkeletonCell {
     law: SkeletonLaw,
 }
 
+// Pipe and resistance laws contain only immutable network data. Keep the
+// bound cells (including scatter slots) when no device needs rebinding.
+// Mixed layouts must still reconstruct the active laws on every stage.
+enum CachedCells {
+    Fixed(Arc<Vec<Cell>>),
+    Rebind(Vec<SkeletonCell>),
+}
+
 struct Skeleton {
     key: Key,
     group_count: usize,
     internal_points: Vec<Point>,
-    cells: Vec<SkeletonCell>,
+    cells: CachedCells,
     cell_ranges: Vec<(usize, Range<usize>)>,
     labels: Arc<Vec<String>>,
     unknowns: Arc<Vec<String>>,
@@ -149,7 +157,8 @@ struct Skeleton {
 /// The reusable part of a prepared system.
 pub(super) struct Layout {
     pub points: Vec<Point>,
-    pub cells: Vec<Cell>,
+    pub cells: Arc<Vec<Cell>>,
+    pub has_retained_active: bool,
     pub cell_ranges: Vec<(usize, Range<usize>)>,
     pub labels: Arc<Vec<String>>,
     pub unknowns: Arc<Vec<String>>,
@@ -178,42 +187,49 @@ impl LayoutCache {
             return None;
         }
         points.extend(skeleton.internal_points.iter().cloned());
-        let mut cells = Vec::with_capacity(skeleton.cells.len());
-        for cell in &skeleton.cells {
-            let law = match &cell.law {
-                SkeletonLaw::Pipe(pipe) => Law::Pipe(*pipe),
-                SkeletonLaw::Resistance(resistance) => Law::Resistance(*resistance),
-                SkeletonLaw::Active => {
-                    let law = active
-                        .remove(&cell.element)
-                        .expect("prepared active device");
-                    if matches!(law, ActiveDevice::Cv { effective_cv, .. } if effective_cv > 0.0)
-                        && !flow_ref.powi(2).is_finite()
-                    {
-                        return Some(Err(PreparationError::new(
-                            "invalid Cv flow reference scale",
-                            vec![network.elements[cell.element].link().id.clone()],
-                        )));
-                    }
-                    Law::Active(law)
+        let cells = match &skeleton.cells {
+            CachedCells::Fixed(cells) => Arc::clone(cells),
+            CachedCells::Rebind(templates) => {
+                let mut cells = Vec::with_capacity(templates.len());
+                for cell in templates {
+                    let law = match &cell.law {
+                        SkeletonLaw::Pipe(pipe) => Law::Pipe(*pipe),
+                        SkeletonLaw::Resistance(resistance) => Law::Resistance(*resistance),
+                        SkeletonLaw::Active => {
+                            let law = active
+                                .remove(&cell.element)
+                                .expect("prepared active device");
+                            if matches!(law, ActiveDevice::Cv { effective_cv, .. } if effective_cv > 0.0)
+                                && !flow_ref.powi(2).is_finite()
+                            {
+                                return Some(Err(PreparationError::new(
+                                    "invalid Cv flow reference scale",
+                                    vec![network.elements[cell.element].link().id.clone()],
+                                )));
+                            }
+                            Law::Active(law)
+                        }
+                        SkeletonLaw::Station(shape) => {
+                            let law = stations.remove(&cell.element).expect("prepared station");
+                            Law::Station(Box::new(StationBlock::from_shape(law, shape)))
+                        }
+                    };
+                    cells.push(Cell {
+                        element: cell.element,
+                        local_index: cell.local_index,
+                        from: cell.from,
+                        to: cell.to,
+                        law,
+                        slots: cell.slots.clone(),
+                    });
                 }
-                SkeletonLaw::Station(shape) => {
-                    let law = stations.remove(&cell.element).expect("prepared station");
-                    Law::Station(Box::new(StationBlock::from_shape(law, shape)))
-                }
-            };
-            cells.push(Cell {
-                element: cell.element,
-                local_index: cell.local_index,
-                from: cell.from,
-                to: cell.to,
-                law,
-                slots: cell.slots.clone(),
-            });
-        }
+                Arc::new(cells)
+            }
+        };
         Some(Ok(Layout {
             points: std::mem::take(points),
             cells,
+            has_retained_active: matches!(skeleton.cells, CachedCells::Rebind(_)),
             cell_ranges: skeleton.cell_ranges.clone(),
             labels: Arc::clone(&skeleton.labels),
             unknowns: Arc::clone(&skeleton.unknowns),
@@ -234,23 +250,29 @@ impl LayoutCache {
             key,
             group_count,
             internal_points: system.points[group_count..].to_vec(),
-            cells: system
-                .cells
-                .iter()
-                .map(|cell| SkeletonCell {
-                    element: cell.element,
-                    local_index: cell.local_index,
-                    from: cell.from,
-                    to: cell.to,
-                    slots: cell.slots.clone(),
-                    law: match &cell.law {
-                        Law::Pipe(pipe) => SkeletonLaw::Pipe(*pipe),
-                        Law::Resistance(resistance) => SkeletonLaw::Resistance(*resistance),
-                        Law::Active(_) => SkeletonLaw::Active,
-                        Law::Station(block) => SkeletonLaw::Station(block.shape()),
-                    },
-                })
-                .collect(),
+            cells: if system.has_retained_active {
+                CachedCells::Rebind(
+                    system
+                        .cells
+                        .iter()
+                        .map(|cell| SkeletonCell {
+                            element: cell.element,
+                            local_index: cell.local_index,
+                            from: cell.from,
+                            to: cell.to,
+                            slots: cell.slots.clone(),
+                            law: match &cell.law {
+                                Law::Pipe(pipe) => SkeletonLaw::Pipe(*pipe),
+                                Law::Resistance(resistance) => SkeletonLaw::Resistance(*resistance),
+                                Law::Active(_) => SkeletonLaw::Active,
+                                Law::Station(block) => SkeletonLaw::Station(block.shape()),
+                            },
+                        })
+                        .collect(),
+                )
+            } else {
+                CachedCells::Fixed(Arc::clone(&system.cells))
+            },
             cell_ranges: system.cell_ranges.clone(),
             labels: Arc::clone(&system.labels),
             unknowns: Arc::clone(&system.unknowns),
@@ -268,6 +290,7 @@ pub(super) fn assert_same_layout(reused: &System<'_>, fresh: &System<'_>) {
     assert_eq!(reused.labels, fresh.labels);
     assert_eq!(reused.unknowns, fresh.unknowns);
     assert_eq!(reused.pressure_count, fresh.pressure_count);
+    assert_eq!(reused.has_retained_active, fresh.has_retained_active);
     assert_eq!(reused.cell_ranges, fresh.cell_ranges);
     assert_eq!(reused.storage_slots, fresh.storage_slots);
     assert_eq!(reused.transient, fresh.transient);
@@ -287,7 +310,7 @@ pub(super) fn assert_same_layout(reused: &System<'_>, fresh: &System<'_>) {
         assert_eq!(a.injection.to_bits(), b.injection.to_bits());
     }
     assert_eq!(reused.cells.len(), fresh.cells.len());
-    for (a, b) in reused.cells.iter().zip(&fresh.cells) {
+    for (a, b) in reused.cells.iter().zip(fresh.cells.iter()) {
         assert_eq!(
             (a.element, a.local_index, a.from, a.to),
             (b.element, b.local_index, b.from, b.to)

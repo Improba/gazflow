@@ -226,7 +226,7 @@ fn pseudo_time_can_open_a_blocked_loaded_zone_without_restarting_cold() {
         let column = system
             .points
             .iter()
-            .find(|candidate| candidate.id == point)
+            .find(|candidate| candidate.id.as_ref() == point)
             .unwrap()
             .column
             .unwrap();

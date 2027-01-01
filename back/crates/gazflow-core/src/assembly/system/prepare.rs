@@ -217,22 +217,20 @@ impl<'a> System<'a> {
                 adjustments.insert(id.as_str(), *value);
             }
         }
-        let mut points = Vec::new();
-        let mut labels = Vec::new();
+        let mut points = Vec::with_capacity(structure.groups.len());
+        let mut free_groups = 0;
         for (group, members) in structure.groups.iter().enumerate() {
             let id = members
                 .iter()
                 .map(|&node| &network.nodes[node].id)
                 .min()
                 .unwrap()
-                .clone();
+                .as_str();
             let fixed = structure.fixed_pressure_pa.get(&group).copied();
-            let column = fixed.is_none().then_some(labels.len());
-            if fixed.is_none() {
-                labels.push(format!("mass balance at {id}"));
-            }
+            let column = fixed.is_none().then_some(free_groups);
+            free_groups += usize::from(column.is_some());
             points.push(Point {
-                id,
+                id: id.into(),
                 column,
                 pressure_fixed: fixed.unwrap_or(pressure_ref) / pressure_ref,
                 injection: structure.injection_kg_s[group] / flow_ref,
@@ -320,10 +318,6 @@ impl<'a> System<'a> {
         }) {
             let reused = reused?;
             check_cell_gases(&reused.cells)?;
-            let has_retained_active = reused
-                .cells
-                .iter()
-                .any(|cell| matches!(cell.law, Law::Active(_) | Law::Station(_)));
             let system = Self {
                 network,
                 structure,
@@ -338,7 +332,7 @@ impl<'a> System<'a> {
                 active_without_cells,
                 stations_without_cells,
                 station_sharing: Vec::new(),
-                has_retained_active,
+                has_retained_active: reused.has_retained_active,
                 pressure_count: reused.pressure_count,
                 labels: reused.labels,
                 unknowns: reused.unknowns,
@@ -361,6 +355,13 @@ impl<'a> System<'a> {
                 layout::assert_same_layout(&system, &fresh);
             }
             return Ok(system);
+        }
+        // The reused layout already owns all equation labels.
+        let mut labels = Vec::with_capacity(free_groups);
+        for point in &points {
+            if point.column.is_some() {
+                labels.push(format!("mass balance at {}", point.id));
+            }
         }
         let pending = layout
             .as_ref()
@@ -405,7 +406,7 @@ impl<'a> System<'a> {
                             let point = points.len();
                             let id = format!("{}[{}]", link.id, index + 1);
                             points.push(Point {
-                                id: id.clone(),
+                                id: Arc::from(id.as_str()),
                                 column: Some(labels.len()),
                                 pressure_fixed: 1.0,
                                 injection: 0.0,
@@ -623,7 +624,7 @@ impl<'a> System<'a> {
                 node_composition,
                 assembly: config.assembly,
                 points,
-                cells,
+                cells: Arc::new(cells),
                 cell_ranges,
                 transient: transient.map(Arc::new),
                 active_without_cells,
@@ -706,7 +707,7 @@ impl<'a> System<'a> {
             node_composition,
             assembly: config.assembly,
             points,
-            cells,
+            cells: Arc::new(cells),
             cell_ranges,
             transient: transient.map(Arc::new),
             active_without_cells,

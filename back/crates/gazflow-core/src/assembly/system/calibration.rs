@@ -99,7 +99,7 @@ impl System<'_> {
                     .map_err(|why| why.to_string())?
                     .unwrap_or(rhs);
                 let mut transfers = BTreeMap::new();
-                for cell in &self.cells {
+                for cell in self.cells.iter() {
                     if let Law::Station(station) = &cell.law {
                         let [discharge, fuel] = station
                             .balance_tangent(&evaluation.station[station.index], &state_tangent);

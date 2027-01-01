@@ -151,7 +151,7 @@ impl BoxCell {
         system: &System<'_>,
         cell: &Cell,
         state: &[f64],
-        forcing: PipeForcing,
+        forcing: &PipeForcing,
         work: BoxWork<'_>,
     ) -> Result<BoxResidual, String> {
         let Law::Pipe(pipe) = &cell.law else {
@@ -1007,7 +1007,7 @@ impl System<'_> {
         let average = |[left, right]: [f64; 2]| 0.5 * (left + right);
         let mass_scale = seconds * self.flow_ref;
         let momentum_scale = seconds * self.pressure_ref.powi(2);
-        for (box_cell, cell) in layout.cells.iter().zip(&self.cells) {
+        for (box_cell, cell) in layout.cells.iter().zip(self.cells.iter()) {
             let (Some(box_cell), Law::Pipe(pipe)) = (box_cell, &cell.law) else {
                 continue;
             };

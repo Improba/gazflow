@@ -248,7 +248,7 @@ fn active_mode(
 
 #[derive(Clone, Debug)]
 pub(crate) struct Point {
-    pub id: String,
+    pub id: Arc<str>,
     pub column: Option<usize>,
     pub pressure_fixed: f64,
     pub injection: f64,
@@ -278,7 +278,7 @@ pub(crate) struct System<'a> {
     node_composition: Option<&'a BTreeMap<String, crate::gas::composition::Composition>>,
     assembly: AssemblyMode,
     pub points: Vec<Point>,
-    cells: Vec<Cell>,
+    cells: Arc<Vec<Cell>>,
     pub cell_ranges: Vec<(usize, Range<usize>)>,
     transient: Option<Arc<BoxLayout>>,
     active_without_cells: BTreeMap<usize, ActiveDevice>,
@@ -397,7 +397,7 @@ impl<'a> System<'a> {
     pub fn storage_points(&self) -> impl Iterator<Item = usize> + '_ {
         self.transient
             .iter()
-            .flat_map(|layout| layout.cells.iter().zip(&self.cells))
+            .flat_map(|layout| layout.cells.iter().zip(self.cells.iter()))
             .filter(|(storage, _)| storage.is_some())
             .flat_map(|(_, cell)| [cell.from, cell.to])
     }
@@ -431,7 +431,7 @@ impl<'a> System<'a> {
     pub fn fixed_bypasses(&self) -> Option<Vec<FixedStationBypass>> {
         let mut bypasses = Vec::new();
         if self.has_active() {
-            for cell in &self.cells {
+            for cell in self.cells.iter() {
                 match &cell.law {
                     Law::Station(station) => bypasses.push(FixedStationBypass {
                         element: cell.element,
@@ -838,7 +838,7 @@ impl<'a> System<'a> {
                         self,
                         &self.cells[index],
                         state,
-                        forcing[pipe.old_index],
+                        &forcing[pipe.old_index],
                         if derivatives {
                             BoxWork::Differentiate(terms)
                         } else {
@@ -1125,7 +1125,7 @@ impl<'a> System<'a> {
         }
         let mut graph = station::CirculationGraph::new(self.points.len());
         let tolerance = options.continuity_tolerance * self.flow_ref;
-        for cell in &self.cells {
+        for cell in self.cells.iter() {
             let link = self.network.elements[cell.element].link();
             let is_station = matches!(cell.law, Law::Station(_));
             let ideal_check = if is_station {

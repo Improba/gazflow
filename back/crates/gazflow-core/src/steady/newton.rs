@@ -457,7 +457,7 @@ impl Newton<'_, '_> {
                 (
                     !self.floating.anchors.contains_key(&column),
                     point_index >= self.system.structure.groups.len(),
-                    points[point_index].id.as_str(),
+                    points[point_index].id.as_ref(),
                 )
             };
             if island.potential_anchor.is_none_or(|old| {

@@ -516,7 +516,7 @@ fn solve_hydraulic(
             let pressure_pa = normalized * system.pressure_ref;
             values
                 .floating_pressure_anchors_pa_abs
-                .insert(point.id.clone(), pressure_pa);
+                .insert(point.id.to_string(), pressure_pa);
             values.warnings.push(format!(
                 "{}: floating pressure held at {} Pa abs",
                 point.id, pressure_pa
