@@ -37,6 +37,21 @@ class CorpusTests(unittest.TestCase):
             data["fichiers_sha256"][name] = sha256(file.read_bytes()).hexdigest()
             manifest.write_text(json.dumps(data), encoding="utf-8")
 
+    def test_reference_requests_pin_the_storage_law_and_verify_the_stamp(self):
+        for case in SCRIPT["campaign_cases"]() + [SCRIPT["Case"]("constant", 60, 1000)]:
+            request = SCRIPT["study_request"]("pipe", case, [(0, -6.)], case.dt, [])
+            self.assertEqual(request["model_options"]["pipe_storage"], "isothermal")
+            options = {"pipe_storage": "isothermal"}
+            result = dict(status="converged", units=SCRIPT["API_UNITS"], output_mode="all_steps",
+                          model_stamp={"model_options": options}, mesh={"max_cell_length_m": case.dx},
+                          accepted_steps=[{"time_s": case.dt}], accepted_step_count=1,
+                          last_accepted_time_s=case.dt)
+            SCRIPT["check_run"](result, request)
+            for replacement in ({}, {"pipe_storage": "thermal_relaxation"}):
+                result["model_stamp"]["model_options"] = replacement
+                with self.assertRaisesRegex(ValueError, "storage law"):
+                    SCRIPT["check_run"](result, request)
+
     def test_corpus_and_plan(self):
         _, profiles, totals, regimes = self.load()
         self.assertEqual({name: len(row) for name, row in profiles.items()}, {"hiver": 24, "ete": 24, "rampe": 24})

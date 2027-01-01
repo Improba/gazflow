@@ -93,6 +93,19 @@ python3 scripts/validate-odre.py --api http://127.0.0.1:3101/api/v2 \
 
 The command checks the four operating modes, then launches the 19 full trajectories and the five reduced restorations. The ten steps of steady-state regimes and the 24-hour trajectories must reach their final time step. The trajectories start from equilibrium at the first flow rate and use the grid from section §6. The five pairs share the same output schedule from 1 h to 24 h, with a maximum step size of 60 s and a maximum cell size of 1,000 m. The number of steps, timestamp, and hourly states must be preserved. The integral summaries control remains deferred until their exposure by the API in work package A07.
 
+The [A02 request builder](../../../../../scripts/validate-odre.py) explicitly sets
+`model_options.pipe_storage` to `isothermal` for the four equilibria and all
+19 transient configurations. It checks the returned model stamp for that
+law, including hourly-only runs. The shared [A10 replay](../../../../science/validation/demo/README.md)
+uses the same builder. An ideal gas at a prescribed reference temperature
+alone does not select the transient storage law.
+
+The corrected local replay on engine `99ea132a` covered the four
+equilibria, 72,414 accepted steps across the 19 daily trajectories and
+five reduced-output pairs. The analytical pressure and inlet-flow
+checks apply to the four equilibria. The demand series supplies no
+observed pressure against which to validate the transient response.
+
 The fixed reference is the power plant profile on March 14, 2025, in steps, implicit Euler, 60 s and 1,000 m. The control requires a downstream maximum at an inter-hourly step, strictly exceeding all hourly values. The kit at revision `bf4d662` recorded 5,007,245.593 Pa absolute at 7,260 s, with an hourly deviation of 7,245.841 Pa (72.458 mbar). The report provides the actually replayed values. The historical result gives an order of magnitude and a schedule. The maximum refers to the accepted steps of the fictitious pipe. Resolution between these steps and physical accuracy on a real network remain outside the scope of the test.
 
 The JSON report from a completed campaign indicates the declared server revision, the corpus fingerprints, API identifiers, common-time states, statuses, coverage, and extremes. It also provides the signed and absolute cumulative values of inventory deficiency defects reported by the solver. These cumulants are recorded at each full step, with a sign for the first and absolute values for the second.

@@ -199,7 +199,8 @@ def campaign_cases():
 def study_request(network, case, points, duration, output_times):
     return {
         "network_id": network, "duration_s": duration, "delivery": "batch",
-        "model_options": {"eos": "ideal_gas", "friction": "nikuradse", "convective_term": False},
+        "model_options": {"eos": "ideal_gas", "friction": "nikuradse",
+                          "convective_term": False, "pipe_storage": "isothermal"},
         "solver_options": {
             "integrator": case.integrator, "step_control": {"adaptive": False, "max_seconds": case.dt},
         },
@@ -249,6 +250,11 @@ def check_run(result, request):
             "Unités de la réponse API inattendues (Pa absolus et kg/s requis)")
     require(result["output_mode"] == request["output_mode"], "Mode de sortie API inattendu")
     require(result["model_stamp"], "Estampille absente de la réponse API")
+    # This checker is also used by the independent station demonstration.
+    storage = request.get("model_options", {}).get("pipe_storage")
+    if storage is not None:
+        require(result["model_stamp"]["model_options"].get("pipe_storage") == storage,
+                "The reported pipe storage law differs from the request")
     require(result["mesh"]["max_cell_length_m"] == request["closure"]["max_cell_length_m"],
             "Maille de calcul inattendue")
     steps = result["accepted_steps"]

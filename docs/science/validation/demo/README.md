@@ -49,8 +49,26 @@ Use `--commands /tmp/gazflow-a10-capture` to validate another explicit capture. 
 - The script verifies the SHA-256 hashes of the ZIP components, the integrity of the accepted schedule, and the published timestamps. It requires an HTTP 400 rejection after modifying a component in a copy, without a new calculation identifier. It compares the regenerated folder on the second server with the results from both servers, including active constraints, published margins, and the overall balance. The local identities for calculation and network are verified separately.
 - The three initial requests are time-relative. The folder fixes the UTC date at publication. The replay must reproduce this date and its origin exactly. The comparison verifies this origin before reporting it on a copy of the initial response. An invalid or different schedule and any difference in results remain blocking.
 - The station limits and margins are controlled in detail for the published time steps, fully implemented for GasLib-11. The NoVa nomination margins apply to the steady-state reference station. The report provides the pressure difference between this reference and the maintained level, as well as the transient margin observed at the low ends of the drawdowns. Since [B06](../stations/b06.md), the acceptance test compares the extrema of outlet flows and fuel, operating modes, constraint minima, and their dates during the full sweep. It also controls normalized extrema and margin coverage.
-- The ODRÉ pipe is computed in complete outputs followed by hourly outputs on the same schedule. The downstream pressure sweep must recover the accepted maximum at 7,260 s, exceeding the hourly maximum. The hourly archive contains the complete accepted schedule and the overall balance. This downstream maximum is verified along the full trajectory, as the nodal pressure balance applies to all nodes. The acceptance test also compares the overall balances from the two restorations.
+- The ODRÉ pipe uses explicit isothermal storage and is computed in complete outputs followed by hourly outputs on the same schedule. The downstream pressure sweep must recover the accepted maximum at 7,260 s, exceeding the hourly maximum. The hourly archive contains the complete accepted schedule and the overall balance. This downstream maximum is verified along the full trajectory, as the nodal pressure balance applies to all nodes. The acceptance test also compares the overall balances from the two restorations.
 - GasLib-39 falls under the separate diagnostic A04. The ten nominations share a network with six terminals at zero bar (`pressureInMin`). Reading stops at `CV_E.pressureInMin` before any calculation. [GasLib-39 Import Diagnostic](../../../testing/corpus/README.md#gaslib-39-boundary-zero-diagnosis)
+
+## Sensitivity to an omitted storage law
+
+On solver `99ea132a`, the [power plant profile](../../../testing/corpus/synthetic/odre/README.md)
+gave different accepted-step peaks with otherwise identical settings.
+The table reports the first maximum of the downstream absolute pressure.
+The final column subtracts the highest hourly value within each run.
+
+| Storage | Peak time (s) | Pressure (Pa abs) | Hourly shortfall (Pa) |
+|---|---:|---:|---:|
+| Unspecified, resolved to thermal relaxation | 7,230 | 5,008,334.605 | 8,334.853 |
+| Explicitly isothermal | 7,260 | 5,007,245.593 | 7,245.841 |
+
+The second row reproduces the historical A02 conditions and the unchanged
+A10 requirement. The first records the failed replay when the request
+inherited the application default. The difference is between numerical
+experiments with different storage laws. ODRÉ supplies demand only, so
+neither row measures pressure accuracy on an operating pipeline.
 
 ## Automated acceptance test
 
