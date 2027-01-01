@@ -37,12 +37,12 @@ def injection(loads, t):
     raise ValueError(t)
 
 
-def reference(pipes, loads):
+def reference(pipes, loads, *, hz=HZ):
     graph = [(p, *p, *geometry) for p, geometry in pipes.items()]
     degree = Counter("".join(pipes))
-    history = [injection(loads, i/HZ) for i in range(HZ*loads[-1][0]+1)]
+    history = [injection(loads, i/hz) for i in range(hz*loads[-1][0]+1)]
     series = []
-    for pressure, flow, mass in acoustics.solve(graph, {"s"}, history, hz=HZ, c=400, p0=P0):
+    for pressure, flow, mass in acoustics.solve(graph, {"s"}, history, hz=hz, c=400, p0=P0):
         # Even at an injection node, every individual port flow is free
         # when the prescribed injection constrains only their sum.
         values = {n: P0+p for n, p in pressure.items() if n != "s"}
@@ -54,14 +54,22 @@ def reference(pipes, loads):
 
 def verify(case, grid, run, pipes, loads):
     dx, stride = GRIDS[grid]
+    values, balance = verify_grid(run, pipes, loads, dx=dx, stride=stride, hz=HZ)
+    if case != "loop":
+        q = [v["ja.j"] for t, v, *_ in run["rows"] if 5 <= t <= 10]
+        require(min(q) < 0 < max(q), "missing reversal")
+    return values, balance
+
+
+def verify_grid(run, pipes, loads, *, dx, stride, hz):
     require(run["cells"] == {p: math.ceil(l/dx) for p, (l, _) in pipes.items()}, "mesh")
     rows = run["rows"]
-    require(len(rows) == loads[-1][0]*HZ//stride+1, "step count")
+    require(len(rows) == loads[-1][0]*hz//stride+1, "step count")
     nodes = set("".join(pipes))
     keys = nodes | {"kg"} | {e+"."+n for e in pipes for n in e}
     balance = [0., 0., 0.]
     for i, (t, values, step, cumulative) in enumerate(rows):
-        require(t == i*stride/HZ and values.keys() == keys, "calendar or probes")
+        require(t == i*stride/hz and values.keys() == keys, "calendar or probes")
         require(all(type(v) in (float, int) and math.isfinite(v)
                     for v in [*values.values(), step, cumulative]), "nonfinite")
         require(values["s"] == P0, "source")
@@ -73,9 +81,6 @@ def verify(case, grid, run, pipes, loads):
         residual = max(abs(net[n]-imposed.get(n, 0)) for n in nodes-{"s"})
         balance = list(map(max, balance, [residual, abs(step), abs(cumulative)]))
     require(all(v <= limit for v, limit in zip(balance, [1e-8, 1e-7, 1e-7])), "mass defect")
-    if case != "loop":
-        q = [v["ja.j"] for t, v, *_ in rows if 5 <= t <= 10]
-        require(min(q) < 0 < max(q), "missing reversal")
     return {k: [v[k] for _, v, *_ in rows] for k in keys}, balance
 
 
@@ -91,9 +96,12 @@ def errors(values, exact, stride):
     return max(delta[::stride]), max(delta)
 
 
-def crossings(values, exact, stride):
-    for start, end, mid in [(3., 3.875, 3.5625), (3.875, 4.875, 4.3125)]:
-        lo, hi = int(HZ*start), int(HZ*end)
+LOOP_FRONTS = ((3., 3.875, 3.5625), (3.875, 4.875, 4.3125))
+
+
+def crossings(values, exact, stride, *, hz=HZ, windows=LOOP_FRONTS):
+    for start, end, mid in windows:
+        lo, hi = int(hz*start), int(hz*end)
         before, after = exact[lo], exact[hi]
         norm = [(x-before)/(after-before) for x in values]
         hits, misses = [], 0
@@ -102,8 +110,8 @@ def crossings(values, exact, stride):
             for i in range(lo//stride, hi//stride):
                 x, y = norm[i:i+2]
                 if x < level <= y:
-                    brackets.append((i*stride/HZ, (i+1)*stride/HZ,
-                                     (i+(level-x)/(y-x))*stride/HZ))
+                    brackets.append((i*stride/hz, (i+1)*stride/hz,
+                                     (i+(level-x)/(y-x))*stride/hz))
             hits.append(brackets)
             if len(brackets) == 1:
                 a, b, _ = brackets[0]

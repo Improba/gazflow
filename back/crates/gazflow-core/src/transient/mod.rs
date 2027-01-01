@@ -4,6 +4,7 @@ pub mod adaptation;
 pub use adaptation::posterior;
 pub mod balance;
 pub mod characteristic_pipe;
+pub mod dispersion;
 pub mod integrator;
 pub mod mesh;
 pub mod pipe;
