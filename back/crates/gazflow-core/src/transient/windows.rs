@@ -13,7 +13,8 @@ pub struct PostJump {
 }
 
 impl PostJump {
-    pub(super) fn validate(self, controls: StepControl) -> Result<(), &'static str> {
+    /// Check the duration and ceiling against the declared study bounds.
+    pub fn validate(self, controls: StepControl) -> Result<(), &'static str> {
         if !self.span_s.is_finite()
             || self.span_s <= 0.0
             || !(controls.min_seconds..=controls.max_seconds).contains(&self.max_seconds)
@@ -67,7 +68,11 @@ pub fn maneuver_windows(
         if let Some(last) = windows.last_mut().filter(|w| start_s <= w.end_s) {
             last.end_s = last.end_s.max(end_s);
         } else {
-            windows.push(StepWindow { start_s, end_s, max_seconds });
+            windows.push(StepWindow {
+            start_s,
+            end_s,
+            max_seconds,
+        });
         }
     }
     Ok(windows)
@@ -98,22 +103,35 @@ pub fn pressure_refinement(
             return Err("invalid refinement time or pressure difference");
         }
         if gap > threshold_pa {
-            if let Some(last) = windows.last_mut().filter(|w| w.end_s == start) {
-                last.end_s = end;
-            } else {
-                windows.push(StepWindow {
-                    start_s: start,
-                    end_s: end,
-                    max_seconds,
-                });
-            }
+            mark_interval(&mut windows, start, end, max_seconds);
         }
         start = end;
     }
     Ok(windows)
 }
 
-pub(super) fn validate(
+pub(super) fn mark_interval(
+    windows: &mut Vec<StepWindow>,
+    start_s: f64,
+    end_s: f64,
+    max_seconds: f64,
+) {
+    if let Some(last) = windows
+        .last_mut()
+        .filter(|w| w.end_s == start_s && w.max_seconds == max_seconds)
+    {
+        last.end_s = end_s;
+    } else {
+        windows.push(StepWindow {
+            start_s,
+            end_s,
+            max_seconds,
+        });
+    }
+}
+
+/// Check ordering, disjointness and bounds on the study time axis.
+pub fn validate(
     windows: &[StepWindow],
     duration: f64,
     controls: StepControl,

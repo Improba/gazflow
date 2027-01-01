@@ -1,6 +1,8 @@
 //! Offline, bounded refinement by pipe. Every trial starts at a new stationary solve.
 //! The markings indicate variation, not a bound on the solution error.
 
+pub mod posterior;
+
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Serialize;

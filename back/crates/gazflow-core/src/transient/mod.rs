@@ -1,6 +1,7 @@
 //! Implicit transient discretization with optional quality and thermal parcel transport.
 
 pub mod adaptation;
+pub use adaptation::posterior;
 pub mod balance;
 pub mod characteristic_pipe;
 pub mod integrator;
@@ -18,7 +19,9 @@ mod step_control;
 mod study;
 mod thermal;
 mod windows;
-pub use windows::{PostJump, StepWindow, maneuver_windows, pressure_refinement};
+pub use windows::{
+    PostJump, StepWindow, maneuver_windows, pressure_refinement, validate as validate_step_windows,
+};
 
 /// Per-study work scheduling for the implicit solver. No variant
 /// changes tolerances, Armijo acceptance or the step controller.
