@@ -8,6 +8,10 @@ Only one of 48 geometrically scaled pairs passes, and none of the 24
 changes in signed load amplitude passes. All 24 original cases exceed both
 the 1 g inventory limit and the 5% local error limit on at least one signal.
 
+A [secondary Newton tolerance control](tolerance.md) meets the gap limits
+on 53 of the same scaling and inversion pairs. The other 19 pairs are
+unavailable. The analytical discrepancies persist on every completed baseline.
+
 ## Scope
 
 The [generator](generate.py) draws dimensions, tree parents and load

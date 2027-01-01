@@ -1,5 +1,7 @@
 """Positive and negative controls for the 78 protocol, independent of solver outcomes."""
 from copy import deepcopy
+import gzip
+import json
 import math
 import unittest
 
@@ -45,6 +47,13 @@ class GeneratedNetworks(unittest.TestCase):
         with self.assertRaises(ValueError):
             score.unique([("gap", 0), ("gap", 1)])
 
+    def test_tolerance_labels_cannot_be_mixed(self):
+        matrix = [row | {"relative_tolerance": 1e-10} for row in self.matrix]
+        with self.assertRaises(ValueError):
+            score.score(matrix)
+        with self.assertRaises(ValueError):
+            score.score([*matrix[:-1], self.matrix[-1]], tight=True)
+
     def test_failed_checks_are_independent(self):
         matrix = deepcopy(self.matrix)
         matrix[0]["rows"][1][1]["n1"] += 1e5
@@ -86,6 +95,16 @@ class GeneratedNetworks(unittest.TestCase):
         tables = score.summary(score.score(rows))
         text = (score.HERE / "README.md").read_text(encoding="utf-8")
         for table in tables.split("\n\n"):
+            self.assertIn(table, text)
+
+    def test_secondary_archive_keeps_all_outcomes_and_matches_the_tables(self):
+        with gzip.open(score.HERE / "tolerance.json.gz", "rt") as stream:
+            report = json.load(stream, object_pairs_hook=score.unique)
+        self.assertEqual(report.keys(), score.inputs().keys())
+        for case in report.values():
+            self.assertEqual(set(case), set(score.CHANGES))
+        text = (score.HERE / "tolerance.md").read_text(encoding="utf-8")
+        for table in score.summary(report, tight=True).split("\n\n"):
             self.assertIn(table, text)
 
     def test_similarity_of_exact_waves(self):

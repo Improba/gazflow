@@ -68,10 +68,13 @@ def explicit_leaves(case):
     return copy
 
 
-def score(rows):
+def score(rows, *, tight=False):
     cases = inputs()
     observed = {}
     for row in rows:
+        # Primary records predate the secondary tolerance label.
+        if row.get("relative_tolerance", 1e-8) != (1e-10 if tight else 1e-8):
+            raise ValueError("unexpected Newton tolerance")
         key = row["id"], row["change"]
         if key in observed or key[0] not in cases or key[1] not in CHANGES:
             raise ValueError(f"duplicate or unknown run {key}")
@@ -121,7 +124,15 @@ def score(rows):
     return report
 
 
-def summary(report):
+def pair_status(run):
+    if "incomplete" in run["failed"]:
+        return "S"
+    if "missing baseline" in run["failed"]:
+        return "U"
+    return "F" if run["failed"] else "P"
+
+
+def summary(report, *, tight=False):
     """Produce the two tables in the report without discarding failed runs."""
     lines = ["| Change | Pairs | Within gap budgets | Pressure (Pa) | Flow (kg/s) | Mass (kg) |",
              "|---|---:|---:|---:|---:|---:|"]
@@ -132,13 +143,19 @@ def summary(report):
         lines.append(f"| {change} | {len(gaps)} | {passed} | " + " | ".join(maxima) + " |")
     lines += ["", "| Case | Signals over budget | Peak error | Overshoot | Mass error (kg) |",
               "|---|---:|---:|---:|---:|"]
+    if tight:
+        lines[-2] += " Six variants |"
+        lines[-1] += "---|"
     for name, case in report.items():
         a = case["baseline"].get("analytical")
         if not a:
             lines.append(f"| {name} | unavailable | n/a | n/a | n/a |")
-            continue
-        lines.append(f"| {name} | {len(a['failed'])}/{a['signals']} | {a['relative']:.3%} | "
-                     f"{a['overshoot']:.3%} | {a['inventory_kg']:.6f} |")
+        else:
+            lines.append(f"| {name} | {len(a['failed'])}/{a['signals']} | {a['relative']:.3%} | "
+                         f"{a['overshoot']:.3%} | {a['inventory_kg']:.6f} |")
+        if tight:
+            status = "".join(pair_status(case[k]) for k in CHANGES[1:])
+            lines[-1] += f" `{status[:3]} {status[3:]}` |"
     return "\n".join(lines)
 
 
@@ -146,7 +163,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("path", nargs="?", type=Path, default=HERE / "trace.log.gz")
     parser.add_argument("--summary", action="store_true", help="print Markdown tables")
+    parser.add_argument("--tight", action="store_true", help="require the 1e-10 control")
     args = parser.parse_args()
-    report = score(records(args.path))
-    print(summary(report) if args.summary else json.dumps(report, indent=2, allow_nan=False))
+    report = score(records(args.path), tight=args.tight)
+    print(summary(report, tight=args.tight) if args.summary else json.dumps(report, indent=2, allow_nan=False))
     raise SystemExit(int(any(run["failed"] for case in report.values() for run in case.values())))

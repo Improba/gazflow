@@ -190,6 +190,7 @@ fn integrate(
     schedule: &BoundarySchedule,
     change: Change,
     steps: usize,
+    relative_tolerance: f64,
 ) -> Result<Replay, String> {
     let dt = change.length() / 8.;
     let eos = IdealGas::with_specific_gas_constant(1750., 500.).unwrap();
@@ -210,7 +211,7 @@ fn integrate(
         },
         solver: SolverOptions {
             integrator: Integrator::TrBdf2,
-            relative_tolerance: 1e-8,
+            relative_tolerance,
             step_control: StepControl {
                 adaptive: false,
                 min_seconds: 0.001,
@@ -245,14 +246,19 @@ fn integrate(
     Ok(replay)
 }
 
-fn solve(case: &Case, change: Change, steps: usize) -> Result<Run, String> {
+fn solve(
+    case: &Case,
+    change: Change,
+    steps: usize,
+    relative_tolerance: f64,
+) -> Result<Run, String> {
     let Trial {
         network,
         schedule,
         nodes,
         pipes,
     } = transform(case, change);
-    let replay = integrate(&network, &schedule, change, steps)?;
+    let replay = integrate(&network, &schedule, change, steps, relative_tolerance)?;
     let series = &replay.series;
     let initial_mass = replay.initial.linepack_kg(&network).unwrap();
     let states = std::iter::once((0., &replay.initial, initial_mass, 0.)).chain(
@@ -386,8 +392,8 @@ fn combined_change_moves_the_source_and_reverses_the_terminal_links() {
 fn signed_permutation_preserves_the_first_network() {
     let case = serde_json::from_str(INPUTS.lines().next().unwrap()).unwrap();
     // Exercise the start of the first ramp. The selective experiment checks reversals.
-    let base = solve(&case, Change::Baseline, 8).unwrap();
-    let other = solve(&case, Change::Combined, 8).unwrap();
+    let base = solve(&case, Change::Baseline, 8, 1e-8).unwrap();
+    let other = solve(&case, Change::Combined, 8, 1e-8).unwrap();
     for run in [&base, &other] {
         assert!(run.flows.iter().any(|q| q.abs() > 0.1));
         assert!(run.audit.step_kg <= 1e-7 && run.audit.cumulative_kg <= 1e-7);
@@ -400,6 +406,16 @@ fn signed_permutation_preserves_the_first_network() {
 #[test]
 #[ignore = "emit all 168 solves for generated78/score.py, which owns the campaign verdict"]
 fn emit_generated_networks() {
+    collect_campaign(1e-8);
+}
+
+#[test]
+#[ignore = "secondary Newton tolerance control for generated78/score.py --tight"]
+fn emit_newton_control() {
+    collect_campaign(1e-10);
+}
+
+fn collect_campaign(relative_tolerance: f64) {
     for line in INPUTS.lines() {
         let case: Case = serde_json::from_str(line).unwrap();
         let mut base: Option<Run> = None;
@@ -413,7 +429,10 @@ fn emit_generated_networks() {
             Change::Invert,
         ] {
             let mut record = json!({"id":case.id, "change":change});
-            match solve(&case, change, 80) {
+            if relative_tolerance != 1e-8 {
+                record["relative_tolerance"] = json!(relative_tolerance);
+            }
+            match solve(&case, change, 80, relative_tolerance) {
                 Err(error) => record["error"] = json!(error),
                 Ok(mut run) => {
                     record["audit"] = json!(run.audit);
