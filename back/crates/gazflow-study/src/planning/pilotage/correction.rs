@@ -91,12 +91,11 @@ fn solve(
     }
     let mut search = Search {
         #[cfg(feature = "c12-prefix")]
-        prefix: if request.frozen_until_s == 60.0
-            && network.nodes.len() == 3
-            && network.elements.len() == 3
-        {
+        prefix: if request.frozen_until_s > 0.0 {
             let key = fingerprint(&("pilotage", &*network, template, request))?;
-            Some(std::sync::Mutex::new(C12Prefix::new(true, key)))
+            Some(std::sync::Mutex::new(C12Prefix::at_cut(
+                true, key, request.frozen_until_s,
+            )))
         } else {
             None
         },

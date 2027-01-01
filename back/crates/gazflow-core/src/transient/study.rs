@@ -82,7 +82,7 @@ pub struct TransientConfig<'a> {
     /// Study-local Jacobian scheduling, retained across factor resets.
     /// This execution choice is not part of the serialized model stamp.
     pub newton_policy: super::NewtonPolicy,
-    /// Optional in-memory experiment restricted to the C12 hydraulic fixture.
+    /// Optional audited replay of a fixed-step hydraulic prefix.
     #[cfg(feature = "c12-prefix")]
     pub prefix: Option<&'a std::sync::Mutex<super::prefix::C12Prefix>>,
 }

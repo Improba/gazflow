@@ -404,7 +404,7 @@ fn replay(
             observation = observer.observe(network, case, &plan, sample, limits);
             #[cfg(feature = "c12-prefix")]
             if schedule.experiment.is_some() && observation.is_ok() {
-                observation = trace.accept(sample, _diagnostics, _balance);
+                observation = trace.accept(case.times[case.cut], sample, _diagnostics, _balance);
             }
             observation.is_ok()
         },

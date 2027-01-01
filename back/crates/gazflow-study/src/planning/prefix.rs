@@ -1,5 +1,8 @@
-//! Audited, bounded hydraulic replay for the C12 experiment only.
-use std::{cell::RefCell, sync::{Arc, Mutex}};
+//! Audited hydraulic replay through the last locked dispatch period.
+use std::{
+    cell::RefCell,
+    sync::{Arc, Mutex},
+};
 
 use gazflow_core::{
     network::Network,
@@ -29,6 +32,7 @@ pub(super) struct Trace {
 impl Trace {
     pub(super) fn accept(
         &mut self,
+        cut_s: f64,
         sample: &TimedSample,
         diagnostics: &TransientDiagnostics,
         balance: &BalanceSummary,
@@ -40,10 +44,12 @@ impl Trace {
             || sample.values.quality.is_some()
             || sample.values.thermal.is_some()
         {
-            return Err(input("état de transport ou journal incompatible avec le préfixe C12"));
+            return Err(input(
+                "état de transport ou journal incompatible avec le préfixe C12",
+            ));
         }
         self.samples_sha256 = Some(fingerprint(&(&self.samples_sha256, sample, diagnostics))?);
-        if sample.time_s == 60.0 {
+        if sample.time_s == cut_s {
             self.prefix_samples_sha256 = self.samples_sha256.clone();
             self.prefix_balance_sha256 = Some(fingerprint(&balance)?);
         }
@@ -57,22 +63,29 @@ fn identity(
     dispatch: &Dispatch,
     budget: SearchBudget,
     limits: ReplayLimits,
-) -> Result<Fingerprint> {
+) -> Result<(Fingerprint, f64)> {
     let case = Validated::new(dispatch)?;
-    if case.cut != 1 || case.times != [0.0, 60.0, 120.0, 180.0]
-        || budget.candidates != 1 || budget.transitions != 32
-    {
-        return Err(input("la reprise expérimentale exige les trois créneaux C12"));
+    if case.cut == 0 || case.cut == dispatch.periods.len() {
+        return Err(input("a locked prefix and an unlocked suffix are required"));
     }
-    fingerprint(&(
-        "c12-locked-v1", network, template, dispatch.opening_stock_kg,
-        dispatch.operating_stock_kg, dispatch.terminal_stock_kg, dispatch.transition,
-        &dispatch.sources, &dispatch.periods[..case.cut], budget, limits,
-    ))
+    let key = fingerprint(&(
+        "c12-locked-v1",
+        network,
+        template,
+        dispatch.opening_stock_kg,
+        dispatch.operating_stock_kg,
+        dispatch.terminal_stock_kg,
+        dispatch.transition,
+        &dispatch.sources,
+        &dispatch.periods[..case.cut],
+        budget,
+        limits,
+    ))?;
+    Ok((key, case.times[case.cut]))
 }
 
 impl Family {
-    /// Bind an experiment to a declared first period and verification parameters.
+    /// Bind an experiment to the locked periods and verification parameters.
     pub fn new(
         reuse: bool,
         network: &Network,
@@ -81,9 +94,9 @@ impl Family {
         budget: SearchBudget,
         limits: ReplayLimits,
     ) -> Result<Self> {
-        let key = identity(network, template, dispatch, budget, limits)?;
+        let (key, cut_s) = identity(network, template, dispatch, budget, limits)?;
         Ok(Self {
-            session: Mutex::new(C12Prefix::new(reuse, key)),
+            session: Mutex::new(C12Prefix::at_cut(reuse, key, cut_s)),
             traces: RefCell::default(),
         })
     }
@@ -97,18 +110,31 @@ impl Family {
         budget: SearchBudget,
         limits: ReplayLimits,
     ) -> Result<PlanComparison> {
-        let key = identity(&network, template, dispatch, budget, limits)?;
-        if !self.session.try_lock().map_err(|_| input("session C12 occupée"))?.matches(&key) {
+        let (key, _) = identity(&network, template, dispatch, budget, limits)?;
+        if !self
+            .session
+            .try_lock()
+            .map_err(|_| input("session C12 occupée"))?
+            .matches(&key)
+        {
             return Err(input("révision du préfixe ou paramètres C12 différents"));
         }
         replay::compare(network, template, dispatch, budget, limits, Some(self))
     }
 
     pub(super) fn record(&self, mut trace: Trace, execution: &Execution) -> Result<()> {
-        let session = self.session.try_lock().map_err(|_| input("session C12 occupée"))?;
+        let session = self
+            .session
+            .try_lock()
+            .map_err(|_| input("session C12 occupée"))?;
         let mut traces = self.traces.borrow_mut();
         if session.work().len() != traces.len() + 1 {
-            return Err(input(execution.reason.clone().unwrap_or_else(|| "intégration C12 incomplète".into())));
+            return Err(input(
+                execution
+                    .reason
+                    .clone()
+                    .unwrap_or_else(|| "intégration C12 incomplète".into()),
+            ));
         }
         if trace.accepted_times_s != execution.accepted_times_s
             || trace.prefix_samples_sha256.is_none()
@@ -117,7 +143,9 @@ impl Family {
                     || prior.prefix_samples_sha256 != trace.prefix_samples_sha256
             })
         {
-            return Err(input("journal ou extrema incompatibles avec la reprise C12"));
+            return Err(input(
+                "journal ou extrema incompatibles avec la reprise C12",
+            ));
         }
         trace.final_balance_sha256 = Some(fingerprint(&execution.summary)?);
         traces.push(trace);
@@ -126,7 +154,10 @@ impl Family {
 
     /// Complete acceptance journal digests and solved work, one entry per candidate.
     pub fn evidence(&self) -> Result<serde_json::Value> {
-        let session = self.session.try_lock().map_err(|_| input("session C12 occupée"))?;
+        let session = self
+            .session
+            .try_lock()
+            .map_err(|_| input("session C12 occupée"))?;
         Ok(serde_json::json!({"traces": &*self.traces.borrow(), "work": session.work()}))
     }
 }

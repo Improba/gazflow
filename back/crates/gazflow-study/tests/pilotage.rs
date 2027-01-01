@@ -261,7 +261,21 @@ fn eligible_c12_probes_reuse_six_steps_and_confirmation_is_cold() {
         .unwrap()
         .with_max_seconds(5.)
         .unwrap();
-    let fallback = optimize(network, &different, &request).unwrap();
+    let finer = optimize(network.clone(), &different, &request).unwrap();
+    assert!(finer.verified.is_some());
+    assert_eq!(finer.prefix_fallbacks, 0);
+    assert_eq!(finer.prefix_reused_steps, (finer.trials.len() - 3) * 12);
+    let cold = check(network.clone(), finer.program.as_ref().unwrap(), &request).unwrap();
+    assert_eq!(
+        cold.trajectory_sha256,
+        finer.trials[finer.verified.unwrap()].trajectory_sha256
+    );
+
+    // A cold integration happens to land at 50 s. That instant is not a
+    // hydraulic knot and the controller must never introduce a new stop.
+    let mut unaligned = request;
+    unaligned.frozen_until_s = 50.;
+    let fallback = optimize(network, &different, &unaligned).unwrap();
     assert!(fallback.verified.is_some());
     assert_eq!(
         (fallback.prefix_reused_steps, fallback.prefix_fallbacks),
@@ -341,4 +355,35 @@ fn converged_regulator_outside_technical_limits_is_rejected() {
     let trial = check(net, &serde_json::from_value(v).unwrap(), &request).unwrap();
     assert!(!trial.admissible, "{trial:?}");
     assert!(trial.reason.unwrap().contains("reg à 0 s"));
+}
+
+#[cfg(feature = "c12-prefix")]
+#[test]
+fn two_pipe_optimization_replays_an_irregular_cut_and_confirms_from_zero() {
+    let (network, input, mut request) = case();
+    let mut model = json!(input);
+    model["duration_s"] = json!(195);
+    model["solver_options"]["step_control"]["max_seconds"] = json!(12);
+    let profiles = model["boundary_profiles"]["mass_injection_kg_s"]
+        .as_object_mut()
+        .unwrap();
+    for series in profiles.values_mut() {
+        series["points"][1]["time_s"] = json!(75);
+        series["points"][2]["time_s"] = json!(195);
+    }
+    request.frozen_until_s = 75.;
+    for command in &mut request.controls {
+        command.time_s = 195.;
+    }
+    let input = serde_json::from_value(model).unwrap();
+    let report = optimize(network.clone(), &input, &request).unwrap();
+    let confirmed = &report.trials[report
+        .verified
+        .unwrap_or_else(|| panic!("{}", json!(report)))];
+    assert_eq!(report.prefix_fallbacks, 0);
+    assert_eq!(confirmed.frozen_prefix_steps, 7);
+    assert_eq!(report.prefix_reused_steps, (report.trials.len() - 3) * 7);
+    assert!(report.prefix_reused_steps > 0);
+    let cold = check(network, report.program.as_ref().unwrap(), &request).unwrap();
+    assert_eq!(json!(cold), json!(confirmed));
 }

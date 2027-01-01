@@ -556,3 +556,43 @@ fn c12_prefix_refuses_to_guess_an_adaptive_controller_history() {
     assert!(error.to_string().contains("not an eligible C12 fixed hydraulic run"), "{error}");
     assert_eq!(family.evidence().unwrap()["work"], json!([]));
 }
+
+#[cfg(feature = "c12-prefix")]
+#[test]
+fn two_locked_periods_replay_both_searches_on_a_finer_grid() {
+    use gazflow_study::planning::prefix::Family;
+
+    let (network, template, mut dispatch) = hydraulic_case();
+    let mut template = json!(template);
+    template["solver_options"]["step_control"]["max_seconds"] = json!(5);
+    let template = serde_json::from_value(template).unwrap();
+    dispatch.periods[1].locked_choice = Some(0);
+    let budget = SearchBudget {
+        transitions: 64,
+        candidates: 2,
+    };
+    let expected = compare_plans(network.clone(), &template, &dispatch, budget, LIMITS).unwrap();
+    let family = Family::new(true, &network, &template, &dispatch, budget, LIMITS).unwrap();
+    let actual = family
+        .compare(network.clone(), &template, &dispatch, budget, LIMITS)
+        .unwrap();
+    assert_eq!(actual.frozen_until_s, 120.);
+    assert_eq!(
+        serde_json::to_vec(&expected).unwrap(),
+        serde_json::to_vec(&actual).unwrap()
+    );
+    let data = family.evidence().unwrap();
+    assert_eq!(data["work"][0]["reused_steps"], 0);
+    assert_eq!(data["work"][1]["reused_steps"], 24);
+    assert_eq!(
+        data["traces"][0]["prefix_samples_sha256"],
+        data["traces"][1]["prefix_samples_sha256"]
+    );
+    dispatch.periods[1].offers[0].eur_per_kg += 0.1;
+    assert!(
+        family
+            .compare(network, &template, &dispatch, budget, LIMITS)
+            .is_err()
+    );
+    assert_eq!(family.evidence().unwrap(), data);
+}

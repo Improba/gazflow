@@ -219,7 +219,7 @@ fn integrate_inner(
     thermal_growth: ThermalGrowth,
     mut observe: impl FnMut(&TransientState, &TimedSample, &TransientDiagnostics) -> bool,
     diagnostics: &mut TransientDiagnostics,
-    #[cfg(feature = "c12-prefix")] mut stock: Option<&mut Option<stock::Point>>,
+    #[cfg(feature = "c12-prefix")] mut stock: Option<&mut stock::Slot>,
 ) -> Result<Option<TransientSeries>, SolveError> {
     if !duration_s.is_finite() || duration_s <= 0.0 {
         return Err(ill_posed(&stamp, "invalid series duration in s", vec![]));
@@ -246,12 +246,6 @@ fn integrate_inner(
         .map_err(|why| ill_posed(&stamp, why, vec![]))?;
     if let Some(policy) = config.post_jump {
         policy.validate(controls).map_err(|why| ill_posed(&stamp, why, vec![]))?;
-    }
-    #[cfg(feature = "c12-prefix")]
-    if config.prefix.is_some()
-        && (config.post_jump.is_some() || !config.step_windows.is_empty() || config.initial_step_s.is_some())
-    {
-        return Err(ill_posed(&stamp, "C12 prefix does not carry local step limits or an initial step", vec![]));
     }
     let algebraic_momentum = network
         .elements
@@ -418,7 +412,7 @@ fn integrate_inner(
         study.stepper.cache = checkpoint.cache.clone();
     }
     #[cfg(feature = "c12-prefix")]
-    if let Some(Some(point)) = stock.as_deref() {
+    if let Some(point) = stock.as_deref().and_then(|slot| slot.point.as_ref()) {
         time = point.last.time_s;
         samples.push(point.last.clone());
         proposed = point.proposed;
@@ -863,7 +857,7 @@ fn integrate_inner(
                     time = end;
                     #[cfg(feature = "c12-prefix")]
                     if let Some(prefix) = experiment.as_mut()
-                        && time <= super::prefix::CUT
+                        && time <= prefix.cut_s()
                     {
                         let clean = !filtered_restart && !post_switch && smoothing.is_none()
                             && !restart && !floor_redone && !mode_rejected && !error_rejected
@@ -875,16 +869,16 @@ fn integrate_inner(
                             clean, &study.stepper.cache, &stamp,
                         )?;
                     }
-                    // Exclusive to the fixed-step stock bench. A pending
-                    // restart, unresolved event or derivative disallows reuse.
+                    // The single snapshot cannot carry a pending restart,
+                    // an event bracket or a derivative across the cut.
                     #[cfg(feature = "c12-prefix")]
-                    if time == stock::CUT && let Some(slot) = stock.as_deref_mut()
-                        && slot.is_none() && !filtered_restart && !post_switch
+                    if let Some(slot) = stock.as_deref_mut()
+                        && time == slot.cut_s && slot.point.is_none() && !filtered_restart && !post_switch
                         && smoothing.is_none() && mode_horizon.is_none()
                         && bracket.is_none() && !actions_changed && study.fsal.is_none()
                         && !study.stepper.estimate_euler_error && conditional.is_empty()
                     {
-                        *slot = Some(stock::Point {
+                        slot.point = Some(stock::Point {
                             last: samples.last().expect("accepted step").clone(),
                             proposed, seconds, stages: study.stages, accepted: accepted_steps,
                             rejected: rejected_steps, diagnostics: diagnostics.clone(),
