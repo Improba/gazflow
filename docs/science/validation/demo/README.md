@@ -80,7 +80,7 @@ GAZFLOW_BUILD_REVISION="$(git rev-parse HEAD)" docker compose run --rm --no-deps
   -v /tmp/gazflow-demo:/evidence back sh /app/scripts/demo-studies.sh /evidence
 ```
 
-The nightly CI preserves the report, the three folders, and the reference cases obtained through the separate NoVa search. The replay command uses versioned commands. It rejects the work package if the result diverges between installations, if a corrupted folder is accepted, or if a minimum suction boundary is violated over the six GasLib-11 time steps. On the first run, the smallest tip margin is 27,678.95 Pa at output `exit01`. This margin is specific to the demonstration instance and maintained for thirty minutes.
+The [local nightly suite](../../../testing/README.md#hosted-budget-and-local-suites) preserves the report, the three folders, and the reference cases obtained through the separate NoVa search. The replay command uses versioned commands. It rejects the work package if the result diverges between installations, if a corrupted folder is accepted, or if a minimum suction boundary is violated over the six GasLib-11 time steps. On the first run, the smallest tip margin is 27,678.95 Pa at output `exit01`. This margin is specific to the demonstration instance and maintained for thirty minutes.
 
 ## Source folders
 

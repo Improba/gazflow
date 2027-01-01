@@ -34,6 +34,12 @@ This file defines contribution rules for agents/assistants only. Detailed execut
 7. **Temporary plan files**: use `docs/temp/` (ignored by git; create it if absent).
 8. **If the study UI or demo path changes**: update `README.md` (First study), `docs/quickstart.md`, `docs/personas/ingenieur-reseau.md` §8, and `docs/science/limitations.md` §2.2.
 
+### Automated checks
+
+Keep GitHub Actions to one core job with a five-minute maximum. Run full tests,
+benchmarks, desktop builds and extended validation locally. See
+`docs/testing/README.md` for the local commands.
+
 ### Docker checks for the Cargo workspace
 
 From the repository root, `docker compose run --rm --no-deps back cargo test --workspace` and `docker compose run --rm --no-deps back cargo clippy --workspace -- -D warnings` check the four crates (`gazflow-core`, `gazflow-io`, `gazflow-study`, `gazflow-server`). Repeat tests with `--features nlp-ipopt` for the optional native solver. Use `scripts/validation.sh` for the validation cases and `scripts/bench-ci.sh bench-results` for Criterion. Use `scripts/fetch-import-corpus.sh` to fetch and verify the six GasLib import fixtures before the workspace tests. Use `scripts/fetch_test_corpus.sh` for the external scientific corpus.

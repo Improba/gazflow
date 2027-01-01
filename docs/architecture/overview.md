@@ -36,7 +36,11 @@ Review the [numerical method](../science/model/07-numerics.md) and [performance 
 
 The workspace manifest is in `back/Cargo.toml`. Docker mounts the workspace at `/app/back`, unversioned data at `/app/back/dat` and documentation at `/app/docs`. The `scripts/verify_test_corpus.sh` script checks external test datasets. The frontend has a separate mount and its own Vitest tests.
 
-CI runs tests for all crates with and without IPOPT, Clippy, frontend tests and the frontend build. The validation target covers available scientific cases. The performance target measures the base and proposed changes in four alternating rounds on the same runner. It blocks a pull request if a benchmark's median ratio exceeds 1.25 with at least three out of four rounds above 1.10, or if the geometric mean of ratios exceeds 1.10. On `main` it reports without blocking. A benchmark measured on only one side produces a warning. [Rule and reproduction instructions](../testing/README.md#scientific-validation-and-performance)
+The [five-minute GitHub check](../testing/README.md#hosted-budget-and-local-suites)
+covers core compilation and offline references. Run complete crate tests
+with and without IPOPT, Clippy, frontend builds, scientific validation and
+[performance comparisons](../testing/README.md#scientific-validation-and-performance)
+locally.
 
 The [architecture decisions](adr/) connect scientific requirements to code boundaries. The [work package table](../plans/plan-noyau-v2-lots.md) tracks progress.
 

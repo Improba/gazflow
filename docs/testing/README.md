@@ -4,11 +4,39 @@
 
 The tests run in Docker. The [automatic suite](../../scripts/ci.sh) also controls compression balances, inventory scheduling calendars, hydrate tests without archives, and the branched prototype. Tests requiring measurements or a local corpus are replayed according to each scientific document. The [scientific matrix](../science/validation/README.md) specifies the input data, independent reference, and tolerance for each case.
 
-The command `./scripts/ci.sh` executes both configurations in sequence. On GitHub, the [workflow](../../.github/workflows/ci.yml) distributes them across two machines with the same corpus and a 60-minute limit each. To target a job, `./scripts/ci.sh --standard` executes scientific checks, Clippy, the standard Rust suite, C12 control, and the frontend. `./scripts/ci.sh --ipopt` executes the Rust suite with IPOPT, nominations, connector replays, and the HTTP contract. Both commands assume that the corpus is already prepared.
+## Hosted budget and local suites
 
-The concurrency group includes the branch and event type. A new push
-supersedes earlier push checks on the same branch. The scheduled validation
-and a push can run concurrently without cancelling each other.
+[GitHub Actions](../../.github/workflows/ci.yml) runs a single Linux job
+with a **five-minute timeout** on a push to main, a pull request or a manual
+dispatch. [The same command](../../scripts/ci-core.sh) checks the core Rust
+library, documentation and offline references. It needs Python 3.11+ and
+Docker. It downloads no network datasets. There is no scheduled job or
+automatic desktop build. Superseded runs on the same ref and event cancel
+automatically.
+
+After [preparing the data](#prepare-the-data), select a local suite. Run
+one at a time under the [CPU budget](cpu-budget.md). None is scheduled.
+
+| Command from the repository root | Coverage |
+|---|---|
+| `./scripts/ci-core.sh` | Reproduce the short GitHub check |
+| `./scripts/ci-local.sh full` | API contracts, complete standard and IPOPT Docker suites, frontend, GasLib-39, quick and scientific validation |
+| `./scripts/ci-local.sh nightly` | Long validation, NoVa controls, three independent study replays, ODRÉ days and analytical checks |
+| `./scripts/ci-local.sh native` | Native triangle on the current Linux host, one CPU, no emulation |
+| `./scripts/bench-ci.sh bench-results` | Criterion on the local candidate |
+| [Desktop build commands](../../deployment/README.md#building) | Explicit Linux and Windows packaging |
+
+The [local launcher](../../scripts/ci-local.sh) writes long-run and native reports
+to new directories in `bench-results/`. For a cross-platform comparison,
+collect the two native reports at the same clean revision and run
+`python3 -B scripts/native74/triangle.py "$(git rev-parse HEAD)" X64.json ARM64.json`.
+The original [full CI](workflow-history/ci.yml), [native comparison](workflow-history/native74.yml)
+and [desktop](workflow-history/desktop.yml) definitions are historical source
+records outside the active workflow directory.
+
+To run just one subset, use `./scripts/ci.sh --standard` for Clippy, standard
+Rust tests, C12 and the frontend, or `./scripts/ci.sh --ipopt` for native
+solver tests, nominations, connector replays and HTTP contracts.
 
 To replay a specific task, start from the [usage deviations](../plans/ecarts-simone.md). The [acceptance test R12](observation-prevision-r12.md) follows a hidden pressure and a hourly forecast. The [acceptance test C10](transport-plan-c10.md) verifies that two plans provide the same service before comparing their costs.
 
@@ -81,11 +109,11 @@ docker compose run --rm --no-deps front npm run typecheck
 ./scripts/ci.sh
 ```
 
-CI also verifies the [scientific documentation consistency](../science/validation/coherence.md), Rust settings, and TransHyDE examples. External spreadsheet replays are separated.
+The local suite also verifies the [scientific documentation consistency](../science/validation/coherence.md), Rust settings, and TransHyDE examples. External spreadsheet replays are separated.
 
 The [Campaign #152](../science/validation/benchmarks/performances-22-decembre.md) documents the two revisions compared, the scope of twelve steady-state GasLib tests, and the rounding of the 54 medians from each revision, with the old protocol (one measurement per revision, 20% threshold per median).
 
-To compare two revisions like CI, extract the database into a separate folder (for example, `git worktree add ../gazflow-base <commit>`), then launch from the root of the candidate revision.
+To compare two revisions locally, check out the base revision into a separate folder (for example, `git worktree add ../gazflow-base <commit>`), then launch from the root of the candidate revision.
 
 ```bash
 ./scripts/bench-ci.sh ab ../gazflow-base bench-results
@@ -96,7 +124,10 @@ The script first compiles the two revisions, then measures them in alternating c
 
 The [Criterion Comparator](../../scripts/compare-bench.py) pairs cycles of the same number and computes, for each benchmark, the candidate/base ratio per cycle. A benchmark regresses if the median of these ratios exceeds 1.25, if at least three out of four cycles exceed 1.10, and if the median deviation exceeds 10 ns: a benchmark of a few nanoseconds, sensitive to processor frequency, does not decide alone. A global guard also fails if the geometric mean of the median ratios exceeds 1.10. A measured benchmark on only one side (added, renamed, or removed) and an absent base trigger a warning, not a failure. Thresholds are set via options (`--help`). The [Rule Tests](../../scripts/test_compare_bench.py) are launched with `python3 -B scripts/test_compare_bench.py`. These relative thresholds are independent of the duration objectives for a 24-hour transient simulation. The [Verification #135 Balance](../science/validation/benchmarks/d14-full-networks/bilan-20-decembre.md) retains both passes and binary constant local checks.
 
-CI checks the generated types from OpenAPI and then validates TypeScript files and Vue components with `vue-tsc`. It runs on every update to `main` and every pull request. The Criterion benchmark compares the pull request against its base, or the push to `main` at the commit preceding it. It is **blocking for pull requests**; on `main`, it publishes the same table in the task summary and a warning, without failing. If the base fails to compile with current benchmarks, or during manual launch, CI records only the head measurements. Four cycles fit within the 90-minute task limit: two release compilations totaling approximately 20 to 25 minutes, followed by eight 4- to 5-minute measurements; a fifth cycle would leave insufficient margin. The [0.2.x Kernel Archives](../archive/v1/README.en.md) preserve the protocol and prior results prior to the switch.
+The standard local suite checks generated OpenAPI types and then validates
+TypeScript and Vue components with `vue-tsc`. Performance comparisons are
+explicit local checks. The [kernel archives](../archive/v1/README.en.md)
+preserve earlier measurements.
 
 ## Replay scenarios
 

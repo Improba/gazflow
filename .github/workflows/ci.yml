@@ -5,8 +5,6 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
-  schedule:
-    - cron: "17 3 * * *"
 
 concurrency:
   group: gazflow-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
@@ -15,162 +13,13 @@ concurrency:
 permissions:
   contents: read
 
-env:
-  CARGO_BUILD_JOBS: "2"
-  GAZFLOW_BUILD_REVISION: ${{ github.sha }}
-
 jobs:
-  docker:
-    if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
+  core:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - name: Valider les contrats OpenAPI v2 et leurs exemples
-        run: |
-          docker run --rm -v "$PWD:/repo:ro" python:3.12-slim sh -ec '
-            pip -q install openapi-spec-validator==0.7.2 PyYAML==6.0.2
-            python /repo/scripts/check-openapi-v2.py
-            python -m unittest discover -s /repo/docs/contracts/study-v1
-            python -m unittest discover -s /repo/docs/science/validation/h2-binary-thermophysics
-          '
-      - name: Préparer les données de test
-        run: |
-          python3 -B scripts/test_fetch_test_corpus.py
-          ./scripts/fetch-import-corpus.sh
-          ./scripts/fetch_test_corpus.sh
-      - name: Vérifier le backend standard et le frontend dans Docker
-        run: ./scripts/ci.sh --standard
-
-  docker-ipopt:
-    if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-      - name: Préparer les données de test
-        run: |
-          ./scripts/fetch-import-corpus.sh
-          ./scripts/fetch_test_corpus.sh
-      - name: Vérifier IPOPT, les rejeux et les réponses HTTP dans Docker
-        run: ./scripts/ci.sh --ipopt
-
-  validation:
-    if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: ./scripts/fetch_gaslib.sh GasLib-11
-      - run: ./scripts/fetch_test_corpus.sh
-      - run: ./scripts/verify_test_corpus.sh
-      - run: docker compose build back
-      - name: Vérifier les dix nominations du réseau GasLib-39
-        run: docker compose run --rm --no-deps -T back cargo test --locked -p gazflow-io --test gaslib39_pressure -- --ignored --nocapture
-      - name: Suite rapide (60 s en local, 120 s sur la machine partagée de la CI)
-        run: ./scripts/validation.sh rapide
-        env:
-          GAZFLOW_RAPIDE_BUDGET: "120"
-      - name: Cas de validation disponibles
-        run: ./scripts/validation.sh validation > validation-report.json
-      - uses: actions/upload-artifact@v4
-        if: always()
         with:
-          name: validation-${{ github.sha }}
-          path: validation-report.json
-          if-no-files-found: warn
-
-  bench:
-    if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
-    # Deux compilations release (≈ 20-25 min) puis 4 tours alternés de deux mesures
-    # (≈ 4-5 min chacune) : ≈ 60 min. Voir docs/testing/README.md.
-    timeout-minutes: 90
-    env:
-      BENCH_ROUNDS: 4
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
-        if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000')
-        with:
-          ref: ${{ github.event.pull_request.base.sha || github.event.before }}
-          path: base-revision
-      - name: Tester la règle de décision du banc
-        run: python3 -B scripts/test_compare_bench.py
-      - name: Compiler base et tête, puis les mesurer en tours alternés
-        shell: bash
-        run: |
-          if [[ -d base-revision ]]; then
-            ./scripts/bench-ci.sh ab base-revision "$RUNNER_TEMP/bench"
-          else
-            ./scripts/bench-ci.sh "$RUNNER_TEMP/bench/tete"
-          fi
-      # Bloquant sur les pull requests ; sur main, rapport et avertissement seulement.
-      - name: Contrôler les régressions de performance
-        shell: bash
-        run: |
-          policy=()
-          if [[ "$GITHUB_EVENT_NAME" != pull_request ]]; then
-            policy=(--non-bloquant)
-          fi
-          python3 scripts/compare-bench.py "$RUNNER_TEMP/bench/tete" --base "$RUNNER_TEMP/bench/base" "${policy[@]}"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: criterion-${{ github.sha }}
-          path: ${{ runner.temp }}/bench/
-          if-no-files-found: warn
-
-  mutation-conduite:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-      - run: docker compose build back
-      - name: Tester les mutations du résidu de conduite sur ce checkout isolé
-        run: |
-          docker compose run --rm --no-deps -T back sh -ec '
-            cargo install --locked --version 25.3.1 cargo-mutants
-            cargo mutants --in-place --re "in PipeCell::residual" \
-              --test-package gazflow-core --cargo-arg=--test --cargo-arg=elements_l4 \
-              --timeout 120 --build-timeout 900 --no-shuffle
-          '
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: mutations-conduite-${{ github.sha }}
-          path: back/mutants.out/
-          if-no-files-found: warn
-
-  nocturne:
-    if: github.event_name == 'schedule'
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@v4
-      - run: ./scripts/fetch_gaslib.sh GasLib-11
-      - run: ./scripts/fetch_test_corpus.sh
-      - run: docker compose build back
-      - run: ./scripts/validation.sh nocturne
-      - name: Vérifier les nominations NoVa puis les dossiers en base vierge
-        run: |
-          mkdir -p demo-studies
-          docker compose run --rm --no-deps -T -v "$PWD/demo-studies:/evidence" back sh /app/scripts/demo-studies.sh /evidence
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: demo-studies-${{ github.sha }}
-          path: demo-studies/
-          if-no-files-found: warn
-      - name: Rejouer les quatre équilibres et la campagne ODRÉ
-        run: docker compose run --rm --no-deps -T back sh /app/scripts/odre-nightly.sh "$GITHUB_SHA" > odre.json
-      - name: Comparer les séries de pression et de débit aux références analytiques
-        run: python3 docs/science/validation/series/check_odre.py odre.json > comparaisons-odre.json
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: odre-${{ github.sha }}
-          path: |
-            odre.json
-            comparaisons-odre.json
-          if-no-files-found: error
+          persist-credentials: false
+      - name: Check the solver and offline references
+        run: ./scripts/ci-core.sh

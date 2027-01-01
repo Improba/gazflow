@@ -166,8 +166,8 @@ docker build -f deployment/desktop/ipopt-windows.Dockerfile -o desktop/work/ipop
 ```
 
 Then build the installer on Windows with Python, Node 20, rustup and the
-MSVC tools by running `python deployment/desktop/build.py`. The [workflow](../.github/workflows/desktop.yml)
-does this on a GitHub runner, installs the application and drives it.
+MSVC tools by running `python deployment/desktop/build.py`. The [archived build procedure](../docs/testing/workflow-history/desktop.yml)
+records installation and smoke tests. Packaging is now local and explicit.
 
 ### IPOPT and licensing
 

@@ -72,8 +72,8 @@ comparison must remain visible even if both individual runs succeed.
   [benchmark report](../performance.md) and [width comparison](../science/validation/transient/c05/pilotage60/README.md)
   use generated passages. Run `python3 -B scripts/check_science.py` to check
   them or add `--write-tables` to regenerate. The archived runs are unchanged.
-* **74**. The [native workflow](../../.github/workflows/native74.yml) retains
-  both sets of trajectories as artifacts for 30 days. Its comparison job
+* **74**. The [archived native workflow](../testing/workflow-history/native74.yml) used
+  a 30-day artifact lifetime. [Run both sides locally](../testing/README.md#hosted-budget-and-local-suites). The comparison
   checks the largest pairwise difference at each sample over all twelve
   runs, including warm-ups. Recheck downloaded reports from the same
   checkout with `python3 -B scripts/native74/triangle.py "$(git rev-parse HEAD)" X64.json ARM64.json`.

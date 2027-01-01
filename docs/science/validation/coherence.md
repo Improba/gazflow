@@ -10,7 +10,7 @@ The [duration control](benchmarks/d14-full-networks/verifier_bilan.py) recalcula
 
 The [data public plan](../../plans/parite-donnees-publiques.md) holds the current status of 23 use cases. The mention "reference case" designates a reproducible path, even on benchmark or with rejection. The [check](../../../scripts/check_science.py) compares identifiers and families against the registry, then recalculates the coverage of the four families and the total published in the syntheses. Date-stamped balances remain historical. This consistency check neither evaluates the physical validity of the results nor the suitability for replacement.
 
-In the [Docker suite](../../../scripts/ci.sh), the tank control re-reads the CLI passage times and compares the graphical reading verdicts. The monitoring campaign verifies the receipts of the current version on the 35 published entries. The GFS1 archive restart uses off-depot copies. Complete ODRÉ experiments use separate public exports. CI runs its unit tests offline.
+In the [Docker suite](../../../scripts/ci.sh), the tank control re-reads the CLI passage times and compares the graphical reading verdicts. The monitoring campaign verifies the receipts of the current version on the 35 published entries. The GFS1 archive restart uses off-depot copies. Complete ODRÉ experiments use separate public exports. The local suite runs its unit tests offline.
 
 ## During a modification
 
