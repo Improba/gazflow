@@ -7,6 +7,7 @@ import {
 } from './transientComparison';
 import { buildTransientRequest, copyDraft, inputDifferences, type Draft } from './transientDraft';
 import { demandSeries } from './transientDemand';
+import { resolutionValue, transientResolution } from './transientResolution';
 
 function step(time_s: number, pressure?: number): TransientStep {
   return {
@@ -187,5 +188,79 @@ describe('Rapport de comparaison des pressions', () => {
     });
     expect(pressureComparisonReport('aval', alignPressure(points, points))?.maximum_difference)
       .toMatchObject({ time_s: 300, variant_minus_reference_pa: 0, absolute_difference_pa: 0 });
+  });
+});
+
+describe('résolution du calcul transitoire', () => {
+  function reduced() {
+    const summary = result(5_000_012, 7200);
+    summary.accepted_steps = 4;
+    summary.accepted.node_pressure_pa_abs.coverage.complete = 4;
+    const steps = [step(10800, 4_999_999), step(86400, 5_000_000)];
+    steps[0].pressure_pa_abs.amont = 5_000_011;
+    steps[1].pressure_pa_abs.amont = 4_900_001;
+    return run('réduit', steps, summary);
+  }
+
+  it('compare les deux extrema au même nœud sans prendre les sorties pour des pas', () => {
+    const report = transientResolution(reduced());
+    expect(report.sample).toEqual({ omitted: 2 });
+    expect(report.gaps).toEqual([
+      { kind: 'min', node: 'aval', time: 3600, gap: 99_999 },
+      { kind: 'max', node: 'aval', time: 7200, gap: 12 },
+    ]);
+    expect(report.advice).toContain('maillage compatible');
+    expect(resolutionValue(0.000012)).toBe('0,000012');
+  });
+
+  it('ne signale pas de perte d’amplitude pour un extremum répété', () => {
+    const study = reduced();
+    study.steps[0].pressure_pa_abs.aval = 5_000_012;
+    study.steps[1].pressure_pa_abs.aval = 4_900_000;
+    expect(transientResolution(study).gaps).toEqual([]);
+  });
+
+  it('signale une comparaison indisponible si le nœud manque, sans extrapoler une couverture partielle', () => {
+    const study = reduced();
+    delete study.steps[0].pressure_pa_abs.aval;
+    expect(transientResolution(study).gaps).toBeUndefined();
+    const partial = reduced();
+    partial.summary!.accepted.node_pressure_pa_abs.coverage = { complete: 3, partial: 1, missing: 0 };
+    expect(transientResolution(partial).gaps).toBeUndefined();
+    expect(transientResolution({ ...partial, steps: [] }).gaps).toBeUndefined();
+  });
+
+  it('mesure le pas depuis le départ du bilan, y compris si le premier est le plus long', () => {
+    const summary = result(5_000_000, 7200, 7200);
+    summary.initial_time_s = 30;
+    summary.accepted.node_pressure_pa_abs.min!.time_s = 5400;
+    summary.requested_end_s = 7200;
+    const study = run('complet', [step(5400, 4_900_000), step(7200, 5_000_000)], summary);
+    expect(transientResolution(study).sample).toEqual({ omitted: 0, longest: { seconds: 5370, from: 30 } });
+    expect(transientResolution({ ...study, steps: [step(7200), step(7200)] }).sample).toBeUndefined();
+    expect(transientResolution({ ...study, acceptedCount: 3 }).sample).toBeUndefined();
+  });
+
+  it('montre le premier intervalle non résolu même si le calcul converge', () => {
+    const study = reduced();
+    study.monitoring = { status: 'unresolved', unresolved_intervals: [
+      { event_id: 'p2', start_time_s: 30, end_time_s: 31, reason: 'time_tolerance' },
+      { event_id: 'p1', start_time_s: 10, end_time_s: 12, reason: 'missing_observation' },
+    ] };
+    expect(transientResolution(study).first?.event_id).toBe('p1');
+    expect(transientResolution(study).advice).toContain('mesure manquante');
+    study.monitoring.unresolved_intervals.pop();
+    expect(transientResolution(study).advice).toContain('pas plus court');
+  });
+
+  it('sépare arrêt partiel, absence de pas, perte du flux et archive ancienne', () => {
+    const study = run('arrêt', [step(3600, 4_900_000)], result(5_000_000, 7200, 7200), 'not_converged');
+    expect(transientResolution(study).advice).toContain('Ne pas extrapoler');
+    expect(transientResolution(study).gaps?.[0].time).toBe(7200);
+    const empty = { ...study, steps: [], summary: undefined, acceptedCount: 0 };
+    expect(transientResolution(empty).advice).toContain('premier pas');
+    expect(transientResolution({ ...empty, status: 'ill_posed' }).advice).toContain('topologie');
+    expect(transientResolution({ ...study, status: 'stream_interrupted' }).advice).toContain('archives');
+    expect(transientResolution(run('ancien', [step(60)])).advice).toContain('confirmer');
   });
 });

@@ -2494,12 +2494,22 @@ components:
         status: {type: string}
         model_stamp: {$ref: '#/components/schemas/ModelStamp'}
         units: {$ref: '#/components/schemas/Units'}
+    TransientMesh:
+      description: Selected mesh, with `default` if the length was inferred in the absence of `max_cell_length_m`.
+      type: object
+      required: [max_cell_length_m, source]
+      properties:
+        max_cell_length_m: {type: number, exclusiveMinimum: 0}
+        source: {enum: [declared, default]}
     StreamTicket:
       allOf:
         - {$ref: '#/components/schemas/RunHeader'}
         - type: object
           required: [stream_path]
-          properties: {status: {const: accepted}, stream_path: {type: string, format: uri-reference}}
+          properties:
+            status: {const: accepted}
+            stream_path: {type: string, format: uri-reference}
+            mesh: {$ref: '#/components/schemas/TransientMesh'}
     TransientBalanceCoverage:
       type: object
       description: Counts per quantity over accepted steps, or over the initial state alone for initial. Coverage is unavailable if complete and partial are both zero, partial if any values are missing, and complete otherwise.
@@ -2840,13 +2850,7 @@ components:
             transport_cost:
               description: Requested cost computed over the full horizon, or a typed reason for its unavailability.
               $ref: '#/components/schemas/TransportCost'
-            mesh:
-              description: Selected mesh, with `default` if the length was inferred in the absence of `max_cell_length_m`.
-              type: object
-              required: [max_cell_length_m, source]
-              properties:
-                max_cell_length_m: {type: number, exclusiveMinimum: 0}
-                source: {enum: [declared, default]}
+            mesh: {$ref: '#/components/schemas/TransientMesh'}
             step_reductions:
               description: Fixed-step mode only (`step_control.adaptive` false). Each Newton failure leads to step halving.
               type: array

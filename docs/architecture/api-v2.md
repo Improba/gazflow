@@ -66,7 +66,7 @@ A transient study specifies duration, boundary time profiles and the origin of t
 
 [Optional refinement](refinement71.md) adds step ceilings after startup and boundary jumps (`post_jump`) or within timed intervals (`step_windows`). Admission counts each interval and gap separately and charges the post-jump ceiling over the whole study. With composition tracking, `parcel_refinement` can divide the class width of `parcel_reduction` on pipes chosen from the steady state. The result reports the selection in `refined_parcels`.
 
-In deferred HTTP mode (`delivery: stream`), the 202 response provides the WebSocket path to open. The server sends one frame per published result followed by a terminal message. After archiving, a new connection replays results from SQLite. Pipe inlets and outlets each have their own mass and normal volumetric flow rates.
+In deferred HTTP mode (`delivery: stream`), the 202 response provides the WebSocket path to open and can report the same selected mesh as the batch response. The web client treats out-of-order steps, contradictory progress counters and malformed terminal envelopes as interruptions. The [resolution display](../testing/transient83.md) uses the accepted-step summary even when the user requests fewer outputs. The server sends one frame per published result followed by a terminal message. After archiving, a new connection replays results from SQLite. Pipe inlets and outlets each have their own mass and normal volumetric flow rates.
 
 The optional `output_mode` field selects the steps published in `accepted_steps`, the WebSocket stream and the archive.
 

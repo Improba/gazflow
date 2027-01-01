@@ -349,6 +349,8 @@ async fn transient_http_stream_and_archive_share_the_accepted_trajectory() {
     .await;
     save_http_example("transient-ticket", &ticket);
     assert_eq!(ticket["model_stamp"], batch["model_stamp"]);
+    assert!(ticket["mesh"]["max_cell_length_m"].as_f64().unwrap() > 0.0);
+    assert_eq!(ticket["mesh"], batch["mesh"]);
     let path = ticket["stream_path"].as_str().unwrap();
     let url = format!("ws://{address}{path}");
     for _ in 0..2 {

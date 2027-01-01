@@ -310,15 +310,40 @@ export function connectTransient(
   url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
   const socket = new WebSocket(url);
   let terminalReceived = false;
+  let rejected = false;
+  let published = 0;
+  let lastPublished: number | undefined;
   socket.onmessage = ({ data }: MessageEvent<string>) => {
+    if (rejected || terminalReceived) return;
     try {
       const message = JSON.parse(data) as StreamMessage;
-      if (message.run_id !== ticket.run_id || !['step_accepted', 'converged', 'not_converged', 'ill_posed'].includes(message.status)) {
-        throw new Error('Trame inattendue.');
+      if (message.run_id !== ticket.run_id) throw new Error('Exécution inattendue.');
+      if (message.status === 'step_accepted') {
+        const time = message.step?.time_s;
+        if ('last_accepted_time_s' in message || !Number.isFinite(time) || time < 0 ||
+            (lastPublished !== undefined && time <= lastPublished)) {
+          throw new Error('Pas incohérent.');
+        }
+        handle(message);
+        lastPublished = time;
+        published++;
+        return;
       }
-      terminalReceived = 'last_accepted_time_s' in message;
+      const last = message.last_accepted_time_s;
+      const count = message.accepted_step_count;
+      // Requested outputs can omit accepted steps, including the last one on failure.
+      if (!['converged', 'not_converged', 'ill_posed'].includes(message.status) ||
+          'step' in message ||
+          (last !== null && (!Number.isFinite(last) || last < 0)) ||
+          (lastPublished !== undefined && (last === null || last < lastPublished)) ||
+          (count !== undefined && (!Number.isSafeInteger(count) || count < published ||
+              (count === 0) !== (last === null)))) {
+        throw new Error('Fin de calcul incohérente.');
+      }
       handle(message);
+      terminalReceived = true;
     } catch {
+      rejected = true;
       socket.close();
     }
   };

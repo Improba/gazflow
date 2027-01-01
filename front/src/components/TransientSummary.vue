@@ -42,6 +42,35 @@
     </p>
     <p v-if="run.reason" class="text-amber-3 q-mb-sm">{{ run.reason }}</p>
 
+    <section class="summary-note q-mt-sm" aria-label="Résolution du calcul" data-testid="transient-resolution">
+      <h4 class="text-subtitle2 q-ma-none">Résolution du calcul</h4>
+      <div v-if="control || run.mesh" class="text-grey-4">
+        <template v-if="control">{{ control.adaptive ? 'Pas adaptatif' : 'Pas imposé' }} · plafond global {{ resolutionValue(control.max_seconds) }} s</template>
+        <template v-if="run.mesh">{{ control ? ' · ' : '' }}Maille maximale {{ resolutionValue(run.mesh.max_cell_length_m) }} m
+          ({{ run.mesh.source === 'default' ? 'automatique' : 'déclarée' }})</template>
+      </div>
+      <div v-if="resolution.sample?.omitted">
+        {{ resolution.sample.omitted }} {{ resolution.sample.omitted === 1 ? 'fin de pas absente' : 'fins de pas absentes' }} des courbes.
+        L’espacement des sorties ne donne pas le pas du calcul.
+      </div>
+      <div v-else-if="resolution.sample?.longest">
+        Plus long pas accepté · {{ resolutionValue(resolution.sample.longest.seconds) }} s à partir de {{ resolutionValue(resolution.sample.longest.from) }} s.
+      </div>
+      <div v-else-if="acceptedCount !== 0">Durée des pas acceptés indisponible.</div>
+      <div v-if="!resolution.gaps" class="text-amber-3">Données insuffisantes pour comparer les extrema nodaux aux courbes.</div>
+      <div v-for="gap in resolution.gaps" :key="gap.kind" class="text-amber-3">
+        Nœud <strong>{{ gap.node }}</strong> à {{ resolutionValue(gap.time) }} s ·
+        pression <strong>{{ resolutionValue(gap.gap) }} Pa</strong>
+        {{ gap.kind === 'max' ? 'au-dessus du maximum' : 'sous le minimum' }} publié à ce nœud.
+      </div>
+      <div v-if="resolution.first" class="text-amber-3">
+        Premier intervalle non résolu · {{ resolution.first.event_id }},
+        de {{ resolutionValue(resolution.first.start_time_s) }} à {{ resolutionValue(resolution.first.end_time_s) }} s.
+      </div>
+      <div v-if="resolution.sample" class="text-grey-4">Un pic entre deux fins de pas reste possible.</div>
+      <div class="q-mt-xs"><strong>Conseil</strong> · {{ resolution.advice }}</div>
+    </section>
+
     <details v-if="run.equilibrium" class="q-mt-sm" data-testid="initial-equilibrium">
       <summary class="cursor-pointer" :class="run.equilibrium.is_equilibrium ? 'text-teal-3' : 'text-amber-3'">
         {{ run.equilibrium.is_equilibrium ? 'Équilibre initial vérifié' : 'Départ hors équilibre' }}
@@ -250,6 +279,7 @@
 
 <script setup lang="ts">
 import { bar } from '../utils/nominationReview';
+import { resolutionValue, transientResolution } from '../utils/transientResolution';
 import { dailyInventory, inventoryReview, inventoryTolerance } from '../utils/dailyInventory';
 import { computed, ref, watch } from 'vue';
 import type { TransientStep } from '../services/apiV2';
@@ -260,6 +290,8 @@ import {
 
 const props = defineProps<{ title: string; run: ComparisonRun }>();
 
+const control = computed(() => props.run.modelStamp?.solver_options?.step_control);
+const resolution = computed(() => transientResolution(props.run));
 const publishedTimes = computed(() => new Set(props.run.steps.map((step: TransientStep) => step.time_s)));
 const acceptedCount = computed(() => props.run.summary?.accepted_steps ?? props.run.acceptedCount);
 const lastAccepted = computed(() => props.run.summary ? props.run.summary.last_accepted_time_s : props.run.lastAcceptedTime);

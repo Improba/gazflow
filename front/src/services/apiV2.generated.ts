@@ -1669,11 +1669,18 @@ export interface components {
             model_stamp: components["schemas"]["ModelStamp"];
             units: components["schemas"]["Units"];
         };
+        /** @description Selected mesh, with `default` if the length was inferred in the absence of `max_cell_length_m`. */
+        TransientMesh: {
+            max_cell_length_m: number;
+            /** @enum {unknown} */
+            source: "declared" | "default";
+        };
         StreamTicket: components["schemas"]["RunHeader"] & {
             /** @constant */
             status?: "accepted";
             /** Format: uri-reference */
             stream_path: string;
+            mesh?: components["schemas"]["TransientMesh"];
         };
         /** @description Counts per quantity over accepted steps, or over the initial state alone for initial. Coverage is unavailable if complete and partial are both zero, partial if any values are missing, and complete otherwise. */
         TransientBalanceCoverage: {
@@ -1907,12 +1914,7 @@ export interface components {
             summary?: components["schemas"]["BalanceSummary"];
             /** @description Requested cost computed over the full horizon, or a typed reason for its unavailability. */
             transport_cost?: components["schemas"]["TransportCost"];
-            /** @description Selected mesh, with `default` if the length was inferred in the absence of `max_cell_length_m`. */
-            mesh?: {
-                max_cell_length_m: number;
-                /** @enum {unknown} */
-                source: "declared" | "default";
-            };
+            mesh?: components["schemas"]["TransientMesh"];
             /** @description Fixed-step mode only (`step_control.adaptive` false). Each Newton failure leads to step halving. */
             step_reductions?: {
                 time_s: number;

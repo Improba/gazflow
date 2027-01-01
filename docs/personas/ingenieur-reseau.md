@@ -88,6 +88,10 @@ and compares the same instants with and without refinement. If flow reverses,
 she checks whether the pipes selected from the steady state still carry the
 composition front.
 
+Camille checks [**Résolution du calcul**](../testing/transient83.md) in both
+summaries. If the pressure minimum at a node falls below the curve,
+she notes the time and requests a more detailed replay of the manoeuvre.
+
 Before choosing a variant, Camille compares the number of bounded nodes with the total number of network nodes, then checks coverage of the time horizon. In **Étude transitoire**, she runs the [calculation file](../testing/calcul-transient.json) with the [local engine](../quickstart.md#run-calculations-from-the-command-line) and opens the result with **Lire les résultats**. She records the first violation, the worst margin and the time of minimum linepack. If details are missing, she keeps the original file and reruns the study with more outputs around the dip. A final pressure within limits is insufficient to draw a conclusion about the day.
 
 To explore several variants at fixed temperature and composition, Camille can enable **Table GERG isotherme**. She checks the provenance of the result and compares the margins that determine her choice with those from a direct run. She keeps both configurations with the same network revision.

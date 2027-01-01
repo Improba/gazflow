@@ -295,6 +295,7 @@ const active = computed<ComparisonRun | undefined>(() => {
     networkId: submitted.value.networkId,
     networkHash: ticket.value.model_stamp.network_sha256,
     modelStamp: ticket.value.model_stamp,
+    mesh: ticket.value.mesh,
     calendarOrigin: submittedOrigin.value,
     steps: steps.value,
     status: terminal.value?.status ?? (busy.value ? 'running' : 'stream_interrupted'),

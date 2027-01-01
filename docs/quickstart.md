@@ -103,7 +103,12 @@ These two tests use different assumptions.
 3. Leave **Résultats à conserver** blank to keep each accepted step. Enter **1** for the final state alone or **24** over **86 400 s** for one output per hour, from hour 1 to hour 24. The form accepts 1 to 10 000 results. Each requested time forces the solver to end a step. Outputs too close together may conflict with the minimum step. The summary reports extrema between outputs. Keep all steps to examine the detailed shape of the peak.
 4. Start the study and move through results with the slider. The counter distinguishes published results from accepted steps. If the run stops, the JSON archive contains the outputs already published, the reason for stopping and the time of the last accepted step, even between outputs.
 
-5. For a run with stations, open **Stations sur les pas acceptés** and expand each asset. Check the step count per mode and coverage of each flow. Record the time of the smallest margin and, if applicable, the first violation. Reaching a control limit can still satisfy the constraint. Older results may contain reports only for published outputs.
+5. Read **Résolution du calcul**. If an extreme is absent from the curve,
+   check the node, time and difference from the published extreme at that
+   node. A peak between accepted steps can still go undetected. See the
+   [resolution guide](testing/transient83.md).
+
+6. For a run with stations, open **Stations sur les pas acceptés** and expand each asset. Check the step count per mode and coverage of each flow. Record the time of the smallest margin and, if applicable, the first violation. Reaching a control limit can still satisfy the constraint. Older results may contain reports only for published outputs.
 
 For a first run, keep all accepted steps. Before reducing the output frequency, [check how much can happen between hourly readings](performance.md#sampling-and-time-step). For other configurations, see [model and time step settings](#set-the-model-and-time-step).
 

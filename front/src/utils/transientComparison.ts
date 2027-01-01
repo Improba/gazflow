@@ -7,6 +7,7 @@ export type ComparisonRun = {
   networkId?: string;
   networkHash: string;
   modelStamp?: TransientResponse['model_stamp'];
+  mesh?: TransientResponse['mesh'];
   calendarOrigin?: TransientResponse['calendar_origin'];
   status: string;
   reason?: string;
@@ -44,6 +45,7 @@ export function batchRun(result: TransientResponse, networkId?: string): Compari
     networkId,
     networkHash: result.model_stamp.network_sha256,
     modelStamp: result.model_stamp,
+    mesh: result.mesh,
     calendarOrigin: result.calendar_origin,
     status: result.status,
     reason: result.reason,

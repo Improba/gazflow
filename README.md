@@ -72,9 +72,9 @@ If the solver reports **Faisabilité indéterminée**, the search found no
 verified operating point. Feasibility remains open. See the
 [verdict guide](docs/quickstart.md#interpret-the-verdict).
 
-For a transient study, start with the defaults and use the
-[optional refinement settings](docs/architecture/refinement71.md) to check
-how time resolution affects the result.
+For a transient study, start with the defaults. Check
+[which pressure peaks the curve omits](docs/testing/transient83.md)
+before changing the [resolution settings](docs/architecture/refinement71.md).
 
 To stop the local services, run `./scripts/stop.sh` in a second terminal
 at the repository root.
