@@ -937,6 +937,45 @@ def check_links(root, paths):
     return count
 
 
+def native_result(validation):
+    """Report the original paired comparison, without extrapolating its timing."""
+    directory = validation / "transient/osiadacz_triangle"
+    run = read(directory / "native74.json")
+    digest = hashlib.sha256((directory / "reference-input.json").read_bytes()).hexdigest()
+    if (run["paired"] is not True or run["input_sha256"] != digest
+            or run["max_spread"] != {"Pa": 0, "kg": 0, "Sm3/s": 0}
+            or not 0 <= run["max_balance_kg"] <= 1e-5):
+        raise ValueError("Check the native triangle comparison")
+    rows = []
+    for machine in ("x86_64", "aarch64"):
+        host, times = run["systems"][machine], run["process_s"][machine]
+        series = times["measured"]
+        if (len(series) != 5 or any(not isfinite(t) or t <= 0 for t in series)
+                or host["cpu_max"] != "200000 100000" or host["rayon"] != 1
+                or (min(series), median(series), max(series))
+                != (times["minimum"], times["median"], times["maximum"])):
+            raise ValueError("Check native settings and timing distribution")
+        rows.append(f'| `{machine}` | {times["median"]:.3f} | {min(series):.3f} | {max(series):.3f} |')
+    return f"""### Native triangle comparison
+
+The [paired run](https://github.com/Improba/gazflow/actions/runs/53120352100)
+at `{run["revision"][:8]}` used one Rayon worker and a two-CPU quota. Across
+both hosts and all twelve executions, the maximum difference was zero
+for every sampled pressure, standard flow and inventory. The largest
+absolute cumulative mass defect was {run["max_balance_kg"]:.3e} kg.
+
+| Linux host | Median (s) | Minimum (s) | Maximum (s) |
+|---|---:|---:|---:|
+{rows[0]}
+{rows[1]}
+
+Each row excludes one warm-up and covers five measured processes.
+The [archived summary](science/validation/transient/osiadacz_triangle/native74.json)
+records processor identifiers, binaries and individual times. Hardware
+and runner load differ. These observations cannot isolate the effect of
+the instruction set or establish accuracy against measurements."""
+
+
 def public_passages(root):
     """Bind the network, measurement scope, units and outcomes in one generated block."""
     validation = root / "docs/science/validation"
@@ -1008,7 +1047,10 @@ These individual timings exclude the setpoint search. They exceed the
 target of 300 s per day."""
     return [
         (root / "README.md", [("GasLib-135-4197", lambda: home)]),
-        (root / "docs/performance.md", [("GasLib-135", lambda: d14), ("GasLib-4197", lambda: c05)]),
+        (root / "docs/performance.md", [
+            ("native74", lambda: native_result(validation)),
+            ("GasLib-135", lambda: d14), ("GasLib-4197", lambda: c05),
+        ]),
         (pilot / "README.md", [("parcel-width", lambda: parcel_width_table(pilot, selection))]),
     ]
 

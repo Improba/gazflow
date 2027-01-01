@@ -68,6 +68,7 @@ class TestScience(unittest.TestCase):
         for filename, a, b in (
             ("README.md", "3.450 s", "1,169 s"),
             ("README.md", "**GasLib-135**", "**GasLib-4197**"),
+            ("docs/performance.md", "2.644", "3.792"),
             ("docs/performance.md", "1 169 s", "1 556 s"),
             ("docs/performance.md", "3.450 s", "3.450 ms"),
             ("docs/performance.md", "0.042", "0.809"),

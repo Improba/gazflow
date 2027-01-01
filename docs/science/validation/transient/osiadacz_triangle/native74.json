@@ -1,0 +1,63 @@
+{
+  "revision": "a01f1c38881a00fec002e5aa23fdd6077a58a60a",
+  "input_sha256": "6cb826547e0bb37506dd6ddafa916e8d99f77a978212fc5e2a7c1445fcd82fd2",
+  "process_s": {
+    "x86_64": {
+      "warmup": 2.681357618,
+      "median": 2.644229187,
+      "minimum": 2.597637182,
+      "maximum": 2.739564733,
+      "measured": [
+        2.653492177,
+        2.739564733,
+        2.644229187,
+        2.643224528,
+        2.597637182
+      ]
+    },
+    "aarch64": {
+      "warmup": 3.796397753,
+      "median": 3.792094469,
+      "minimum": 3.788119149,
+      "maximum": 3.821337632,
+      "measured": [
+        3.795350042,
+        3.792094469,
+        3.788119149,
+        3.78821654,
+        3.821337632
+      ]
+    }
+  },
+  "systems": {
+    "x86_64": {
+      "cpu": {
+        "model name": "AMD EPYC 9V45 96-Core Processor"
+      },
+      "kernel": "7.0.0-1020-azure",
+      "affinity": 4,
+      "cpu_max": "200000 100000",
+      "rayon": 1,
+      "binary_sha256": "ebed1667514b01e564b4eca5b8df3daad166f6532bf793f612d36fdb53868100"
+    },
+    "aarch64": {
+      "cpu": {
+        "CPU implementer": "0x41",
+        "CPU part": "0xd49"
+      },
+      "kernel": "7.0.0-1020-azure",
+      "affinity": 4,
+      "cpu_max": "200000 100000",
+      "rayon": 1,
+      "binary_sha256": "cca7657b1896b0da15414078b8f8622072906743d7beaad4df12d2e84e1dc737"
+    }
+  },
+  "rustc": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+  "max_spread": {
+    "Pa": 0,
+    "Sm3/s": 0,
+    "kg": 0
+  },
+  "max_balance_kg": 0.000001180186414373452,
+  "paired": true
+}

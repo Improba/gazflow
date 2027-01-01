@@ -11,6 +11,27 @@ compares complete processes on two Linux architectures. One process solves
 ten cases, each lasting one simulated day. Its timings have a different scope
 from the following network benchmarks.
 
+<!-- chiffres:native74 -->
+### Native triangle comparison
+
+The [paired run](https://github.com/Improba/gazflow/actions/runs/53120352100)
+at `a01f1c38` used one Rayon worker and a two-CPU quota. Across
+both hosts and all twelve executions, the maximum difference was zero
+for every sampled pressure, standard flow and inventory. The largest
+absolute cumulative mass defect was 1.180e-06 kg.
+
+| Linux host | Median (s) | Minimum (s) | Maximum (s) |
+|---|---:|---:|---:|
+| `x86_64` | 2.644 | 2.598 | 2.740 |
+| `aarch64` | 3.792 | 3.788 | 3.821 |
+
+Each row excludes one warm-up and covers five measured processes.
+The [archived summary](science/validation/transient/osiadacz_triangle/native74.json)
+records processor identifiers, binaries and individual times. Hardware
+and runner load differ. These observations cannot isolate the effect of
+the instruction set or establish accuracy against measurements.
+<!-- fin:native74 -->
+
 ## Runtime for one simulated day
 
 <!-- chiffres:GasLib-135 -->
