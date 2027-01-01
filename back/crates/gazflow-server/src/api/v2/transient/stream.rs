@@ -213,6 +213,7 @@ fn terminal_message(result: &Value) -> Value {
         "events",
         "conditional_monitoring",
         "delivery_audit",
+        "refined_parcels",
         "transport_cost",
     ] {
         if let Some(value) = result.get(field) {
@@ -256,6 +257,7 @@ mod tests {
                 "max_relative_pressure_mismatch": 0.02,
                 "max_relative_density_mismatch": 0.0
             },
+            "refined_parcels": {"pipes": ["p"], "subdivisions": 3},
             "delivery_audit": {"duration_s": 4.0, "deliveries": {}},
             "transport_cost": {"status": "unavailable", "rule": "source_mass_v1", "reason": "incomplete_horizon"},
             "conditional_monitoring": {
@@ -277,11 +279,18 @@ mod tests {
         let terminal: Value = serde_json::from_str(&frames.messages[0]).unwrap();
         assert_eq!(terminal, replayed);
         assert_eq!(terminal["summary"], result["summary"]);
-        assert_eq!(terminal["initial_equilibrium"], result["initial_equilibrium"]);
+        assert_eq!(
+            terminal["initial_equilibrium"],
+            result["initial_equilibrium"]
+        );
+        assert_eq!(terminal["refined_parcels"], result["refined_parcels"]);
         assert_eq!(terminal["delivery_audit"], result["delivery_audit"]);
         assert_eq!(terminal["transport_cost"], result["transport_cost"]);
         assert_eq!(terminal["events"], result["events"]);
-        assert_eq!(terminal["conditional_monitoring"], result["conditional_monitoring"]);
+        assert_eq!(
+            terminal["conditional_monitoring"],
+            result["conditional_monitoring"]
+        );
     }
 
     #[test]

@@ -125,20 +125,6 @@ pub(super) async fn simulate(
     }
 }
 
-/// Simulated duration of a prepared study. `TransientInput` keeps the field
-/// private: read it back from its own serialization, which is small next to
-/// the calculation.
-fn duration_s(prepared: &PreparedTransient) -> Result<f64> {
-    #[derive(Deserialize)]
-    struct Duration {
-        duration_s: f64,
-    }
-    let bytes = serde_json::to_vec(prepared.input()).map_err(Problem::internal)?;
-    serde_json::from_slice::<Duration>(&bytes)
-        .map(|duration| duration.duration_s)
-        .map_err(Problem::internal)
-}
-
 /// Run the batch solver synchronously without building or publishing a server archive.
 pub(super) fn simulate_offline(state: &State, request: TransientRequest) -> Result<Json<Value>> {
     if matches!(request.delivery, Delivery::Stream) {
@@ -175,9 +161,7 @@ impl Job {
         // Preparation resolves the default mesh without building it. Check the
         // size before the solver allocates cells or starts the time loop.
         let study = prepared.study();
-        state
-            .limits
-            .check_duration(duration_s(&prepared)?, study.solver.step_control.max_seconds)?;
+        state.limits.check_transient(&prepared)?;
         state
             .limits
             .check_mesh(&document.network, study.max_cell_length_m)?;
@@ -230,6 +214,9 @@ impl Job {
         }
         if let Some(summary) = &execution.summary {
             result["summary"] = json!(summary);
+        }
+        if let Some(selection) = &execution.refined_parcels {
+            result["refined_parcels"] = json!(selection);
         }
         if let Some(audit) = &execution.delivery_audit {
             result["delivery_audit"] = json!(audit);

@@ -1,12 +1,14 @@
 import type { NetworkDocument, TransientRequest } from '../services/apiV2';
 import { elapsed, number } from './transientComparison';
 import { demandModes, demandSeries, type DemandMode, type DemandPoint } from './transientDemand';
+import { checkRefinement } from './transientRefinement';
 import { transientOutputs } from './transientOutputs';
 import { gasDayPeriod, type GasDay, type TimelineTime } from './gasDay';
 import { compileSchedule, type ScheduleDraft } from './transientSchedule';
 
 type InitialConditions = Extract<TransientRequest['initial'], { method: 'steady' }>['conditions'];
 type ModelOptions = Pick<TransientRequest, 'model_options' | 'solver_options' | 'closure'
+  | 'post_jump' | 'step_windows' | 'parcel_refinement' | 'parcel_reduction'
   | 'gerg_isothermal_table' | 'injection_composition_knots' | 'injection_temperature_knots'>;
 
 export type Draft = {
@@ -153,6 +155,7 @@ export function buildTransientRequest(
   const hasComposition = !!timeline && timeline.injection_composition_knots.length > 0;
   const explicitModel = input.modelJson.trim() ? parseObject<ModelOptions>(input.modelJson, 'Les options') : undefined;
   if (explicitModel) {
+    checkRefinement(explicitModel, duration);
     for (const field of ['events', 'conditional_events'] as const) {
       if (timeline?.[field].length && Object.hasOwn(explicitModel, field)) {
         throw new Error(`La chronologie et les options avancées définissent toutes deux le champ ${field}.`);

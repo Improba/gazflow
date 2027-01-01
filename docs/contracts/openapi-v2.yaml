@@ -2144,6 +2144,7 @@ components:
       dependentRequired:
         model_options: [solver_options, closure]
         transport_cost: [delivery_audit]
+        parcel_refinement: [parcel_reduction]
         solver_options: [model_options, closure]
         closure: [model_options, solver_options]
       properties:
@@ -2162,6 +2163,9 @@ components:
         delivery_audit: {$ref: '#/components/schemas/TransientRequest/properties/delivery_audit'}
         gerg_isothermal_table: {$ref: '#/components/schemas/TransientRequest/properties/gerg_isothermal_table'}
         parcel_reduction: {$ref: '#/components/schemas/TransientRequest/properties/parcel_reduction'}
+        parcel_refinement: {$ref: '#/components/schemas/TransientRequest/properties/parcel_refinement'}
+        post_jump: {$ref: '#/components/schemas/TransientRequest/properties/post_jump'}
+        step_windows: {$ref: '#/components/schemas/TransientRequest/properties/step_windows'}
         transport_cost: {$ref: '#/components/schemas/TransientRequest/properties/transport_cost'}
         boundary_profiles: {$ref: '#/components/schemas/TransientRequest/properties/boundary_profiles'}
         events: {$ref: '#/components/schemas/TransientRequest/properties/events'}
@@ -2181,6 +2185,14 @@ components:
           uniqueItems: true
           maxItems: 3
           items: {type: integer, minimum: 0, maximum: 2}
+    RefinedParcels:
+      description: Storage pipes selected from the steady state before integration, with the divisor applied to their composition class width.
+      type: object
+      additionalProperties: false
+      required: [pipes, subdivisions]
+      properties:
+        pipes: {type: array, minItems: 1, uniqueItems: true, items: {$ref: '#/components/schemas/Id'}}
+        subdivisions: {type: integer, minimum: 2, maximum: 4294967295}
     TransientRequest:
       type: object
       additionalProperties: false
@@ -2191,10 +2203,40 @@ components:
       dependentRequired:
         model_options: [solver_options, closure]
         transport_cost: [delivery_audit]
+        parcel_refinement: [parcel_reduction]
         solver_options: [model_options, closure]
         closure: [model_options, solver_options]
       properties:
         network_id: {$ref: '#/components/schemas/Id'}
+        post_jump:
+          description: Limit steps starting within span_s of startup or a hydraulic boundary jump. The cap must lie within the global step bounds. The span creates no calendar stop.
+          type: object
+          additionalProperties: false
+          required: [span_s, max_seconds]
+          properties:
+            span_s: {$ref: '#/components/schemas/Positive'}
+            max_seconds: {$ref: '#/components/schemas/Positive'}
+        step_windows:
+          description: Ordered disjoint intervals within the simulated duration in seconds. Endpoints impose stops. Each cap must lie within the global step bounds. The tighter cap applies during overlap with post_jump.
+          type: array
+          maxItems: 1024
+          items:
+            type: object
+            additionalProperties: false
+            required: [start_s, end_s, max_seconds]
+            properties:
+              start_s: {type: number, minimum: 0}
+              end_s: {$ref: '#/components/schemas/Positive'}
+              max_seconds: {$ref: '#/components/schemas/Positive'}
+        parcel_refinement:
+          description: Requires steady initialization, composition tracking and parcel_reduction. Rank flowing storage pipes by absolute pressure drop times absolute mass flow. Walk upstream from up to outlet_count ranked outlets over horizon_s (at most duration_s), including the last pipe. Divide class width on selected pipes by subdivisions. Reject an empty selection.
+          type: object
+          additionalProperties: false
+          required: [outlet_count, horizon_s, subdivisions]
+          properties:
+            outlet_count: {type: integer, minimum: 1, maximum: 4294967295}
+            horizon_s: {$ref: '#/components/schemas/Positive'}
+            subdivisions: {type: integer, minimum: 2, maximum: 4294967295}
         gerg_isothermal_table:
           type: boolean
           description: Disabled by default. Isothermal GERG-2008 table at 121 pressures between 1 and 250 bar absolute with fixed composition. Incompatible with composition or thermal transport. Model fingerprint pressure_table.
@@ -2790,6 +2832,7 @@ components:
               description: Steps published in chronological order according to output_mode.
               items: {$ref: '#/components/schemas/TransientStep'}
             delivery_audit: {$ref: '#/components/schemas/DeliveryAudit'}
+            refined_parcels: {$ref: '#/components/schemas/RefinedParcels'}
             initial_equilibrium: {$ref: '#/components/schemas/InitialEquilibrium'}
             summary:
               description: Full summary when available. Absent from archives predating this summary.
@@ -2855,6 +2898,7 @@ components:
                 initial_equilibrium: {$ref: '#/components/schemas/InitialEquilibrium'}
                 summary: {$ref: '#/components/schemas/BalanceSummary'}
                 delivery_audit: {$ref: '#/components/schemas/DeliveryAudit'}
+                refined_parcels: {$ref: '#/components/schemas/RefinedParcels'}
                 transport_cost: {$ref: '#/components/schemas/TransportCost'}
                 events:
                   type: array
@@ -2967,7 +3011,7 @@ components:
           description: Nominated node at which replay fixes the pressure to that of the computed candidate.
         verification_initial_pressure_pa_abs:
           $ref: '#/components/schemas/Positive'
-          description: Initial absolute pressure for the search. Pressure may vary within the envelope. The GasLib_11_scenario nomination profile starts at 6 MPa at entry01 if the request omits the reference.
+          description: Initial absolute pressure for the search. Pressure may vary within the envelope. Only a nomination identified by the network catalogue demo_profile can omit both reference fields.
         verification_fixed_pressure_pa_abs:
           $ref: '#/components/schemas/Positive'
           description: Contractual pressure prescribed at the reference node within the other declared bounds.
@@ -4217,6 +4261,17 @@ components:
               tier: {enum: [demo, standard, large, x_large]}
               node_count: {type: integer, minimum: 1}
               recommended_demo: {type: boolean}
+              demo_profile:
+                description: Bundled search defaults for the listed local nominations and this exact network revision only. Stored overrides are excluded.
+                type: object
+                additionalProperties: false
+                required: [version, network_sha256, nomination_ids, verification_pressure_node, verification_initial_pressure_pa_abs]
+                properties:
+                  version: {type: string}
+                  network_sha256: {$ref: '#/components/schemas/Fingerprint'}
+                  nomination_ids: {type: array, items: {$ref: '#/components/schemas/Id'}}
+                  verification_pressure_node: {$ref: '#/components/schemas/Id'}
+                  verification_initial_pressure_pa_abs: {type: number, exclusiveMinimum: 0}
               local_catalog: {type: boolean}
               local_nomination_sha256:
                 type: object

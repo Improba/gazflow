@@ -146,7 +146,8 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
-import { presets, nominationLabel, statusLabel } from 'src/utils/studyLabels';
+import { demoLabel, demoProfile } from 'src/utils/demoNominations';
+import { presets, statusLabel } from 'src/utils/studyLabels';
 import StudyOutcome from 'src/components/StudyOutcome.vue';
 import { useStudyNetwork } from 'src/composables/studyNetwork';
 import { canEditStudies, canValidateNominations } from 'src/services/access';
@@ -228,7 +229,8 @@ watch([networkId, input, inputFile], () => {
 }, { flush: 'sync' });
 const lifetime = new AbortController();
 const networkIds = computed(() => catalog.value?.networks.map(item => item.id) ?? []);
-const nominations = computed(() => catalog.value?.networks.find(item => item.id === networkId.value)?.nomination_ids ?? []);
+const selectedNetwork = computed(() => catalog.value?.networks.find(item => item.id === networkId.value));
+const nominations = computed(() => selectedNetwork.value?.nomination_ids ?? []);
 const draftObject = computed(() => {
   try {
     return requestObject(JSON.parse(input.value));
@@ -237,6 +239,8 @@ const draftObject = computed(() => {
   }
 });
 const networkDocument = ref<NetworkDocument>();
+const profile = computed(() => demoProfile(selectedNetwork.value, networkDocument.value));
+const nominationLabel = (id: string) => demoLabel(profile.value, id);
 const networkError = ref('');
 const nodeIds = computed(() => networkDocument.value?.network.nodes.map(node => node.id) ?? []);
 const boundaryNodes = computed(() => networkDocument.value?.network.nodes.filter(node => node.kind !== 'interior')
@@ -281,7 +285,7 @@ const guidedIssue = computed(() => {
   if (!networkDocument.value) return 'Lecture de la topologie du réseau…';
   if (Object.keys(numericEdits.value).length) return 'Corrigez les valeurs signalées avant de calculer.';
   for (const form of nominationForms.value) {
-    const issue = nominationIssue(request[form.key], networkId.value, nominations.value, boundaryNodes.value);
+    const issue = nominationIssue(request[form.key], profile.value?.nomination_ids, nominations.value, boundaryNodes.value);
     if (issue) return issue;
   }
   if (props.mode === 'capacity') {

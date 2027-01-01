@@ -102,3 +102,50 @@ describe('table de pression optionnelle', () => {
     expect(() => applyStudyParameters(JSON.stringify(study()), { pressureTable: true })).toThrow(/table GERG/);
   });
 });
+
+describe('optional transient refinement', () => {
+  const request = (modelJson: string, duration = 60) => buildTransientRequest({
+    networkId: 'example', pressureNode: 'entry', pressureBar: 30, duration, outputCount: null,
+    mode: 'step', points: [], initialJson: '{}', profilesJson: '{}', modelJson,
+  });
+
+  it('preserves the original gas preset when only the startup cap changes', () => {
+    const settings = { jumpSpan: 10, jumpStep: 5 };
+    const custom = applyStudyParameters('{"preset":"g20_nominal"}', settings);
+    expect(JSON.parse(custom)).toEqual({ preset: 'g20_nominal', post_jump: { span_s: 10, max_seconds: 5 } });
+    expect(request(applyStudyParameters('', settings)).preset).toBe('gaz_h');
+  });
+
+  it('passes explicit local caps to batch and stream inputs without changing solver tolerances', () => {
+    const base = study();
+    const windows = [{ start_s: 0, end_s: 20, max_seconds: 1 }, { start_s: 20, end_s: 60, max_seconds: 2 }];
+    const edited = applyStudyParameters(JSON.stringify(base), { jumpSpan: 10, jumpStep: 2, windows }, false, 60);
+    expect(request(edited)).toMatchObject({
+      post_jump: { span_s: 10, max_seconds: 2 }, step_windows: windows, solver_options: base.solver_options,
+    });
+    expect(readStudyParameters(edited)).toMatchObject({ jumpSpan: 10, jumpStep: 2, windows });
+    expect(JSON.parse(applyStudyParameters(edited, { jumpSpan: null, jumpStep: null, windows: [] }))).toEqual(base);
+    expect(() => request(edited, 59)).toThrow('fenêtres');
+    expect(() => applyStudyParameters(edited, { maxStep: 1 })).toThrow('saut');
+    expect(() => applyStudyParameters(edited, { windows: windows.slice().reverse() })).toThrow('fenêtres');
+    expect(() => applyStudyParameters(edited, { jumpStep: null })).toThrow('saut');
+    expect(() => request(JSON.stringify({ ...base, step_windows: Array(1025).fill(windows[0]) }))).toThrow('1 024');
+  });
+
+  it('preserves protected thresholds and rejects missing quality, invalid subdivisions and horizons', () => {
+    const settings = { maxParcels: 80, binWidth: 0.001, outletCount: 1, subdivisions: 10, horizon: 60 };
+    expect(() => applyStudyParameters('', settings, false, 60)).toThrow('réduction');
+    const material = JSON.parse(applyStudyParameters('', settings, true, 60));
+    expect(material.parcel_refinement).toEqual({ outlet_count: 1, subdivisions: 10, horizon_s: 60 });
+    material.parcel_reduction.protected_mole_fractions = { H2: [0.02] };
+    const raw = JSON.stringify(material);
+    const changed = applyStudyParameters(raw, { maxParcels: 100 }, true, 60);
+    expect(request(changed).parcel_reduction).toEqual({ ...material.parcel_reduction, max_parcels_per_pipe: 100 });
+    for (const bad of [{ subdivisions: 1 }, { outletCount: 0.5 }, { horizon: 61 }, { binWidth: Number.EPSILON }]) {
+      expect(() => applyStudyParameters(raw, bad, true, 60)).toThrow('raffinement');
+    }
+    const global = request(applyStudyParameters(raw, { outletCount: null, horizon: null, subdivisions: null }, true, 60));
+    expect(global).not.toHaveProperty('parcel_refinement');
+    expect(global.parcel_reduction).toEqual(material.parcel_reduction);
+  });
+});

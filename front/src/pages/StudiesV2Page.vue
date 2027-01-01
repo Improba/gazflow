@@ -48,10 +48,10 @@
           <div v-if="!nominationIds.length && network" class="col-12" role="status">
             Ce réseau ne contient aucune nomination. Importez un réseau avec sa nomination ou utilisez l’onglet Stationnaire.
           </div>
-          <div v-if="usingDemoProfile && examples.length" class="col-12">
+          <div v-if="profile && usingDemoProfile && examples.length" class="col-12">
             <div class="demo-help">
-              <strong>Exemple GasLib-11</strong>
-              <p>Les exemples règlent le gaz sur G20 et le coefficient à 1. La recherche démarre à 60 bar abs sur entry01.</p>
+              <strong>Exemple {{ networkId }}</strong>
+              <p>Les exemples règlent le gaz sur G20 et le coefficient à 1. La recherche démarre à {{ profile.verification_initial_pressure_pa_abs / 1e5 }} bar abs sur {{ profile.verification_pressure_node }}.</p>
               <div class="row q-gutter-sm">
                 <q-btn v-for="example in examples" :key="example.id" dense no-caps flat color="cyan-3" :label="example.label"
                   :disable="busy" @click="loadExample(example.id)" />
@@ -245,7 +245,7 @@
 <script setup lang="ts">
 import { useStudyNetwork } from 'src/composables/studyNetwork';
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
-import { presets, nominationLabel } from 'src/utils/studyLabels';
+import { presets } from 'src/utils/studyLabels';
 import { compactStudyId } from 'src/utils/archiveSearch';
 import NetworkOverview from 'src/components/NetworkOverview.vue';
 import NominationReview from 'src/components/NominationReview.vue';
@@ -261,7 +261,7 @@ import {
   apiV2, type ExportFormat, type NetworkCatalog, type NetworkDocument, type NovaRequest, type NovaResponse, type SteadyRequest, type SteadyResponse,
 } from 'src/services/apiV2';
 import { formatApiError } from 'src/utils/importError';
-import { demoSearchOptions, demoStationIds } from 'src/utils/demoNominations';
+import { demoExamples, demoLabel, demoProfile, demoSearchOptions, demoStationIds, initialNomination } from 'src/utils/demoNominations';
 
 const { choose, remember } = useStudyNetwork();
 const route = useRoute();
@@ -325,16 +325,13 @@ const nextSteps = [
 
 const networkIds = computed(() => catalog.value?.networks.map(item => item.id) ?? []);
 const nominationIds = computed(() => selectedNetwork.value?.nomination_ids ?? []);
-const usingDemoProfile = computed(() => (
-  studyKind.value === 'nomination' && networkId.value === 'GasLib-11' &&
-  ['GasLib_11_scenario', 'nomination_jour', 'nomination_pointe'].includes(nominationId.value ?? '')
-));
-const examples = computed(() => [
-  { id: 'nomination_jour', label: 'Charger le jour' },
-  { id: 'nomination_pointe', label: 'Charger la pointe' },
-].filter(item => nominationIds.value.includes(item.id)));
+const profile = computed(() => demoProfile(selectedNetwork.value, network.value));
+const nominationLabel = (id: string) => demoLabel(profile.value, id);
+const usingDemoProfile = computed(() =>
+  studyKind.value === 'nomination' && !!profile.value?.nomination_ids.includes(nominationId.value ?? ''));
+const examples = computed(() => demoExamples(profile.value));
 function loadExample(id: string) {
-  if (busy.value || !usingDemoProfile.value || !nominationIds.value.includes(id)) return;
+  if (busy.value || !usingDemoProfile.value || !examples.value.some(example => example.id === id)) return;
   preset.value = 'g20_nominal';
   multiplier.value = 1;
   fuel.value = 'fixed';
@@ -410,12 +407,13 @@ async function selectNetwork(id: string) {
   multiplier.value = 1;
   fuel.value = 'fixed';
   error.value = '';
-  nominationId.value = nominationIds.value.find(item => item === 'nomination_pointe') ?? nominationIds.value[0];
+  nominationId.value = undefined;
   try {
     const document = await apiV2.readNetwork(id, lifetime.signal);
     if (selection === selectionRequest) {
       if (document.network_id !== id) throw new Error('La topologie reçue ne correspond pas au réseau sélectionné.');
       network.value = document;
+      nominationId.value = initialNomination(profile.value, nominationIds.value);
       if (networkIds.value.includes(id)) remember(id);
     }
   } catch (failure) {

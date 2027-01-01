@@ -10,26 +10,44 @@ All three use the same engine with IPOPT and the same UI.
 
 ## Thread count
 
-By default, GazFlow uses **all but two** of the machine's threads. Machines
-with one, two or three threads retain one computation thread.
+GazFlow reserves **at most four computation threads per engine**. The web
+server, command line and desktop application take half the visible logical
+processors, rounded down, with a minimum of one. A positive manual limit
+can lower this ceiling. It cannot raise it.
 
-- **Desktop**. Select “Puissance de calcul” (computing power) in the Réglages
-  (Settings) menu. The engine restarts.
-- **Web**. Set `GAZFLOW_MAX_THREADS` in `.env`, then run `docker compose up -d`.
-  An empty value follows the default rule. Values above the machine's thread
-  count are capped at that count. An invalid value suspends calculations
-  and logs the reason.
+| Visible processors | Automatic limit | Requested limit of 32 | Requested limit of 2 |
+|---:|---:|---:|---:|
+| 1 to 3 | 1 | 1 | 1 |
+| 4 or 5 | 2 | 2 | 2 |
+| 6 or 7 | 3 | 3 | 2 |
+| 8 or more, including 22 and 32 | 4 | 4 | 2 |
 
-A Docker quota (`--cpus`) determines the effective machine size. The maximum
-applies to calculations. A few extra threads wait for network traffic with
-negligible load. IPOPT and linear algebra stay single-threaded for reproducible
-results. See the [CPU budget](../docs/testing/cpu-budget.md).
+- **Desktop**. Select “Puissance de calcul” (computing power) in Réglages
+  (Settings). Applying a change restarts the engine. Older settings above
+  the ceiling are capped automatically when the application opens.
+- **Web**. Set `GAZFLOW_MAX_THREADS=2` in `.env` to request at most two
+  workers, then run `docker compose up -d`. An empty value selects the
+  automatic limit. An invalid value suspends calculations and logs the reason.
+- **Command line**. Use `GAZFLOW_MAX_THREADS=1 gazflow-back run study.json`
+  for a single computation worker.
+
+On Linux, visible capacity accounts for affinity and visible cgroup quotas.
+Concurrent studies share the worker budget. OpenMP, OpenBLAS and MKL each
+use one thread. The engine can also have waiting threads for network I/O.
+Local limits apply per process. For several backend commands on the same
+host or for fractional CPU time on a single processor, use the
+[quota launcher](../docs/testing/cpu-budget.md).
+
+Builds run separately. Local web and desktop builds default to one Cargo job.
+Set `CARGO_BUILD_JOBS` for a preallocated build budget. The Windows IPOPT
+Docker build also defaults to one job and accepts `--build-arg BUILD_JOBS=2`
+when two CPUs have been reserved. Keep these overrides within the host budget.
 
 A higher maximum offers little speedup for an individual study. The engine
 runs IPOPT calls sequentially and distributes only some tasks, such as N-1
 outages. The following measurements were taken on 23 December 2026 on a
 synthetic 144-node meshed network, using a 22-thread machine shared with
-other calculations.
+other calculations. The 20-thread measurement predates the current ceiling.
 
 | N-1 study | 1 thread | 4 threads | 20 threads |
 |---|---|---|---|
@@ -83,8 +101,11 @@ address then also requires `GAZFLOW_ALLOWED_HOSTS=back,192.168.1.10`
 
 The server rejects a study with 400 before allocating resources if it exceeds
 2,000,000 cells (`GAZFLOW_MAX_CELLS`), 31 simulated days
-(`GAZFLOW_MAX_DURATION_S`, in seconds) or 2,000,000 steps of at most
-`step_control.max_seconds` (`GAZFLOW_MAX_STEPS`). The largest case in the
+(`GAZFLOW_MAX_DURATION_S`, in seconds) or an admission count of 2,000,000 steps
+(`GAZFLOW_MAX_STEPS`). By default this count is the duration divided by
+`step_control.max_seconds`, rounded up. [Local step ceilings](../docs/architecture/refinement71.md)
+count windows and gaps separately and apply the post-jump cap to the entire
+horizon for admission. The largest case in the
 repository, GasLib-4197, stays below 400,000 cells. These limits protect
 server memory and computation slots. An empty value retains the default.
 An invalid value prevents startup. Request bodies are limited to 32 MiB for

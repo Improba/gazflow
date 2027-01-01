@@ -13,12 +13,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app/back
 COPY back/ ./
-# Documents et nominations d'exemple inclus dans l'exécutable.
+# The versioned nomination examples are included in the server crate.
 COPY docs/ /app/docs/
-COPY front/src/fixtures/ /app/front/src/fixtures/
 ARG GAZFLOW_BUILD_REVISION=""
 ENV GAZFLOW_BUILD_REVISION=$GAZFLOW_BUILD_REVISION
-RUN cargo build --release --locked -p gazflow-server --features nlp-ipopt --bin gazflow-back
+ARG CARGO_BUILD_JOBS=1
+RUN cargo build --jobs "$CARGO_BUILD_JOBS" --release --locked -p gazflow-server --features nlp-ipopt --bin gazflow-back
 
 FROM debian:bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends coinor-libipopt1v5 curl liblzma5 python3-pyproj \

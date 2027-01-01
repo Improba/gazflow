@@ -30,7 +30,7 @@ Before allocating resources, the server rejects steady-state, transient, calibra
 |---|---|---|---|
 | Pipe cells, Σ max(1, ⌈L/Δx⌉), including the default mesh | 2,000,000 | `GAZFLOW_MAX_CELLS` | `closure.max_cell_length_m` |
 | Simulated duration | 31 days (2,678,400 s) | `GAZFLOW_MAX_DURATION_S` | `duration_s` |
-| Minimum step count, ⌈`duration_s` / `step_control.max_seconds`⌉ | 2,000,000 | `GAZFLOW_MAX_STEPS` | `solver_options.step_control.max_seconds` |
+| Admission step count, by default ⌈`duration_s` / `step_control.max_seconds`⌉ | 2,000,000 | `GAZFLOW_MAX_STEPS` | `solver_options.step_control.max_seconds`, `post_jump` or `step_windows` |
 
 These defaults accommodate every case in the repository with ample margin. GasLib-4197 has about 44,000 cells at 100 m and at most 364,000 with the default mesh. A day at 37.5 s takes 2,304 steps. An invalid setting prevents startup.
 
@@ -43,6 +43,8 @@ For a published calculation, the response matches the JSON text stored for `GET 
 The [command-line engine](../quickstart.md#run-calculations-from-the-command-line) reads a `gazflow-calculation/v1` JSON envelope. The four required fields are `schema_version`, `network_sha256`, `kind` and `request`. The last field contains the HTTP body of `POST /api/v2/simulate/steady` for `steady`, `POST /api/v2/simulate/transient` in `batch` mode for `transient` or `POST /api/v2/nova/validate` for `nova`. The run invokes the same processing routines in an isolated catalog with no HTTP listener. The network fingerprint must match the one in the envelope.
 
 In the network catalog, `local_catalog` indicates whether the installed network supports local calculations. `local_nomination_sha256` maps available local nominations to the fingerprints of their parsed data, including densities. For a nomination referenced by ID, copy the corresponding value into `request.nomination_sha256`. This field is optional over HTTP and required for this reference in the CLI. The engine verifies it before the search. Omit the field for a nomination included directly in the request.
+
+The optional [`demo_profile`](demo72.md) in a network catalogue entry lists the nominations that can omit both `verification_pressure_node` and `verification_initial_pressure_pa_abs` for that revision. All other nominations require both fields.
 
 An accepted run returns `gazflow-calculation-result/v1` with `kind`, `network_id`, `network_sha256`, `result` and `replay`. The `result` body follows the HTTP contract. Hydraulic replay is present for a verified nomination and `null` otherwise. Local IDs are specific to this run. The server stores no study package.
 
@@ -61,6 +63,8 @@ For a [local transient calculation](../testing/calcul-transient.json), select `k
 The optional `summary.node_pressure_limits` field records the number of bounded nodes, coverage, steps with violations, worst margin and first observed violation. Older archives may omit it. See [margin conventions and sampling limits](../science/model/07-numerics.md#pressure-and-linepack-at-end-of-time-step).
 
 A transient study specifies duration, boundary time profiles and the origin of the initial state. For a supplied state, each pipe's spatial profile contains position, absolute pressure and mass flow at mesh points. A regulator setpoint is a timed event. Time profiles specify their interpolation and times in seconds. The core checks bounds, time ordering and compatibility with the network.
+
+[Optional refinement](refinement71.md) adds step ceilings after startup and boundary jumps (`post_jump`) or within timed intervals (`step_windows`). Admission counts each interval and gap separately and charges the post-jump ceiling over the whole study. With composition tracking, `parcel_refinement` can divide the class width of `parcel_reduction` on pipes chosen from the steady state. The result reports the selection in `refined_parcels`.
 
 In deferred HTTP mode (`delivery: stream`), the 202 response provides the WebSocket path to open. The server sends one frame per published result followed by a terminal message. After archiving, a new connection replays results from SQLite. Pipe inlets and outlets each have their own mass and normal volumetric flow rates.
 

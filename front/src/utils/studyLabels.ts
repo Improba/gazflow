@@ -7,13 +7,6 @@ export const presets = [
   { label: 'G25', value: 'g25' },
 ];
 
-export function nominationLabel(id: string): string {
-  if (id === 'nomination_jour') return 'Nomination du jour';
-  if (id === 'nomination_pointe') return 'Nomination de pointe';
-  if (id === 'GasLib_11_scenario') return 'Scénario GasLib-11';
-  return id;
-}
-
 const studyLabels: Record<RunSummary['kind'], string> = {
   steady: 'Calcul stationnaire',
   transient: 'Calcul transitoire',

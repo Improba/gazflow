@@ -80,7 +80,10 @@ fn compare_batch(
         );
     }
     assert_eq!(result, http);
-    assert_eq!(result["calendar_origin"], study["request"]["calendar_origin"]);
+    assert_eq!(
+        result["calendar_origin"],
+        study["request"]["calendar_origin"]
+    );
     assert_eq!(result["output_mode"], study["request"]["output_mode"]);
     result
 }
@@ -236,4 +239,215 @@ fn local_transient_rejects_streaming_invalid_origin_and_network_mismatch() {
     assert_eq!(local(&study, 2)["field"], "calendar_origin.start_utc");
     study["network_sha256"] = json!("f".repeat(64));
     assert_eq!(local(&study, 2)["field"], "network_sha256");
+}
+
+#[test]
+fn refinement_caps_are_opt_in_stamped_and_applied_to_the_actual_grid() {
+    let (app, runtime) = client();
+    let mut study = study();
+    study["request"]["output_mode"] = json!("all_steps");
+    // The original 5.5 km mesh excludes the finer steps by inverse CFL.
+    let mut coarse = study.clone();
+    coarse["request"]["post_jump"] = json!({"span_s":10, "max_seconds":2.5});
+    let rejected = compare_batch(&app, &runtime, &coarse, 3);
+    assert_eq!(rejected["status"], "ill_posed");
+    assert_eq!(rejected["accepted_step_count"], 0);
+    study["request"]["closure"]["max_cell_length_m"] = json!(1500);
+    let compare = |study: &Value| compare_batch(&app, &runtime, study, 0);
+    let original = compare(&study);
+    study["request"]["step_windows"] = json!([]);
+    assert_eq!(compare(&study), original);
+    study["request"]["post_jump"] = json!({"span_s":10, "max_seconds":5});
+    let startup = compare(&study);
+    assert_eq!(startup["accepted_steps"][0]["time_s"], 5.);
+    study["request"]["step_windows"] = json!([
+        {"start_s":0, "end_s":10, "max_seconds":2.5},
+        {"start_s":30, "end_s":40, "max_seconds":5}
+    ]);
+    let refined = compare(&study);
+    let times = refined["accepted_steps"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|step| step["time_s"].as_f64().unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(&times[..4], &[2.5, 5., 7.5, 10.]);
+    assert!(times.windows(3).any(|w| w == [30., 35., 40.]), "{times:?}");
+    assert_eq!(times.last().copied(), Some(60.));
+    assert!(times.windows(2).any(|w| w[1] - w[0] > 5.));
+    assert_eq!(
+        original["model_stamp"]["solver_options"],
+        refined["model_stamp"]["solver_options"]
+    );
+    let digest = |v: &Value| v["model_stamp"]["boundaries_sha256"].clone();
+    assert_ne!(digest(&startup), digest(&original));
+    assert_ne!(digest(&refined), digest(&startup));
+    study["request"]["output_mode"] = json!("requested");
+    let sparse = compare(&study);
+    assert_eq!(sparse["model_stamp"], refined["model_stamp"]);
+    assert_eq!(sparse["accepted_step_count"], times.len());
+    assert_eq!(
+        sparse["accepted_steps"],
+        json!([refined["accepted_steps"][times.len() - 1]])
+    );
+}
+
+#[test]
+fn refinement_rejects_bad_intervals_and_excessive_step_budgets_before_integration() {
+    let (app, runtime) = client();
+    for (field, value) in [
+        ("post_jump", Value::Null),
+        (
+            "post_jump",
+            json!({"span_s":10,"max_seconds":2,"unexpected":1}),
+        ),
+        ("parcel_refinement", Value::Null),
+        ("transport_execution", json!("parallel")),
+    ] {
+        let mut bad = study();
+        bad["request"][field] = value;
+        assert_eq!(local(&bad, 2)["field"], "request");
+        let body = runtime.block_on(batch(&app, &bad, StatusCode::BAD_REQUEST));
+        assert_eq!(body["field"], "request");
+    }
+    for (field, value, duration) in [
+        ("post_jump", json!({"span_s":0,"max_seconds":1}), 60),
+        ("post_jump", json!({"span_s":1,"max_seconds":11}), 60),
+        (
+            "step_windows",
+            json!([{"start_s":0,"end_s":61,"max_seconds":1}]),
+            60,
+        ),
+        (
+            "step_windows",
+            json!([{"start_s":0,"end_s":10,"max_seconds":0.01}]),
+            60,
+        ),
+        (
+            "step_windows",
+            json!([{"start_s":0,"end_s":30,"max_seconds":1},{"start_s":29,"end_s":40,"max_seconds":1}]),
+            60,
+        ),
+        (
+            "step_windows",
+            json!(vec![json!({"start_s":0,"end_s":1,"max_seconds":1}); 1025]),
+            60,
+        ),
+        (
+            "parcel_refinement",
+            json!({"outlet_count":1,"horizon_s":60,"subdivisions":10}),
+            60,
+        ),
+        ("post_jump", json!({"span_s":10,"max_seconds":0.1}), 240000),
+        (
+            "step_windows",
+            json!([{"start_s":0,"end_s":200000,"max_seconds":0.1}]),
+            240000,
+        ),
+    ] {
+        let mut study = study();
+        study["request"][field] = value;
+        study["request"]["duration_s"] = json!(duration);
+        let error = local(&study, 2);
+        assert_eq!(error["field"], field, "{error}");
+        if duration == 240000 {
+            assert!(error.to_string().contains("GAZFLOW_MAX_STEPS"));
+        }
+        assert_eq!(
+            runtime.block_on(batch(&app, &study, StatusCode::BAD_REQUEST)),
+            error
+        );
+    }
+}
+
+#[test]
+fn refinement_of_composition_records_the_stationary_pipe_selection() {
+    let (app, runtime) = client();
+    let mut study = study();
+    study["request"]["closure"]["max_cell_length_m"] = json!(2000);
+    let mut recipe = [0.0; 21];
+    recipe[0] = 1.0;
+    study["request"]["model_options"]["quality"] = json!(true);
+    study["request"]["closure"]["quality"] = json!({
+        "injection_composition": {"entry01": recipe, "entry02": recipe, "entry03": recipe},
+        "combustion_temperature": "c25", "metering_temperature": "c0",
+        "max_iterations": 80, "damping": 1.0, "mole_fraction_tolerance": 1e-10
+    });
+    study["request"]["parcel_reduction"] =
+        json!({"max_parcels_per_pipe":100,"mole_fraction_bin_width":0.001});
+    let global = compare_batch(&app, &runtime, &study, 0);
+    assert!(global.get("refined_parcels").is_none());
+    study["request"]["parcel_refinement"] =
+        json!({"outlet_count":1,"horizon_s":60,"subdivisions":10});
+    let selection_only = compare_batch(&app, &runtime, &study, 0);
+    assert_ne!(
+        global["model_stamp"]["boundaries_sha256"],
+        selection_only["model_stamp"]["boundaries_sha256"]
+    );
+    study["request"]["post_jump"] = json!({"span_s":10,"max_seconds":5});
+    study["request"]["step_windows"] = json!([{"start_s":30,"end_s":40,"max_seconds":5}]);
+    let refined = compare_batch(&app, &runtime, &study, 0);
+    assert_ne!(
+        global["model_stamp"]["boundaries_sha256"],
+        refined["model_stamp"]["boundaries_sha256"]
+    );
+    assert_eq!(refined["refined_parcels"]["subdivisions"], 10);
+    assert_eq!(
+        refined["refined_parcels"]["pipes"],
+        json!(["pipe04_N02_exit01"])
+    );
+    runtime.block_on(async {
+        let run = batch(&app, &study, StatusCode::OK).await;
+        let id = run["run_id"].as_str().unwrap();
+        let package = app
+            .clone()
+            .oneshot(
+                Request::get(format!("/api/v2/runs/{id}/study"))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(package.status(), StatusCode::OK);
+        let replay = app
+            .clone()
+            .oneshot(
+                Request::post("/api/v2/studies/replay")
+                    .header("content-type", "application/zip")
+                    .body(package.into_body())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let status = replay.status();
+        let bytes = to_bytes(replay.into_body(), usize::MAX).await.unwrap();
+        assert_eq!(
+            status,
+            StatusCode::OK,
+            "{}",
+            String::from_utf8_lossy(&bytes)
+        );
+        let replay: Value = serde_json::from_slice(&bytes).unwrap();
+        for field in [
+            "status",
+            "model_stamp",
+            "refined_parcels",
+            "accepted_steps",
+            "summary",
+        ] {
+            assert_eq!(replay[field], run[field], "{field}");
+        }
+    });
+    for (key, value) in [("outlet_count", 0), ("horizon_s", 61), ("subdivisions", 1)] {
+        let mut bad = study.clone();
+        bad["request"]["parcel_refinement"][key] = json!(value);
+        assert_eq!(local(&bad, 2)["field"], "parcel_refinement");
+    }
+    study["request"]["initial"]["conditions"]["mass_injection_kg_s"]["exit01"] = json!(0.0);
+    let error = local(&study, 2);
+    assert_eq!(error["field"], "parcel_refinement");
+    assert_eq!(
+        runtime.block_on(batch(&app, &study, StatusCode::BAD_REQUEST)),
+        error
+    );
 }

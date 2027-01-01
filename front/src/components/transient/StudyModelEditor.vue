@@ -40,6 +40,42 @@
         <q-input :model-value="shownNumber('stepRatio')" type="number" step="any" min="1" dark outlined dense
           class="col-12 col-sm-4" label="Rapport maximal des pas" :disable="disabled" @update:model-value="value => editNumber('stepRatio', value)" />
       </div>
+      <q-expansion-item dark dense icon="schedule" label="Raffinement local (facultatif)">
+        <div class="q-pa-sm q-gutter-sm">
+          <div class="text-caption text-grey-4">
+            Laisser les champs vides pour conserver le pas global. Le plafond suivant un saut s’applique
+            aussi au démarrage. Il ne crée pas d’arrêt à la fin de sa durée.
+          </div>
+          <div class="row q-col-gutter-sm">
+            <q-input v-for="field in jumpFields" :key="field.key" class="col-12 col-sm-6"
+              :model-value="shownNumber(field.key)" :label="field.label" type="number" step="any" suffix="s"
+              dark outlined dense :disable="disabled" @update:model-value="value => editNumber(field.key, value)" />
+          </div>
+          <div class="text-caption text-grey-4">
+            Les fenêtres imposent des arrêts à leurs deux extrémités, en secondes depuis le départ.
+            Les ordonner sans chevauchement. Le plafond le plus bas s’applique.
+          </div>
+          <div v-for="(row, i) in fields.windows" :key="i" class="row q-col-gutter-xs">
+            <q-input v-for="field in windowFields" :key="field.key" class="col-12 col-sm"
+              :model-value="row[field.key]" :label="field.label" type="number" step="any" suffix="s"
+              dark outlined dense :disable="disabled" @update:model-value="value => editWindow(i, field.key, value)" />
+            <q-btn type="button" flat dense icon="delete" :aria-label="'Retirer la fenêtre ' + (i + 1)"
+              :disable="disabled" @click="edit('windows', fields?.windows?.filter((_, j) => i !== j))" />
+          </div>
+          <q-btn type="button" flat dense no-caps icon="add" label="Ajouter une fenêtre"
+            :disable="disabled || (fields.windows?.length ?? 0) >= 1024" @click="addWindow" />
+          <div class="text-caption text-grey-4">
+            La réduction des lots nécessite le suivi de matière ou d’enthalpie. Renseigner la capacité et la largeur
+            de classe pour l’activer. Pour affiner la composition, remplir aussi les trois derniers champs.
+            Les conduites sont choisies en régime stationnaire. Une inversion peut modifier leur pertinence.
+          </div>
+          <div class="row q-col-gutter-sm">
+            <q-input v-for="field in parcelFields" :key="field.key" :class="field.size"
+              :model-value="shownNumber(field.key)" :label="field.label" type="number" :step="field.step"
+              dark outlined dense :disable="disabled" @update:model-value="value => editNumber(field.key, value)" />
+          </div>
+        </div>
+      </q-expansion-item>
       <div class="row q-gutter-sm">
         <q-btn type="button" flat no-caps color="cyan-3" label="Appliquer les paramètres" :disable="disabled || !pending" @click="apply" />
         <q-btn v-if="pending" type="button" flat no-caps label="Annuler les réglages en attente" :disable="disabled" @click="discard" />
@@ -51,10 +87,12 @@
 
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue';
+import type { RefinementFields, WindowDraft } from 'src/utils/transientRefinement';
 import { applyStudyParameters, lengthForCellCount, readStudyParameters, type ParameterEdits } from 'src/utils/transientStudyParameters';
 
 const props = defineProps<{
   modelValue: string;
+  duration: number;
   disabled: boolean;
   hasComposition: boolean;
   pipeLength?: number;
@@ -77,7 +115,20 @@ const frictions = [
 const integrators = [{ label: 'Euler implicite', value: 'implicit_euler' }, { label: 'TR-BDF2', value: 'tr_bdf2' }];
 const stepModes = [{ label: 'Pas adaptatif', value: true }, { label: 'Pas imposé', value: false }];
 
-type Numeric = 'temperature' | 'cp' | 'gasConstant' | 'cellLength' | 'minStep' | 'maxStep' | 'stepRatio';
+const jumpFields = [
+  { key: 'jumpSpan', label: 'Durée après saut' }, { key: 'jumpStep', label: 'Pas maximal après saut' },
+] as const;
+const windowFields = [
+  { key: 'start_s', label: 'Début' }, { key: 'end_s', label: 'Fin' }, { key: 'max_seconds', label: 'Pas maximal' },
+] as const;
+const parcelFields = [
+  { key: 'maxParcels', label: 'Lots par conduite au maximum', size: 'col-12 col-sm-6', step: '1' },
+  { key: 'binWidth', label: 'Largeur de classe (fraction molaire)', size: 'col-12 col-sm-6', step: 'any' },
+  { key: 'outletCount', label: 'Sorties classées', size: 'col-12 col-sm-4', step: '1' },
+  { key: 'horizon', label: 'Horizon amont (s)', size: 'col-12 col-sm-4', step: 'any' },
+  { key: 'subdivisions', label: 'Subdivisions', size: 'col-12 col-sm-4', step: '1' },
+] as const;
+type Numeric = Exclude<keyof RefinementFields, 'windows'> | 'temperature' | 'cp' | 'gasConstant' | 'cellLength' | 'minStep' | 'maxStep' | 'stepRatio';
 type NumericInput = string | number | null;
 const changes = ref<ParameterEdits>({});
 const typed = ref<Partial<Record<Numeric, NumericInput>>>({});
@@ -116,6 +167,15 @@ function editNumber(key: Numeric, value: NumericInput) {
   edit(key, numeric(value));
 }
 
+function addWindow() {
+  const windows = fields.value?.windows ?? [];
+  edit('windows', [...windows, { start_s: windows.at(-1)?.end_s ?? 0, end_s: null, max_seconds: null }]);
+}
+
+function editWindow(index: number, key: keyof WindowDraft, value: NumericInput) {
+  edit('windows', fields.value?.windows?.map((row, i) => i === index ? { ...row, [key]: numeric(value) } : row));
+}
+
 function editLength(value: NumericInput) {
   count.value = undefined;
   editNumber('cellLength', value);
@@ -148,7 +208,7 @@ function apply() {
       const cells = numeric(count.value);
       edits.cellLength = cells === null ? null : lengthForCellCount(props.pipeLength, cells);
     }
-    const model = applyStudyParameters(props.modelValue, edits, props.hasComposition);
+    const model = applyStudyParameters(props.modelValue, edits, props.hasComposition, props.duration);
     emit('update:modelValue', model);
     discard();
   } catch (failure) {

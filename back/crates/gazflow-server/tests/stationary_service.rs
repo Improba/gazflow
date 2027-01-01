@@ -80,7 +80,18 @@ async fn call(
 }
 
 fn nominated(network: &Network, id: &str, xml: &str) -> NominatedStudy {
-    let nomination: NominationInput = from_value(json!({"nomination_id": id})).unwrap();
+    // Independent witness: direct Rust gets explicit controls from the validation case.
+    let reference: Value = serde_json::from_str(include_str!(
+        "../../../../docs/science/validation/stations/gaslib11-service.json"
+    ))
+    .unwrap();
+    let nomination: NominationInput = from_value(json!({
+        "nomination_id": id,
+        "verification_pressure_node":"entry01",
+        "verification_initial_pressure_pa_abs":6e6,
+        "controls":{"stations":reference["conditions"]["stations"]},
+    }))
+    .unwrap();
     nomination
         .prepare(network, "GasLib-11", |key| -> Result<_, StudyError> {
             assert_eq!(key, id);
@@ -543,4 +554,145 @@ fn cli_refuses_protected_contexts_and_unavailable_cpu_without_starting_a_server(
         assert!(!error.contains("private-file"));
         assert!(!temp.path().join("dat").exists());
     }
+}
+
+#[test]
+fn catalogue_names_alone_never_enable_study_defaults() {
+    let network = network();
+    for (id, xml, _) in DEMOS {
+        let resolve = |_: &str| -> Result<_, StudyError> {
+            Ok((gaslib::parse_nomination(xml)?, FlowDensities::default()))
+        };
+        let mut request = json!({"nomination_id":id});
+        let input: NominationInput = from_value(request.clone()).unwrap();
+        assert!(input.prepare(&network, "GasLib-11", resolve).is_err());
+        request["verification_pressure_node"] = json!("entry01");
+        request["verification_initial_pressure_pa_abs"] = json!(5.8e6);
+        let input: NominationInput = from_value(request).unwrap();
+        let study = input.prepare(&network, "GasLib-11", resolve).unwrap();
+        assert!(study.initial.stations.is_empty());
+        assert_eq!(study.controls_source, "request");
+    }
+}
+
+#[test]
+fn catalogue_examples_match_historical_inputs() {
+    assert_eq!(
+        DEMOS[0].1,
+        include_str!("../demos/gaslib11/v1/nomination-jour.scn")
+    );
+    assert_eq!(
+        DEMOS[1].1,
+        include_str!("../demos/gaslib11/v1/nomination-pointe.scn")
+    );
+    let profile: Value =
+        serde_json::from_str(include_str!("../demos/gaslib11/v1/profile.json")).unwrap();
+    let case: Value = serde_json::from_str(include_str!(
+        "../../../../docs/science/validation/stations/gaslib11-service.json"
+    ))
+    .unwrap();
+    assert_eq!(profile["stations"], case["conditions"]["stations"]);
+    assert_eq!(
+        profile["installed_scn_sha256"],
+        case["source_sha256"]["GasLib-11.scn"]
+    );
+    assert_eq!(
+        profile["verification_initial_pressure_pa_abs"],
+        case["conditions"]["pressure_pa_abs"]["entry01"]
+    );
+}
+
+#[cfg(feature = "nlp-ipopt")]
+#[tokio::test]
+async fn catalogue_preserves_explicit_anchor_and_station_overrides() {
+    let stations = json!({
+        "CS01_entry03_N01":{"command":"forced_bypass"},
+        "CS02_N04_N05":{"command":"forced_bypass"}
+    });
+    let outcome = call(
+        &app(),
+        "POST",
+        "/nova/validate",
+        json!({
+            "network_id":"GasLib-11", "preset":"g20_nominal",
+            "nomination":{
+                "nomination_id":"nomination_jour",
+                "verification_pressure_node":"entry02",
+                "verification_initial_pressure_pa_abs":5.8e6,
+                "controls":{"stations":stations},
+            },
+            "search":search_options(),
+        }),
+        StatusCode::OK,
+    )
+    .await;
+    assert_eq!(outcome["reference_pressure"]["source"], "request");
+    assert_eq!(outcome["reference_pressure"]["node_id"], "entry02");
+    assert_eq!(
+        outcome["reference_pressure"]["initial_pressure_pa_abs"],
+        5.8e6
+    );
+    assert_eq!(outcome["initial_controls_source"], "request");
+    assert_eq!(outcome["initial_controls"]["stations"], stations);
+}
+
+#[cfg(feature = "nlp-ipopt")]
+#[tokio::test]
+async fn catalogue_stored_nomination_on_identical_revision_has_no_defaults() {
+    let dir = tempfile::tempdir().unwrap();
+    let db = dir.path().join("catalogue.sqlite");
+    let app = api::create_v2_router(
+        vec!["GasLib-11".into()],
+        workspace::data_dir(),
+        1,
+        ScenarioRepo::open(Some(&db)).unwrap(),
+    );
+    let path = "/networks/GasLib-11";
+    let document = call(&app, "GET", path, Value::Null, StatusCode::OK).await;
+    // Even a baseline with identical serialized content is now a durable head.
+    call(
+        &app,
+        "PUT",
+        path,
+        json!({
+            "base_sha256":document["network_sha256"], "network":document["network"]
+        }),
+        StatusCode::OK,
+    )
+    .await;
+    let (id, xml, _) = DEMOS[0];
+    let stored = json!({
+        "nomination": gaslib::parse_nomination(xml).unwrap(),
+        "densities": FlowDensities::default(),
+    });
+    rusqlite::Connection::open(db)
+        .unwrap()
+        .execute(
+            "INSERT INTO v2_network_nominations(network_id,nomination_id,nomination_json)
+         VALUES('GasLib-11',?1,?2)",
+            rusqlite::params![id, stored.to_string()],
+        )
+        .unwrap();
+    let catalog = call(&app, "GET", "/networks", Value::Null, StatusCode::OK).await;
+    let info = &catalog["networks"][0];
+    assert_eq!(info["local_catalog"], false);
+    assert!(info.get("demo_profile").is_none());
+    assert_eq!(info["nomination_ids"], json!(["GasLib_11_scenario", id]));
+    let request = json!({
+        "network_id":"GasLib-11", "preset":"g20_nominal",
+        "nomination":{"nomination_id":id},
+        "search":search_options(),
+    });
+    let missing = call(
+        &app,
+        "POST",
+        "/nova/validate",
+        request,
+        StatusCode::BAD_REQUEST,
+    )
+    .await;
+    assert_eq!(
+        missing["field"],
+        "nomination.verification_initial_pressure_pa_abs"
+    );
 }

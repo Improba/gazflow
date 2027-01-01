@@ -147,7 +147,7 @@ export function representable(value: unknown): boolean {
   return item ? Object.values(item).every(representable) : true;
 }
 
-export function nominationIssue(value: unknown, networkId: string, ids: string[], boundaryNodes: string[]): string {
+export function nominationIssue(value: unknown, demoIds: string[] | undefined, ids: string[], boundaryNodes: string[]): string {
   const nomination = requestObject(value);
   if (!nomination) return 'Renseignez la nomination.';
   const storedId = nomination.nomination_id;
@@ -158,8 +158,7 @@ export function nominationIssue(value: unknown, networkId: string, ids: string[]
   }
   const node = nomination.verification_pressure_node;
   const pressure = nomination.verification_initial_pressure_pa_abs;
-  if (node == null && pressure == null && networkId === 'GasLib-11' &&
-      ['GasLib_11_scenario', 'nomination_jour', 'nomination_pointe'].some(id => id === storedId)) return '';
+  if (node == null && pressure == null && typeof storedId === 'string' && demoIds?.includes(storedId)) return '';
   if (typeof node !== 'string' || !boundaryNodes.includes(node) ||
       typeof pressure !== 'number' || !Number.isFinite(pressure) || pressure <= 0) {
     return 'Choisissez le nœud nominé de référence et renseignez une pression absolue initiale positive.';

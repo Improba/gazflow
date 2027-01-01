@@ -12,14 +12,15 @@ use gazflow_core::{
     network::{Element, Network, SimulationConditions},
     quality::{
         delivery::{DeliveryAudit, DeliveryAuditInput, DeliveryBasis},
-        transport::ParcelReduction,
+        transport::{ParcelReduction, ParcelRefinement},
     },
     result::{EosEvaluation, Fingerprint, ModelStamp, SolveError, SolveStatus},
     steady,
     transient::{
         self, BoundarySchedule, ConditionalEvent, EventMonitoring, EventRecord,
         InjectionCompositionKnot, InjectionTemperatureKnot, InterruptedTransient, PipePointState,
-        StepReduction, TimedSample, TransientConfig, TransientDiagnostics, TransientState,
+        PostJump, StepReduction, StepWindow, TimedSample, TransientConfig, TransientDiagnostics,
+        TransientState,
         balance::{BalanceSummary, TransientBalance},
         mesh::PipeMesh,
     },
@@ -27,6 +28,25 @@ use gazflow_core::{
 };
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, sync::Arc};
+
+/// Select upstream pipes once from the steady state, before integrating.
+#[derive(Clone, Copy, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct UpstreamSelection {
+    outlet_count: u32,
+    horizon_s: f64,
+    subdivisions: u32,
+}
+
+// An omitted policy preserves the historical behavior. A present field
+// must contain the typed object specified in the contract, never null.
+fn explicit_policy<'de, D, T>(deserializer: D) -> std::result::Result<Option<T>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    T::deserialize(deserializer).map(Some)
+}
 
 /// A portable study, with no server identifiers or transport preferences.
 #[derive(Clone, Deserialize, Serialize)]
@@ -43,6 +63,20 @@ pub struct TransientInput {
     /// Optional conservative capacity and front protection for the material history.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     parcel_reduction: Option<ParcelReduction>,
+    #[serde(
+        default,
+        deserialize_with = "explicit_policy",
+        skip_serializing_if = "Option::is_none"
+    )]
+    parcel_refinement: Option<UpstreamSelection>,
+    #[serde(
+        default,
+        deserialize_with = "explicit_policy",
+        skip_serializing_if = "Option::is_none"
+    )]
+    post_jump: Option<PostJump>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    step_windows: Vec<StepWindow>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     delivery_audit: Option<DeliveryAuditInput>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -109,6 +143,67 @@ fn reject_liquid_fraction<'de, D: serde::Deserializer<'de>>(
 }
 
 impl TransientInput {
+    /// Simulation horizon in seconds.
+    pub fn duration_s(&self) -> f64 {
+        self.duration_s
+    }
+
+    /// Optional ceilings used for admission before launching the time loop.
+    pub fn step_limits(&self) -> (Option<PostJump>, &[StepWindow]) {
+        (self.post_jump, &self.step_windows)
+    }
+
+    fn has_refinement(&self) -> bool {
+        self.post_jump.is_some()
+            || !self.step_windows.is_empty()
+            || self.parcel_refinement.is_some()
+    }
+
+    fn validate_step_limits(&self, control: gazflow_core::options::StepControl) -> Result<()> {
+        if let Some(policy) = self.post_jump {
+            policy
+                .validate(control)
+                .map_err(|why| Problem::input("post_jump", why))?;
+        }
+        // Adaptive approach may inspect all future windows at each step.
+        if self.step_windows.len() > 1024 {
+            return Err(Problem::input(
+                "step_windows",
+                "at most 1024 step windows are supported",
+            ));
+        }
+        transient::validate_step_windows(&self.step_windows, self.duration_s, control)
+            .map_err(|why| Problem::input("step_windows", why))
+    }
+
+    fn validate_refinement(&self, study: &Study) -> Result<()> {
+        self.validate_step_limits(study.solver.step_control)?;
+        if let Some(selection) = self.parcel_refinement {
+            let reduction = self.parcel_reduction.as_ref().ok_or_else(|| {
+                Problem::input("parcel_refinement", "parcel_reduction is required")
+            })?;
+            if study.quality.is_none() || !matches!(self.initial, InitialInput::Steady { .. }) {
+                return Err(Problem::input(
+                    "parcel_refinement",
+                    "composition tracking and steady initialization are required",
+                ));
+            }
+            let valid = selection.outlet_count > 0
+                && selection.horizon_s > 0.0
+                && selection.horizon_s <= self.duration_s
+                && selection.subdivisions >= 2
+                && reduction.mole_fraction_bin_width / f64::from(selection.subdivisions)
+                    >= f64::EPSILON;
+            if !valid {
+                return Err(Problem::input(
+                    "parcel_refinement",
+                    "require a positive outlet count, horizon within the study, at least two subdivisions and a class width at least machine epsilon",
+                ));
+            }
+        }
+        Ok(())
+    }
+
     pub(super) fn pilotage_profiles(&mut self) -> &mut schedule::Profiles {
         &mut self.boundary_profiles
     }
@@ -258,6 +353,8 @@ fn boundary_fingerprint(
 
 /// Solver outcome, independent of presentation and of the number of published steps.
 pub struct Execution {
+    /// Actual pipe set when the stationary ranking was requested and succeeded.
+    pub refined_parcels: Option<ParcelRefinement>,
     pub delivery_audit: Option<DeliveryAudit>,
     pub transport_cost: Option<TransportCost>,
     /// Absent if initialisation failed. Empty accepted coverage if the first step failed.
@@ -308,6 +405,7 @@ impl PreparedTransient {
                 .validate()
                 .map_err(|why| Problem::input("parcel_reduction", why))?;
         }
+        request.validate_refinement(&study)?;
         if let Some(audit) = &request.delivery_audit {
             if study.quality.is_none() {
                 return Err(Problem::input(
@@ -502,6 +600,18 @@ impl PreparedTransient {
                 fingerprint(&(boundaries, reduction, "delivery_audit", audit))?
             }
         };
+        // Preserve historical fingerprints for studies without local refinement.
+        let boundaries_sha256 = if request.has_refinement() {
+            fingerprint(&(
+                boundaries_sha256,
+                "transient_refinement_v1",
+                request.post_jump,
+                &request.step_windows,
+                request.parcel_refinement,
+            ))?
+        } else {
+            boundaries_sha256
+        };
         let stamp = ModelStamp::new(
             study.model,
             study.solver,
@@ -540,6 +650,7 @@ impl PreparedTransient {
         solver
             .validate()
             .map_err(|why| Problem::input(format!("solver_options.{}", why.0), why.to_string()))?;
+        self.request.validate_step_limits(solver.step_control)?;
         let mut input = self.request.clone();
         input.study = input.study.with_solver(solver);
         Ok(input)
@@ -637,6 +748,8 @@ impl PreparedTransient {
         };
         let hydraulic = hydraulic_config(&self.study, eos.as_ref(), self.table.as_deref());
         let mut config = TransientConfig::new(hydraulic);
+        config.post_jump = self.request.post_jump;
+        config.step_windows.clone_from(&self.request.step_windows);
         config.measure_exit_masses = measure_exit_masses;
         // The caller consumes the selected samples. Drop off-grid solver states as we go.
         config.retain_outputs_only = true;
@@ -665,6 +778,12 @@ impl PreparedTransient {
         };
         let mut accepted_times_s = Vec::new();
         let initial = self.initial_state(&config, inspect)?;
+        let refined_parcels = initial
+            .as_ref()
+            .ok()
+            .and_then(|state| state.quality.as_ref())
+            .and_then(|quality| quality.transport.parcel_refinement())
+            .cloned();
         let mut balance = initial
             .as_ref()
             .ok()
@@ -729,6 +848,7 @@ impl PreparedTransient {
             )
         });
         let mut execution = Execution {
+            refined_parcels,
             delivery_audit,
             transport_cost,
             summary: balance.map(|b| b.summary().clone()),
@@ -787,7 +907,7 @@ impl PreparedTransient {
         )
         .map_err(Problem::internal)?;
         let steady = steady::solve(&self.network, conditions, &config.hydraulic, None, stamp);
-        if self.request.delivery_audit.is_some()
+        if (self.request.delivery_audit.is_some() || self.request.parcel_refinement.is_some())
             && steady.as_ref().is_ok_and(|solved| {
                 solved
                     .values()
@@ -797,7 +917,11 @@ impl PreparedTransient {
             })
         {
             return Err(Problem::input(
-                "delivery_audit",
+                if self.request.delivery_audit.is_some() {
+                    "delivery_audit"
+                } else {
+                    "parcel_refinement"
+                },
                 "les propriétés globales d’une source ne déterminent pas sa composition molaire",
             ));
         }
@@ -822,13 +946,38 @@ impl PreparedTransient {
                 .map_err(|why| Problem::input("delivery_audit", why))?;
         }
         if let (Ok(state), Some(reduction)) = (&mut initial, &self.request.parcel_reduction) {
-            state
+            let local = self
+                .request
+                .parcel_refinement
+                .map(|selection| {
+                    ParcelRefinement::from_stationary(
+                        &self.network,
+                        state,
+                        selection.outlet_count as usize,
+                        selection.horizon_s,
+                        selection.subdivisions,
+                    )
+                    .map_err(|why| Problem::input("parcel_refinement", why))?
+                    .ok_or_else(|| {
+                        Problem::input(
+                            "parcel_refinement",
+                            "no flowing storage pipe in the initial state",
+                        )
+                    })
+                })
+                .transpose()?;
+            let transport = &mut state
                 .quality
                 .as_mut()
                 .ok_or_else(|| Problem::internal("missing material history for parcel reduction"))?
-                .transport
-                .enable_parcel_reduction(reduction.clone())
-                .map_err(|why| Problem::input("parcel_reduction", why))?;
+                .transport;
+            match local {
+                Some(selection) => {
+                    transport.enable_refined_parcel_reduction(reduction.clone(), selection)
+                }
+                None => transport.enable_parcel_reduction(reduction.clone()),
+            }
+            .map_err(|why| Problem::input("parcel_reduction", why))?;
         }
         if let Ok(state) = &initial {
             inspect(state, Some(steady.values()))?;

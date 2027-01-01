@@ -6,6 +6,7 @@ import {
   DEMO_POINTE_FILENAME,
   DEMO_POINTE_LABEL,
   DEMO_POINTE_SCN_XML,
+  demoExamples, demoLabel, demoProfile, initialNomination,
   demoSearchOptions,
   demoStationIds,
   nominationDisplayLabel,
@@ -61,5 +62,38 @@ describe('demoNominations', () => {
     }, ['CS01']);
     expect(search.fuel).toBe('anchor_covers_fuel');
     expect(search.max_configurations).toBe(2);
+  });
+});
+
+describe('catalogue demo profile', () => {
+  const ids = ['nomination_jour', 'nomination_pointe'];
+  const document = { network_id: 'GasLib-11', network_sha256: 'a'.repeat(64) };
+  const entry = {
+    id: document.network_id, tier: 'demo' as const, node_count: 11, recommended_demo: true,
+    local_catalog: true, nomination_ids: ids,
+    local_nomination_sha256: { nomination_pointe: 'b'.repeat(64), nomination_jour: 'c'.repeat(64) },
+    demo_profile: {
+      version: 'gaslib11/v1', network_sha256: document.network_sha256, nomination_ids: ids,
+      verification_pressure_node: 'entry01', verification_initial_pressure_pa_abs: 6e6,
+    },
+  };
+
+  it('requires explicit current catalogue provenance even when both names match', () => {
+    expect(demoProfile({ ...entry, demo_profile: undefined }, document)).toBeUndefined();
+    expect(demoProfile({ ...entry, local_catalog: false }, document)).toBeUndefined();
+    expect(demoProfile(entry, { ...document, network_sha256: 'd'.repeat(64) })).toBeUndefined();
+    expect(demoProfile(entry, { ...document, network_id: 'copy' })).toBeUndefined();
+    expect(demoProfile({ ...entry, demo_profile: { ...entry.demo_profile, version: 'unknown' } }, document)).toBeUndefined();
+    expect(initialNomination(demoProfile(entry, document), ids)).toBe('nomination_pointe');
+    expect(initialNomination(undefined, ids)).toBe('nomination_jour');
+  });
+
+  it('keeps a shadowing user nomination out of examples, labels and default selection', () => {
+    const profile = demoProfile({ ...entry, local_nomination_sha256: { nomination_jour: 'c'.repeat(64) } }, document);
+    expect(profile?.nomination_ids).toEqual(['nomination_jour']);
+    expect(demoExamples(profile).map(example => example.id)).toEqual(['nomination_jour']);
+    expect(demoLabel(profile, 'nomination_pointe')).toBe('nomination_pointe');
+    expect(demoLabel(profile, 'nomination_jour')).toBe(DEMO_JOUR_LABEL);
+    expect(initialNomination(profile, ids)).toBe('nomination_jour');
   });
 });

@@ -1,3 +1,4 @@
+import { applyRefinement, refinementFields, type RefinementFields } from './transientRefinement';
 import { defaultTransientModel } from './transientDraft';
 
 type JsonObject = Record<string, unknown>;
@@ -6,7 +7,7 @@ type Equation = 'gerg2008' | 'ideal_gas' | 'custom';
 type Friction = 'colebrook_white' | 'hofer' | 'nikuradse';
 type Integrator = 'implicit_euler' | 'tr_bdf2';
 
-export type StudyParameters = {
+export type StudyParameters = RefinementFields & {
   gas: Gas;
   equation: Equation;
   pressureTable: boolean;
@@ -108,6 +109,7 @@ export function readStudyParameters(text: string, hasComposition = false): Study
   }
   if (steps.adaptive !== undefined && typeof steps.adaptive !== 'boolean') throw new Error('Régime du pas invalide dans le JSON.');
   return {
+    ...refinementFields(root),
     gas: gasLabel(object(closure.mole_fractions, 'La composition')),
     equation, pressureTable: root.gerg_isothermal_table === true, temperature: number(closure.temperature_k, 'La température'),
     cp: optionalNumber(eos.cp_j_kg_k, 'La capacité thermique cp'),
@@ -129,7 +131,7 @@ export function lengthForCellCount(length: number, count: number): number {
   return maximum;
 }
 
-export function applyStudyParameters(text: string, edits: ParameterEdits, hasComposition = false): string {
+export function applyStudyParameters(text: string, edits: ParameterEdits, hasComposition = false, duration = Infinity): string {
   if (!Object.keys(edits).length) return text;
   const current = readStudyParameters(text, hasComposition);
   const next = { ...current, ...edits };
@@ -172,6 +174,15 @@ export function applyStudyParameters(text: string, edits: ParameterEdits, hasCom
     if (edits.maxStep !== undefined) steps.max_seconds = max;
     if (edits.stepRatio !== undefined) steps.max_step_ratio = number(edits.stepRatio, 'Le rapport maximal des pas', 1, true);
     solver.step_control = steps;
+  }
+  applyRefinement(root, { ...next, windows: next.windows ?? [] }, edits, duration);
+  // A local time cap alone must not replace a preset with a hand-built gas model.
+  if (!hasComposition && Object.keys(edits).every(key => ['jumpSpan', 'jumpStep', 'windows'].includes(key))) {
+    const original = parse(text);
+    if (!explicitFields.some(key => Object.hasOwn(original, key))) {
+      const selected = { ...original, preset: original.preset ?? 'gaz_h', post_jump: root.post_jump, step_windows: root.step_windows };
+      return JSON.stringify(selected, null, 2);
+    }
   }
   return JSON.stringify(root, null, 2);
 }

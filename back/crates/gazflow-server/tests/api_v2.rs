@@ -480,6 +480,12 @@ async fn catalogue_pins_the_scn_consumed_and_marks_durable_network_revisions() {
     let hashes = &catalog["networks"][0]["local_nomination_sha256"];
     assert_eq!(catalog["networks"][0]["local_catalog"], true);
     assert!(hashes["GasLib_11_scenario"].is_string());
+    let profile = &catalog["networks"][0]["demo_profile"];
+    assert_eq!(profile["version"], "gaslib11/v1");
+    assert_eq!(
+        profile["nomination_ids"],
+        json!(["nomination_jour", "nomination_pointe"])
+    );
     let payload = json!({
         "network_id": "GasLib-11",
         "preset": "gaz_h",
@@ -487,6 +493,18 @@ async fn catalogue_pins_the_scn_consumed_and_marks_durable_network_revisions() {
         "nomination_sha256": hashes["GasLib_11_scenario"],
         "search": {"seed":421, "max_starts":1, "max_configurations":1, "mass_tolerance_kg_s":1e-6},
     });
+    let missing = json_request(
+        &app,
+        "/nova/validate",
+        "POST",
+        payload.clone(),
+        StatusCode::BAD_REQUEST,
+    )
+    .await;
+    assert_eq!(
+        missing["field"],
+        "nomination.verification_initial_pressure_pa_abs"
+    );
     fs::write(&scn, named.replace("160.00", "159.00")).unwrap();
     let rejected = json_request(
         &app, "/nova/validate", "POST", payload, StatusCode::BAD_REQUEST,
@@ -517,6 +535,23 @@ async fn catalogue_pins_the_scn_consumed_and_marks_durable_network_revisions() {
     let edited = json_request(&app, "/networks", "GET", Value::Null, StatusCode::OK).await;
     assert_eq!(edited["networks"][0]["local_catalog"], false);
     assert_eq!(edited["networks"][0]["local_nomination_sha256"], json!({}));
+    assert!(edited["networks"][0].get("demo_profile").is_none());
+    assert_eq!(edited["networks"][0]["recommended_demo"], false);
+    assert_eq!(
+        edited["networks"][0]["nomination_ids"],
+        json!(["nomination_jour"])
+    );
+    let missing = json_request(
+        &app, "/nova/validate", "POST", json!({
+            "network_id":"GasLib-11", "preset":"gaz_h",
+            "nomination":{"nomination_id":"nomination_jour"},
+            "search":{"seed":421, "max_starts":1, "max_configurations":1, "mass_tolerance_kg_s":1e-6},
+        }), StatusCode::BAD_REQUEST,
+    ).await;
+    assert_eq!(
+        missing["field"],
+        "nomination.verification_initial_pressure_pa_abs"
+    );
 }
 
 #[cfg(feature = "nlp-ipopt")]
@@ -1324,3 +1359,16 @@ mod delivery;
 mod pressure_review;
 #[path = "api_v2/service11.rs"]
 mod service11;
+
+#[tokio::test]
+async fn catalogue_rejects_demo_defaults_for_a_different_installed_topology() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join("GasLib-11.net"), NETWORK).unwrap();
+    let app = app(dir.path().into(), &["GasLib-11"]);
+    let catalog = json_request(&app, "/networks", "GET", Value::Null, StatusCode::OK).await;
+    let info = &catalog["networks"][0];
+    assert_eq!(info["local_catalog"], true);
+    assert_eq!(info["recommended_demo"], false);
+    assert_eq!(info["nomination_ids"], json!([]));
+    assert!(info.get("demo_profile").is_none());
+}

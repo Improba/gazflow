@@ -83,6 +83,11 @@ If she reuses the [explicit options](../quickstart.md#calculate-a-steady-state) 
 storage law and composition coupling in the transient result stamp.
 Two identical steady states can lead to different trajectories.
 
+After a control change, Camille uses [a local time window](../architecture/refinement71.md)
+and compares the same instants with and without refinement. If flow reverses,
+she checks whether the pipes selected from the steady state still carry the
+composition front.
+
 Before choosing a variant, Camille compares the number of bounded nodes with the total number of network nodes, then checks coverage of the time horizon. In **Étude transitoire**, she runs the [calculation file](../testing/calcul-transient.json) with the [local engine](../quickstart.md#run-calculations-from-the-command-line) and opens the result with **Lire les résultats**. She records the first violation, the worst margin and the time of minimum linepack. If details are missing, she keeps the original file and reruns the study with more outputs around the dip. A final pressure within limits is insufficient to draw a conclusion about the day.
 
 To explore several variants at fixed temperature and composition, Camille can enable **Table GERG isotherme**. She checks the provenance of the result and compares the margins that determine her choice with those from a direct run. She keeps both configurations with the same network revision.
@@ -152,7 +157,7 @@ Camille attaches the comparison report for the node that drives her decision. Sh
 
 On the protected server, Camille signs in with her editing token. After the run, she selects **Ouvrir dans les archives** and shares the study URL or its **Identifiant complet**. Her colleague, who has validation rights, reviews the report and limitations in **Archives**, records the fingerprint and approves that version. Camille can then retrieve the decision, its author and the log number. A file imported on its own cannot receive this approval.
 
-Camille opens **Faisabilité → Étude de réseau** on GasLib-11, selects **G20, méthane pur** with a factor of 1, chooses the daytime or peak nomination and starts the search. The result distinguishes a verified operating point, structural proof of infeasibility and a search with no verified point. The demonstrations cover a daytime nomination with stations in bypass and a peak that requires compression. Camille can read the decisions and diagnostics under **Configurations examinées**. In **Carte et révisions**, a network without coordinates opens in **Schéma**. Camille selects a node to read the pressure from the verified replay and checks the asset modes under **Résultats**.
+Camille opens **Faisabilité → Étude de réseau** on the original installed GasLib-11 network, selects **G20, méthane pur** with a factor of 1, chooses the daytime or peak nomination and starts the search. The result distinguishes a verified operating point, structural proof of infeasibility and a search with no verified point. The demonstrations cover a daytime nomination with stations in bypass and a peak that requires compression. Camille can read the decisions and diagnostics under **Configurations examinées**. In **Carte et révisions**, a network without coordinates opens in **Schéma**. Camille selects a node to read the pressure from the verified replay and checks the asset modes under **Résultats**.
 
 Results carry an identifier and model stamp. Camille can send the link to a colleague or download the JSON or ZIP. She records the minimum pressure margin, the exit concerned and the number of exits checked. She distinguishes network bounds from nomination minima. She then opens **Capacité par sortie** or **Indisponibilités N-1** on the same network and checks the parameters for the additional study. In **Archives d’étude**, she finds the result by network or identifier before sending the package. In **Étude transitoire**, Camille can retain all accepted steps or enter **24** in **Résultats à conserver** to examine a day hour by hour. If the run stops, the last accepted step may be later than the last displayed result.
 

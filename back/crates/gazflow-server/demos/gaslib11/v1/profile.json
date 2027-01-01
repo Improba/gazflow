@@ -1,0 +1,31 @@
+{
+  "version": "gaslib11/v1",
+  "network_sha256": "623edf83c276a9aa04fa30afc0c5e5d9ff8516fa5665d49e41a039f1d940ddb7",
+  "installed_scn_sha256": "5d3d0de103ec2a227ff83e140776c83b54de096a39a4c4ad0a2648930af3002b",
+  "verification_pressure_node": "entry01",
+  "verification_initial_pressure_pa_abs": 6000000.0,
+  "stations": {
+    "CS01_entry03_N01": {
+      "ambient_temperature_k": 288.15,
+      "command": "in_service",
+      "configuration_id": "1",
+      "fuel_lhv_j_kg": 50000000.0,
+      "setpoint": {
+        "machine_id": "T_CS2_M4",
+        "quantity": "speed_per_s",
+        "value": 68.33333333333333
+      }
+    },
+    "CS02_N04_N05": {
+      "ambient_temperature_k": 288.15,
+      "command": "in_service",
+      "configuration_id": "1",
+      "fuel_lhv_j_kg": 50000000.0,
+      "setpoint": {
+        "machine_id": "T_CS2_M4_2",
+        "quantity": "speed_per_s",
+        "value": 91.66666666666667
+      }
+    }
+  }
+}

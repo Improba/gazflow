@@ -17,7 +17,7 @@ use super::Problem;
 pub const MAX_CELLS_VARIABLE: &str = "GAZFLOW_MAX_CELLS";
 /// Variable bounding the simulated duration of one transient calculation, in seconds.
 pub const MAX_DURATION_VARIABLE: &str = "GAZFLOW_MAX_DURATION_S";
-/// Variable bounding the minimal number of time steps of one transient calculation.
+/// Variable bounding the step count used for admission of one transient calculation.
 pub const MAX_STEPS_VARIABLE: &str = "GAZFLOW_MAX_STEPS";
 
 /// Bounds applied by the HTTP routes before any calculation.
@@ -27,7 +27,7 @@ pub struct StudyLimits {
     pub max_cells: u64,
     /// Simulated duration of a transient calculation, in seconds.
     pub max_duration_s: f64,
-    /// Minimal number of steps `ceil(duration_s / step_control.max_seconds)`.
+    /// Admission count, including local ceilings and window endpoints.
     pub max_steps: u64,
 }
 
@@ -101,10 +101,55 @@ impl StudyLimits {
             "closure.max_cell_length_m",
             format!(
                 "maillage de {} mailles au-delà de la limite de {} du serveur ({MAX_CELLS_VARIABLE}) : allonger les mailles",
-                if cells == u64::MAX { "plus de 10^19".to_owned() } else { cells.to_string() },
+                if cells == u64::MAX {
+                    "plus de 10^19".to_owned()
+                } else {
+                    cells.to_string()
+                },
                 self.max_cells
             ),
         ))
+    }
+
+    /// Account for calendar stops without turning a short window into a whole
+    /// day at the same resolution. Conditional jump times are unknown, so the
+    /// post-jump ceiling is charged throughout the horizon. As for unrefined
+    /// requests, adaptive reductions and Newton retries cannot be predicted.
+    pub(super) fn check_transient(
+        &self,
+        prepared: &gazflow_study::PreparedTransient,
+    ) -> Result<(), Problem> {
+        let duration = prepared.input().duration_s();
+        let global = prepared.study().solver.step_control.max_seconds;
+        self.check_duration(duration, global)?;
+        let (jump, windows) = prepared.input().step_limits();
+        if jump.is_none() && windows.is_empty() {
+            return Ok(());
+        }
+        let cap = jump.map_or(global, |rule| rule.max_seconds);
+        let mut start = 0.0;
+        let mut count = 0.0;
+        for window in windows {
+            count += ((window.start_s - start) / cap).ceil();
+            count += ((window.end_s - window.start_s) / cap.min(window.max_seconds)).ceil();
+            start = window.end_s;
+        }
+        count += ((duration - start) / cap).ceil();
+        if !count.is_finite() || count > self.max_steps as f64 {
+            let field = if windows.is_empty() {
+                "post_jump"
+            } else {
+                "step_windows"
+            };
+            return Err(Problem::input(
+                field,
+                format!(
+                    "local step budget {count:.0} exceeds {} ({MAX_STEPS_VARIABLE})",
+                    self.max_steps
+                ),
+            ));
+        }
+        Ok(())
     }
 
     /// Refuses a duration above the limit, or one that needs too many steps of at
@@ -142,13 +187,15 @@ fn cell_count(network: &Network, max_cell_length_m: Option<f64>) -> u64 {
             Element::Pipe { length_m, .. } => Some(length_m.metres()),
             _ => None,
         })
-        .map(|length| match PipeMesh::new(length, 0.0, max_cell_length_m) {
-            Ok(mesh) => u64::try_from(mesh.cell_count()).unwrap_or(u64::MAX),
-            // A valid length fails only beyond usize::MAX cells. The solver
-            // diagnoses an invalid length or cell size itself.
-            Err(_) if length.is_finite() && length > 0.0 => u64::MAX,
-            Err(_) => 1,
-        })
+        .map(
+            |length| match PipeMesh::new(length, 0.0, max_cell_length_m) {
+                Ok(mesh) => u64::try_from(mesh.cell_count()).unwrap_or(u64::MAX),
+                // A valid length fails only beyond usize::MAX cells. The solver
+                // diagnoses an invalid length or cell size itself.
+                Err(_) if length.is_finite() && length > 0.0 => u64::MAX,
+                Err(_) => 1,
+            },
+        )
         .fold(0, u64::saturating_add)
 }
 

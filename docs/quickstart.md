@@ -61,6 +61,8 @@ To study the same network over 24 h, select **Simuler une journée** below the v
 | Daytime | 300 000 m³/h at entry and exit | 20 barg | Two stations in forced bypass |
 | Peak | 589 000 m³/h at entry, 587 000 m³/h at exit | 46 barg | Two active stations |
 
+The [demo settings](architecture/demo72.md) apply only to the original installed network and the nominations listed in its demo profile. For a saved revision or a custom nomination, supply the reference node and initial pressure explicitly.
+
 The search starts at 60 bar absolute at `entry01`. For each station it can keep the study command or force bypass, giving four combinations in all. With the default H gas, the peak search may end without a verified operating point. Feasibility then remains open. The [assumptions for both demonstrations](science/validation/nominations/README.md#gaslib-11-demonstrations-in-the-interface) detail the fuel balance and differences from the scientific benchmark `nominated_study`. The `gazflow-back run` engine uses the form’s assumptions.
 
 ### Interpret the verdict
@@ -345,6 +347,13 @@ critical times. To [investigate a dip in linepack](science/validation/transient/
 In **Options avancées → Paramètres physiques et numériques**, choose the gas, equation of state and temperature in kelvins. Set the maximum cell length in meters or, for a single pipe, the cell count. Choose the integrator and time step bounds in seconds. Click **Appliquer les paramètres** before running the calculation. The **Modèle et recettes d’injection (JSON)** field provides access to specialized options.
 
 The form has no pipe storage field. The default is [thermal relaxation](science/model/02-pipe.md#thermal-relaxation-storage). For an isothermal calculation, add `"pipe_storage": "isothermal"` to `model_options` in the JSON. The result stamp identifies the law used. [Example on a 1 600 m pipe](testing/transient-timeline-b09.md#configure-the-model-without-json)
+
+For a rapid change, open **Raffinement local (facultatif)**. Try a short
+window around the change, apply the settings and compare the results with
+the original study at identical times. Look at pressure and flow as well
+as total inventory. The [request examples and limits](architecture/refinement71.md)
+also cover startup, jumps and optional parcel refinement. Leaving the fields
+blank keeps the original settings.
 
 ### Test a generic envelope
 

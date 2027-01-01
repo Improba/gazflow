@@ -70,14 +70,14 @@ describe('champs des requêtes d’étude', () => {
 
   it('applique le couple nœud et pression et conserve l’exception de la démonstration GasLib-11', () => {
     const demo = { nomination_id: 'nomination_jour' };
-    expect(nominationIssue(demo, 'GasLib-11', ['nomination_jour'], ['entry01'])).toBe('');
-    expect(nominationIssue(demo, 'GasLib-40', ['nomination_jour'], ['entry01'])).toMatch(/pression/);
-    expect(nominationIssue({ ...demo, verification_pressure_node: 'entry01' }, 'GasLib-11', ['nomination_jour'], ['entry01']))
+    expect(nominationIssue(demo, ['nomination_jour'], ['nomination_jour'], ['entry01'])).toBe('');
+    expect(nominationIssue(demo, undefined, ['nomination_jour'], ['entry01'])).toMatch(/pression/);
+    expect(nominationIssue({ ...demo, verification_pressure_node: 'entry01' }, ['nomination_jour'], ['nomination_jour'], ['entry01']))
       .toMatch(/pression/);
     const inline = { boundaries: { a: {} }, verification_pressure_node: 'b', verification_initial_pressure_pa_abs: 6e6 };
     expect(isInlineNomination(inline)).toBe(true);
-    expect(nominationIssue(inline, 'réseau', [], ['a', 'b'])).toMatch(/frontières/);
-    expect(nominationIssue({ ...inline, nomination_id: 'a' }, 'réseau', ['a'], ['a', 'b'])).toMatch(/une seule source/);
+    expect(nominationIssue(inline, undefined, [], ['a', 'b'])).toMatch(/frontières/);
+    expect(nominationIssue({ ...inline, nomination_id: 'a' }, undefined, ['a'], ['a', 'b'])).toMatch(/une seule source/);
   });
 
   it('refuse les budgets et nombres qui seraient tronqués par le navigateur ou l’API', () => {

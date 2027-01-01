@@ -1,7 +1,7 @@
 //! Shared nomination input, preparation and optional NoVa search.
 use crate::{Result, SteadyOutcome, StudyError};
 use gazflow_core::{
-    network::{Bounds, Network, NodeKind, SimulationConditions},
+    network::{Bounds, Network, NodeKind, SimulationConditions, StationControl},
     nova::{
         capacity::{SearchFailure, Verdict},
         enumerate::Alternative,
@@ -84,29 +84,72 @@ pub struct PressureReference {
     source: &'static str,
 }
 
+/// Defaults supplied by a trusted resolver alongside the exact nomination it read.
+/// These fields cannot be deserialized from a study request.
+pub struct NominationDefaults {
+    pub pressure_node: String,
+    pub initial_pressure: Pressure,
+    pub pressure_source: &'static str,
+    pub stations: BTreeMap<String, StationControl>,
+    pub controls_source: &'static str,
+}
+
+/// A named nomination resolved once, with its optional study defaults.
+pub struct ResolvedNomination {
+    pub nomination: gaslib::Nomination,
+    pub densities: FlowDensities,
+    pub defaults: Option<NominationDefaults>,
+}
+
 impl NominationInput {
-    /// Prepare a nomination from the API data shape and an optional catalogue resolver.
-    /// A caller with explicit boundaries or inline SCN can pass an unused resolver.
+    /// Prepare a nomination without implicit defaults. The legacy network ID is
+    /// accepted for source compatibility and never selects a profile.
     pub fn prepare<E: From<StudyError>>(
         self,
         network: &Network,
-        network_id: &str,
+        _network_id: &str,
         resolve: impl FnOnce(&str) -> std::result::Result<(gaslib::Nomination, FlowDensities), E>,
     ) -> std::result::Result<NominatedStudy, E> {
-        let demo_profile = network_id == "GasLib-11"
-            && matches!(
-                self.nomination_id.as_deref(),
-                Some("GasLib_11_scenario" | "nomination_jour" | "nomination_pointe")
-            );
+        self.prepare_resolved(network, |id| {
+            let (nomination, densities) = resolve(id)?;
+            Ok(ResolvedNomination {
+                nomination,
+                densities,
+                defaults: None,
+            })
+        })
+    }
+
+    /// Resolve only named inputs. Inline SCNs and boundaries always require a reference.
+    pub fn prepare_resolved<E: From<StudyError>>(
+        self,
+        network: &Network,
+        resolve: impl FnOnce(&str) -> std::result::Result<ResolvedNomination, E>,
+    ) -> std::result::Result<NominatedStudy, E> {
+        let (resolved, defaults) = match self.nomination_id {
+            Some(id) if self.boundaries.is_none() && self.gaslib_scn.is_none() => {
+                let record = resolve(&id)?;
+                (Some((record.nomination, record.densities)), record.defaults)
+            }
+            Some(_) => {
+                return Err(StudyError::input(
+                    "nomination",
+                    "fournir boundaries, nomination_id ou gaslib_scn",
+                )
+                .into());
+            }
+            None => (None, None),
+        };
         let (anchor, pressure, source) = match (
             self.verification_pressure_node,
             self.verification_initial_pressure_pa_abs,
+            defaults.as_ref(),
         ) {
-            (Some(anchor), Some(pressure)) => (anchor, pressure, "request"),
-            (None, None) if demo_profile => (
-                "entry01".to_owned(),
-                Pressure::from_pascals(6_000_000.0).expect("positive demo pressure"),
-                "gaslib11_nomination_profile",
+            (Some(anchor), Some(pressure), _) => (anchor, pressure, "request"),
+            (None, None, Some(profile)) => (
+                profile.pressure_node.clone(),
+                profile.initial_pressure,
+                profile.pressure_source,
             ),
             _ => {
                 return Err(StudyError::input(
@@ -130,8 +173,7 @@ impl NominationInput {
                 "indiquer la pression initiale avec verification_initial_pressure_pa_abs et les bornes contractuelles dans la nomination",
             ).into());
         }
-        let (network, mut nomination) = match (self.boundaries, self.nomination_id, self.gaslib_scn)
-        {
+        let (network, mut nomination) = match (self.boundaries, resolved, self.gaslib_scn) {
             (Some(inputs), None, None) => {
                 let boundaries = inputs
                     .into_iter()
@@ -143,12 +185,9 @@ impl NominationInput {
                 };
                 (network.clone(), nomination)
             }
-            (None, Some(id), None) => {
-                let (nomination, densities) = resolve(&id)?;
-                nomination
-                    .to_nova_study(network, &densities, &anchor)
-                    .map_err(StudyError::from)?
-            }
+            (None, Some((nomination, densities)), None) => nomination
+                .to_nova_study(network, &densities, &anchor)
+                .map_err(StudyError::from)?,
             (None, None, Some(scn)) => {
                 let nomination = gaslib::parse_nomination_with_options(
                     &scn.xml,
@@ -237,16 +276,11 @@ impl NominationInput {
             };
         }
         let mut initial = self.controls;
-        let controls_source = if demo_profile && initial.stations.is_empty() {
-            #[derive(Deserialize)]
-            struct Profile {
-                conditions: SimulationConditions,
-            }
-            const PROFILE: &str =
-                include_str!("../../../../docs/science/validation/stations/gaslib11-service.json");
-            let profile: Profile = serde_json::from_str(PROFILE).map_err(StudyError::internal)?;
-            initial.stations = profile.conditions.stations;
-            "gaslib11_service_profile"
+        let controls_source = if let Some(profile) = defaults
+            && initial.stations.is_empty()
+        {
+            initial.stations = profile.stations;
+            profile.controls_source
         } else {
             "request"
         };

@@ -1443,6 +1443,9 @@ export interface components {
             delivery_audit?: components["schemas"]["TransientRequest"]["delivery_audit"];
             gerg_isothermal_table?: components["schemas"]["TransientRequest"]["gerg_isothermal_table"];
             parcel_reduction?: components["schemas"]["TransientRequest"]["parcel_reduction"];
+            parcel_refinement?: components["schemas"]["TransientRequest"]["parcel_refinement"];
+            post_jump?: components["schemas"]["TransientRequest"]["post_jump"];
+            step_windows?: components["schemas"]["TransientRequest"]["step_windows"];
             transport_cost?: components["schemas"]["TransientRequest"]["transport_cost"];
             boundary_profiles: components["schemas"]["TransientRequest"]["boundary_profiles"];
             events?: components["schemas"]["TransientRequest"]["events"];
@@ -1456,8 +1459,30 @@ export interface components {
             network_sha256: components["schemas"]["Fingerprint"];
             matches: number[];
         };
+        /** @description Storage pipes selected from the steady state before integration, with the divisor applied to their composition class width. */
+        RefinedParcels: {
+            pipes: components["schemas"]["Id"][];
+            subdivisions: number;
+        };
         TransientRequest: {
             network_id: components["schemas"]["Id"];
+            /** @description Limit steps starting within span_s of startup or a hydraulic boundary jump. The cap must lie within the global step bounds. The span creates no calendar stop. */
+            post_jump?: {
+                span_s: components["schemas"]["Positive"];
+                max_seconds: components["schemas"]["Positive"];
+            };
+            /** @description Ordered disjoint intervals within the simulated duration in seconds. Endpoints impose stops. Each cap must lie within the global step bounds. The tighter cap applies during overlap with post_jump. */
+            step_windows?: {
+                start_s: number;
+                end_s: components["schemas"]["Positive"];
+                max_seconds: components["schemas"]["Positive"];
+            }[];
+            /** @description Requires steady initialization, composition tracking and parcel_reduction. Rank flowing storage pipes by absolute pressure drop times absolute mass flow. Walk upstream from up to outlet_count ranked outlets over horizon_s (at most duration_s), including the last pipe. Divide class width on selected pipes by subdivisions. Reject an empty selection. */
+            parcel_refinement?: {
+                outlet_count: number;
+                horizon_s: components["schemas"]["Positive"];
+                subdivisions: number;
+            };
             /** @description Disabled by default. Isothermal GERG-2008 table at 121 pressures between 1 and 250 bar absolute with fixed composition. Incompatible with composition or thermal transport. Model fingerprint pressure_table. */
             gerg_isothermal_table?: boolean;
             duration_s: components["schemas"]["Positive"];
@@ -1876,6 +1901,7 @@ export interface components {
             /** @description Steps published in chronological order according to output_mode. */
             accepted_steps?: components["schemas"]["TransientStep"][];
             delivery_audit?: components["schemas"]["DeliveryAudit"];
+            refined_parcels?: components["schemas"]["RefinedParcels"];
             initial_equilibrium?: components["schemas"]["InitialEquilibrium"];
             /** @description Full summary when available. Absent from archives predating this summary. */
             summary?: components["schemas"]["BalanceSummary"];
@@ -1912,6 +1938,7 @@ export interface components {
             initial_equilibrium?: components["schemas"]["InitialEquilibrium"];
             summary?: components["schemas"]["BalanceSummary"];
             delivery_audit?: components["schemas"]["DeliveryAudit"];
+            refined_parcels?: components["schemas"]["RefinedParcels"];
             transport_cost?: components["schemas"]["TransportCost"];
             events?: components["schemas"]["ConditionalEventRecord"][];
             conditional_monitoring?: components["schemas"]["ConditionalMonitoring"];
@@ -1949,7 +1976,7 @@ export interface components {
             };
             /** @description Nominated node at which replay fixes the pressure to that of the computed candidate. */
             verification_pressure_node?: components["schemas"]["Id"];
-            /** @description Initial absolute pressure for the search. Pressure may vary within the envelope. The GasLib_11_scenario nomination profile starts at 6 MPa at entry01 if the request omits the reference. */
+            /** @description Initial absolute pressure for the search. Pressure may vary within the envelope. Only a nomination identified by the network catalogue demo_profile can omit both reference fields. */
             verification_initial_pressure_pa_abs?: components["schemas"]["Positive"];
             /** @description Contractual pressure prescribed at the reference node within the other declared bounds. */
             verification_fixed_pressure_pa_abs?: components["schemas"]["Positive"];
@@ -2488,6 +2515,14 @@ export interface components {
                 tier: "demo" | "standard" | "large" | "x_large";
                 node_count: number;
                 recommended_demo: boolean;
+                /** @description Bundled search defaults for the listed local nominations and this exact network revision only. Stored overrides are excluded. */
+                demo_profile?: {
+                    version: string;
+                    network_sha256: components["schemas"]["Fingerprint"];
+                    nomination_ids: components["schemas"]["Id"][];
+                    verification_pressure_node: components["schemas"]["Id"];
+                    verification_initial_pressure_pa_abs: number;
+                };
                 local_catalog?: boolean;
                 local_nomination_sha256?: {
                     [key: string]: components["schemas"]["Fingerprint"];

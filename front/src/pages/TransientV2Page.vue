@@ -58,7 +58,7 @@
 
         <q-expansion-item label="Options avancées" icon="tune" dark>
           <q-card-section class="q-gutter-md">
-            <StudyModelEditor :key="modelEditorKey" v-model="draft.modelJson" :disabled="busy || !canEditStudies"
+            <StudyModelEditor :key="modelEditorKey" v-model="draft.modelJson" :duration="duration" :disabled="busy || !canEditStudies"
               :has-composition="!!draft.schedule?.compositions.length" :pipe-length="singlePipeLength"
               :network-sha="network?.network_sha256" @pending="modelPending = $event" />
             <q-input v-model="draft.initialJson" type="textarea" label="Autres conditions initiales (JSON)" dark outlined
@@ -141,6 +141,10 @@
         <q-card-section><TransientSummary title="Résultat du calcul" :run="active" /></q-card-section>
       </q-card>
 
+      <details v-if="refinedParcels" class="q-pa-sm">
+        <summary>Classes de composition divisées par {{ refinedParcels.subdivisions }} sur {{ refinedParcels.pipes.length }} conduite(s)</summary>
+        {{ refinedParcels.pipes.join(', ') }}
+      </details>
       <TransientAnalysis v-if="!busy && !emptyDay" :run="active">
         <template #default="{ step }">
           <HydraulicResultsV2 :pressure="step.pressure_pa_abs" :temperature="step.temperature_k"
@@ -260,6 +264,7 @@ const studyAvailability = ref<StudyAvailability | 'checking'>('checking');
 const results = ref<HTMLElement>();
 const ticket = ref<StreamTicket>();
 const terminal = ref<StreamTerminal>();
+const refinedParcels = computed(() => (opened.value?.response ?? terminal.value)?.refined_parcels);
 let socket: WebSocket | undefined;
 let fileOpening: AbortController | undefined;
 let selection = 0;

@@ -7,7 +7,9 @@ use axum::{
 };
 use gazflow_core::nova::{capacity::Verdict, search::SearchReport, verify::Margin};
 use gazflow_core::result::Fingerprint;
-use gazflow_study::nova::{NominatedStudy, NominationInput, PreparedSearch, SearchInput};
+use gazflow_study::nova::{
+    NominatedStudy, NominationInput, PreparedSearch, ResolvedNomination, SearchInput,
+};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -242,14 +244,14 @@ fn prepare_checked_nomination(
 ) -> Result<NominatedStudy> {
     // Check exactly what will be consumed, without reopening the SCN or
     // resolving the catalogue ID a second time after validation.
-    let study = input.prepare(&document.network, &document.network_id, |id| {
+    let study = input.prepare_resolved(&document.network, |id| {
         if required && expected.is_none() {
             return Err(Problem::input(
                 "nomination_sha256",
                 "empreinte requise pour une nomination du catalogue hors ligne",
             ));
         }
-        let record = state.nomination(document, id)?;
+        let (record, defaults) = state.nomination(document, id)?;
         if let Some(hash) = expected.take()
             && fingerprint(&record)? != hash
         {
@@ -258,7 +260,11 @@ fn prepare_checked_nomination(
                 "la nomination du catalogue a changé, vérifier ses données",
             ));
         }
-        Ok((record.nomination, record.densities))
+        Ok(ResolvedNomination {
+            nomination: record.nomination,
+            densities: record.densities,
+            defaults,
+        })
     })?;
     if expected.is_some() {
         return Err(Problem::input(
