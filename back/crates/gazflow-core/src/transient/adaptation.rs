@@ -104,6 +104,7 @@ pub enum ThermalGrowth {
 }
 
 struct Observation<'a> {
+    last_only: bool,
     growth: ThermalGrowth,
     visit: &'a mut dyn FnMut(&TransientState, &TimedSample),
 }
@@ -434,7 +435,7 @@ impl RefinementStudy<'_> {
     ) -> Result<Replay, Stop> {
         self.thermal_replay(
             departure, max_cells, max_steps,
-            Some(Observation { growth, visit: &mut visit }),
+            Some(Observation { last_only: false, growth, visit: &mut visit }),
         )
     }
 
@@ -465,7 +466,8 @@ impl RefinementStudy<'_> {
         let mut config = self.config.clone();
         config.hydraulic.pipe_cells = Some(cells);
         config.retain_outputs_only = observation.is_some();
-        if config.retain_outputs_only {
+        let last_only = observation.as_ref().is_some_and(|o| o.last_only);
+        if config.retain_outputs_only && !last_only {
             config.output_times_s = Some(dates[1..].to_vec());
         }
         let growth = observation.as_ref().map_or(ThermalGrowth::Standard, |o| o.growth);
@@ -600,6 +602,7 @@ impl RefinementStudy<'_> {
             self.duration_s,
             stamp,
             growth,
+            last_only,
             |previous, sample, _| {
                 if let Some(floor) = &sample.values.inverse_cfl {
                     peak_floor_s = peak_floor_s.max(floor.seconds / fraction);
@@ -625,7 +628,7 @@ impl RefinementStudy<'_> {
         self.mark_manoeuvres(&initial, &series, &mut indicators)?;
         Ok(Replay {
             thermal_departure: departure,
-            thermal_growth: observation.map(|o| o.growth),
+            thermal_growth: observation.filter(|_| !last_only).map(|o| o.growth),
             cells: cells.clone(),
             initial,
             series,

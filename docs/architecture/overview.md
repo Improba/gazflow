@@ -6,6 +6,10 @@
 
 The Vue/Quasar UI sends a typed request under `/api/v2`. The Axum server validates inputs, reserves a computation slot and runs the core in `spawn_blocking`. HTTP provides the final result and archives. The transient WebSocket stream publishes accepted steps and the terminal state. Archived data retain their version stamp and units. See the [API v2 contract](api-v2.md).
 
+The [transient controller](transient76.md) separates trial states,
+event handling, accepted samples and checkpoints. Only accepted endpoints
+reach the diagnostic observers.
+
 ## Rust workspace
 
 | Crate | Responsibility | Internal dependencies |

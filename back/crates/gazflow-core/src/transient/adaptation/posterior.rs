@@ -5,14 +5,14 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Serialize;
 
-use super::{RefinementStudy, Replay, Stop, invalid};
+mod history;
+
+use super::{Observation, RefinementStudy, Replay, Stop, ThermalGrowth, invalid};
 use crate::{
     network::Element,
-    transient::{
-        EventMonitoringStatus, StepWindow, TimedSample, TransientState, mesh::PipeMesh,
-        windows::mark_interval,
-    },
+    transient::{EventMonitoringStatus, StepWindow, mesh::PipeMesh, windows::mark_interval},
 };
+use history::{Attempt, Frame, Readings, modes};
 
 /// Absolute comparison thresholds and hard per-run budgets. There are at most five runs.
 #[derive(Clone, Copy, Debug, Serialize)]
@@ -118,6 +118,41 @@ impl RefinementStudy<'_> {
     /// one axis at a time around it. Each run starts from its own steady solve.
     /// A failed middle solve returns its stop. Other failures remain in the report.
     pub fn posterior(&self, policy: PosteriorPolicy) -> Result<PosteriorReport, Stop> {
+        self.compare_levels(policy, false)
+    }
+
+    /// Compare all accepted steps, keeping only the final sample in each
+    /// returned replay. All other fields and decision rules match [Self::posterior].
+    /// The scalar budget covers time, inventory, node pressures, element
+    /// inlets and pipe outlets at every possible accepted step of one run.
+    /// This excludes mode records, solver storage and the returned report.
+    /// Reject an insufficient budget before starting any solve.
+    pub fn posterior_compact(
+        &self,
+        policy: PosteriorPolicy,
+        max_values_per_run: usize,
+    ) -> Result<PosteriorReport, Stop> {
+        let pipes = self
+            .network
+            .elements
+            .iter()
+            .filter(|e| matches!(e, Element::Pipe { .. }))
+            .count();
+        let width = 2 + self.network.nodes.len() + self.network.elements.len() + pipes;
+        if policy.max_steps_per_run > max_values_per_run / width {
+            return Err(invalid(format!(
+                "compact history requires {width} values per step for up to {} steps per run, budget {max_values_per_run}",
+                policy.max_steps_per_run
+            )));
+        }
+        self.compare_levels(policy, true)
+    }
+
+    fn compare_levels(
+        &self,
+        policy: PosteriorPolicy,
+        compact: bool,
+    ) -> Result<PosteriorReport, Stop> {
         if [
             policy.pressure_pa,
             policy.flow_kg_s,
@@ -180,12 +215,33 @@ impl RefinementStudy<'_> {
             if solver.step_control.max_seconds >= solver.step_control.min_seconds {
                 level.checked_dates()?;
             }
-            level.replay(&cells, solver, &dates, policy.max_steps_per_run, None, None)
+            let mut frames = Vec::new();
+            let mut record = |_: &crate::transient::TransientState,
+                              sample: &crate::transient::TimedSample| {
+                Frame::record(self.network, sample, &mut frames);
+            };
+            let observation = compact.then_some(Observation {
+                growth: ThermalGrowth::Standard,
+                last_only: true,
+                visit: &mut record,
+            });
+            let replay = level.replay(
+                &cells,
+                solver,
+                &dates,
+                policy.max_steps_per_run,
+                None,
+                observation,
+            )?;
+            Ok(Attempt {
+                replay,
+                frames: compact.then_some(frames),
+            })
         };
         let candidate = solve(2, 2.)?;
         let space_pilot = solve(1, 2.);
         let time_pilot = solve(2, 1.);
-        let check = |pilot: Result<Replay, Stop>, control: Result<Replay, Stop>, temporal| {
+        let check = |pilot: Result<Attempt, Stop>, control: Result<Attempt, Stop>, temporal| {
             let indicators = match (&pilot, &control) {
                 (Err(_), _) => Err(Problem::MissingPilot),
                 (_, Err(_)) => Err(Problem::MissingControl),
@@ -195,8 +251,8 @@ impl RefinementStudy<'_> {
                 .as_ref()
                 .map_or(Status::Unresolved, |i| i.status(policy));
             AxisReport {
-                pilot,
-                control,
+                pilot: pilot.map(|a| a.replay),
+                control: control.map(|a| a.replay),
                 indicators,
                 status,
             }
@@ -210,7 +266,7 @@ impl RefinementStudy<'_> {
         };
         Ok(PosteriorReport {
             policy,
-            candidate,
+            candidate: candidate.replay,
             space,
             time,
             status,
@@ -219,18 +275,21 @@ impl RefinementStudy<'_> {
 
     fn assess(
         &self,
-        runs: [&Replay; 3],
+        runs: [&Attempt; 3],
         temporal: bool,
         policy: PosteriorPolicy,
     ) -> Result<Indicators, Problem> {
         let [pilot, candidate, control] = runs;
-        if !temporal && (pilot.cells == candidate.cells || candidate.cells == control.cells) {
+        if !temporal
+            && (pilot.replay.cells == candidate.replay.cells
+                || candidate.replay.cells == control.replay.cells)
+        {
             return Err(Problem::NoSpatialChange);
         }
         for r in runs {
-            let series = &r.series;
-            if series.samples.len() != series.accepted_steps
-                || series.samples.last().map(|s| s.time_s) != Some(self.duration_s)
+            let series = &r.replay.series;
+            if r.samples().len() != series.accepted_steps
+                || r.samples().next_back().map(|s| s.time_s) != Some(self.duration_s)
             {
                 return Err(Problem::IncompleteHistory);
             }
@@ -252,8 +311,9 @@ impl RefinementStudy<'_> {
                     .iter()
                     .map(|e| (e.event_id.as_str(), e.trigger_time_s, e.action_time_s))
             }
-            if actions(a).ne(actions(b))
-                || a.series.station_switch_intervals != b.series.station_switch_intervals
+            if actions(&a.replay).ne(actions(&b.replay))
+                || a.replay.series.station_switch_intervals
+                    != b.replay.series.station_switch_intervals
             {
                 return Err(Problem::DifferentActions);
             }
@@ -261,21 +321,30 @@ impl RefinementStudy<'_> {
         }
 
         let mut result = Indicators::default();
-        let initial = runs.map(|r| &r.initial);
+        let initial = runs.map(|r| &r.replay.initial);
         let [Some(a), Some(b), Some(c)] = initial.map(|s| s.linepack_kg(self.network)) else {
             return Err(Problem::MissingObservation { time_s: 0. });
         };
-        result.observe(self, initial, [a, b, c], (0., 0.), temporal, policy)?;
+        let space_grid = (!temporal).then_some(&pilot.replay.cells);
+        result.observe(
+            self,
+            initial.map(Readings::State),
+            [a, b, c],
+            (0., 0.),
+            space_grid,
+            policy,
+        )?;
         let mut start = 0.;
-        let mut middle = candidate.series.samples.iter();
-        let mut fine = control.series.samples.iter();
-        for a in &pilot.series.samples {
-            let at_date = |s: &&TimedSample| s.time_s == a.time_s;
+        let mut middle = candidate.samples();
+        let mut fine = control.samples();
+        for a in pilot.samples() {
+            let at_date = |s: &history::Point| s.time_s == a.time_s;
             let b = middle.find(at_date).ok_or(Problem::IncompleteHistory)?;
             let c = fine.find(at_date).ok_or(Problem::IncompleteHistory)?;
-            let states = [a, b, c].map(|s| &s.values.state);
-            let mass = [a, b, c].map(|s| s.values.linepack_kg);
-            result.observe(self, states, mass, (start, a.time_s), temporal, policy)?;
+            let points = [&a, &b, &c];
+            let readings = points.map(|s| s.readings);
+            let mass = points.map(|s| s.linepack_kg);
+            result.observe(self, readings, mass, (start, a.time_s), space_grid, policy)?;
             result.common_steps += 1;
             start = a.time_s;
         }
@@ -283,20 +352,16 @@ impl RefinementStudy<'_> {
     }
 }
 
-fn same_mode(a: &TransientState, b: &TransientState) -> bool {
-    a.modes == b.modes && a.logic_stopped_stations == b.logic_stopped_stations
-}
-
 // Require every accepted coarse interval to be split, even in quiet periods.
 // A changed step ceiling on its own does not provide a second observation.
-fn check_steps(a: &Replay, b: &Replay, temporal: bool) -> Result<(), Problem> {
-    let mut finer = b.series.samples.iter();
-    let mut previous = &a.initial;
-    if !same_mode(previous, &b.initial) {
+fn check_steps(a: &Attempt, b: &Attempt, temporal: bool) -> Result<(), Problem> {
+    let mut finer = b.samples();
+    let mut previous = modes(&a.replay.initial);
+    if previous != modes(&b.replay.initial) {
         return Err(Problem::DifferentModes { time_s: 0. });
     }
     let mut start_s = 0.;
-    for coarse in &a.series.samples {
+    for coarse in a.samples() {
         let end_s = coarse.time_s;
         let problem = Problem::IncomparableSteps { start_s, end_s };
         let mut last = start_s;
@@ -313,9 +378,7 @@ fn check_steps(a: &Replay, b: &Replay, temporal: bool) -> Result<(), Problem> {
                 {
                     return Err(problem);
                 }
-                if !same_mode(&coarse.values.state, &fine.values.state)
-                    || coarse.values.active_mode_changed != fine.values.active_mode_changed
-                {
+                if coarse.modes != fine.modes || coarse.changed != fine.changed {
                     return Err(Problem::DifferentModes { time_s: end_s });
                 }
                 break;
@@ -323,14 +386,14 @@ fn check_steps(a: &Replay, b: &Replay, temporal: bool) -> Result<(), Problem> {
             if !temporal {
                 return Err(problem);
             }
-            if !same_mode(previous, &fine.values.state) || fine.values.active_mode_changed {
+            if previous != fine.modes || fine.changed {
                 return Err(Problem::DifferentModes {
                     time_s: fine.time_s,
                 });
             }
             last = fine.time_s;
         }
-        previous = &coarse.values.state;
+        previous = coarse.modes;
         start_s = end_s;
     }
     if finer.next().is_some() {
@@ -361,20 +424,23 @@ impl Indicators {
     fn observe(
         &mut self,
         study: &RefinementStudy<'_>,
-        states: [&TransientState; 3],
+        readings: [Readings<'_>; 3],
         mass: [f64; 3],
         (start, time_s): (f64, f64),
-        temporal: bool,
+        space_grid: Option<&BTreeMap<String, usize>>,
         policy: PosteriorPolicy,
     ) -> Result<(), Problem> {
+        let mut streams = readings.map(|r| r.iter(study.network));
+        let mut next = || {
+            let [Some(a), Some(b), Some(c)] = streams.each_mut().map(Iterator::next) else {
+                return Err(Problem::MissingObservation { time_s });
+            };
+            Ok([a, b, c])
+        };
         let mut marked = self.linepack_kg.observe(mass)? > policy.linepack_kg;
         let mut nodes = BTreeSet::new();
         for node in &study.network.nodes {
-            let values = states.map(|s| s.pressure_pa_abs.get(&node.id).copied());
-            let [Some(a), Some(b), Some(c)] = values else {
-                return Err(Problem::MissingObservation { time_s });
-            };
-            if self.pressure_pa.observe([a, b, c])? > policy.pressure_pa {
+            if self.pressure_pa.observe(next()?)? > policy.pressure_pa {
                 nodes.insert(&node.id);
                 marked = true;
             }
@@ -382,37 +448,26 @@ impl Indicators {
         for element in &study.network.elements {
             let link = element.link();
             let id = &link.id;
-            let [Some(a), Some(b), Some(c)] =
-                states.map(|s| s.element_inlet_flow_kg_s.get(id).copied())
-            else {
-                return Err(Problem::MissingObservation { time_s });
-            };
-            let mut flow_mark = self.flow_kg_s.observe([a, b, c])? > policy.flow_kg_s;
+            let mut flow_mark = self.flow_kg_s.observe(next()?)? > policy.flow_kg_s;
             if let Element::Pipe { length_m, .. } = element {
-                let [Some(a), Some(b), Some(c)] =
-                    states.map(|s| s.pipes.get(id).and_then(|p| p.last()))
-                else {
-                    return Err(Problem::MissingObservation { time_s });
-                };
-                flow_mark |= self
-                    .flow_kg_s
-                    .observe([a, b, c].map(|p| p.mass_flow_kg_s))?
-                    > policy.flow_kg_s;
-                let algebraic = states[0].pipes[id].len() == 2
-                    && study
-                        .config
-                        .quasi_steady_below_m
-                        .is_some_and(|l| length_m.metres() <= l);
-                if !temporal
-                    && !algebraic
-                    && (flow_mark || nodes.contains(&link.from) || nodes.contains(&link.to))
-                {
-                    self.marked_pipes.insert(id.clone());
+                flow_mark |= self.flow_kg_s.observe(next()?)? > policy.flow_kg_s;
+                // The spatial pilot grid is fixed over the whole replay.
+                if let Some(cells) = space_grid {
+                    let algebraic = cells[id] == 1
+                        && study
+                            .config
+                            .quasi_steady_below_m
+                            .is_some_and(|l| length_m.metres() <= l);
+                    if !algebraic
+                        && (flow_mark || nodes.contains(&link.from) || nodes.contains(&link.to))
+                    {
+                        self.marked_pipes.insert(id.clone());
+                    }
                 }
             }
             marked |= flow_mark;
         }
-        if temporal && marked && time_s > start {
+        if space_grid.is_none() && marked && time_s > start {
             mark_interval(
                 &mut self.marked_windows,
                 start,

@@ -190,6 +190,7 @@ impl<'a, 'study> StockPrefix<'a, 'study> {
             self.duration_s,
             stamp,
             ThermalGrowth::Standard,
+            false,
             |_, sample, _| {
                 observe(sample);
                 true

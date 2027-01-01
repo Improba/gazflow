@@ -304,3 +304,5 @@ fn derivative_history_does_not_need_the_previous_derivative() {
     let z3 = stage_derivative(y0, ym, y1);
     assert!((z3 - h * (a * y1 + g(t + h))).abs() < 1e-13);
 }
+
+mod observation;
