@@ -8,7 +8,8 @@ The Vue/Quasar UI sends a typed request under `/api/v2`. The Axum server validat
 
 The [transient controller](transient76.md) separates trial states,
 event handling, accepted samples and checkpoints. Only accepted endpoints
-reach the diagnostic observers.
+reach the diagnostic observers. The [implicit stage](stage84.md) checks
+the step against both the starting guess and the converged solution.
 
 ## Rust workspace
 

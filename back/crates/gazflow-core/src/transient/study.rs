@@ -17,10 +17,7 @@ use crate::{
     network::{Element, Network, NodeKind, SimulationConditions},
     options::{CompositionCoupling, Integrator},
     result::{ConvergenceReport, ModelStamp, Solution, SolveError},
-    steady::{
-        self, SteadyConfig, SteadyResult,
-        newton::{LinearizationContext, TransientLinearCache},
-    },
+    steady::{SteadyConfig, SteadyResult, newton::TransientLinearCache},
     units::MassFlow,
 };
 
@@ -29,7 +26,7 @@ use super::{
     mesh::PipeMesh,
     mode_change::counted_change_between,
     quality::{
-        self, GasField, PhaseSnapshot, SpanFlows, TransientQualityResult, TransientQualityState,
+        self, PhaseSnapshot, SpanFlows, TransientQualityResult, TransientQualityState,
         TransportBoundary, TransportQuadrature, TransportResult, TransportStage,
     },
     thermal::{self, TransientThermalResult},
@@ -37,6 +34,7 @@ use super::{
 
 mod coupling;
 mod initial;
+mod stage;
 
 pub use self::initial::{InitialEquilibrium, initial_state};
 pub(super) use self::initial::{ExitOrigin, initial_equilibrium};
@@ -1016,260 +1014,6 @@ impl TransientStepper<'_, '_> {
             }
         }
         Ok(result)
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    fn solve_stage(
-        &mut self,
-        conditions: &SimulationConditions,
-        previous: &TransientState,
-        seconds: f64,
-        scheme: StageScheme<'_>,
-        stamp: &ModelStamp,
-        quality: Option<&GasField<'_>>,
-        start: Option<&TransientState>,
-        publish: bool,
-        origin: &TransientState,
-    ) -> Result<AcceptedStage, SolveError> {
-        let report_error = |reason| ill_posed(stamp, reason, vec![]);
-        // The isentropic storage keeps the origin of each pipe point from the first step on;
-        // the thermal relaxation starts from zero offsets at a steady departure.
-        let anchored = previous
-            .anchored_storage(pipe_storage(self.config, stamp))
-            .map_err(report_error)?;
-        let previous = anchored.as_ref().unwrap_or(previous);
-        // A pipe with algebraic momentum can provide an undamped flow split.
-        // Keep the explicit station checks for configurations outside inertial low Mach.
-        let contract_bypasses =
-            self.config.quasi_steady_below_m.is_none() && !stamp.model_options().convective_term;
-        #[cfg(feature = "d14-timings")]
-        let _cost_preparation = crate::timings::scope("preparation");
-        let topology = structure::build_transient(self.network, conditions, contract_bypasses)
-            .map_err(|error| ill_posed(stamp, &error, error.objects()))?;
-        let system = System::prepare_transient(
-            self.network,
-            &topology,
-            self.config,
-            stamp.model_options(),
-            conditions,
-            previous,
-            quality,
-            Some(&mut self.layout),
-        )
-        .map_err(|error| ill_posed(stamp, error.reason, error.objects))?;
-        #[cfg(feature = "d14-timings")]
-        drop(_cost_preparation);
-        #[cfg(feature = "d14-timings")]
-        let _cost_history = crate::timings::scope("history");
-        let (initial, historical) = system.transient_seed(previous).map_err(report_error)?;
-        let correction = match start {
-            Some(guess) => Some(system.transient_seed(guess).map_err(report_error)?.0),
-            None => None,
-        };
-        let guess = correction.as_deref().unwrap_or(&initial);
-        if let Err(refusal) = system.check_inverse_cfl(guess, &historical, seconds) {
-            self.cfl_refusal = refusal.required_ratio;
-            return Err(report_error(refusal.reason));
-        }
-        let mut forcing = system
-            .transient_forcing(&historical, seconds, scheme, self.cache.previous(&system))
-            .map_err(report_error)?;
-        let coupled = if pipe_storage(self.config, stamp)
-            == crate::options::PipeStorage::ThermalRelaxation
-        {
-            thermal::stage_exchange(self.network, &self.config.hydraulic, origin)
-                .map_err(report_error)?
-        } else {
-            None
-        };
-        system
-            .relax_storage(
-                &historical,
-                &mut forcing,
-                scheme.elapsed_seconds(seconds),
-                self.config.exchange_time_factor,
-                self.config.exact_relaxed_storage,
-                coupled.as_ref(),
-            )
-            .map_err(report_error)?;
-        #[cfg(feature = "d14-timings")]
-        drop(_cost_history);
-        let time = TimeTerm::Implicit { forcing: &forcing };
-        // With a finite, nonzero exchange time, the relaxation storage slope depends on the
-        // time elapsed since the history state, which differs between the TR and BDF stages.
-        let factor = self.config.exchange_time_factor;
-        let elapsed_slope = pipe_storage(self.config, stamp)
-            == crate::options::PipeStorage::ThermalRelaxation
-            && factor > 0.0
-            && factor.is_finite();
-        let context = LinearizationContext {
-            seconds,
-            model: *stamp.model_options(),
-            pressure_ref: system.pressure_ref,
-            flow_ref: system.flow_ref,
-            // Isothermal stages share the same LU but have distinct prediction histories.
-            slot: usize::from(
-                (elapsed_slope || stamp.model_options().pipe_storage.is_isothermal())
-                    && matches!(scheme, StageScheme::Bdf { .. }),
-            ),
-        };
-        #[cfg(feature = "d14-timings")]
-        let _cost_newton_total = crate::timings::scope("newton_total");
-        let steady::newton::SolvedStep {
-            state: unknowns,
-            report,
-            balances,
-            mut factorizations,
-            floating,
-        } = steady::newton::solve_step(
-            &system,
-            steady::newton::StepSeed { initial, correction },
-            time,
-            stamp.solver_options(),
-            &mut self.cache,
-            context,
-            &|state| {
-                // Use the publication path, including modes on contracted links.
-                let hydraulic = system
-                    .results_detailed(
-                        state,
-                        conditions,
-                        &self.config.hydraulic,
-                        stamp.model_options(),
-                        stamp.solver_options().relative_tolerance,
-                        false,
-                    )
-                    .ok()?;
-                Some(ModeSnapshot::from_hydraulics(&hydraulic))
-            },
-        )
-        .map_err(|failure| SolveError::NotConverged {
-            reason: failure.reason,
-            report: failure.report,
-            model_stamp: Box::new(stamp.clone()),
-        })?;
-        #[cfg(feature = "d14-timings")]
-        drop(_cost_newton_total);
-        let failure = |reason| SolveError::NotConverged {
-            reason,
-            report: report.clone(),
-            model_stamp: Box::new(stamp.clone()),
-        };
-        #[cfg(feature = "d14-timings")]
-        let _cost_results = crate::timings::scope("results");
-        let inverse_cfl = match system.check_inverse_cfl(&unknowns, &historical, seconds) {
-            Ok(floor) => floor,
-            Err(refusal) => {
-                self.cfl_refusal = refusal.required_ratio;
-                return Err(failure(refusal.reason));
-            }
-        };
-        let hydraulics = system
-            .results_detailed(
-                &unknowns,
-                conditions,
-                &self.config.hydraulic,
-                stamp.model_options(),
-                stamp.solver_options().relative_tolerance,
-                // Parcel transport reads the full result of every stage.
-                publish || quality.is_some(),
-            )
-            .map_err(failure)?;
-        if let Some(objects) =
-            system.station_bypass_circulation(&unknowns, &hydraulics, stamp.solver_options())
-        {
-            return Err(ill_posed(
-                stamp,
-                "indeterminate station bypass circulation during step",
-                objects,
-            ));
-        }
-        topology
-            .check_solution_parallel_sharing(
-                self.network,
-                conditions,
-                &hydraulics.element_modes,
-                &hydraulics.mass_flow_kg_s,
-            )
-            .map_err(|error| ill_posed(stamp, &error, error.objects()))?;
-        #[cfg(feature = "d14-timings")]
-        drop(_cost_results);
-        #[cfg(feature = "d14-timings")]
-        let _cost_state = crate::timings::scope("state");
-        let (mut state, linepack, change) = system
-            .transient_result(
-                &unknowns,
-                &historical,
-                &forcing,
-                carries_defect(stamp.solver_options(), quality.is_some()),
-                &hydraulics,
-            )
-            .map_err(failure)?;
-        state
-            .pipe_isentropic_reference_pa_abs
-            .clone_from(&previous.pipe_isentropic_reference_pa_abs);
-        #[cfg(feature = "d14-timings")]
-        drop(_cost_state);
-        if self.estimate_euler_error
-            && matches!(scheme, StageScheme::Euler)
-            && !modes_changed(previous, &state)
-        {
-            let error = system
-                .euler_step_error(
-                    &unknowns,
-                    previous,
-                    seconds,
-                    &forcing,
-                    stamp.solver_options().step_control,
-                    |rhs| {
-                        factorizations += 1;
-                        self.cache
-                            .solve_current_tangent(&system, &unknowns, time, &floating, rhs)
-                    },
-                )
-                .map_err(failure)?;
-            self.euler_error = Some(error);
-        }
-        // A small net flow can be lost when all inlets precede all withdrawals.
-        let nodes = hydraulics.net_injection_kg_s.values().copied();
-        let fuel = hydraulics.compressor_stations.values().map(|s| s.fuel_kg_s);
-        let boundary_flow = boundary_exchange(nodes, fuel, stamp.solver_options());
-        if !boundary_flow.is_finite() {
-            return Err(failure("nonfinite net boundary flow".into()));
-        }
-        let transport = if quality.is_some() {
-            let flows = quality::flow_snapshot(
-                self.network,
-                &state,
-                &hydraulics,
-                stamp.solver_options(),
-                system.flow_ref,
-            );
-            let station_discharge_temperature_k = if self.config.hydraulic.thermal.is_some() {
-                thermal::station_temperatures(&hydraulics).map_err(failure)?
-            } else {
-                BTreeMap::new()
-            };
-            Some(PhaseSnapshot {
-                flows,
-                station_discharge_temperature_k,
-            })
-        } else {
-            None
-        };
-        Ok(AcceptedStage {
-            state,
-            hydraulics,
-            report,
-            balances,
-            numeric_factorizations: factorizations,
-            inverse_cfl,
-            linepack,
-            change,
-            boundary_flow,
-            exit_mass_kg: None,
-            transport,
-        })
     }
 }
 

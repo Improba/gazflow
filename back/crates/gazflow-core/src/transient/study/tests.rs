@@ -165,3 +165,67 @@ fn compensation_preserves_small_withdrawals_between_opposite_flows() {
     assert_eq!(terms.iter().sum::<f64>(), 0.0);
     assert_eq!(compensated(terms), residual);
 }
+
+#[test]
+fn inverse_cfl_refusals_distinguish_the_seed_from_the_solved_state() {
+    // At rest the limiting speed is c. A withdrawal reduces it to c - |u|,
+    // so a trial just above the initial floor must fail only after Newton.
+    let point = json!({"pressure_pa_abs":3e6,"density_kg_m3":20.0,"mass_flow_kg_s":0.0});
+    let (network, conditions, previous): (Network, SimulationConditions, TransientState) =
+        serde_json::from_value(json!([{
+            "nodes": [
+                {"id":"a","kind":"entry","elevation_m":0.0},
+                {"id":"b","kind":"exit","elevation_m":0.0}
+            ],
+            "edges": [{"kind":"pipe","id":"p","from":"a","to":"b",
+                       "length_m":250.0,"diameter_m":0.8,"roughness_m":0.0}]
+        }, {
+            "pressure_pa_abs":{"a":3e6},"mass_injection_kg_s":{"b":-40.0}
+        }, {
+            "pressure_pa_abs":{"a":3e6,"b":3e6},
+            "element_inlet_flow_kg_s":{"p":0.0},"pipes":{"p":[point,point]}
+        }]))
+        .unwrap();
+    let stamp = ModelStamp::new(
+        ModelOptions {
+            eos: EosModel::IdealGas,
+            convective_term: true,
+            pipe_storage: crate::options::PipeStorage::Isothermal,
+            ..Default::default()
+        },
+        SolverOptions::default(),
+        Fingerprint::from_bytes(&serde_json::to_vec(&network).unwrap()),
+        Fingerprint::from_bytes(&serde_json::to_vec(&conditions).unwrap()),
+        EosEvaluation::Direct,
+    )
+    .unwrap();
+    let gas = IdealGas::with_specific_gas_constant(1750.0, 500.0).unwrap();
+    let mix = Composition::pure(Component::Methane);
+    let config = TransientConfig::new(SteadyConfig::new(
+        &gas,
+        &mix,
+        Temperature::from_kelvin(300.0).unwrap(),
+    ));
+    let mut stepper = TransientStepper::new(&network, &config);
+    let floor = 125.0 / (500.0_f64 * 300.0).sqrt();
+    for factor in [0.99, 1.002] {
+        let err = stepper
+            .euler(&conditions, &previous, factor * floor, stamp.clone())
+            .unwrap_err();
+        match err {
+            SolveError::IllPosed { reason, .. } if factor < 1.0 => {
+                assert!(reason.contains("inverse CFL"));
+            }
+            SolveError::NotConverged { reason, report, .. } if factor > 1.0 => {
+                assert!(reason.contains("inverse CFL"));
+                assert!(report.iterations > 0);
+            }
+            other => panic!("unexpected failure at {factor} times the floor: {other}"),
+        }
+        assert!(stepper.take_cfl_refusal().unwrap() > 1.0);
+        assert!(stepper.take_cfl_refusal().is_none());
+    }
+    let accepted = stepper.euler(&conditions, &previous, 1.05 * floor, stamp).unwrap();
+    assert!(accepted.values().inverse_cfl.as_ref().unwrap().seconds > 1.002 * floor);
+    assert!(stepper.take_cfl_refusal().is_none());
+}
