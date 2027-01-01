@@ -43,8 +43,9 @@ impl Controller<'_, '_> {
         let remaining = stop - time;
         if jump {
             study.reset_factors();
-            self.proposed =
-                self.last_seconds.map_or(self.proposed, |h| h / controls.max_step_ratio);
+            self.proposed = self
+                .last_seconds
+                .map_or(self.proposed, |h| h / controls.max_step_ratio);
         }
 
         self.events.adjust_proposal(time, &mut self.proposed);
@@ -58,10 +59,13 @@ impl Controller<'_, '_> {
             && self.events.bracket.is_none()
             && let Some(floor) = floor
         {
-            let euler_floor = controls.min_seconds.max(step_above_floor(floor.seconds, time));
-            let tr_floor = controls
+            let euler_floor = controls
                 .min_seconds
-                .max(step_above_floor(2.0 * floor.seconds / IMPLICIT_WEIGHT, time));
+                .max(step_above_floor(floor.seconds, time));
+            let tr_floor = controls.min_seconds.max(step_above_floor(
+                2.0 * floor.seconds / IMPLICIT_WEIGHT,
+                time,
+            ));
             let return_to_tr = (controls.max_step_ratio * tr_floor).min(ceiling);
             if study.schedule.pressure_slope_break(time) {
                 // A continuous pressure command can still abruptly change its forcing rate.
@@ -88,7 +92,14 @@ impl Controller<'_, '_> {
             }
         }
 
-        let interval = Interval { time, origin, floor, jump, stop, ceiling };
+        let interval = Interval {
+            time,
+            origin,
+            floor,
+            jump,
+            stop,
+            ceiling,
+        };
         let attempts = Attempts {
             seconds: attempt_seconds,
             restart,
@@ -115,7 +126,13 @@ impl Controller<'_, '_> {
         interval: &Interval<'_>,
         attempts: &Attempts,
     ) -> Result<Candidate, SolveError> {
-        let Interval { time, stop, floor, ceiling, .. } = *interval;
+        let Interval {
+            time,
+            stop,
+            floor,
+            ceiling,
+            ..
+        } = *interval;
         let remaining = stop - time;
         let study = &mut self.study;
         let stamp = study.stamp;
@@ -128,7 +145,11 @@ impl Controller<'_, '_> {
         } else {
             options.integrator
         };
-        let stage_fraction = if method == Integrator::TrBdf2 { IMPLICIT_WEIGHT } else { 1.0 };
+        let stage_fraction = if method == Integrator::TrBdf2 {
+            IMPLICIT_WEIGHT
+        } else {
+            1.0
+        };
         let implicit_fraction = if controls.adaptive && !restart && !filtered_restart {
             stage_fraction / 2.0
         } else {
@@ -200,11 +221,18 @@ impl Controller<'_, '_> {
             })?;
         let (end, seconds) = step_end(time, stop, seconds, limits, reserve);
         if end <= time {
-            return Err(ill_posed(stamp, "step cannot advance time in floating point", vec![]));
+            return Err(ill_posed(
+                stamp,
+                "step cannot advance time in floating point",
+                vec![],
+            ));
         }
         let detail = !self.on_demand
             || end == self.duration_s
-            || self.output_times.binary_search_by(|time| time.total_cmp(&end)).is_ok();
+            || self
+                .output_times
+                .binary_search_by(|time| time.total_cmp(&end))
+                .is_ok();
 
         Ok(Candidate {
             method,
@@ -255,7 +283,10 @@ fn calendar_limits(
     duration_s: f64,
     last_jump_s: f64,
 ) -> (f64, f64) {
-    let stop = schedule.next_break(time).unwrap_or(duration_s).min(duration_s);
+    let stop = schedule
+        .next_break(time)
+        .unwrap_or(duration_s)
+        .min(duration_s);
     // A restart enforces the ratio even on fixed grids. Approach a
     // dated jump before reaching it instead of violating that ratio.
     let next_jump = config
@@ -290,7 +321,11 @@ fn following_floor(
     adaptive: bool,
 ) -> f64 {
     let later_fraction = if integrator == Integrator::TrBdf2 {
-        if adaptive { IMPLICIT_WEIGHT / 2.0 } else { IMPLICIT_WEIGHT }
+        if adaptive {
+            IMPLICIT_WEIGHT / 2.0
+        } else {
+            IMPLICIT_WEIGHT
+        }
     } else if adaptive {
         0.5
     } else {

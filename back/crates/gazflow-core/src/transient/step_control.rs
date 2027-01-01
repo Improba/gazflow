@@ -135,7 +135,15 @@ pub fn simulate(
     duration_s: f64,
     stamp: ModelStamp,
 ) -> Result<TransientSeries, SolveError> {
-    simulate_observed(network, schedule, config, initial, duration_s, stamp, |_| {})
+    simulate_observed(
+        network,
+        schedule,
+        config,
+        initial,
+        duration_s,
+        stamp,
+        |_| {},
+    )
 }
 
 /// Integrates the schedule and visits each accepted sample before attempting its successor.
@@ -166,10 +174,18 @@ pub fn simulate_observed_with_diagnostics(
     stamp: ModelStamp,
     mut observe: impl FnMut(&TimedSample),
 ) -> Result<TransientSeries, Box<InterruptedTransient>> {
-    simulate_while(network, schedule, config, initial, duration_s, stamp, |sample, _| {
-        observe(sample);
-        true
-    })
+    simulate_while(
+        network,
+        schedule,
+        config,
+        initial,
+        duration_s,
+        stamp,
+        |sample, _| {
+            observe(sample);
+            true
+        },
+    )
     .map(|series| series.expect("unconditional observer"))
 }
 
@@ -339,7 +355,10 @@ fn integrate_inner(
     #[cfg(feature = "c12-prefix")]
     let mut experiment = config
         .prefix
-        .map(|lock| lock.try_lock().map_err(|_| ill_posed(&stamp, "busy C12 prefix", vec![])))
+        .map(|lock| {
+            lock.try_lock()
+                .map_err(|_| ill_posed(&stamp, "busy C12 prefix", vec![]))
+        })
         .transpose()?;
 
     #[cfg(feature = "c12-prefix")]
@@ -384,7 +403,13 @@ fn integrate_inner(
         )?;
         run.events.apply_actions(&mut run.study)?;
     }
-    let Controller { accepted_steps, rejected_steps, study, diagnostics, .. } = run;
+    let Controller {
+        accepted_steps,
+        rejected_steps,
+        study,
+        diagnostics,
+        ..
+    } = run;
     #[cfg(feature = "c12-prefix")]
     if let Some(prefix) = experiment.as_mut() {
         prefix.finish(accepted_steps, study.stages, rejected_steps, &stamp)?;

@@ -11,10 +11,21 @@ impl Controller<'_, '_> {
         let Interval { time, origin, .. } = *interval;
         loop {
             let step = self.fit(interval, attempts)?;
-            let Candidate { end, detail, method, seconds, .. } = step;
-            if attempts.switch_end.is_some_and(|candidate| candidate != end) {
+            let Candidate {
+                end,
+                detail,
+                method,
+                seconds,
+                ..
+            } = step;
+            if attempts
+                .switch_end
+                .is_some_and(|candidate| candidate != end)
+            {
                 // A station decision belongs only to its trial endpoint.
-                attempts.stopped.clone_from(&origin.state.logic_stopped_stations);
+                attempts
+                    .stopped
+                    .clone_from(&origin.state.logic_stopped_stations);
                 attempts.station_redos = 0;
                 attempts.switch_end = None;
                 self.study.reset_factors();
@@ -43,7 +54,11 @@ impl Controller<'_, '_> {
                         attempts.seconds = smaller;
                         continue;
                     }
-                    return Ok(Accepted { values, error, step });
+                    return Ok(Accepted {
+                        values,
+                        error,
+                        step,
+                    });
                 }
                 Ok(Trial::ModeChange) => {
                     self.rejected_steps += 1;
@@ -96,7 +111,10 @@ impl Controller<'_, '_> {
         // law. A second change there must still pass the redo guard.
         attempts.station_redos += 1;
         if attempts.station_redos > MAX_STATION_REDOS {
-            let objects: Vec<_> = next.symmetric_difference(&attempts.stopped).cloned().collect();
+            let objects: Vec<_> = next
+                .symmetric_difference(&attempts.stopped)
+                .cloned()
+                .collect();
             return Err(ill_posed(
                 self.study.stamp,
                 format!(
@@ -125,8 +143,12 @@ impl Controller<'_, '_> {
         error: f64,
         embedded: bool,
     ) -> Result<(), SolveError> {
-        let Interval { time, stop, floor, .. } = *interval;
-        let Candidate { method, seconds, .. } = *step;
+        let Interval {
+            time, stop, floor, ..
+        } = *interval;
+        let Candidate {
+            method, seconds, ..
+        } = *step;
         let controls = self.study.controls;
         self.rejected_steps += 1;
         attempts.error_rejected = true;
@@ -156,7 +178,11 @@ impl Controller<'_, '_> {
         let proposed =
             seconds * resize_factor(error, method, self.study.lagged_transport, controls);
         let Some(smaller) = step.refine(interval, proposed) else {
-            let recovery = if self.restart.filtered { " (filtered recovery)" } else { "" };
+            let recovery = if self.restart.filtered {
+                " (filtered recovery)"
+            } else {
+                ""
+            };
             let cfl = floor.map_or_else(String::new, |bound| {
                 format!(
                     "; inverse CFL at {} requires each implicit stage above {:.9} s",
@@ -185,10 +211,20 @@ impl Controller<'_, '_> {
         error: SolveError,
     ) -> Result<(), SolveError> {
         let time = interval.time;
-        let Candidate { seconds, end, mut limits, physical_minimum, .. } = *step;
+        let Candidate {
+            seconds,
+            end,
+            mut limits,
+            physical_minimum,
+            ..
+        } = *step;
         let controls = self.study.controls;
         // Adaptive control shrinks by its step ratio; the imposed-step mode halves.
-        let factor = if controls.adaptive { controls.max_step_ratio } else { 2.0 };
+        let factor = if controls.adaptive {
+            controls.max_step_ratio
+        } else {
+            2.0
+        };
         // During a restart the ratio window around the last step must not block the
         // reduction: it may fall to the physical minimum like after an error rejection.
         if attempts.restart {
@@ -226,7 +262,12 @@ impl Attempts {
         }
         let remaining = interval.stop - interval.time;
         let time = interval.time;
-        let Candidate { seconds, limits, implicit_fraction, .. } = *step;
+        let Candidate {
+            seconds,
+            limits,
+            implicit_fraction,
+            ..
+        } = *step;
         // Inverse-CFL refusal on a state of this step: redo with the step that
         // clears the floor of the refusing state by the same margin.
         self.floor_redone = true;

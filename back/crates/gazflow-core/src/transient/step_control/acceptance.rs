@@ -10,7 +10,13 @@ impl Controller<'_, '_> {
         step: &Candidate,
         error: Option<f64>,
     ) -> f64 {
-        let Candidate { method, seconds, end, physical_minimum, .. } = *step;
+        let Candidate {
+            method,
+            seconds,
+            end,
+            physical_minimum,
+            ..
+        } = *step;
         let controls = self.study.controls;
         let stop = interval.stop;
         let damped = self.thermal_doubling
@@ -52,9 +58,19 @@ impl Controller<'_, '_> {
         attempts: &Attempts,
         accepted: Accepted,
     ) -> TimedSample {
-        let Accepted { values, error, step } = accepted;
+        let Accepted {
+            values,
+            error,
+            step,
+        } = accepted;
         self.proposed = self.next_proposal(interval, attempts.restart, &step, error);
-        let Candidate { end, method, seconds, detail, .. } = step;
+        let Candidate {
+            end,
+            method,
+            seconds,
+            detail,
+            ..
+        } = step;
         let controls = self.study.controls;
         let time = interval.time;
         let previous = interval.origin.state;
@@ -67,12 +83,14 @@ impl Controller<'_, '_> {
         let mut values = *values;
         if stopped != &previous.logic_stopped_stations {
             for id in stopped.symmetric_difference(&previous.logic_stopped_stations) {
-                self.diagnostics.station_switch_intervals.push(StationSwitchInterval {
-                    station_id: id.clone(),
-                    start_time_s: time,
-                    end_time_s: end,
-                    logic_stopped: stopped.contains(id),
-                });
+                self.diagnostics
+                    .station_switch_intervals
+                    .push(StationSwitchInterval {
+                        station_id: id.clone(),
+                        start_time_s: time,
+                        end_time_s: end,
+                        logic_stopped: stopped.contains(id),
+                    });
             }
             recovery.smoothing = Some(previous.clone());
             recovery.smoothing_steps = 0;

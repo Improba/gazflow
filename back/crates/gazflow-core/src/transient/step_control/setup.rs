@@ -14,8 +14,9 @@ pub(super) fn initial_boundary(
     }
 
     validate_knots(network, schedule, stamp)?;
-    let initial_conditions =
-        schedule.sample(0.0).map_err(|error| ill_posed(stamp, error, vec![]))?;
+    let initial_conditions = schedule
+        .sample(0.0)
+        .map_err(|error| ill_posed(stamp, error, vec![]))?;
 
     TransientStepper::new(network, config).transport_boundary(&initial_conditions, stamp)
 }
@@ -51,12 +52,18 @@ impl<'a, 'study> Controller<'a, 'study> {
         let controls = options.step_control;
         let first_step = config.initial_step_s.unwrap_or(controls.max_seconds);
         if !(first_step >= controls.min_seconds && first_step <= controls.max_seconds) {
-            return Err(ill_posed(stamp, "initial step outside study limits", vec![]));
+            return Err(ill_posed(
+                stamp,
+                "initial step outside study limits",
+                vec![],
+            ));
         }
         crate::transient::windows::validate(&config.step_windows, duration_s, controls)
             .map_err(|why| ill_posed(stamp, why, vec![]))?;
         if let Some(policy) = config.post_jump {
-            policy.validate(controls).map_err(|why| ill_posed(stamp, why, vec![]))?;
+            policy
+                .validate(controls)
+                .map_err(|why| ill_posed(stamp, why, vec![]))?;
         }
         let algebraic_momentum = network
             .elements
@@ -65,8 +72,13 @@ impl<'a, 'study> Controller<'a, 'study> {
                 let Element::Pipe { link, length_m, .. } = element else {
                     return None;
                 };
-                (config.quasi_steady_below_m.is_some_and(|limit| length_m.metres() <= limit)
-                    && initial.pipes.get(&link.id).is_some_and(|points| points.len() == 2))
+                (config
+                    .quasi_steady_below_m
+                    .is_some_and(|limit| length_m.metres() <= limit)
+                    && initial
+                        .pipes
+                        .get(&link.id)
+                        .is_some_and(|points| points.len() == 2))
                 .then_some(link.id.as_str())
             })
             .collect();
@@ -138,9 +150,16 @@ fn transport(
             vec![],
         ));
     }
-    for id in scheduled_compositions.iter().flat_map(|knot| knot.injection_composition.keys()) {
+    for id in scheduled_compositions
+        .iter()
+        .flat_map(|knot| knot.injection_composition.keys())
+    {
         if !boundary.recipes.contains_key(id) {
-            return Err(ill_posed(stamp, "unknown scheduled injection node", vec![id.clone()]));
+            return Err(ill_posed(
+                stamp,
+                "unknown scheduled injection node",
+                vec![id.clone()],
+            ));
         }
     }
     let scheduled_temperatures = schedule.injection_temperature_knots();
@@ -151,7 +170,10 @@ fn transport(
             vec![],
         ));
     }
-    for id in scheduled_temperatures.iter().flat_map(|knot| knot.injection_temperature_k.keys()) {
+    for id in scheduled_temperatures
+        .iter()
+        .flat_map(|knot| knot.injection_temperature_k.keys())
+    {
         if !boundary.recipes.contains_key(id) {
             return Err(ill_posed(
                 stamp,
@@ -169,14 +191,16 @@ fn transport(
             .values()
             .chain(quality.transport.nodes().values())
             .chain(
-                scheduled_compositions.iter().flat_map(|knot| knot.injection_composition.values()),
+                scheduled_compositions
+                    .iter()
+                    .flat_map(|knot| knot.injection_composition.values()),
             )
             .any(|x| x != reference)
-            || quality
-                .transport
-                .columns()
-                .values()
-                .any(|column| column.parcels().any(|batch| &batch.composition != reference))
+            || quality.transport.columns().values().any(|column| {
+                column
+                    .parcels()
+                    .any(|batch| &batch.composition != reference)
+            })
     } else {
         false
     };

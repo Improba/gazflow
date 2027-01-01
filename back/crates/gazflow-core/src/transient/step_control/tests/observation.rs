@@ -57,10 +57,17 @@ fn an_observer_can_stop_on_an_off_grid_trigger_before_its_delayed_command() {
     config.output_times_s = Some(vec![60.]);
     config.retain_outputs_only = true;
     let stamp = ModelStamp::new(
-        ModelOptions { eos: EosModel::IdealGas, ..Default::default() },
+        ModelOptions {
+            eos: EosModel::IdealGas,
+            ..Default::default()
+        },
         SolverOptions {
             integrator: Integrator::TrBdf2,
-            step_control: StepControl { adaptive: false, max_seconds: 15., ..Default::default() },
+            step_control: StepControl {
+                adaptive: false,
+                max_seconds: 15.,
+                ..Default::default()
+            },
             ..Default::default()
         },
         Fingerprint::from_bytes(&serde_json::to_vec(&network).unwrap()),
@@ -68,9 +75,14 @@ fn an_observer_can_stop_on_an_off_grid_trigger_before_its_delayed_command() {
         EosEvaluation::Direct,
     )
     .unwrap();
-    let steady =
-        solve(&network, &schedule.sample(0.).unwrap(), &config.hydraulic, None, stamp.clone())
-            .unwrap();
+    let steady = solve(
+        &network,
+        &schedule.sample(0.).unwrap(),
+        &config.hydraulic,
+        None,
+        stamp.clone(),
+    )
+    .unwrap();
     let initial = initial_state(&network, &config, &steady).unwrap();
     let mut calls = 0;
     let result = simulate_while(
@@ -88,7 +100,10 @@ fn an_observer_can_stop_on_an_off_grid_trigger_before_its_delayed_command() {
             assert_eq!(diagnostics.events.len(), 1);
             let trigger = &diagnostics.events[0];
             assert_eq!(trigger.trigger_time_s, sample.time_s);
-            assert_eq!(trigger.trigger_value, sample.values.state.pressure_pa_abs["a"]);
+            assert_eq!(
+                trigger.trigger_value,
+                sample.values.state.pressure_pa_abs["a"]
+            );
             assert_eq!(trigger.action_time_s, 20.);
             false
         },

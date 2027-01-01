@@ -30,10 +30,20 @@ impl<'a> Events<'a> {
             (!conditional.is_empty()).then(EventMonitoring::default);
         let armed: Vec<bool> = conditional
             .iter()
-            .map(|event| event.value(initial).is_some_and(|value| !event.triggered(value)))
+            .map(|event| {
+                event
+                    .value(initial)
+                    .is_some_and(|value| !event.triggered(value))
+            })
             .collect();
 
-        Ok(Self { schedule, armed, actions: Vec::new(), actions_changed: false, bracket: None })
+        Ok(Self {
+            schedule,
+            armed,
+            actions: Vec::new(),
+            actions_changed: false,
+            bracket: None,
+        })
     }
 
     pub(super) fn adjust_proposal(&mut self, time: f64, proposed: &mut f64) {
@@ -84,7 +94,10 @@ impl Controller<'_, '_> {
                 && time < *when
                 && *when < end
         });
-        let first_interior = interior_crossings.iter().map(|(_, when)| *when).reduce(f64::min);
+        let first_interior = interior_crossings
+            .iter()
+            .map(|(_, when)| *when)
+            .reduce(f64::min);
         if let Some(when) = first_interior
             && let Some(smaller) = step.refine(interval, when - time)
         {
