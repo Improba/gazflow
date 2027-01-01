@@ -15,19 +15,21 @@ class TestPaired(unittest.TestCase):
     def setUpClass(cls):
         cls.report = json.loads(Path(__file__).with_name("results.json").read_bytes())
 
-    def rows(self):
+    def rows(self, report=None):
+        if report is None:
+            report = self.report
         for law, pair, arm in schedule(False):
-            data = self.report["samples"][law]
+            data = report["samples"][law]
             # Reconstruct a controlled replay of the report contract. Warm-up
             # and process counters are deliberately synthetic in this test.
             ms = data[arm][max(pair - 1, 0)]
-            detail = deepcopy(self.report["identities"][law])
+            detail = deepcopy(report["identities"][law])
             detail.update(initializer_ms=1, requested_newton_policy="auto")
             detail["proof"]["newton_default"] = True
-            record = dict(self.report["inputs"], detail=detail, duration_ms=ms,
+            record = dict(report["inputs"], detail=detail, duration_ms=ms,
                           outcome="over_budget" if ms >= 2000 else "within_budget")
             yield dict(key=(law, "embedded", pair, "default"), arm=arm,
-                       binary_sha256=self.report["binaries"][arm], record=record,
+                       binary_sha256=report["binaries"][arm], record=record,
                        returncode=int(ms >= 2000), elapsed_s=ms / 1000 + 1,
                        peak_rss_kib=100, cpu_s=1)
 
@@ -43,6 +45,13 @@ class TestPaired(unittest.TestCase):
 
     def test_summary(self):
         self.assertEqual(analyze(self.rows()), self.report)
+
+    def test_friction_replay(self):
+        path = Path(__file__).resolve().parents[1] / "friction85" / "results.json"
+        report = json.loads(path.read_bytes())
+        self.assertEqual(analyze(self.rows(report)), report)
+        for key in ("inputs", "identities"):
+            self.assertEqual(report[key], self.report[key])
 
     def test_missing_or_unpaired_runs(self):
         rows = list(self.rows())

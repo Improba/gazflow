@@ -4,6 +4,18 @@
 
 Start by [choosing a check](#choosing-a-check) and identifying [what the evidence supports](#types-of-evidence-and-scope-of-acceptance-tests). For each case, compare the inputs, reference, tolerance and observed result. The dated reports below preserve both accepted and rejected runs.
 
+## Work packages 82 to 85
+
+The [local campaign](../../plans/precision-82-85.md) keeps the production
+stepping policy and all physical tolerances unchanged.
+
+| Check | Evidence | Result and scope |
+|---|---|---|
+| [Grid selection](dispersion82/README.md) | Independent wave delays on five known cases and one reserved loop | All 70 free signal errors and six inventory errors decrease against both controls. Only the known loop meets every limit. |
+| [Saved extrema](../../testing/transient83.md) | Constructed partial and thinned histories | Compares pressures at the same node. No estimate between accepted steps. |
+| [Stage boundaries](../../architecture/stage84.md) | Software regression against the previous solver | Identical records for 25 trajectories and ten comparisons in the rapid manoeuvre study. |
+| [Turbulent friction](benchmarks/d14-full-networks/friction85/README.md) | Five-update arithmetic reference and implicit differentiation | Identical values and first derivatives in 3,591 cases. The count of updates falls by 19.3% on this sweep. Network timing is measured separately. |
+
 ## Work packages 76 to 81
 
 See the [local acceptance plan](../../plans/consolidation-76-81.md) and

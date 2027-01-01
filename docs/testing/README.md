@@ -4,6 +4,11 @@
 
 The tests run in Docker. The [automatic suite](../../scripts/ci.sh) also controls compression balances, inventory scheduling calendars, hydrate tests without archives, and the branched prototype. Tests requiring measurements or a local corpus are replayed according to each scientific document. The [scientific matrix](../science/validation/README.md) specifies the input data, independent reference, and tolerance for each case.
 
+For transient runs, use the [pressure summary checks](transient83.md)
+to distinguish partial calculations from reduced output. The
+[wave experiment](../science/validation/dispersion82/README.md) tests
+the numerical solution against an independent reference.
+
 ## Hosted budget and local suites
 
 [GitHub Actions](../../.github/workflows/ci.yml) runs a single Linux job

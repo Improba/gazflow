@@ -60,3 +60,45 @@ law, all with complete outputs. Reject a mismatch in input, solver
 settings, complete series, balances or counters. The two versions
 also differ in stage organisation, so a net timing difference cannot
 be attributed entirely to the fixed-point check.
+
+## GasLib-135 results
+
+The [local measurements](results.json) compare `348d5158` with the
+solver sources at `de50fc35` on a Core Ultra 7 155H (Linux x86-64,
+CPU 16, one worker). Each run covers one simulated day with the
+[D14 inputs](../README.md), a 0.01% withdrawal ramp and 29 stations
+in forced bypass. No other GazFlow jobs ran during the measurement.
+
+| Storage | Median before (s) | Median after (s) | Candidate / reference per pair, min / median / max | Faster pairs |
+|---|---:|---:|---:|---:|
+| Isothermal | 5.111 | 5.041 | 0.913 / 1.015 / 1.045 | 3/8 |
+| Thermal relaxation | 7.503 | 7.507 | 0.964 / 1.003 / 1.016 | 3/8 |
+
+Both medians meet the 20% regression criterion. **Neither meets the
+2 s objective.** The isothermal median decreases slightly, but the
+median of the paired ratios exceeds one for both laws. There is no
+consistent reduction in elapsed time. Only compare timings within
+this run. The same reference revision can have different absolute
+timings under different host conditions.
+
+All 36 executions, including the four warm-ups, match the corresponding
+[earlier trajectory and counters](../consolidation81/results.json).
+Each has 3,533 cells, 288 accepted steps, no rejections and 580 implicit
+stages. This checks reproducibility under these controls. It gives no
+field error estimate and does not exercise active compression.
+
+### Repeat locally
+
+Use separate Cargo target directories for the two worktrees when
+following the [release build instructions](../consolidation81/README.md#repeat-locally).
+A shared cache returned the same executable for both revisions during
+preparation. The candidate was rebuilt before collecting timings.
+The driver now rejects identical builds before launching any simulation.
+Run from the candidate repository root in Docker with both binaries and
+the GasLib corpus mounted. Choose an available core and a fresh log path.
+
+```sh
+d=docs/science/validation/benchmarks/d14-full-networks/consolidation81
+taskset -c 16 python3 -B "$d/paired.py" /tmp/friction85.jsonl --run /tmp/base-bench /tmp/head-bench
+python3 -B -m unittest discover -s "$d"
+```

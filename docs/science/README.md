@@ -9,6 +9,11 @@ and [between-sample excursions](validation/precision80/README.md). The
 [compact comparison](model/memory79.md) retains fewer states. Use full
 histories for independent probes and balance audits.
 
+For small disturbances under the linear acoustic assumptions, the
+[optional grid selector](validation/dispersion82/README.md) ranks fixed
+steps and cell lengths before a run. Verify the resulting pressure, flow
+and inventory separately against a reference.
+
 ## Principles
 
 **What question does the simulation answer?** A steady-state study seeks a

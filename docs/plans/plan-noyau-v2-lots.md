@@ -1,5 +1,10 @@
 # Core plan v2 - work packages
 
+**Work packages 82 to 85.** The [plan and results](precision-82-85.md)
+cover acoustic grid selection, saved pressure diagnostics, implicit stages
+and the cost of the friction law. Only one of six constructed wave cases
+meets every target. See the [evidence and limits](../science/validation/README.md#work-packages-82-to-85).
+
 **Work packages 76 to 81.** The [consolidation campaign](consolidation-76-81.md)
 covers the transient controller, regression assertions, generated networks,
 compact refinement histories, rapid reversals and layout reuse. All six

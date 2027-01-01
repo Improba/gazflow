@@ -18,6 +18,14 @@ histories and continuous commands. Agreement cannot exclude a peak
 between two fine dates. A [compact replay](model/memory79.md) discards
 intermediate samples after observing them and cannot serve as that history.
 
+The [dispersion calculation](validation/dispersion82/README.md) ranks
+freely propagating modes at chosen frequencies. Reflections, load spectra
+and accumulated supply error still matter. On the reserved loop, all
+15 local signals pass the 5% check, yet the maximum inventory error is
+1.009170 g against 1 g. Both front width errors increase relative to
+grid E. This screen has no demonstrated accuracy for active stations,
+variable wave speeds or adaptive time steps.
+
 On [generated acoustic networks](validation/generated78/README.md), the
 same representation checks can pass while geometric similarity fails.
 [Tightening Newton](validation/generated78/tolerance.md) helps available
@@ -274,6 +282,13 @@ balance may suffice to determine a mathematical solution. The physical
 composition of a stagnant volume remains unknown.
 
 ## Interpreting monitoring records
+
+The [saved pressure summary](../testing/transient83.md) compares a
+reported extremum with recorded pressures at the same node. A missing
+peak in the plotted curve can reflect output thinning. Even a complete
+sequence of accepted endpoints cannot rule out a peak inside a step.
+After a stream interruption, verify the archived status before interpreting
+the apparent end of the run.
 
 On [GasLib-582](validation/planning/replan49/README.md), the improvement in midnight inventory using two pressures
 and one flow includes a rounding change. The [integrated replay](validation/planning/replan50/README.md) also
