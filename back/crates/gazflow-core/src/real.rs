@@ -26,6 +26,13 @@ pub trait Real:
     /// Returns the primal value.
     fn value(self) -> f64;
 
+    /// Can an identical deterministic update be skipped because the complete
+    /// iterate (including all derivative lanes) is bitwise unchanged?
+    /// The conservative default keeps every update for unknown scalar types.
+    fn same_iteration_state(self, _other: Self) -> bool {
+        false
+    }
+
     /// Applies a unary function's value, first derivative and second derivative at `self`.
     fn map_unary(self, value: f64, first: f64, second: f64) -> Self;
 
@@ -197,6 +204,11 @@ impl Real for f64 {
         self
     }
 
+    #[inline]
+    fn same_iteration_state(self, other: Self) -> bool {
+        self.to_bits() == other.to_bits()
+    }
+
     fn map_unary(self, value: f64, _first: f64, _second: f64) -> Self {
         value
     }
@@ -285,6 +297,12 @@ impl<const N: usize> Real for Dual<N> {
 
     fn value(self) -> f64 {
         self.value
+    }
+
+    #[inline]
+    fn same_iteration_state(self, other: Self) -> bool {
+        self.value.to_bits() == other.value.to_bits()
+            && self.gradient.map(f64::to_bits) == other.gradient.map(f64::to_bits)
     }
 
     fn map_unary(self, value: f64, first: f64, _second: f64) -> Self {
