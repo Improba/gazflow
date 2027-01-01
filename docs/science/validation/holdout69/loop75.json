@@ -1,0 +1,164 @@
+{
+  "network": {
+    "nodes": [
+      {
+        "id": "north",
+        "kind": "entry",
+        "elevation_m": 0
+      },
+      {
+        "id": "J-19",
+        "kind": "interior",
+        "elevation_m": 0
+      },
+      {
+        "id": "J-05",
+        "kind": "interior",
+        "elevation_m": 0
+      },
+      {
+        "id": "spur",
+        "kind": "interior",
+        "elevation_m": 0
+      },
+      {
+        "id": "west",
+        "kind": "exit",
+        "elevation_m": 0
+      },
+      {
+        "id": "port-2",
+        "kind": "exit",
+        "elevation_m": 0
+      }
+    ],
+    "edges": [
+      {
+        "kind": "pipe",
+        "id": "pipe-17",
+        "from": "north",
+        "to": "J-19",
+        "length_m": 400,
+        "diameter_m": 0.7,
+        "roughness_m": 0
+      },
+      {
+        "kind": "pipe",
+        "id": "diagonal",
+        "from": "J-19",
+        "to": "J-05",
+        "length_m": 600,
+        "diameter_m": 0.45,
+        "roughness_m": 0
+      },
+      {
+        "kind": "pipe",
+        "id": "branch-A",
+        "from": "J-19",
+        "to": "spur",
+        "length_m": 400,
+        "diameter_m": 0.6,
+        "roughness_m": 0
+      },
+      {
+        "kind": "pipe",
+        "id": "return",
+        "from": "J-05",
+        "to": "spur",
+        "length_m": 400,
+        "diameter_m": 0.5,
+        "roughness_m": 0
+      },
+      {
+        "kind": "pipe",
+        "id": "service-2",
+        "from": "J-05",
+        "to": "port-2",
+        "length_m": 400,
+        "diameter_m": 0.4,
+        "roughness_m": 0
+      },
+      {
+        "kind": "pipe",
+        "id": "takeoff",
+        "from": "spur",
+        "to": "west",
+        "length_m": 600,
+        "diameter_m": 0.55,
+        "roughness_m": 0
+      }
+    ]
+  },
+  "conditions": [
+    {
+      "time_s": 0,
+      "pressure_pa_abs": {
+        "north": 3000000
+      },
+      "mass_injection_kg_s": {
+        "west": 0,
+        "port-2": 0
+      }
+    },
+    {
+      "time_s": 1,
+      "pressure_pa_abs": {
+        "north": 3000000
+      },
+      "mass_injection_kg_s": {
+        "west": 0,
+        "port-2": 0
+      }
+    },
+    {
+      "time_s": 3,
+      "pressure_pa_abs": {
+        "north": 3000000
+      },
+      "mass_injection_kg_s": {
+        "west": -0.65,
+        "port-2": 0.3
+      }
+    },
+    {
+      "time_s": 4,
+      "pressure_pa_abs": {
+        "north": 3000000
+      },
+      "mass_injection_kg_s": {
+        "west": -0.65,
+        "port-2": -0.2
+      }
+    },
+    {
+      "time_s": 6,
+      "pressure_pa_abs": {
+        "north": 3000000
+      },
+      "mass_injection_kg_s": {
+        "west": 0.45,
+        "port-2": -0.5
+      }
+    },
+    {
+      "time_s": 8,
+      "pressure_pa_abs": {
+        "north": 3000000
+      },
+      "mass_injection_kg_s": {
+        "west": 0,
+        "port-2": 0
+      }
+    },
+    {
+      "time_s": 10,
+      "pressure_pa_abs": {
+        "north": 3000000
+      },
+      "mass_injection_kg_s": {
+        "west": 0,
+        "port-2": 0
+      }
+    }
+  ]
+}
