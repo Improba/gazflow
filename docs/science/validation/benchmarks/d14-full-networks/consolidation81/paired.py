@@ -1,6 +1,7 @@
 """Run D14 against two local builds or verify an existing JSONL log."""
 
 import argparse
+from hashlib import sha256
 import json
 from pathlib import Path
 from statistics import median
@@ -65,6 +66,9 @@ def main():
     parser.add_argument("--profile", action="store_true")
     args = parser.parse_args()
     if args.run:
+        # Reusing a Cargo target directory across worktrees can yield a stale build.
+        require(len({sha256(path.read_bytes()).digest() for path in args.run}) == 2,
+                "Two different builds required before timing")
         with args.log.open("x") as stream:
             for law, pair, arm in schedule(args.profile):
                 binary = args.run[arm == "after"]

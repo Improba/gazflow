@@ -3,9 +3,11 @@
 from copy import deepcopy
 import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
-from paired import analyze, schedule
+from paired import analyze, main, schedule
 
 
 class TestPaired(unittest.TestCase):
@@ -28,6 +30,16 @@ class TestPaired(unittest.TestCase):
                        binary_sha256=self.report["binaries"][arm], record=record,
                        returncode=int(ms >= 2000), elapsed_s=ms / 1000 + 1,
                        peak_rss_kib=100, cpu_s=1)
+
+    def test_duplicate_build_rejected_before_start(self):
+        with TemporaryDirectory() as directory:
+            log, before, after = (Path(directory) / name for name in ("log", "before", "after"))
+            for binary in (before, after):
+                binary.write_bytes(b"same build")
+            with patch("sys.argv", ["paired", str(log), "--run", str(before), str(after)]):
+                with self.assertRaisesRegex(ValueError, "Two different builds"):
+                    main()
+            self.assertFalse(log.exists())
 
     def test_summary(self):
         self.assertEqual(analyze(self.rows()), self.report)
