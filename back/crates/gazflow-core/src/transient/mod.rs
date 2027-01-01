@@ -7,6 +7,7 @@ pub mod characteristic_pipe;
 pub mod integrator;
 pub mod mesh;
 pub mod pipe;
+pub mod precision;
 pub(crate) mod quality;
 
 #[cfg(feature = "c12-prefix")]

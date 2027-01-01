@@ -4,6 +4,11 @@
 
 For a new study, read the [model conventions](model/00-conventions.md) and [input requirements](#preparing-the-inputs). To review an existing result, trace the [physical assumptions](#from-flow-to-gas-inventory), [numerical checks](#checking-the-numerical-solution) and [type of evidence](#interpreting-the-evidence) before comparing [timings](../performance.md).
 
+For transient resolution, compare [space and time controls](model/refinement68.md)
+and [between-sample excursions](validation/precision80/README.md). The
+[compact comparison](model/memory79.md) retains fewer states. Use full
+histories for independent probes and balance audits.
+
 ## Principles
 
 **What question does the simulation answer?** A steady-state study seeks a

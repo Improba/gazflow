@@ -1,0 +1,2245 @@
+{
+  "cascade/pulse": {
+    "changes": {
+      "AB_accepted": {
+        "increase": [
+          "a",
+          "b",
+          "c",
+          "j",
+          "ja.j",
+          "jk.j",
+          "jk.k",
+          "k",
+          "kb.k",
+          "kc.k",
+          "kg",
+          "sj.j",
+          "sj.s"
+        ],
+        "tie": []
+      },
+      "AB_dense": {
+        "increase": [
+          "a",
+          "b",
+          "c",
+          "j",
+          "ja.j",
+          "jk.j",
+          "jk.k",
+          "k",
+          "kb.k",
+          "kc.k",
+          "kg",
+          "sj.j",
+          "sj.s"
+        ],
+        "tie": []
+      },
+      "AC_accepted": {
+        "increase": [],
+        "tie": []
+      },
+      "AC_dense": {
+        "increase": [],
+        "tie": []
+      },
+      "AD_accepted": {
+        "increase": [],
+        "tie": []
+      },
+      "AD_dense": {
+        "increase": [],
+        "tie": []
+      },
+      "BC_accepted": {
+        "increase": [],
+        "tie": []
+      },
+      "BC_dense": {
+        "increase": [],
+        "tie": []
+      },
+      "CE_accepted": {
+        "increase": [],
+        "tie": []
+      },
+      "CE_dense": {
+        "increase": [],
+        "tie": []
+      },
+      "DE_accepted": {
+        "increase": [],
+        "tie": []
+      },
+      "DE_dense": {
+        "increase": [],
+        "tie": []
+      }
+    },
+    "pairs": {
+      "AC": {
+        "excursion": {
+          "flow": 0.10721032756195847,
+          "kg": 0.007115457894542487,
+          "pressure": 56.852263113018125
+        },
+        "interior": {
+          "flow": 0.5701720305171287,
+          "kg": 0.0776569174377073,
+          "pressure": 458.8478070339188
+        },
+        "larger_interior": [
+          "ja.j",
+          "kb.k",
+          "kg",
+          "sj.s"
+        ],
+        "largest_excursions": {
+          "flow": {
+            "difference": -0.10721032756195847,
+            "probe": "jk.j",
+            "time_s": 12.5625
+          },
+          "kg": {
+            "difference": -0.007115457894542487,
+            "probe": "kg",
+            "time_s": 19.8125
+          },
+          "pressure": {
+            "difference": -56.852263113018125,
+            "probe": "b",
+            "time_s": 13.5625
+          }
+        },
+        "missed": [],
+        "shared": {
+          "flow": 0.5463041066235662,
+          "kg": 0.0756698031873384,
+          "pressure": 479.81191443046555
+        }
+      },
+      "DE": {
+        "excursion": {
+          "flow": 0.11101552098415887,
+          "kg": 0.006525892444187775,
+          "pressure": 42.646808847319335
+        },
+        "interior": {
+          "flow": 0.4141462829172067,
+          "kg": 0.059487191603693645,
+          "pressure": 350.32298786751926
+        },
+        "larger_interior": [
+          "a",
+          "c",
+          "j",
+          "ja.j",
+          "kc.k",
+          "kg",
+          "sj.j",
+          "sj.s"
+        ],
+        "largest_excursions": {
+          "flow": {
+            "difference": -0.11101552098415887,
+            "probe": "sj.s",
+            "time_s": 15.5625
+          },
+          "kg": {
+            "difference": -0.006525892444187775,
+            "probe": "kg",
+            "time_s": 19.8125
+          },
+          "pressure": {
+            "difference": 42.646808847319335,
+            "probe": "a",
+            "time_s": 16.5625
+          }
+        },
+        "missed": [],
+        "shared": {
+          "flow": 0.3933810222965164,
+          "kg": 0.05383057702056249,
+          "pressure": 316.31611743662506
+        }
+      }
+    },
+    "scores": {
+      "A": {
+        "accepted": {
+          "fail": [
+            "a",
+            "b",
+            "c",
+            "j",
+            "ja.j",
+            "jk.j",
+            "jk.k",
+            "k",
+            "kb.k",
+            "kc.k",
+            "sj.j",
+            "sj.s"
+          ],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.6377058689424286,
+            "kg": 0.10309009559568949,
+            "pressure": 558.4307814775966
+          },
+          "relative": 0.28787829373057433
+        },
+        "balance": [
+          4.440892098500626e-16,
+          1.8287038550113266e-12,
+          3.0742721736365386e-12
+        ],
+        "dense": {
+          "fail": [
+            "a",
+            "b",
+            "c",
+            "j",
+            "ja.j",
+            "jk.j",
+            "jk.k",
+            "k",
+            "kb.k",
+            "kc.k",
+            "sj.j",
+            "sj.s"
+          ],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.6377058689424286,
+            "kg": 0.11109649675199762,
+            "pressure": 558.4307814775966
+          },
+          "relative": 0.28787829373057433
+        },
+        "overshoot": 0.035047562584601115,
+        "overshoot_fail": []
+      },
+      "B": {
+        "accepted": {
+          "fail": [
+            "a",
+            "b",
+            "c",
+            "j",
+            "ja.j",
+            "jk.j",
+            "jk.k",
+            "k",
+            "kb.k",
+            "kc.k",
+            "sj.j",
+            "sj.s"
+          ],
+          "inventory_fail": true,
+          "max": {
+            "flow": 1.0236235564490095,
+            "kg": 0.17748378906253492,
+            "pressure": 842.0870472653769
+          },
+          "relative": 0.49800129046959596
+        },
+        "balance": [
+          4.440892098500626e-16,
+          2.0991541838100147e-12,
+          2.8815636942541856e-12
+        ],
+        "dense": {
+          "fail": [
+            "a",
+            "b",
+            "c",
+            "j",
+            "ja.j",
+            "jk.j",
+            "jk.k",
+            "k",
+            "kb.k",
+            "kc.k",
+            "sj.j",
+            "sj.s"
+          ],
+          "inventory_fail": true,
+          "max": {
+            "flow": 1.0236235564490095,
+            "kg": 0.17748378906253492,
+            "pressure": 842.0870472653769
+          },
+          "relative": 0.49800129046959596
+        },
+        "overshoot": 0.024363918826250996,
+        "overshoot_fail": []
+      },
+      "C": {
+        "accepted": {
+          "fail": [
+            "a",
+            "b",
+            "j",
+            "ja.j",
+            "jk.j",
+            "jk.k",
+            "k",
+            "kb.k",
+            "sj.j",
+            "sj.s"
+          ],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.3864867640752898,
+            "kg": 0.03863355483554187,
+            "pressure": 310.88402376510203
+          },
+          "relative": 0.16026473697024055
+        },
+        "balance": [
+          4.440892098500626e-16,
+          1.5954459975375812e-12,
+          3.5268125496857455e-12
+        ],
+        "dense": {
+          "fail": [
+            "a",
+            "b",
+            "j",
+            "ja.j",
+            "jk.j",
+            "jk.k",
+            "k",
+            "kb.k",
+            "sj.j",
+            "sj.s"
+          ],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.3864867640752898,
+            "kg": 0.03863355483554187,
+            "pressure": 310.88402376510203
+          },
+          "relative": 0.16026473697024055
+        },
+        "overshoot": 0.015142027173848131,
+        "overshoot_fail": []
+      },
+      "D": {
+        "accepted": {
+          "fail": [
+            "a",
+            "b",
+            "c",
+            "j",
+            "ja.j",
+            "jk.j",
+            "jk.k",
+            "k",
+            "kb.k",
+            "sj.j",
+            "sj.s"
+          ],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.5172026036353157,
+            "kg": 0.07167777355425642,
+            "pressure": 446.2143296841532
+          },
+          "relative": 0.23002926079346045
+        },
+        "balance": [
+          4.440892098500626e-16,
+          2.029432177863555e-12,
+          5.7408080025855845e-12
+        ],
+        "dense": {
+          "fail": [
+            "a",
+            "b",
+            "c",
+            "j",
+            "ja.j",
+            "jk.j",
+            "jk.k",
+            "k",
+            "kb.k",
+            "sj.j",
+            "sj.s"
+          ],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.5172026036353157,
+            "kg": 0.08251781448052498,
+            "pressure": 446.2143296841532
+          },
+          "relative": 0.23002926079346045
+        },
+        "overshoot": 0.024413598526695827,
+        "overshoot_fail": []
+      },
+      "E": {
+        "accepted": {
+          "fail": [
+            "a",
+            "j",
+            "ja.j",
+            "jk.j",
+            "jk.k",
+            "k",
+            "kb.k",
+            "sj.j",
+            "sj.s"
+          ],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.3574606540248775,
+            "kg": 0.029518538580305176,
+            "pressure": 295.79873840883374
+          },
+          "relative": 0.15248807717131152
+        },
+        "balance": [
+          4.440892098500626e-16,
+          1.3392342790297107e-12,
+          6.965782226205086e-12
+        ],
+        "dense": {
+          "fail": [
+            "a",
+            "j",
+            "ja.j",
+            "jk.j",
+            "jk.k",
+            "k",
+            "kb.k",
+            "sj.j",
+            "sj.s"
+          ],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.3574606540248775,
+            "kg": 0.029518538580305176,
+            "pressure": 295.79873840883374
+          },
+          "relative": 0.15248807717131152
+        },
+        "overshoot": 0.01332677848623473,
+        "overshoot_fail": []
+      }
+    },
+    "signals": 12
+  },
+  "cascade/swing": {
+    "changes": {
+      "AB_accepted": {
+        "increase": [
+          "a",
+          "b",
+          "c",
+          "j",
+          "ja.j",
+          "jk.j",
+          "k",
+          "kb.k",
+          "kc.k",
+          "kg",
+          "sj.j",
+          "sj.s"
+        ],
+        "tie": []
+      },
+      "AB_dense": {
+        "increase": [
+          "a",
+          "b",
+          "c",
+          "j",
+          "ja.j",
+          "jk.j",
+          "k",
+          "kb.k",
+          "kc.k",
+          "kg",
+          "sj.j",
+          "sj.s"
+        ],
+        "tie": []
+      },
+      "AC_accepted": {
+        "increase": [
+          "jk.k",
+          "kb.k"
+        ],
+        "tie": []
+      },
+      "AC_dense": {
+        "increase": [
+          "jk.k",
+          "kb.k"
+        ],
+        "tie": []
+      },
+      "AD_accepted": {
+        "increase": [
+          "jk.k",
+          "kb.k"
+        ],
+        "tie": []
+      },
+      "AD_dense": {
+        "increase": [
+          "jk.k",
+          "kb.k"
+        ],
+        "tie": []
+      },
+      "BC_accepted": {
+        "increase": [
+          "jk.k"
+        ],
+        "tie": []
+      },
+      "BC_dense": {
+        "increase": [
+          "jk.k"
+        ],
+        "tie": []
+      },
+      "CE_accepted": {
+        "increase": [],
+        "tie": []
+      },
+      "CE_dense": {
+        "increase": [],
+        "tie": []
+      },
+      "DE_accepted": {
+        "increase": [],
+        "tie": []
+      },
+      "DE_dense": {
+        "increase": [],
+        "tie": []
+      }
+    },
+    "pairs": {
+      "AC": {
+        "excursion": {
+          "flow": 0.008688336233870553,
+          "kg": 0.0008890196513675619,
+          "pressure": 10.099655116442591
+        },
+        "interior": {
+          "flow": 0.06191350563311249,
+          "kg": 0.009964620920072775,
+          "pressure": 70.52971871336922
+        },
+        "larger_interior": [
+          "a",
+          "ja.j",
+          "jk.j",
+          "jk.k",
+          "kb.k",
+          "kc.k",
+          "kg"
+        ],
+        "largest_excursions": {
+          "flow": {
+            "difference": -0.008688336233870553,
+            "probe": "sj.s",
+            "time_s": 14.5625
+          },
+          "kg": {
+            "difference": 0.0008890196513675619,
+            "probe": "kg",
+            "time_s": 12.5625
+          },
+          "pressure": {
+            "difference": -10.099655116442591,
+            "probe": "a",
+            "time_s": 14.0625
+          }
+        },
+        "missed": [],
+        "shared": {
+          "flow": 0.05735804778812942,
+          "kg": 0.00759331014342024,
+          "pressure": 69.23961212299764
+        }
+      },
+      "DE": {
+        "excursion": {
+          "flow": 0.007376016513837014,
+          "kg": 0.0009046680788742378,
+          "pressure": 14.327999735251069
+        },
+        "interior": {
+          "flow": 0.03833347407177312,
+          "kg": 0.008903960304451175,
+          "pressure": 54.941008251626045
+        },
+        "larger_interior": [
+          "a",
+          "b",
+          "kg",
+          "sj.j",
+          "sj.s"
+        ],
+        "largest_excursions": {
+          "flow": {
+            "difference": 0.007376016513837014,
+            "probe": "ja.j",
+            "time_s": 7.0625
+          },
+          "kg": {
+            "difference": 0.0009046680788742378,
+            "probe": "kg",
+            "time_s": 12.5625
+          },
+          "pressure": {
+            "difference": -14.327999735251069,
+            "probe": "a",
+            "time_s": 14.0625
+          }
+        },
+        "missed": [],
+        "shared": {
+          "flow": 0.050070519637176236,
+          "kg": 0.0057844752227538265,
+          "pressure": 49.02242103079334
+        }
+      }
+    },
+    "scores": {
+      "A": {
+        "accepted": {
+          "fail": [],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.06886303134331401,
+            "kg": 0.011092964854469756,
+            "pressure": 126.34312376845628
+          },
+          "relative": 0.04520398768578991
+        },
+        "balance": [
+          4.440892098500626e-16,
+          9.35695965154082e-13,
+          4.704914409459082e-12
+        ],
+        "dense": {
+          "fail": [],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.06886303134331401,
+            "kg": 0.011750129193387693,
+            "pressure": 126.34312376845628
+          },
+          "relative": 0.04520398768578991
+        },
+        "overshoot": 0.016934506409164395,
+        "overshoot_fail": []
+      },
+      "B": {
+        "accepted": {
+          "fail": [
+            "a",
+            "ja.j"
+          ],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.09805903736121588,
+            "kg": 0.017189054837217554,
+            "pressure": 173.79007784370333
+          },
+          "relative": 0.06217991374945425
+        },
+        "balance": [
+          4.440892098500626e-16,
+          8.55288062595605e-13,
+          2.0927226965228307e-12
+        ],
+        "dense": {
+          "fail": [
+            "a",
+            "ja.j"
+          ],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.09805903736121588,
+            "kg": 0.017454121691116598,
+            "pressure": 173.79007784370333
+          },
+          "relative": 0.06217991374945425
+        },
+        "overshoot": 0.018334908166220222,
+        "overshoot_fail": []
+      },
+      "C": {
+        "accepted": {
+          "fail": [],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.0576937383817957,
+            "kg": 0.004910926254524384,
+            "pressure": 62.16606493340805
+          },
+          "relative": 0.024607843143145774
+        },
+        "balance": [
+          4.440892098500626e-16,
+          7.34419469683445e-13,
+          5.739232548408746e-12
+        ],
+        "dense": {
+          "fail": [],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.0576937383817957,
+            "kg": 0.005294603030051803,
+            "pressure": 62.16606493340805
+          },
+          "relative": 0.024607843143145774
+        },
+        "overshoot": 0.012764678649068101,
+        "overshoot_fail": []
+      },
+      "D": {
+        "accepted": {
+          "fail": [],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.05930811906462585,
+            "kg": 0.008401274222705979,
+            "pressure": 95.67150147119537
+          },
+          "relative": 0.03423006528088306
+        },
+        "balance": [
+          4.440892098500626e-16,
+          1.1209158601310776e-12,
+          4.417656561742089e-12
+        ],
+        "dense": {
+          "fail": [],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.05930811906462585,
+            "kg": 0.009911799534165766,
+            "pressure": 95.67150147119537
+          },
+          "relative": 0.03423006528088306
+        },
+        "overshoot": 0.01603420545986178,
+        "overshoot_fail": []
+      },
+      "E": {
+        "accepted": {
+          "fail": [],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.046592724125603446,
+            "kg": 0.0035974309757875744,
+            "pressure": 49.60743627976626
+          },
+          "relative": 0.01948891216977243
+        },
+        "balance": [
+          4.440892098500626e-16,
+          8.344228086265559e-13,
+          5.2673420096113754e-12
+        ],
+        "dense": {
+          "fail": [],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.046592724125603446,
+            "kg": 0.004073711043020012,
+            "pressure": 49.60743627976626
+          },
+          "relative": 0.01948891216977243
+        },
+        "overshoot": 0.009667854002975467,
+        "overshoot_fail": []
+      }
+    },
+    "signals": 12
+  },
+  "loop": {
+    "changes": {
+      "AB_accepted": {
+        "increase": [
+          "a",
+          "b",
+          "j",
+          "ja.a",
+          "ja.j",
+          "jk.j",
+          "jk.k",
+          "k",
+          "ka.a",
+          "ka.k",
+          "kb.k",
+          "kg",
+          "sj.j",
+          "sj.s"
+        ],
+        "tie": []
+      },
+      "AB_dense": {
+        "increase": [
+          "a",
+          "b",
+          "j",
+          "ja.a",
+          "ja.j",
+          "jk.j",
+          "jk.k",
+          "k",
+          "ka.a",
+          "ka.k",
+          "kb.k",
+          "kg",
+          "sj.j",
+          "sj.s"
+        ],
+        "tie": []
+      },
+      "AC_accepted": {
+        "increase": [],
+        "tie": []
+      },
+      "AC_dense": {
+        "increase": [],
+        "tie": []
+      },
+      "AD_accepted": {
+        "increase": [],
+        "tie": []
+      },
+      "AD_dense": {
+        "increase": [],
+        "tie": []
+      },
+      "BC_accepted": {
+        "increase": [],
+        "tie": []
+      },
+      "BC_dense": {
+        "increase": [],
+        "tie": []
+      },
+      "CE_accepted": {
+        "increase": [
+          "ja.j",
+          "kb.k"
+        ],
+        "tie": []
+      },
+      "CE_dense": {
+        "increase": [
+          "ja.j",
+          "kb.k"
+        ],
+        "tie": []
+      },
+      "DE_accepted": {
+        "increase": [],
+        "tie": []
+      },
+      "DE_dense": {
+        "increase": [],
+        "tie": []
+      }
+    },
+    "pairs": {
+      "AC": {
+        "excursion": {
+          "flow": 0.021963998049613853,
+          "kg": 0.002137750907422742,
+          "pressure": 17.690364728216082
+        },
+        "interior": {
+          "flow": 0.11743512723909506,
+          "kg": 0.024240099530288717,
+          "pressure": 146.9113694699481
+        },
+        "larger_interior": [
+          "a",
+          "j",
+          "jk.k",
+          "ka.k",
+          "sj.j",
+          "sj.s"
+        ],
+        "largest_excursions": {
+          "flow": {
+            "difference": -0.021963998049613853,
+            "probe": "sj.s",
+            "time_s": 4.6875
+          },
+          "kg": {
+            "difference": 0.002137750907422742,
+            "probe": "kg",
+            "time_s": 5.9375
+          },
+          "pressure": {
+            "difference": -17.690364728216082,
+            "probe": "a",
+            "time_s": 5.1875
+          }
+        },
+        "missed": [],
+        "shared": {
+          "flow": 0.11575423927413789,
+          "kg": 0.024330514581379248,
+          "pressure": 141.20285370666534
+        }
+      },
+      "DE": {
+        "excursion": {
+          "flow": 0.01509602456242759,
+          "kg": 0.001953125,
+          "pressure": 16.55710405204445
+        },
+        "interior": {
+          "flow": 0.08887723245144714,
+          "kg": 0.01778035910319886,
+          "pressure": 115.86395367933437
+        },
+        "larger_interior": [
+          "a",
+          "j",
+          "ja.a",
+          "jk.j",
+          "k",
+          "ka.a",
+          "ka.k",
+          "kb.k",
+          "kg",
+          "sj.j",
+          "sj.s"
+        ],
+        "largest_excursions": {
+          "flow": {
+            "difference": -0.01509602456242759,
+            "probe": "kb.k",
+            "time_s": 3.5625
+          },
+          "kg": {
+            "difference": -0.001953125,
+            "probe": "kg",
+            "time_s": 1.5625
+          },
+          "pressure": {
+            "difference": -16.55710405204445,
+            "probe": "a",
+            "time_s": 8.9375
+          }
+        },
+        "missed": [],
+        "shared": {
+          "flow": 0.08363634491942548,
+          "kg": 0.017336031869490398,
+          "pressure": 100.68592599732801
+        }
+      }
+    },
+    "scores": {
+      "A": {
+        "accepted": {
+          "fail": [
+            "a",
+            "b",
+            "j",
+            "ja.a",
+            "ja.j",
+            "jk.j",
+            "jk.k",
+            "k",
+            "ka.a",
+            "ka.k",
+            "kb.k",
+            "sj.j",
+            "sj.s"
+          ],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.1512977763065784,
+            "kg": 0.03378632097519585,
+            "pressure": 187.37494823429734
+          },
+          "relative": 0.13437898303836615
+        },
+        "balance": [
+          2.220446049250313e-16,
+          8.54538662053983e-13,
+          2.8068662845381898e-12
+        ],
+        "dense": {
+          "fail": [
+            "a",
+            "b",
+            "j",
+            "ja.a",
+            "ja.j",
+            "jk.j",
+            "jk.k",
+            "k",
+            "ka.a",
+            "ka.k",
+            "kb.k",
+            "sj.j",
+            "sj.s"
+          ],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.15441953039322387,
+            "kg": 0.034754230957332766,
+            "pressure": 189.84543346380815
+          },
+          "relative": 0.13715164863663143
+        },
+        "fronts": [
+          {
+            "hits": [
+              [
+                [
+                  3.25,
+                  3.375,
+                  3.3419391891964856
+                ]
+              ],
+              [
+                [
+                  3.5,
+                  3.625,
+                  3.582030008622768
+                ]
+              ],
+              [
+                [
+                  3.75,
+                  3.875,
+                  3.7897660302630105
+                ]
+              ]
+            ],
+            "misses": 0,
+            "phase_s": 0.01953000862276788,
+            "status": "pass",
+            "width_error_s": 0.047826841066524906
+          },
+          {
+            "hits": [
+              [
+                [
+                  4.0,
+                  4.125,
+                  4.114314592056824
+                ]
+              ],
+              [
+                [
+                  4.25,
+                  4.375,
+                  4.32901080504762
+                ]
+              ],
+              [
+                [
+                  4.5,
+                  4.625,
+                  4.53851831418257
+                ]
+              ]
+            ],
+            "misses": 0,
+            "phase_s": 0.016510805047619925,
+            "status": "pass",
+            "width_error_s": 0.024203722125745286
+          }
+        ],
+        "overshoot": 0.01286631576903573,
+        "overshoot_fail": []
+      },
+      "B": {
+        "accepted": {
+          "fail": [
+            "a",
+            "b",
+            "j",
+            "ja.a",
+            "ja.j",
+            "jk.j",
+            "jk.k",
+            "k",
+            "ka.a",
+            "ka.k",
+            "kb.k",
+            "sj.j",
+            "sj.s"
+          ],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.25864781866620334,
+            "kg": 0.05945028395217378,
+            "pressure": 324.9878969970159
+          },
+          "relative": 0.2297246640758786
+        },
+        "balance": [
+          2.220446049250313e-16,
+          5.705436123548679e-13,
+          8.387960465094935e-13
+        ],
+        "dense": {
+          "fail": [
+            "a",
+            "b",
+            "j",
+            "ja.a",
+            "ja.j",
+            "jk.j",
+            "jk.k",
+            "k",
+            "ka.a",
+            "ka.k",
+            "kb.k",
+            "sj.j",
+            "sj.s"
+          ],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.26270591008198096,
+            "kg": 0.05945028395217378,
+            "pressure": 324.9878969970159
+          },
+          "relative": 0.23332896158005287
+        },
+        "fronts": [
+          {
+            "hits": [
+              [
+                [
+                  3.25,
+                  3.375,
+                  3.3231048085477974
+                ]
+              ],
+              [
+                [
+                  3.5,
+                  3.625,
+                  3.5993065133666904
+                ]
+              ],
+              [
+                [
+                  3.75,
+                  3.875,
+                  3.807845205420819
+                ]
+              ]
+            ],
+            "misses": 0,
+            "phase_s": 0.036806513366690385,
+            "status": "pass",
+            "width_error_s": 0.08474039687302148
+          },
+          {
+            "hits": [
+              [
+                [
+                  4.0,
+                  4.125,
+                  4.118033155255571
+                ]
+              ],
+              [
+                [
+                  4.25,
+                  4.375,
+                  4.3430301449832145
+                ]
+              ],
+              [
+                [
+                  4.5,
+                  4.625,
+                  4.549050466760916
+                ]
+              ]
+            ],
+            "misses": 0,
+            "phase_s": 0.03053014498321449,
+            "status": "pass",
+            "width_error_s": 0.0310173115053457
+          }
+        ],
+        "overshoot": 0.027534050780434683,
+        "overshoot_fail": []
+      },
+      "C": {
+        "accepted": {
+          "fail": [
+            "b",
+            "j",
+            "ja.a",
+            "k",
+            "ka.a",
+            "ka.k",
+            "sj.j",
+            "sj.s"
+          ],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.06714713825240504,
+            "kg": 0.00959053437327384,
+            "pressure": 95.89577259682119
+          },
+          "relative": 0.06449042584031482
+        },
+        "balance": [
+          2.220446049250313e-16,
+          5.769239252995106e-13,
+          3.1255345533942602e-12
+        ],
+        "dense": {
+          "fail": [
+            "b",
+            "j",
+            "ja.a",
+            "k",
+            "ka.a",
+            "ka.k",
+            "sj.j",
+            "sj.s"
+          ],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.06714713825240504,
+            "kg": 0.010468923905136762,
+            "pressure": 95.89577259682119
+          },
+          "relative": 0.06449042584031482
+        },
+        "fronts": [
+          {
+            "hits": [
+              [
+                [
+                  3.3125,
+                  3.375,
+                  3.36851880388931
+                ]
+              ],
+              [
+                [
+                  3.5,
+                  3.5625,
+                  3.559995507311417
+                ]
+              ],
+              [
+                [
+                  3.75,
+                  3.8125,
+                  3.7777025999353437
+                ]
+              ]
+            ],
+            "misses": 0,
+            "phase_s": -0.002504492688582882,
+            "status": "pass",
+            "width_error_s": 0.009183796046033588
+          },
+          {
+            "hits": [
+              [
+                [
+                  4.0625,
+                  4.125,
+                  4.112083646898547
+                ]
+              ],
+              [
+                [
+                  4.25,
+                  4.3125,
+                  4.310237583599531
+                ]
+              ],
+              [
+                [
+                  4.5,
+                  4.5625,
+                  4.5277399813178665
+                ]
+              ]
+            ],
+            "misses": 0,
+            "phase_s": -0.0022624164004687586,
+            "status": "pass",
+            "width_error_s": 0.01565633441931913
+          }
+        ],
+        "overshoot": 0.0262951741456974,
+        "overshoot_fail": []
+      },
+      "D": {
+        "accepted": {
+          "fail": [
+            "a",
+            "b",
+            "j",
+            "ja.a",
+            "ja.j",
+            "jk.j",
+            "jk.k",
+            "k",
+            "ka.a",
+            "ka.k",
+            "kb.k",
+            "sj.j",
+            "sj.s"
+          ],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.11129923252978538,
+            "kg": 0.024627362898172578,
+            "pressure": 137.34980739234015
+          },
+          "relative": 0.09885325511986989
+        },
+        "balance": [
+          2.220446049250313e-16,
+          8.993639166732237e-13,
+          2.5754667495880845e-12
+        ],
+        "dense": {
+          "fail": [
+            "a",
+            "b",
+            "j",
+            "ja.a",
+            "ja.j",
+            "jk.j",
+            "jk.k",
+            "k",
+            "ka.a",
+            "ka.k",
+            "kb.k",
+            "sj.j",
+            "sj.s"
+          ],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.11564088109041952,
+            "kg": 0.025798728929657955,
+            "pressure": 145.15802925312892
+          },
+          "relative": 0.10270940114217356
+        },
+        "fronts": [
+          {
+            "hits": [
+              [
+                [
+                  3.25,
+                  3.375,
+                  3.3487686809630586
+                ]
+              ],
+              [
+                [
+                  3.5,
+                  3.625,
+                  3.5756342320777548
+                ]
+              ],
+              [
+                [
+                  3.75,
+                  3.875,
+                  3.786059248934167
+                ]
+              ]
+            ],
+            "misses": 0,
+            "phase_s": 0.01313423207775477,
+            "status": "pass",
+            "width_error_s": 0.0372905679711083
+          },
+          {
+            "hits": [
+              [
+                [
+                  4.0,
+                  4.125,
+                  4.111191131896945
+                ]
+              ],
+              [
+                [
+                  4.25,
+                  4.375,
+                  4.324084305655201
+                ]
+              ],
+              [
+                [
+                  4.5,
+                  4.625,
+                  4.535561352017299
+                ]
+              ]
+            ],
+            "misses": 0,
+            "phase_s": 0.011584305655200744,
+            "status": "pass",
+            "width_error_s": 0.024370220120354502
+          }
+        ],
+        "overshoot": 0.01575386644476946,
+        "overshoot_fail": []
+      },
+      "E": {
+        "accepted": {
+          "fail": [
+            "ja.a",
+            "ka.a",
+            "sj.j",
+            "sj.s"
+          ],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.062256705268972756,
+            "kg": 0.007298228822037345,
+            "pressure": 94.80716685531661
+          },
+          "relative": 0.06067721913780759
+        },
+        "balance": [
+          2.220446049250313e-16,
+          9.125200595150318e-13,
+          4.28894246506939e-12
+        ],
+        "dense": {
+          "fail": [
+            "ja.a",
+            "ka.a",
+            "sj.j",
+            "sj.s"
+          ],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.062256705268972756,
+            "kg": 0.008240533443313325,
+            "pressure": 94.80716685531661
+          },
+          "relative": 0.06067721913780759
+        },
+        "fronts": [
+          {
+            "hits": [
+              [
+                [
+                  3.3125,
+                  3.375,
+                  3.369503507403572
+                ]
+              ],
+              [
+                [
+                  3.5,
+                  3.5625,
+                  3.5593250992428547
+                ]
+              ],
+              [
+                [
+                  3.75,
+                  3.8125,
+                  3.773506014171411
+                ]
+              ]
+            ],
+            "misses": 0,
+            "phase_s": -0.003174900757145327,
+            "status": "pass",
+            "width_error_s": 0.004002506767838976
+          },
+          {
+            "hits": [
+              [
+                [
+                  4.0625,
+                  4.125,
+                  4.116335542600138
+                ]
+              ],
+              [
+                [
+                  4.25,
+                  4.3125,
+                  4.309199881136356
+                ]
+              ],
+              [
+                [
+                  4.5,
+                  4.5625,
+                  4.523494485599644
+                ]
+              ]
+            ],
+            "misses": 0,
+            "phase_s": -0.003300118863643675,
+            "status": "pass",
+            "width_error_s": 0.007158942999506812
+          }
+        ],
+        "overshoot": 0.022915910211535585,
+        "overshoot_fail": []
+      }
+    },
+    "signals": 13
+  },
+  "star/pulse": {
+    "changes": {
+      "AB_accepted": {
+        "increase": [
+          "a",
+          "b",
+          "c",
+          "j",
+          "ja.j",
+          "jb.j",
+          "jc.j",
+          "kg",
+          "sj.j",
+          "sj.s"
+        ],
+        "tie": []
+      },
+      "AB_dense": {
+        "increase": [
+          "a",
+          "b",
+          "c",
+          "j",
+          "ja.j",
+          "jb.j",
+          "jc.j",
+          "kg",
+          "sj.j",
+          "sj.s"
+        ],
+        "tie": []
+      },
+      "AC_accepted": {
+        "increase": [],
+        "tie": []
+      },
+      "AC_dense": {
+        "increase": [],
+        "tie": []
+      },
+      "AD_accepted": {
+        "increase": [],
+        "tie": []
+      },
+      "AD_dense": {
+        "increase": [],
+        "tie": []
+      },
+      "BC_accepted": {
+        "increase": [],
+        "tie": []
+      },
+      "BC_dense": {
+        "increase": [],
+        "tie": []
+      },
+      "CE_accepted": {
+        "increase": [
+          "ja.j"
+        ],
+        "tie": []
+      },
+      "CE_dense": {
+        "increase": [
+          "ja.j"
+        ],
+        "tie": []
+      },
+      "DE_accepted": {
+        "increase": [],
+        "tie": []
+      },
+      "DE_dense": {
+        "increase": [],
+        "tie": []
+      }
+    },
+    "pairs": {
+      "AC": {
+        "excursion": {
+          "flow": 0.10416475968292316,
+          "kg": 0.006474507274106145,
+          "pressure": 80.13806329062209
+        },
+        "interior": {
+          "flow": 0.45916970702997517,
+          "kg": 0.06725936919247033,
+          "pressure": 703.2301222220995
+        },
+        "larger_interior": [
+          "b",
+          "ja.j",
+          "jc.j",
+          "kg",
+          "sj.j",
+          "sj.s"
+        ],
+        "largest_excursions": {
+          "flow": {
+            "difference": 0.10416475968292316,
+            "probe": "sj.s",
+            "time_s": 13.5625
+          },
+          "kg": {
+            "difference": -0.006474507274106145,
+            "probe": "kg",
+            "time_s": 13.0625
+          },
+          "pressure": {
+            "difference": -80.13806329062209,
+            "probe": "b",
+            "time_s": 15.1875
+          }
+        },
+        "missed": [],
+        "shared": {
+          "flow": 0.4362528516975689,
+          "kg": 0.0649435806190013,
+          "pressure": 650.3251420455053
+        }
+      },
+      "DE": {
+        "excursion": {
+          "flow": 0.12854104766766028,
+          "kg": 0.00720419885328738,
+          "pressure": 40.16378467157483
+        },
+        "interior": {
+          "flow": 0.3096454322258818,
+          "kg": 0.051155138928152155,
+          "pressure": 520.6984672113322
+        },
+        "larger_interior": [
+          "a",
+          "b",
+          "j",
+          "jb.j",
+          "jc.j",
+          "kg",
+          "sj.j"
+        ],
+        "largest_excursions": {
+          "flow": {
+            "difference": 0.12854104766766028,
+            "probe": "sj.s",
+            "time_s": 13.5625
+          },
+          "kg": {
+            "difference": -0.00720419885328738,
+            "probe": "kg",
+            "time_s": 13.0625
+          },
+          "pressure": {
+            "difference": -40.16378467157483,
+            "probe": "a",
+            "time_s": 15.5625
+          }
+        },
+        "missed": [],
+        "shared": {
+          "flow": 0.3574742442686496,
+          "kg": 0.047760270652361214,
+          "pressure": 520.4146204874851
+        }
+      }
+    },
+    "scores": {
+      "A": {
+        "accepted": {
+          "fail": [
+            "a",
+            "b",
+            "c",
+            "j",
+            "ja.j",
+            "jb.j",
+            "jc.j",
+            "sj.j",
+            "sj.s"
+          ],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.5617557040955433,
+            "kg": 0.08881026120798197,
+            "pressure": 849.9302187445574
+          },
+          "relative": 0.2399510331976717
+        },
+        "balance": [
+          5.412337245047638e-16,
+          2.2919999231874044e-12,
+          3.2595402071899926e-12
+        ],
+        "dense": {
+          "fail": [
+            "a",
+            "b",
+            "c",
+            "j",
+            "ja.j",
+            "jb.j",
+            "jc.j",
+            "sj.j",
+            "sj.s"
+          ],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.5617557040955433,
+            "kg": 0.09770440062129637,
+            "pressure": 849.9302187445574
+          },
+          "relative": 0.2399510331976717
+        },
+        "overshoot": 0.0,
+        "overshoot_fail": []
+      },
+      "B": {
+        "accepted": {
+          "fail": [
+            "a",
+            "b",
+            "c",
+            "j",
+            "ja.j",
+            "jb.j",
+            "jc.j",
+            "sj.j",
+            "sj.s"
+          ],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.8798542955042776,
+            "kg": 0.15961277348105796,
+            "pressure": 1143.546913573984
+          },
+          "relative": 0.37582519541938353
+        },
+        "balance": [
+          4.440892098500626e-16,
+          1.8885448760386225e-12,
+          3.586360375340547e-12
+        ],
+        "dense": {
+          "fail": [
+            "a",
+            "b",
+            "c",
+            "j",
+            "ja.j",
+            "jb.j",
+            "jc.j",
+            "sj.j",
+            "sj.s"
+          ],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.8798542955042776,
+            "kg": 0.16302176166209392,
+            "pressure": 1143.546913573984
+          },
+          "relative": 0.37582519541938353
+        },
+        "overshoot": 0.07242085158324257,
+        "overshoot_fail": [
+          "b"
+        ]
+      },
+      "C": {
+        "accepted": {
+          "fail": [
+            "a",
+            "b",
+            "c",
+            "j",
+            "ja.j",
+            "jb.j",
+            "jc.j",
+            "sj.j",
+            "sj.s"
+          ],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.44017860445624324,
+            "kg": 0.03758530571940355,
+            "pressure": 598.4821663666517
+          },
+          "relative": 0.11865366592548689
+        },
+        "balance": [
+          4.440892098500626e-16,
+          1.7225804116449694e-12,
+          7.650752644264291e-12
+        ],
+        "dense": {
+          "fail": [
+            "a",
+            "b",
+            "c",
+            "j",
+            "ja.j",
+            "jb.j",
+            "jc.j",
+            "sj.j",
+            "sj.s"
+          ],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.44017860445624324,
+            "kg": 0.03758530571940355,
+            "pressure": 598.4821663666517
+          },
+          "relative": 0.11865366592548689
+        },
+        "overshoot": 0.0,
+        "overshoot_fail": []
+      },
+      "D": {
+        "accepted": {
+          "fail": [
+            "a",
+            "b",
+            "c",
+            "j",
+            "ja.j",
+            "jb.j",
+            "jc.j",
+            "sj.j",
+            "sj.s"
+          ],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.4765424728095695,
+            "kg": 0.06208822712505935,
+            "pressure": 737.6803098944947
+          },
+          "relative": 0.1770674965800093
+        },
+        "balance": [
+          4.440892098500626e-16,
+          1.904809643349381e-12,
+          6.978784737599053e-12
+        ],
+        "dense": {
+          "fail": [
+            "a",
+            "b",
+            "c",
+            "j",
+            "ja.j",
+            "jb.j",
+            "jc.j",
+            "sj.j",
+            "sj.s"
+          ],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.4765424728095695,
+            "kg": 0.0710028656249051,
+            "pressure": 737.6803098944947
+          },
+          "relative": 0.1770674965800093
+        },
+        "overshoot": 0.0,
+        "overshoot_fail": []
+      },
+      "E": {
+        "accepted": {
+          "fail": [
+            "a",
+            "b",
+            "c",
+            "j",
+            "ja.j",
+            "jb.j",
+            "jc.j",
+            "sj.j",
+            "sj.s"
+          ],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.36686291268555316,
+            "kg": 0.02765597766119754,
+            "pressure": 517.7158324820921
+          },
+          "relative": 0.10066609324958367
+        },
+        "balance": [
+          7.216449660063518e-16,
+          1.369432345299515e-12,
+          1.2505666315866526e-11
+        ],
+        "dense": {
+          "fail": [
+            "a",
+            "b",
+            "c",
+            "j",
+            "ja.j",
+            "jb.j",
+            "jc.j",
+            "sj.j",
+            "sj.s"
+          ],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.36686291268555316,
+            "kg": 0.02765597766119754,
+            "pressure": 517.7158324820921
+          },
+          "relative": 0.10066609324958367
+        },
+        "overshoot": 0.0,
+        "overshoot_fail": []
+      }
+    },
+    "signals": 9
+  },
+  "star/swing": {
+    "changes": {
+      "AB_accepted": {
+        "increase": [
+          "a",
+          "b",
+          "c",
+          "j",
+          "ja.j",
+          "jb.j",
+          "jc.j",
+          "kg",
+          "sj.j",
+          "sj.s"
+        ],
+        "tie": []
+      },
+      "AB_dense": {
+        "increase": [
+          "a",
+          "b",
+          "c",
+          "j",
+          "ja.j",
+          "jb.j",
+          "jc.j",
+          "kg",
+          "sj.j",
+          "sj.s"
+        ],
+        "tie": []
+      },
+      "AC_accepted": {
+        "increase": [],
+        "tie": []
+      },
+      "AC_dense": {
+        "increase": [],
+        "tie": []
+      },
+      "AD_accepted": {
+        "increase": [],
+        "tie": []
+      },
+      "AD_dense": {
+        "increase": [],
+        "tie": []
+      },
+      "BC_accepted": {
+        "increase": [],
+        "tie": []
+      },
+      "BC_dense": {
+        "increase": [],
+        "tie": []
+      },
+      "CE_accepted": {
+        "increase": [],
+        "tie": []
+      },
+      "CE_dense": {
+        "increase": [],
+        "tie": []
+      },
+      "DE_accepted": {
+        "increase": [],
+        "tie": []
+      },
+      "DE_dense": {
+        "increase": [],
+        "tie": []
+      }
+    },
+    "pairs": {
+      "AC": {
+        "excursion": {
+          "flow": 0.007012778787880869,
+          "kg": 0.0029922977919341065,
+          "pressure": 9.328133691567928
+        },
+        "interior": {
+          "flow": 0.08263920062708241,
+          "kg": 0.012540289484604727,
+          "pressure": 86.98452560789883
+        },
+        "larger_interior": [
+          "a",
+          "j",
+          "ja.j",
+          "jb.j",
+          "kg",
+          "sj.s"
+        ],
+        "largest_excursions": {
+          "flow": {
+            "difference": 0.007012778787880869,
+            "probe": "ja.j",
+            "time_s": 17.0625
+          },
+          "kg": {
+            "difference": 0.0029922977919341065,
+            "probe": "kg",
+            "time_s": 11.6875
+          },
+          "pressure": {
+            "difference": -9.328133691567928,
+            "probe": "b",
+            "time_s": 9.0625
+          }
+        },
+        "missed": [],
+        "shared": {
+          "flow": 0.08117232129294205,
+          "kg": 0.011208030846319161,
+          "pressure": 86.24839881947264
+        }
+      },
+      "DE": {
+        "excursion": {
+          "flow": 0.01264946090260155,
+          "kg": 0.0030534207544405945,
+          "pressure": 14.6643130723387
+        },
+        "interior": {
+          "flow": 0.053952385968452476,
+          "kg": 0.009905819919367786,
+          "pressure": 58.41324365651235
+        },
+        "larger_interior": [
+          "c",
+          "kg",
+          "sj.j"
+        ],
+        "largest_excursions": {
+          "flow": {
+            "difference": -0.01264946090260155,
+            "probe": "ja.j",
+            "time_s": 10.0625
+          },
+          "kg": {
+            "difference": 0.0030534207544405945,
+            "probe": "kg",
+            "time_s": 11.6875
+          },
+          "pressure": {
+            "difference": -14.6643130723387,
+            "probe": "b",
+            "time_s": 9.0625
+          }
+        },
+        "missed": [],
+        "shared": {
+          "flow": 0.06571352366133439,
+          "kg": 0.008530790037184488,
+          "pressure": 71.59263798547909
+        }
+      }
+    },
+    "scores": {
+      "A": {
+        "accepted": {
+          "fail": [],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.10296334724682613,
+            "kg": 0.016976161139609758,
+            "pressure": 115.63974653137848
+          },
+          "relative": 0.04767447951717103
+        },
+        "balance": [
+          4.440892098500626e-16,
+          1.3849477120686515e-12,
+          4.663348700251202e-12
+        ],
+        "dense": {
+          "fail": [],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.10296334724682613,
+            "kg": 0.017351074537145905,
+            "pressure": 115.63974653137848
+          },
+          "relative": 0.04767447951717103
+        },
+        "overshoot": 0.004599969150226986,
+        "overshoot_fail": []
+      },
+      "B": {
+        "accepted": {
+          "fail": [
+            "a",
+            "b",
+            "j"
+          ],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.13153943853845113,
+            "kg": 0.02773034625715809,
+            "pressure": 143.25291652837768
+          },
+          "relative": 0.06690246513561768
+        },
+        "balance": [
+          8.881784197001252e-16,
+          8.952699692699184e-13,
+          1.7227773027594928e-12
+        ],
+        "dense": {
+          "fail": [
+            "a",
+            "b",
+            "j"
+          ],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.13153943853845113,
+            "kg": 0.02778751625737641,
+            "pressure": 143.25291652837768
+          },
+          "relative": 0.06690246513561768
+        },
+        "overshoot": 0.017210944679811095,
+        "overshoot_fail": []
+      },
+      "C": {
+        "accepted": {
+          "fail": [],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.06308738734226643,
+            "kg": 0.006606826871575322,
+            "pressure": 69.99700386309996
+          },
+          "relative": 0.032091840076764834
+        },
+        "balance": [
+          4.440892098500626e-16,
+          9.063028105771309e-13,
+          5.285941226829821e-12
+        ],
+        "dense": {
+          "fail": [],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.06308738734226643,
+            "kg": 0.006626159811276011,
+            "pressure": 69.99700386309996
+          },
+          "relative": 0.032091840076764834
+        },
+        "overshoot": 0.004173636173014326,
+        "overshoot_fail": []
+      },
+      "D": {
+        "accepted": {
+          "fail": [],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.08980544053666296,
+            "kg": 0.012662030225328635,
+            "pressure": 99.66837800154462
+          },
+          "relative": 0.04001130508990233
+        },
+        "balance": [
+          4.440892098500626e-16,
+          1.1500800312091997e-12,
+          6.766437670585601e-12
+        ],
+        "dense": {
+          "fail": [],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.08980544053666296,
+            "kg": 0.013146853685611859,
+            "pressure": 99.66837800154462
+          },
+          "relative": 0.04001130508990233
+        },
+        "overshoot": 0.003579927990856415,
+        "overshoot_fail": []
+      },
+      "E": {
+        "accepted": {
+          "fail": [],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.05536816253389687,
+            "kg": 0.005030012522183824,
+            "pressure": 62.047673610039055
+          },
+          "relative": 0.025427412161480298
+        },
+        "balance": [
+          4.440892098500626e-16,
+          1.0265815975074588e-12,
+          3.210767779036547e-12
+        ],
+        "dense": {
+          "fail": [],
+          "inventory_fail": true,
+          "max": {
+            "flow": 0.05536816253389687,
+            "kg": 0.005030012522183824,
+            "pressure": 62.047673610039055
+          },
+          "relative": 0.025427412161480298
+        },
+        "overshoot": 0.0032467224624939898,
+        "overshoot_fail": []
+      }
+    },
+    "signals": 9
+  }
+}

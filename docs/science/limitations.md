@@ -12,6 +12,12 @@ both against a wave solution. The [five-run comparison](model/refinement68.md)
 can flag unstable differences at common instants. It cannot certify peaks
 between samples. Its thresholds are absolute and specific to the study.
 
+The [nested replay diagnostic](validation/precision80/README.md) checks
+additional dates on a finer grid. It needs complete, strictly nested
+histories and continuous commands. Agreement cannot exclude a peak
+between two fine dates. A [compact replay](model/memory79.md) discards
+intermediate samples after observing them and cannot serve as that history.
+
 [Local refinement](../architecture/refinement71.md) is optional. A step ceiling
 can conflict with the mesh-dependent lower bound. Composition refinement ranks
 pipes in the initial steady state. A later reversal can redirect a front
