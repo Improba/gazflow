@@ -6,6 +6,10 @@ The tests run in Docker. The [automatic suite](../../scripts/ci.sh) also control
 
 The command `./scripts/ci.sh` executes both configurations in sequence. On GitHub, the [workflow](../../.github/workflows/ci.yml) distributes them across two machines with the same corpus and a 60-minute limit each. To target a job, `./scripts/ci.sh --standard` executes scientific checks, Clippy, the standard Rust suite, C12 control, and the frontend. `./scripts/ci.sh --ipopt` executes the Rust suite with IPOPT, nominations, connector replays, and the HTTP contract. Both commands assume that the corpus is already prepared.
 
+The concurrency group includes the branch and event type. A new push
+supersedes earlier push checks on the same branch. The scheduled validation
+and a push can run concurrently without cancelling each other.
+
 To replay a specific task, start from the [usage deviations](../plans/ecarts-simone.md). The [acceptance test R12](observation-prevision-r12.md) follows a hidden pressure and a hourly forecast. The [acceptance test C10](transport-plan-c10.md) verifies that two plans provide the same service before comparing their costs.
 
 ## Check the form and local calculation

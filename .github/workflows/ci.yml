@@ -9,7 +9,7 @@ on:
     - cron: "17 3 * * *"
 
 concurrency:
-  group: gazflow-${{ github.workflow }}-${{ github.ref }}
+  group: gazflow-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 permissions:
