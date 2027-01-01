@@ -3,8 +3,9 @@ use std::{fs, io, path::Path};
 
 use serde::{Deserialize, Serialize};
 
-/// Threads left to the user's other software by default. Same rule as the engine.
-const SPARE: usize = 2;
+// Keep the window and engine in sync without importing either Cargo workspace.
+#[path = "../../back/crates/gazflow-server/src/cpu_budget/ceiling.rs"]
+mod ceiling;
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Serialize)]
 #[serde(default)]
@@ -20,7 +21,7 @@ pub fn available_threads() -> usize {
 }
 
 pub fn default_threads(available: usize) -> usize {
-    available.saturating_sub(SPARE).max(1)
+    ceiling::local_workers(available)
 }
 
 impl Settings {
@@ -41,10 +42,16 @@ impl Settings {
         fs::rename(draft, path)
     }
 
+    /// Clamp a setting saved on another machine or by an older version.
+    pub fn effective_maximum(&self, available: usize) -> Option<usize> {
+        self.max_threads
+            .map(|n| n.clamp(1, default_threads(available)))
+    }
+
     /// Number given to the engine, on this machine.
     pub fn threads(&self, available: usize) -> usize {
-        self.max_threads
-            .map_or_else(|| default_threads(available), |n| n.clamp(1, available))
+        self.effective_maximum(available)
+            .unwrap_or_else(|| default_threads(available))
     }
 }
 
@@ -53,17 +60,23 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_default_spares_two_threads_and_a_choice_stays_within_the_machine() {
-        for (available, expected) in [(1, 1), (2, 1), (3, 1), (4, 2), (22, 20)] {
+    fn saved_choices_can_only_reduce_the_shared_ceiling() {
+        for (available, expected) in [(1, 1), (2, 1), (3, 1), (4, 2), (6, 3), (22, 4), (32, 4)] {
             assert_eq!(Settings::default().threads(available), expected);
         }
         let chosen = Settings {
             max_threads: Some(16),
             ..Settings::default()
         };
-        assert_eq!(chosen.threads(22), 16);
-        // The same profile may be opened on a smaller machine.
-        assert_eq!(chosen.threads(8), 8);
+        assert_eq!(chosen.threads(22), 4);
+        assert_eq!(chosen.effective_maximum(4), Some(2));
+        assert_eq!(chosen.max_threads, Some(16));
+        let lower = Settings {
+            max_threads: Some(2),
+            ..Settings::default()
+        };
+        assert_eq!(lower.threads(32), 2);
+        assert_eq!(lower.threads(2), 1);
     }
 
     #[test]

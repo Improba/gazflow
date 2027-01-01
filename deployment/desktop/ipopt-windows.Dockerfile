@@ -12,10 +12,11 @@ RUN apt-get source coinor-ipopt=3.11.9-2.2build5 lapack=3.10.0-2ubuntu1 musl=1.2
 ENV H=x86_64-w64-mingw32 P=/prefixe
 RUN mkdir -p $P/lib $P/include/coin
 
+ARG BUILD_JOBS=1
 RUN cmake -S lapack-3.10.0 -B lapack-build -DCMAKE_SYSTEM_NAME=Windows \
       -DCMAKE_C_COMPILER=$H-gcc-posix -DCMAKE_Fortran_COMPILER=$H-gfortran-posix \
       -DCMAKE_BUILD_TYPE=Release -DCMAKE_Fortran_FLAGS_RELEASE=-O2 -DBUILD_TESTING=OFF \
-    && make -C lapack-build -j"$(nproc)" blas lapack \
+    && make -C lapack-build -j"${BUILD_JOBS:-1}" blas lapack \
     && cp lapack-build/lib/lib*.a $P/lib/
 
 # Version séquentielle en double précision, avec le classement PORD de MUMPS.
@@ -40,7 +41,7 @@ RUN cd coinor-ipopt-3.11.9 && ./configure --host=$H --build=x86_64-linux-gnu --p
       --with-mumps-incdir=$P/include \
       --with-mumps-lib="-L$P/lib -ldmumps -lmumps_common -lpord -lmpiseq -lblas -lgfortran -lquadmath" \
       || (tail -60 config.log Ipopt/config.log; false)
-RUN cd coinor-ipopt-3.11.9/Ipopt && make -j"$(nproc)" && make install
+RUN cd coinor-ipopt-3.11.9/Ipopt && make -j"${BUILD_JOBS:-1}" && make install
 
 # exp, log et pow de musl suivent le même algorithme que la glibc. Celles de mingw diffèrent
 # au dernier chiffre, assez pour déplacer un point de recherche à débit nul.

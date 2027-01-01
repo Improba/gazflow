@@ -63,7 +63,11 @@ fn desktop_settings(app: AppHandle) -> SettingsView {
     SettingsView {
         available,
         default_threads: settings::default_threads(available),
-        max_threads: desktop.settings.lock().unwrap().max_threads,
+        max_threads: desktop
+            .settings
+            .lock()
+            .unwrap()
+            .effective_maximum(available),
         data_dir: desktop.paths.data.clone(),
         version: app.package_info().version.to_string(),
     }
@@ -71,9 +75,9 @@ fn desktop_settings(app: AppHandle) -> SettingsView {
 
 #[tauri::command(async)]
 fn set_max_threads(app: AppHandle, maximum: Option<usize>) -> Reply<()> {
-    let available = settings::available_threads();
-    if maximum.is_some_and(|n| n == 0 || n > available) {
-        return Err(format!("Choisissez un nombre de 1 à {available}."));
+    let ceiling = settings::default_threads(settings::available_threads());
+    if maximum.is_some_and(|n| n == 0 || n > ceiling) {
+        return Err(format!("Choisissez un nombre de 1 à {ceiling}."));
     }
     let desktop = app.state::<Desktop>();
     {

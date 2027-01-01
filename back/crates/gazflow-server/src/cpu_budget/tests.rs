@@ -5,15 +5,27 @@ fn maximum(n: usize) -> Option<NonZeroUsize> {
 }
 
 #[test]
-fn two_processors_stay_free_and_small_machines_keep_one_worker() {
-    for (available, expected) in [(0, 1), (1, 1), (2, 1), (3, 1), (4, 2), (8, 6), (22, 20)] {
+fn local_workers_use_at_most_half_and_never_more_than_four() {
+    for (available, expected) in [
+        (0, 1),
+        (1, 1),
+        (2, 1),
+        (3, 1),
+        (4, 2),
+        (7, 3),
+        (8, 4),
+        (22, 4),
+        (32, 4),
+    ] {
         assert_eq!(local_plan(available, None, 2, None).workers, expected);
     }
 }
 
 #[test]
-fn a_requested_maximum_is_bounded_by_the_machine() {
-    for (available, requested, expected) in [(22, 22, 22), (22, 6, 6), (4, 64, 4), (1, 3, 1)] {
+fn a_requested_maximum_can_only_reduce_the_reservation() {
+    for (available, requested, expected) in
+        [(32, 32, 4), (22, 32, 4), (22, 2, 2), (4, 64, 2), (1, 3, 1)]
+    {
         let plan = local_plan(available, maximum(requested), 2, None);
         assert_eq!(plan.workers, expected);
     }
@@ -26,13 +38,17 @@ fn the_shared_pool_and_the_other_studies_never_exceed_the_workers() {
             for rayon in [None, Some(1), Some(4), Some(128)] {
                 let p = local_plan(available, None, slots, rayon);
                 assert!(p.slots >= 1 && p.rayon >= 1);
+                assert!(p.rayon * p.slots <= p.workers);
                 assert!(p.rayon + p.slots - 1 <= p.workers);
+                assert!(p.workers <= 4 && p.workers <= (available / 2).max(1));
             }
         }
     }
     let default = local_plan(22, None, 2, None);
-    assert_eq!((default.slots, default.rayon), (2, 19));
-    assert_eq!(local_plan(22, None, 2, Some(4)).rayon, 4);
+    assert_eq!((default.slots, default.rayon), (2, 2));
+    assert_eq!(local_plan(22, None, 1, Some(4)).rayon, 4);
+    let p = local_plan(32, maximum(32), 32, Some(32));
+    assert_eq!((p.workers, p.slots, p.rayon), (4, 4, 1));
 }
 
 #[test]

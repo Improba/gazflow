@@ -41,7 +41,7 @@ Then launch `node scripts/test-calculation-browser.cjs DOSSIER_NEUF --reopen`. T
 
 The corpus download retries up to three times for transient errors. If a mandatory source remains unavailable, the command fails before replacing existing files. A [local HTTP test](../../scripts/test_fetch_test_corpus.py) simulates a 504 response followed by success, then a 404 response. Semantic and fingerprint checks remain necessary.
 
-The [operational corpus](corpus/README.md) aggregates versioned synthetic cases and externally verified datasets checked by fingerprint. The GasLib data downloaded into `back/dat/` remains local. Compose mounts `docs` into both containers and defines `OMP_NUM_THREADS=1` for the backend.
+The [operational corpus](corpus/README.md) aggregates versioned synthetic cases and externally verified datasets checked by fingerprint. The GasLib data downloaded into `back/dat/` remains local. Compose mounts `docs` into both containers. Direct backend tests default to one Cargo build job, one test thread, one Rayon thread and one thread per native library. The interactive development server sizes its own Rayon pool under the [engine limit](../../deployment/README.md#thread-count).
 
 ## Backend and API
 
@@ -53,6 +53,8 @@ docker compose run --rm --no-deps back cargo test --workspace --locked \
 docker compose run --rm --no-deps back cargo clippy --workspace --locked \
   --features gazflow-server/nlp-ipopt,gazflow-io/nlp-ipopt -- -D warnings
 ```
+
+On a shared Linux host with cgroup v2, use the [CPU quota launcher](cpu-budget.md) after building the image. For example, `python3 -B scripts/cpu/budget.py -- cargo test --workspace --locked` shares a host budget with a second launcher command. Direct Compose commands, image builds and CI runs are separate. Schedule them within the same machine budget.
 
 To isolate the production contract, target `cargo test -p gazflow-server --test api_v2` within the same container. The `nlp-ipopt` suite covers NoVa, capacity, and N-1. The suite without this feature also verifies the diagnosis of unavailable functionality.
 
@@ -86,7 +88,7 @@ To compare two revisions like CI, extract the database into a separate folder (f
 python3 scripts/compare-bench.py bench-results/tete --base bench-results/base
 ```
 
-The script first compiles the two revisions, then measures them in alternating cycles (A B, B A, A B, B A; `BENCH_ROUNDS`, 4 by default) within `bench-results/base/tour-N` and `bench-results/tete/tour-N`. Both revisions follow the candidate script's protocol: same benchmarks, maximum of two wires (`BENCH_THREADS`), Criterion with 1 s heating, 2 s measurement, and 50 samples (`BENCH_CRITERION_ARGS`). `./scripts/bench-ci.sh bench-results` measures the current revision once; two such directories remain comparable under the same command `compare-bench.py … --base …`.
+The script first compiles the two revisions, then measures them in alternating cycles (A B, B A, A B, B A; `BENCH_ROUNDS`, 4 by default) within `bench-results/base/tour-N` and `bench-results/tete/tour-N`. Both revisions follow the candidate script's protocol: same benchmarks, two Rayon threads by default (`BENCH_THREADS`), Criterion with 1 s warm-up, 2 s measurement, and 50 samples (`BENCH_CRITERION_ARGS`). The script caps compilation jobs and Rayon threads for both revisions at the [host ceiling](cpu-budget.md) and any lower exported `GAZFLOW_MAX_THREADS`. It defers the standalone comparison when the Linux cgroup v2 budget is fractional and uses one thread on other systems. Run it separately from shared campaigns. `./scripts/bench-ci.sh bench-results` measures the current revision once. Compare two such directories with `compare-bench.py … --base …`.
 
 The [Criterion Comparator](../../scripts/compare-bench.py) pairs cycles of the same number and computes, for each benchmark, the candidate/base ratio per cycle. A benchmark regresses if the median of these ratios exceeds 1.25, if at least three out of four cycles exceed 1.10, and if the median deviation exceeds 10 ns: a benchmark of a few nanoseconds, sensitive to processor frequency, does not decide alone. A global guard also fails if the geometric mean of the median ratios exceeds 1.10. A measured benchmark on only one side (added, renamed, or removed) and an absent base trigger a warning, not a failure. Thresholds are set via options (`--help`). The [Rule Tests](../../scripts/test_compare_bench.py) are launched with `python3 -B scripts/test_compare_bench.py`. These relative thresholds are independent of the duration objectives for a 24-hour transient simulation. The [Verification #135 Balance](../science/validation/benchmarks/d14-full-networks/bilan-20-decembre.md) retains both passes and binary constant local checks.
 

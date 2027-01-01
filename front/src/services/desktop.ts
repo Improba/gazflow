@@ -9,9 +9,9 @@ export const savedPlace = isDesktop ? 'sur ce poste' : 'sur ce serveur';
 export interface DesktopSettings {
   /** Processors visible to the application. */
   available: number;
-  /** Threads used when no maximum is chosen. */
+  /** Upper bound on computation threads, also used in automatic mode. */
   default_threads: number;
-  /** Chosen maximum, or null to follow the default. */
+  /** Effective manual limit after clamping, or null in automatic mode. */
   max_threads: number | null;
   data_dir: string;
   version: string;

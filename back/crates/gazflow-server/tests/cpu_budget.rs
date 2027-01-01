@@ -100,6 +100,39 @@ async fn no_cpu_permit_keeps_reads_audits_and_expired_job_prefixes_intact() {
         .iter()
         .filter(|event| event["http_status"] == 503 && event["actor"] == "budget-admin")
         .count();
-    let extra = if cfg!(feature = "nlp-ipopt") { optional.len() } else { 0 };
+    let extra = if cfg!(feature = "nlp-ipopt") {
+        optional.len()
+    } else {
+        0
+    };
     assert_eq!(refusals, routes.len() + extra);
+}
+
+#[test]
+fn startup_caps_oversized_requests_before_serving_and_respects_smaller_limits() {
+    // Use a missing access file to exit after startup checks without opening a
+    // socket, creating a database or launching a study.
+    let dir = tempfile::tempdir().unwrap();
+    let available = std::thread::available_parallelism().unwrap().get();
+    let cap = (available / 2).clamp(1, 4);
+    for (limit, expected) in [("", cap), ("32", cap), ("1", 1)] {
+        let run = std::process::Command::new(env!("CARGO_BIN_EXE_gazflow-back"))
+            .env("RUST_LOG", "info")
+            .env("NO_COLOR", "1")
+            .env("GAZFLOW_ACCESS_FILE", dir.path().join("missing"))
+            .env_remove("GAZFLOW_CPU_HOST_CAPACITY")
+            .env("GAZFLOW_MAX_THREADS", limit)
+            .env("GAZFLOW_MAX_CONCURRENT_SIMULATIONS", "32")
+            .env("RAYON_NUM_THREADS", "32")
+            .env("OMP_NUM_THREADS", "32")
+            .env("OPENBLAS_NUM_THREADS", "32")
+            .env("MKL_NUM_THREADS", "32")
+            .output()
+            .unwrap();
+        assert!(!run.status.success());
+        assert!(String::from_utf8_lossy(&run.stderr).contains("GAZFLOW_ACCESS_FILE"));
+        let log = String::from_utf8_lossy(&run.stdout);
+        let pools = format!("workers={expected} slots={expected} rayon=1");
+        assert!(log.contains(&pools), "{log}");
+    }
 }

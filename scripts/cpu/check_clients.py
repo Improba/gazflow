@@ -39,7 +39,7 @@ def verified_budget(ids, limits, allowed, text, env):
     if "GAZFLOW_CPU_SHARE" in env or "GAZFLOW_CPU_QUOTA" in env:
         budget.verify(ids, limits, env)
     ceiling = min(len(ids), *limits)
-    workers = max(1, int(ceiling))
+    workers = budget.requested_workers(max(1, int(ceiling)), env.get("GAZFLOW_MAX_THREADS"))
     slots = min(workers, 2)
     expected = {"workers": workers, "slots": slots, "rayon": workers // slots,
                 "affinity_count": len(ids)}

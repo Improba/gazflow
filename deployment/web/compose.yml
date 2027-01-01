@@ -1,4 +1,4 @@
-# Déploiement sur un serveur. Copier .env.example en .env, puis :
+# For a web deployment, copy .env.example to .env and run
 #   docker compose up -d --build
 name: gazflow
 
@@ -9,6 +9,7 @@ services:
       dockerfile: deployment/web/Dockerfile
       args:
         GAZFLOW_BUILD_REVISION: ${GAZFLOW_BUILD_REVISION:-}
+        CARGO_BUILD_JOBS: ${CARGO_BUILD_JOBS:-1}
     restart: unless-stopped
     ports:
       - "${GAZFLOW_LISTEN:-127.0.0.1:3001}:3001"

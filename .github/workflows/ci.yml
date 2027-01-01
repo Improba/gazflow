@@ -16,6 +16,7 @@ permissions:
   contents: read
 
 env:
+  CARGO_BUILD_JOBS: "2"
   GAZFLOW_BUILD_REVISION: ${{ github.sha }}
 
 jobs:

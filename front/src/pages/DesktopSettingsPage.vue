@@ -15,11 +15,11 @@
             <q-toggle v-model="automatic" dark color="primary" class="q-mt-sm"
               :label="`Automatique, ${threads(settings.default_threads)} sur ${settings.available}`" />
             <q-input v-if="!automatic" v-model.number="chosen" type="number" dark outlined dense class="q-mt-sm"
-              label="Nombre maximal de threads" :min="1" :max="settings.available" step="1"
-              :rules="[valid]" :hint="`De 1 à ${settings.available}`" />
+              label="Nombre maximal de threads" :min="1" :max="settings.default_threads" step="1"
+              :rules="[valid]" :hint="`De 1 à ${settings.default_threads}`" />
             <p class="text-caption text-grey-4 q-mt-md q-mb-none">
-              Le réglage automatique laisse deux threads libres pour vos autres logiciels. La plupart des
-              calculs utilisent un seul thread : un maximum plus élevé accélère peu une étude isolée.
+              GazFlow utilise au maximum la moitié des threads disponibles, avec un minimum de 1 et
+              un plafond de 4. Vous pouvez réduire ce nombre. Les études simultanées se le partagent.
             </p>
           </q-card-section>
           <q-card-actions align="right">
@@ -67,8 +67,8 @@ const threads = (count: number) => count > 1 ? `${count} threads` : '1 thread';
 
 function valid(value: number | string): true | string {
   const count = Number(value);
-  return Number.isInteger(count) && count >= 1 && count <= (settings.value?.available ?? 1)
-    || `Entrez un nombre entier de 1 à ${settings.value?.available ?? 1}.`;
+  return Number.isInteger(count) && count >= 1 && count <= (settings.value?.default_threads ?? 1)
+    || `Entrez un nombre entier de 1 à ${settings.value?.default_threads ?? 1}.`;
 }
 
 async function attempt(action: () => Promise<void>) {

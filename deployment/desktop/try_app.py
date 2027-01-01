@@ -182,7 +182,6 @@ def main():
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     available = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count()
-    automatic = max(1, available - 2)
 
     environment = {**os.environ, "TAURI_AUTOMATION": "true", "TAURI_WEBVIEW_AUTOMATION": "true"}
     driver = subprocess.Popen([args.driver, f"--port={PORT}"], env=environment)
@@ -200,6 +199,11 @@ def main():
             refused(origin)
             print("Accès refusé hors de la fenêtre")
             budget = args.log.read_text("utf-8", errors="replace")
+            # A cgroup quota may further reduce the affinity seen by the driver.
+            reported = re.findall(r"\bavailable=(\d+)\b", budget)
+            assert reported and 1 <= int(reported[-1]) <= available, budget[-2000:]
+            available = int(reported[-1])
+            automatic = max(1, min(4, available // 2))
             assert re.search(rf"workers={automatic}\b", budget), budget[-2000:]
             print(f"Réglage automatique : {automatic} threads sur {available}")
             # La pointe déplace la pression d'entrée : le point vient d'IPOPT.
@@ -216,10 +220,10 @@ def main():
             window.click("Automatique")
             window.until("champ", """
               const field = document.querySelector('input[type=number]');
-              if (!field) return false;
+              if (!field || Number(field.max) !== arguments[0]) return false;
               Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(field, '1');
               field.dispatchEvent(new Event('input', { bubbles: true }));
-              return true;""")
+              return true;""", automatic)
             window.click("Appliquer et redémarrer le moteur")
             window.click("Redémarrer", ".q-dialog button")
             for _ in range(120):

@@ -19,9 +19,12 @@
 set -euo pipefail
 
 head_root=$(cd "$(dirname "$0")/.." && pwd)
-# Deux fils : la valeur par défaut du serveur sur le runner GitHub à 4 vCPU
-# (tous les processeurs visibles sauf deux), sans saturer la machine pendant la mesure.
-threads=${BENCH_THREADS:-2}
+# One host budget for both revisions, including older Compose configurations.
+threads=$(python3 -B "$head_root/scripts/cpu/budget.py" --benchmark-threads --threads "${BENCH_THREADS:-2}")
+bounded=(docker compose run --rm --no-deps -T
+    -e "CARGO_BUILD_JOBS=$threads" -e "RAYON_NUM_THREADS=$threads" -e RUST_TEST_THREADS=1
+    -e OMP_NUM_THREADS=1 -e OPENBLAS_NUM_THREADS=1 -e MKL_NUM_THREADS=1)
+echo "Criterion CPU limit: $threads"
 # Durées courtes : la répétition vient des tours alternés. Les groupes qui fixent
 # leurs propres durées (sparse_saddle) les gardent.
 read -r -a criterion <<<"${BENCH_CRITERION_ARGS:---warm-up-time 1 --measurement-time 2 --sample-size 50}"
@@ -39,9 +42,9 @@ prepare() {
         "$root/scripts/fetch-import-corpus.sh" || return 1
     fi
     (cd "$root" && docker compose build back) || return 1
-    (cd "$root" && docker compose run --rm --no-deps -T back \
+    (cd "$root" && "${bounded[@]}" back \
         cargo bench --locked --no-run -p gazflow-core --bench sparse_saddle --bench gas_eos) || return 1
-    (cd "$root" && docker compose run --rm --no-deps -T back \
+    (cd "$root" && "${bounded[@]}" back \
         cargo bench --locked --no-run -p gazflow-io --bench steady_gaslib) || return 1
 }
 
@@ -51,8 +54,7 @@ measure() {
     mkdir -p "$destination" || return 1
     destination=$(cd "$destination" && pwd) || return 1
     echo "--- Mesure : $root -> $destination ---"
-    local run=(docker compose run --rm --no-deps -T
-        -e "RAYON_NUM_THREADS=$threads" -e OMP_NUM_THREADS=1
+    local run=("${bounded[@]}"
         -e CRITERION_HOME=/measurements -v "$destination:/measurements" back)
     (cd "$root" && "${run[@]}" cargo bench --locked -p gazflow-core \
         --bench sparse_saddle --bench gas_eos -- --noplot "${criterion[@]}") || return 1

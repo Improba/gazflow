@@ -1,7 +1,8 @@
-//! Interactive and queued studies share a worker budget. Local mode only sizes
-//! the pools: GAZFLOW_MAX_THREADS, or every visible processor but two. In
-//! managed mode the launcher splits the host budget across cgroups and the
-//! inherited quota limits CPU time. Neither mode pins CPUs.
+//! Interactive and queued studies share a conservative worker budget.
+//! Local mode sizes the pools. Managed mode also enforces CPU time through
+//! the launcher's inherited cgroup quota. Neither mode pins CPUs.
+mod ceiling;
+
 #[cfg(target_os = "linux")]
 use anyhow::Context;
 use anyhow::{Result, ensure};
@@ -12,14 +13,30 @@ use std::path::Path;
 use std::{env, num::NonZeroUsize, process::Command};
 
 const NATIVE: [&str; 3] = ["OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"];
-/// Processors left to the rest of the machine unless a maximum is requested.
-const SPARE: usize = 2;
 
 #[derive(Clone, Copy, Debug, Default)]
 pub(super) struct Plan {
     pub workers: usize,
     pub slots: usize,
     pub rayon: usize,
+}
+
+/// One reservation for the shared Rayon pool and concurrent studies. Native
+/// libraries run on one thread within the active worker's reservation.
+fn split(
+    budget: usize,
+    maximum: Option<NonZeroUsize>,
+    requested_slots: usize,
+    requested_rayon: Option<usize>,
+) -> Plan {
+    let workers = maximum.map_or(budget, |n| n.get().min(budget));
+    let slots = workers.min(requested_slots.max(1));
+    let rayon = requested_rayon.unwrap_or(workers).clamp(1, workers / slots);
+    Plan {
+        workers,
+        slots,
+        rayon,
+    }
 }
 
 /// Sizes the pools of a machine or container used without the quota launcher.
@@ -29,22 +46,12 @@ fn local_plan(
     requested_slots: usize,
     requested_rayon: Option<usize>,
 ) -> Plan {
-    let available = available.max(1);
-    let workers = maximum.map_or_else(
-        || available.saturating_sub(SPARE).max(1),
-        |n| n.get().min(available),
-    );
-    let slots = workers.min(requested_slots.max(1));
-    // A study waits while its cells run in the shared pool, so at most
-    // slots - 1 other studies compute beside a fully busy pool.
-    let rayon = requested_rayon
-        .unwrap_or(workers)
-        .clamp(1, workers + 1 - slots);
-    Plan {
-        workers,
-        slots,
-        rayon,
-    }
+    split(
+        ceiling::local_workers(available),
+        maximum,
+        requested_slots,
+        requested_rayon,
+    )
 }
 
 /// Splits a quota already enforced by the launcher, given the host capacity.
@@ -63,26 +70,19 @@ fn managed_plan(
         "invalid CPU quota"
     );
     ensure!(host.is_finite() && host > 0.0, "invalid host capacity");
-    let cap = if host < 2.0 {
-        host / 2.0
-    } else {
-        (host / 2.0).floor().min(4.0)
-    };
+    let cap = ceiling::quota(host);
     // The launcher measured host capacity before imposing the quota.
     // A wide affinity mask still lets Linux schedule on any allowed CPU.
     let quota = quota
         .filter(|&q| q <= cap)
         .context("inherited CPU quota missing or above the declared host budget")?;
-    let workers = ((affinity as f64).min(quota) as usize)
-        .max(1)
-        .min(maximum.map_or(usize::MAX, NonZeroUsize::get));
-    let slots = workers.min(requested_slots.max(1));
-    let rayon = requested_rayon.max(1).min(workers / slots);
-    Ok(Plan {
-        workers,
-        slots,
-        rayon,
-    })
+    let budget = ((affinity as f64).min(quota) as usize).max(1);
+    Ok(split(
+        budget,
+        maximum,
+        requested_slots,
+        Some(requested_rayon),
+    ))
 }
 
 #[cfg(target_os = "linux")]
@@ -178,7 +178,7 @@ fn managed(
     maximum: Option<NonZeroUsize>,
     slots: usize,
     rayon: Option<usize>,
-) -> Result<Plan> {
+) -> Result<(Plan, usize)> {
     use std::fs;
     let root = Path::new("/sys/fs/cgroup");
     ensure!(
@@ -207,11 +207,11 @@ fn managed(
         rayon.unwrap_or(4),
     )?;
     ensure!(affinity()? == ids, "CPU affinity changed during startup");
-    Ok(plan)
+    Ok((plan, ids.len()))
 }
 
 #[cfg(not(target_os = "linux"))]
-fn managed(_: f64, _: Option<NonZeroUsize>, _: usize, _: Option<usize>) -> Result<Plan> {
+fn managed(_: f64, _: Option<NonZeroUsize>, _: usize, _: Option<usize>) -> Result<(Plan, usize)> {
     anyhow::bail!("CPU enforcement requires Linux cgroup v2")
 }
 
@@ -228,9 +228,15 @@ fn reserve() -> Result<Plan> {
     let slots = gazflow_server::api::max_concurrent_simulations_from_env();
     // The standard library combines affinity with cgroup v1 or v2 quotas.
     let available = std::thread::available_parallelism()?.get();
-    let allocation = match declared {
+    let (allocation, affinity_count) = match declared {
         Some(host) => managed(host, maximum, slots, requested)?,
-        None => local_plan(available, maximum, slots, requested),
+        None => {
+            #[cfg(target_os = "linux")]
+            let count = affinity().map_or(available, |ids| ids.len());
+            #[cfg(not(target_os = "linux"))]
+            let count = available;
+            (local_plan(available, maximum, slots, requested), count)
+        }
     };
     rayon::ThreadPoolBuilder::new()
         .num_threads(allocation.rayon)
@@ -244,7 +250,8 @@ fn reserve() -> Result<Plan> {
         workers = allocation.workers,
         slots = allocation.slots,
         rayon = allocation.rayon,
-        affinity_count = available,
+        affinity_count,
+        available,
         maximum = ?maximum,
         declared = ?declared,
         mode = ?mode,

@@ -13,7 +13,7 @@ services:
       - ./back:/app/back               # espace de travail Cargo et données locales
       - ./docs:/app/docs               # documentation et corpus de validation
       - ./scripts:/app/scripts:ro
-      - ./front/src/fixtures/gaslib11:/app/front/src/fixtures/gaslib11:ro
+      - ./front/src/fixtures:/app/front/src/fixtures:ro
       - cargo-registry:/usr/local/cargo/registry
       - cargo-git:/usr/local/cargo/git
       - back-target:/app/back/target   # cache de compilation
@@ -21,8 +21,15 @@ services:
       - RUST_LOG=info
       - GAZFLOW_BUILD_REVISION=${GAZFLOW_BUILD_REVISION:-}
       - CARGO_HOME=/usr/local/cargo
+      # Keep direct builds and tests serial unless a launcher assigns a share.
+      - CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS:-1}
+      - RUST_TEST_THREADS=1
+      - RAYON_NUM_THREADS=1
       - OMP_NUM_THREADS=1
-      # Vide : tous les threads visibles sauf 2. Se règle dans .env.
+      - OPENBLAS_NUM_THREADS=1
+      - MKL_NUM_THREADS=1
+      # Empty uses half the visible CPUs, rounded down and clamped to 1..4.
+      # Set a lower limit in .env to reserve more for other workloads.
       - GAZFLOW_MAX_THREADS=${GAZFLOW_MAX_THREADS:-}
       # Le proxy du front réécrit l’en-tête Host en back:3001. Garder « back »
       # dans la liste si on la change (voir deployment/README.md).

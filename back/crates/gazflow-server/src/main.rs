@@ -16,8 +16,9 @@ mod stock;
 const HELP: &str = "GazFlow | Études de réseau gazier
 
   gazflow-back                       Démarrer le service HTTP
-                                     GAZFLOW_MAX_THREADS borne les fils de calcul,
-                                     par défaut tous les processeurs sauf deux
+                                     Calcul local et serveur, 4 fils au maximum,
+                                     moitié des processeurs visibles, minimum 1.
+                                     GAZFLOW_MAX_THREADS peut réduire ce plafond.
   gazflow-back run fichier.json      Calculer une étude locale
   gazflow-back run -                 Lire la même étude sur l’entrée standard
   gazflow-back stock fichier.json    Rétablir le stock à l’horizon et vérifier

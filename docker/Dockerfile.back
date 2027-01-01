@@ -16,7 +16,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # cargo-watch pour le hot-reload en dev.
 # --locked force l'utilisation du Cargo.lock du crate pour eviter
 # des resolutions de dependances incompatibles avec cette toolchain.
-RUN rustup component add clippy && cargo install cargo-watch --locked
+RUN rustup component add clippy && cargo install cargo-watch --locked --jobs 1
 
 WORKDIR /app/back
 
@@ -26,4 +26,6 @@ WORKDIR /app/back
 EXPOSE 3001
 
 # IPOPT est le chercheur NoVa derrière le contrat compact (feature nlp-ipopt).
-CMD ["cargo", "watch", "-x", "run -p gazflow-server --features nlp-ipopt --bin gazflow-back"]
+# Compose keeps direct tests serial. Let the interactive server size its own
+# Rayon pool from the machine capacity and GAZFLOW_MAX_THREADS.
+CMD ["env", "-u", "RAYON_NUM_THREADS", "cargo", "watch", "-x", "run -p gazflow-server --features nlp-ipopt --bin gazflow-back"]

@@ -293,6 +293,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--assemble-only", action="store_true", help="préparer desktop/resources sans installateur")
     args = parser.parse_args()
+    # Limit the engine, window and Tauri packaging builds on a workstation.
+    os.environ.setdefault("CARGO_BUILD_JOBS", "1")
     work = Path(os.environ.get("GAZFLOW_DESKTOP_WORK", ROOT / "desktop" / "work"))
     work.mkdir(parents=True, exist_ok=True)
     assemble(work)

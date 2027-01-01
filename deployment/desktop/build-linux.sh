@@ -10,6 +10,7 @@ docker run --rm --init \
   -v gazflow-desktop-cargo:/usr/local/cargo/registry \
   -v gazflow-desktop-target:/target \
   -e GAZFLOW_BUILD_REVISION="${GAZFLOW_BUILD_REVISION:-$(git -C "$root" rev-parse HEAD)}" \
+  -e CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-1}" \
   -e CARGO_BUILD_TARGET_DIR=/target \
   -e OWNER="$(id -u):$(id -g)" \
   gazflow-desktop-build bash -c '

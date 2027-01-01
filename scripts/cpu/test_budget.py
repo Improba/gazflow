@@ -12,7 +12,7 @@ import check_clients
 
 class TestBudget(unittest.TestCase):
     def test_two_commands_share_the_cap_without_a_cpuset(self):
-        for count, shares in ((1, (.5,)), (2, (1,)), (4, (1, 1)), (6, (2, 1)), (22, (2, 2))):
+        for count, shares in ((1, (.5,)), (2, (1,)), (4, (1, 1)), (6, (2, 1)), (22, (2, 2)), (32, (2, 2))):
             ids = list(range(count))
             self.assertEqual(budget.shares(count), shares)
             self.assertEqual(sum(shares), budget.allocation(count))
@@ -32,6 +32,40 @@ class TestBudget(unittest.TestCase):
         self.assertEqual(plan["cpus"], 1)
         self.assertEqual(plan["environment"]["RAYON_NUM_THREADS"], "1")
         self.assertEqual(plan["environment"]["GAZFLOW_MAX_CONCURRENT_SIMULATIONS"], "1")
+
+    def test_maximum_only_reduces_the_quota_and_all_worker_groups(self):
+        ids = list(range(32))
+        for value, expected in [(None, 2), ("  ", 2), ("32", 2), (" 1 ", 1)]:
+            plan = budget.allocate(ids, [], 32, 32, 32, maximum=value)
+            self.assertEqual(plan["cpus"], expected)
+            env = plan["environment"]
+            self.assertEqual(env["CARGO_BUILD_JOBS"], str(expected))
+            self.assertEqual(env["GAZFLOW_MAX_CONCURRENT_SIMULATIONS"], str(expected))
+            self.assertEqual(env["RAYON_NUM_THREADS"], "1")
+            budget.verify(ids, [expected], dict(env, GAZFLOW_MAX_THREADS=value))
+        for value in ["0", "-1", "3.5", "all", "1_0", "++1"]:
+            with self.assertRaises(ValueError):
+                budget.allocate(ids, [], 32, 32, 32, maximum=value)
+        env = budget.allocate(ids, [], 32, 2, 32)["environment"]
+        with self.assertRaises(ValueError):
+            budget.verify(ids, [2], dict(env, GAZFLOW_MAX_THREADS="1"))
+        with self.assertRaises(ValueError):
+            budget.allocate(ids, [float("nan")], 32, 2, 32)
+
+    def test_benchmark_cap_applies_even_to_baseline_builds(self):
+        with (patch.object(budget.sys, "platform", "linux"),
+              patch.object(budget.Path, "is_file", return_value=True),
+              patch.object(budget, "observe", return_value=(list(range(32)), [])) as observe):
+            self.assertEqual(budget.benchmark_threads(32, "32"), 4)
+            self.assertEqual(budget.benchmark_threads(2, "1"), 1)
+            self.assertEqual(budget.benchmark_threads(2, None), 2)
+            observe.return_value = (list(range(32)), [3, 5])
+            self.assertEqual(budget.benchmark_threads(32, None), 1)
+            observe.return_value = (list(range(32)), [1.5])
+            with self.assertRaises(ValueError):
+                budget.benchmark_threads(32, None)
+        with patch.object(budget.sys, "platform", "darwin"):
+            self.assertEqual(budget.benchmark_threads(32, None), 1)
 
     def test_ancestor_and_local_reserve(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -110,6 +144,11 @@ class TestBudget(unittest.TestCase):
         line = 'Budget CPU vérifié workers=2 slots=2 \x1b[3mrayon\x1b[0m=1 affinity_count=22 mode="quota"'
         verify = check_clients.verified_budget
         self.assertEqual(verify(ids, [2], set(ids), line, env), 2)
+        manual = {"GAZFLOW_CPU_HOST_CAPACITY": "22", "GAZFLOW_MAX_THREADS": "1"}
+        capped = line.replace("workers=2 slots=2", "workers=1 slots=1")
+        self.assertEqual(verify(ids, [2], set(ids), capped, manual), 2)
+        with self.assertRaises(ValueError):
+            verify(ids, [2], set(ids), line, manual)
         for limits, allowed, report in [([], set(ids), line), ([4], set(ids), line),
                                         ([2], {0, 1}, line), ([2], set(ids), line.replace("=1 ", "=10 "))]:
             with self.assertRaises(ValueError):
@@ -120,10 +159,10 @@ class TestBudget(unittest.TestCase):
         from io import StringIO
         import json
 
-        with (patch.object(budget, "observe", return_value=(list(range(6)), [])),
+        with (patch.object(budget, "observe", return_value=(list(range(32)), [])),
               patch.object(budget, "available_share", return_value=nullcontext((1, "second"))),
               patch.object(budget.subprocess, "check_output",
-                           return_value=b'{"services":{"back":{"image":"local"}}}'),
+                           return_value=b'{"services":{"back":{"image":"local","environment":{"GAZFLOW_MAX_THREADS":"1"}}}}'),
               patch.object(budget.subprocess, "run") as run,
               patch.object(budget.sys, "argv", ["budget.py", "--", "test"]),
               redirect_stderr(StringIO())):
