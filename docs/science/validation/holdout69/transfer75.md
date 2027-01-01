@@ -65,7 +65,12 @@ python3 -B scripts/cpu/budget.py --workers 1 -- env GAZFLOW_TRANSFER75=1 \
 python3 -B docs/science/validation/holdout69/loop.py /tmp/transfer75.log
 ```
 
-The archive keeps only lines beginning with `A75`. The default Rust
-test checks the signed transformations and the known scaling
-counterexample. The [offline tests](test_loop.py) also check the initial
-reflection at two pressure ports, invalid inputs and the archived verdict.
+The archive keeps only lines beginning with `A75`. The [offline tests](test_loop.py)
+verify the input and output fingerprints, both historical scaling failures,
+the interrupted run and the analytical verdict. They also check reflection
+at two pressure ports, an exact solution and invalid inputs.
+
+The [live regression tests](../../../testing/regression77.md) allow smaller
+errors and a completed 10⁻¹¹ comparison. The `pass` field still reports the
+original invariance criteria. An `A75_STOP` line records missing evidence.
+Read the analytical score separately, even when the Rust tests succeed.

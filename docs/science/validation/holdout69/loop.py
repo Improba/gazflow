@@ -43,15 +43,23 @@ def score(data, rows, hz=8):
     for i, ((p, q, m), (t, pressures, flows, mass)) in enumerate(zip(exact, rows)):
         if (t != i/hz or pressures.keys() != p.keys() or flows.keys() != edges.keys()
                 or any(pressures[n] != fixed[n] for n in fixed)
-                or not math.isfinite(mass) or mass <= 0):
+                or not all(acoustics.positive(x) for x in [mass, *pressures.values()])):
             raise ValueError("incompatible sample")
         mass_error = max(mass_error, abs(mass-m))
         for node in p.keys() - fixed.keys():
             series.setdefault(("Pa", node), []).append((p[node], pressures[node]-3e6))
+        # A prescribed leaf flow has no free signal to score. Still validate
+        # every port and compare the net flow with the imposed injection.
+        residual = dict.fromkeys(p, 0.)
         for pipe, ends in edges.items():
-            for node, value in zip(ends, flows[pipe], strict=True):
+            for node, value, sign in zip(ends, flows[pipe], (1, -1), strict=True):
+                if type(value) not in (int, float) or not math.isfinite(value):
+                    raise ValueError("invalid port flow")
+                residual[node] += sign * (value - q[pipe, node])
                 if degree.get(node) != 1:
                     series.setdefault(("kg/s", pipe, node), []).append((q[pipe, node], value))
+        if not all(abs(residual[n]) <= 1e-8 for n in p.keys() - fixed.keys()):
+            raise ValueError("nodal balance defect")
     worst = {"Pa": 0., "kg/s": 0.}
     error = overshoot = 0.
     failed = []

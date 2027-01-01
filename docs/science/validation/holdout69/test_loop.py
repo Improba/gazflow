@@ -32,10 +32,17 @@ class GraphReference(unittest.TestCase):
                 list(acoustics.solve(pipes, {"s"}, loads, hz=1, c=400, p0=3e6))
 
     def test_loop_trajectory_and_fixed_verdict(self):
-        data = json.loads((loop.HERE / "loop75.json").read_text())
+        source = (loop.HERE / "loop75.json").read_bytes()
+        self.assertEqual(hashlib.sha256(source).hexdigest(),
+                         "4d59f5a4cee5fabf0152c1996a895360e728ac1e7f9ce4f752496db0b13394f4")
+        data = json.loads(source)
         archive = (loop.HERE / "loop75.txt").read_bytes()
         self.assertEqual(hashlib.sha256(archive).hexdigest(),
                          "5941fb1308ceac85665a58efc32c26075da9d69a124622d6c5ccf0c5ef9e773d")
+        scaled = [line for line in archive.splitlines() if b"scale: true } 1e-8 " in line]
+        self.assertEqual(len(scaled), 2)
+        self.assertTrue(all(line.endswith(b"pass=false") for line in scaled))
+        self.assertIn(b"A75_STOP 1e-11 step_budget 9.892782380086391", archive.splitlines())
         rows = [json.loads(line[4:]) for line in archive.splitlines() if line.startswith(b"A75 ")]
         verdict = loop.score(data, rows)
         self.assertFalse(verdict["passed"])
@@ -65,3 +72,20 @@ class GraphReference(unittest.TestCase):
                 self.assertAlmostEqual(pressure, other_p[node])
             for port, flow in q.items():
                 self.assertAlmostEqual(flow, -other_q[port])
+
+    def test_exact_loop_passes_but_invalid_ports_do_not(self):
+        data = json.loads((loop.HERE / "loop75.json").read_text())
+        rows = []
+        for i, (p, q, m) in enumerate(loop.reference(data, 8)):
+            flows = {e["id"]: [q[e["id"], e[end]] for end in ("from", "to")]
+                     for e in data["network"]["edges"]}
+            rows.append([i/8, {n: 3e6 + x for n, x in p.items()}, flows, m])
+        self.assertTrue(loop.score(data, rows)["passed"])
+        for pipe, values in [("takeoff", [0., math.nan]), ("service-2", [0., .01]),
+                             ("diagonal", [.01, 0.]), ("return", [0.])]:
+            ports = rows[0][2]
+            original = ports[pipe]
+            ports[pipe] = values
+            with self.subTest(pipe=pipe), self.assertRaises(ValueError):
+                loop.score(data, rows)
+            ports[pipe] = original

@@ -93,19 +93,67 @@ fn solve(input: &Value, change: Change, tolerance: f64) -> Result<Experiment, St
     hydraulic.max_cell_length_m = Some(25.);
     let config = TransientConfig::new(hydraulic);
     let mut study = acoustic_study(&network, &schedule, &config, 0.125, 10.);
+    assert_eq!(study.solver.relative_tolerance, 1e-8);
     study.solver.relative_tolerance = tolerance;
     let mut result = study.run(budget(80));
-    let run = result.runs.pop().ok_or(result.stop)?;
+    if result.runs.is_empty() {
+        return Err(result.stop);
+    }
+    assert_eq!(result.runs.len(), 1);
+    assert!(matches!(result.stop, Stop::RunBudget), "{:?}", result.stop);
+    let run = result.runs.pop().unwrap();
     assert_eq!(run.series.samples.len(), 80);
     assert_eq!(run.series.accepted_steps, 80);
     assert!(run.series.step_reductions.is_empty());
     let initial_mass = run.initial.linepack_kg(&network).unwrap();
-    Ok(Experiment {
+    let experiment = Experiment {
         run,
         nodes,
         pipes,
         initial_mass,
-    })
+    };
+    // Validate each completed run, even if its partner later exhausts the budget.
+    assert_eq!(experiment.run.cells.len(), experiment.pipes.len());
+    for edge in input["network"]["edges"].as_array().unwrap() {
+        let id = &experiment.pipes[edge["id"].as_str().unwrap()].0;
+        assert_eq!(
+            experiment.run.cells[id] as f64 * 25.,
+            edge["length_m"].as_f64().unwrap()
+        );
+    }
+    for (time, state, stock) in states(&experiment) {
+        assert!(stock.is_finite() && stock > 0.);
+        assert_eq!(state.pressure_pa_abs.len(), experiment.nodes.len());
+        assert_eq!(state.pipes.len(), experiment.pipes.len());
+        assert_eq!(state.pressure_pa_abs[&experiment.nodes["north"]], 3e6);
+        let conditions = schedule.sample(time).unwrap();
+        let mut balance = BTreeMap::<&str, f64>::new();
+        for element in &network.elements {
+            let link = element.link();
+            let line = &state.pipes[&link.id];
+            assert_eq!(line.len(), experiment.run.cells[&link.id] + 1);
+            assert!(line.iter().all(|p| p.pressure_pa_abs.is_finite()
+                && p.pressure_pa_abs > 0.
+                && p.mass_flow_kg_s.is_finite()));
+            *balance.entry(&link.from).or_default() += line[0].mass_flow_kg_s;
+            *balance.entry(&link.to).or_default() -= line.last().unwrap().mass_flow_kg_s;
+        }
+        for (node, net_flow) in balance {
+            let pressure = state.pressure_pa_abs[node];
+            assert!(pressure.is_finite() && pressure > 0.);
+            if !conditions.pressure_pa_abs.contains_key(node) {
+                let imposed = conditions
+                    .mass_injection_kg_s
+                    .get(node)
+                    .map_or(0., |q| q.kg_per_second());
+                assert!(
+                    (net_flow - imposed).abs() <= 1e-8,
+                    "{change:?} {node} {time}"
+                );
+            }
+        }
+    }
+    Ok(experiment)
 }
 
 fn states(e: &Experiment) -> impl Iterator<Item = (f64, &TransientState, f64)> {
@@ -181,16 +229,7 @@ fn acoustic_loop_preserves_physics_under_relabelling_reversal_and_scaling() {
                 within_budget(maxima)
             );
         }
-        // Both scaling trials are recorded counterexamples at the default
-        // tolerance. Detect drift in their classification in either direction.
-        assert_eq!(
-            within_budget(maxima),
-            !change.scale,
-            "{change:?} {maxima:?}"
-        );
-        if change.scale {
-            assert!(maxima[0] <= 1e-3 && maxima[1] > 1e-8 && maxima[2] > 1e-7);
-        }
+        assert!(no_regression(maxima, change.scale), "{change:?} {maxima:?}");
     }
     for tolerance in [1e-10, 1e-11] {
         let baseline = solve(&data, identity, tolerance).unwrap();
@@ -200,7 +239,7 @@ fn acoustic_loop_preserves_physics_under_relabelling_reversal_and_scaling() {
         };
         let changed = match solve(&data, change, tolerance) {
             Ok(x) => x,
-            Err(Stop::StepBudget { time_s }) if tolerance == 1e-11 && time_s < 10. => {
+            Err(Stop::StepBudget { time_s }) if known_shortfall(tolerance, time_s) => {
                 if emit {
                     println!("A75_STOP {tolerance:e} step_budget {time_s}");
                 }
@@ -217,7 +256,51 @@ fn acoustic_loop_preserves_physics_under_relabelling_reversal_and_scaling() {
 }
 
 fn within_budget(maxima: [f64; 3]) -> bool {
-    maxima[0] <= 1e-3 && maxima[1] <= 1e-8 && maxima[2] <= 1e-7
+    bounded(maxima, [1e-3, 1e-8, 1e-7])
+}
+
+fn bounded(maxima: [f64; 3], limits: [f64; 3]) -> bool {
+    maxima
+        .into_iter()
+        .zip(limits)
+        .all(|(x, limit)| (0.0..=limit).contains(&x))
+}
+
+// Only the two default-tolerance scaling trials have a historical miss.
+// The outward-rounded observations in protocol75.md are regression ceilings.
+fn no_regression(maxima: [f64; 3], scaled_at_default: bool) -> bool {
+    if scaled_at_default {
+        bounded(maxima, [0.000358, 1.5172e-7, 1.3626e-7])
+    } else {
+        within_budget(maxima)
+    }
+}
+
+fn known_shortfall(tolerance: f64, time_s: f64) -> bool {
+    tolerance == 1e-11 && (9.89278238..10.).contains(&time_s)
+}
+
+#[test]
+fn transfer_limits_distinguish_improvement_from_a_regression_or_an_invalid_pair() {
+    let archived = [0.000358, 1.5172e-7, 1.3626e-7];
+    let improved = [0., 1e-8, 1e-7];
+    assert!(!within_budget(archived));
+    assert!(no_regression(archived, true));
+    assert!(!no_regression(archived, false));
+    assert!(no_regression(improved, true) && within_budget(improved));
+    assert!(no_regression([0., 1e-8, archived[2]], true));
+    for i in 0..3 {
+        for bad in [archived[i] * 1.01, -1., f64::NAN, f64::INFINITY] {
+            let mut observed = [0.; 3];
+            observed[i] = bad;
+            assert!(!no_regression(observed, true));
+        }
+    }
+    assert!(known_shortfall(1e-11, 9.892782380086391));
+    assert!(!known_shortfall(1e-10, 9.9));
+    for invalid in [0., 9.89278, 10., f64::NAN, f64::INFINITY] {
+        assert!(!known_shortfall(1e-11, invalid));
+    }
 }
 
 fn compare(baseline: &Experiment, changed: &Experiment, change: Change) -> [f64; 3] {

@@ -182,6 +182,7 @@ fn errors(run: &Replay, reference: &Replay) -> [f64; 3] {
         let a = read(run);
         let b = read(reference);
         for i in 0..3 {
+            assert!(a[i].is_finite() && b[i].is_finite());
             maxima[i] = maxima[i].max((a[i] - b[i]).abs());
         }
     }
@@ -199,6 +200,7 @@ fn front_metrics(run: &Replay) -> f64 {
     let mut peak = 0.0_f64;
     for s in &run.series.samples {
         let q = s.values.state.pipes["line"][0].mass_flow_kg_s;
+        assert!(q.is_finite());
         let exact = (0.5 * (s.time_s - flight)).clamp(0., 4.);
         error = error.max((q - exact).abs());
         peak = peak.max(q);
@@ -260,15 +262,6 @@ fn ramp_selects_one_pipe_and_reduces_the_common_time_errors() {
     assert_eq!(fine.cells["line"], 8);
     assert_eq!(fine.cells["side"], 1);
     assert!(fine.initial_floor_s < base.initial_floor_s);
-    for r in [base, fine, &reference.runs[0]] {
-        assert_eq!(r.initial.cumulative_boundary_mass_kg, 0.);
-        for s in &r.series.samples {
-            for (id, &count) in &r.cells {
-                assert_eq!(s.values.state.pipes[id].len(), count + 1);
-            }
-            assert!(s.values.state.cumulative_balance_error_kg.abs() < 1e-7);
-        }
-    }
     // Independent axes. Refine the space grid at 2 s, then time at 500 m.
     let space = run(
         &net,
@@ -283,9 +276,40 @@ fn ramp_selects_one_pipe_and_reduces_the_common_time_errors() {
         },
     );
     assert!(matches!(space.stop, Stop::RunBudget), "{:?}", space.stop);
-    let inlet = [base, &space.runs[0], fine, &reference.runs[0]].map(front_metrics);
-    // Keep the counterexample: space alone can worsen the sampled peak error.
-    assert!(inlet[1] > inlet[0]);
+    let runs = [base, &space.runs[0], fine, &reference.runs[0]];
+    for (r, cells, steps) in [
+        (runs[0], 4, 12),
+        (runs[1], 8, 12),
+        (runs[2], 8, 24),
+        (runs[3], 32, 96),
+    ] {
+        assert_eq!(r.cells["line"], cells);
+        assert_eq!(r.series.accepted_steps, steps);
+        assert_eq!(r.series.samples.len(), steps);
+        assert!(r.series.step_reductions.is_empty());
+        assert_eq!(r.initial.cumulative_boundary_mass_kg, 0.);
+        for (i, s) in r.series.samples.iter().enumerate() {
+            assert_eq!(s.time_s, (i + 1) as f64 * 24. / steps as f64);
+            assert_eq!(s.integrator, Integrator::ImplicitEuler);
+            for (id, &count) in &r.cells {
+                assert_eq!(s.values.state.pipes[id].len(), count + 1);
+            }
+            assert!(s.values.linepack_balance_error_kg.abs() < 1e-7);
+            assert!(s.values.state.cumulative_balance_error_kg.abs() < 1e-7);
+        }
+    }
+    let inlet = runs.map(front_metrics);
+    // The increase at fixed step belongs to the adaptation57.md record.
+    // Bound each error at the precision of the published table, in kg/s.
+    for (error, recorded) in inlet
+        .into_iter()
+        .zip([0.781050, 0.795407, 0.543981, 0.299167])
+    {
+        assert!(
+            error <= recorded + 0.5e-6,
+            "inlet error {error} vs {recorded}"
+        );
+    }
     assert!(inlet[3] < inlet[2] && inlet[2] < inlet[0]);
     let a = errors(base, &reference.runs[0]);
     let b = errors(fine, &reference.runs[0]);
