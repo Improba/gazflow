@@ -139,6 +139,48 @@ enum Grids {
     Followup,
 }
 
+fn acoustic_study<'a>(
+    network: &'a Network,
+    schedule: &'a BoundarySchedule,
+    config: &'a TransientConfig<'a>,
+    dt: f64,
+    duration_s: f64,
+) -> RefinementStudy<'a> {
+    RefinementStudy {
+        network,
+        schedule,
+        config,
+        model: ModelOptions {
+            eos: EosModel::IdealGas,
+            convective_term: false,
+            pipe_storage: PipeStorage::Isothermal,
+            ..Default::default()
+        },
+        solver: SolverOptions {
+            integrator: Integrator::TrBdf2,
+            step_control: StepControl {
+                adaptive: false,
+                min_seconds: 0.001,
+                max_seconds: dt,
+                ..Default::default()
+            },
+            ..Default::default()
+        },
+        duration_s,
+    }
+}
+
+fn budget(max_steps_per_run: usize) -> RefinementPolicy {
+    RefinementPolicy {
+        pressure_pa: 5.,
+        flow_kg_s: 0.001,
+        mole_fraction: 0.01,
+        max_cells: 1024,
+        max_runs: 1,
+        max_steps_per_run,
+    }
+}
+
 fn campaign(id: &str, tree: &Tree, knots: &[[f64; 4]], grids: Grids) {
     let network = network(tree);
     let schedule = schedule(knots);
@@ -160,41 +202,13 @@ fn campaign(id: &str, tree: &Tree, knots: &[[f64; 4]], grids: Grids) {
         hydraulic.max_cell_length_m = Some(dx);
         hydraulic.friction = Some(PipeFriction::Frictionless);
         let config = TransientConfig::new(hydraulic);
-        let study = RefinementStudy {
-            network: &network,
-            schedule: &schedule,
-            config: &config,
-            model: ModelOptions {
-                eos: EosModel::IdealGas,
-                convective_term: false,
-                pipe_storage: PipeStorage::Isothermal,
-                ..Default::default()
-            },
-            solver: SolverOptions {
-                integrator: Integrator::TrBdf2,
-                step_control: StepControl {
-                    adaptive: false,
-                    min_seconds: 0.001,
-                    max_seconds: dt,
-                    ..Default::default()
-                },
-                ..Default::default()
-            },
-            duration_s: 20.,
-        };
+        let study = acoustic_study(&network, &schedule, &config, dt, 20.);
         assert_eq!(study.solver.relative_tolerance, 1e-8);
-        let result = study.run(RefinementPolicy {
-            pressure_pa: 5.,
-            flow_kg_s: 0.001,
-            mole_fraction: 0.01,
-            max_cells: 1024,
-            max_runs: 1,
-            max_steps_per_run: if matches!(grids, Grids::Followup) {
-                640
-            } else {
-                320
-            },
-        });
+        let result = study.run(budget(if matches!(grids, Grids::Followup) {
+            640
+        } else {
+            320
+        }));
         let floor = dx / (800. * (1. - std::f64::consts::FRAC_1_SQRT_2));
         if dt <= floor {
             assert!(result.runs.is_empty());
@@ -288,3 +302,6 @@ fn run(grids: Grids) {
         }
     }
 }
+
+#[path = "support/acoustic_transfer.rs"]
+mod transfer;

@@ -16,6 +16,10 @@ propagates waves through every junction by the physical travel delay
 and includes all reflections. The test uses no operating measurements,
 friction, active stations or thermal relaxation.
 
+The [loop experiment](transfer75.md) uses a separate graph with two paths.
+It tests invariance under renaming, reordering and pipe reversal, and
+records the response to scaling all injections.
+
 ## Original results
 
 The table gives maxima over all 320 step ends at 12.5 m and 62.5 ms.

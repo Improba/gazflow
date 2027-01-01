@@ -80,3 +80,13 @@ comparison must remain visible even if both individual runs succeed.
   The report records the exposed CPU description, affinity, visible cgroup
   quota, kernel, compiler and binary digest. Unit tests exercise malformed
   reports, mismatched host labels and missing hosts. Single-machine repeats only test reproducibility on that host.
+
+## Follow-up 75, transfer beyond trees
+
+The [loop protocol](../science/validation/holdout69/protocol75.md) tests
+whether representation affects the result. The [measurements](../science/validation/holdout69/transfer75.md)
+separate orientation, renaming, storage order and amplitude. The same
+analytical solver now uses explicit graph endpoints for both the original
+trees and the cycle. Preserving orientation invariance cannot certify
+a pulse or the inventory. Keep the 10⁻¹¹ interrupted run separate from
+the completed 10⁻¹⁰ comparison.

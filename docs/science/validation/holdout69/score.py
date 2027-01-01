@@ -3,6 +3,7 @@ import argparse
 import gzip
 import json
 import math
+import acoustics
 from pathlib import Path
 
 CASES = json.loads(Path(__file__).with_name("cases.json").read_text())
@@ -28,36 +29,13 @@ def injection(knots, time):
 
 def reference(tree, knots, hz=HZ):
     """Pressure excursions and oriented end flows, with all return paths."""
-    admittance = {e: math.pi*d*d/(4*C) for e, (_, d) in tree.items()}
-    delays = {e: length*hz/C for e, (length, _) in tree.items()}
-    require(all(t > 0 and t.is_integer() for t in delays.values()), "off-grid delay")
-    ports = {n: [e for e in tree if n in e] for n in sorted(set("".join(tree)))}
-    mass = sum(admittance[e]*length*P0/C for e, (length, _) in tree.items())
-    previous = 0
-    waves, result = [], []
-    for i in range(20*hz+1):
-        loads = injection(knots, i/hz)
-        outgoing, signals = {}, {}
-        for node, edges in ports.items():
-            incoming = {}
-            for e in edges:
-                other = e[1] if node == e[0] else e[0]
-                j = i - int(delays[e])
-                incoming[e] = waves[j][other, e] if j >= 0 else 0
-            pressure = 0
-            if node != "s":
-                reflected = sum(2*admittance[e]*incoming[e] for e in edges)
-                pressure = (loads.get(node, 0) + reflected) / sum(admittance[e] for e in edges)
-                signals[node] = pressure
-            for e in edges:
-                outgoing[node, e] = pressure - incoming[e]
-                outward = admittance[e]*(pressure - 2*incoming[e])
-                if node not in loads:
-                    signals[e + "." + node] = outward if node == e[0] else -outward
-        waves.append(outgoing)
-        total = sum(loads.values()) + signals["sj.s"]
-        mass += (previous + total)/(2*hz)
-        previous = total
+    # Only the historical file adapter knows the compact two-letter names.
+    pipes = [(e, e[0], e[1], length, d) for e, (length, d) in tree.items()]
+    injections = (injection(knots, i/hz) for i in range(20*hz+1))
+    result = []
+    for pressure, flows, mass in acoustics.solve(pipes, {"s"}, injections, hz=hz, c=C, p0=P0):
+        signals = {n: p for n, p in pressure.items() if n != "s"}
+        signals.update({e + "." + n: q for (e, n), q in flows.items() if n not in "abc"})
         result.append((signals, mass))
     return result
 
