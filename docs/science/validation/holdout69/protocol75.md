@@ -31,3 +31,13 @@ and overshoot limits and 0.001 kg absolute inventory criterion. Include
 every free node and every free pipe end, including supply. This single grid
 cannot establish convergence. Preserve the result even if the invariance
 tests pass and the analytical comparison fails.
+
+## Follow-up declared after the first scaling failure
+
+Representation changes passed. Scaling at the default relative Newton
+tolerance gave maxima of 0.000358 Pa, 1.5172 × 10⁻⁷ kg/s and 1.3626 × 10⁻⁷ kg.
+Keep these as a counterexample. Compare the scaled solution to a fresh
+unscaled run at each of 10⁻¹⁰ and 10⁻¹¹, retaining the same time and
+space discretization, continuity tolerance and invariant thresholds.
+Isolate scaling also without representation changes on the original grid.
+No new physical model or production default follows from this test.
