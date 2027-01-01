@@ -832,6 +832,7 @@ def inventory_table():
 def check_tables(write):
     count = 0
     for path, blocks in [
+        *public_passages(ROOT),
         (INVENTORY / "grilles.md", [("recharge", inventory_table)]),
         (VESSEL / "README.md", [("cuves", vessel_table)]),
         (VESSEL / "etude/README.md", [("cuvepassages", vessel_passage_table)]),
@@ -936,25 +937,132 @@ def check_links(root, paths):
     return count
 
 
-def check_public_timings(root):
-    """Keep the two public examples tied to their specific workloads and units."""
+def public_passages(root):
+    """Bind the network, measurement scope, units and outcomes in one generated block."""
     validation = root / "docs/science/validation"
     pool = read(validation / "benchmarks/d14-full-networks/pool66/pool66.json")
-    runs = read(validation / "transient/c05/pilotage60/combine.json")["runs"]
-    report = (root / "docs/performance.md").read_text(encoding="utf-8")
-    home = (root / "README.md").read_text(encoding="utf-8")
+    pilot = validation / "transient/c05/pilotage60"
+    combined = read(pilot / "combine.json")
+    runs = combined["runs"]
+    selection = read(pilot / "amont-resultat.json")
+    settings = pool["settings"]
+    proof = pool["identity"]["proof"]
+    modes = pool["identity"]["station_modes_at_end"]
+    if (pool["identity"]["simulated_seconds"] != 86400 or len(modes) != 29
+            or set(modes.values()) != {"bypass"}
+            or settings["GAZFLOW_D14_DATASET"] != "GasLib-135"
+            or settings["GAZFLOW_D14_WORKERS"] != "2" or pool["performance_qualified"] is not False
+            or proof["pipe_storage"] != "isothermal" or proof["estimator"] != "embedded"
+            or proof["adaptive"] is not True or proof["max_seconds"] != 300):
+        raise ValueError("Unexpected GasLib-135 benchmark")
+    rows = []
     for arm, label in (("main", "Main thread"), ("pool", "Rayon worker")):
-        solver = median(pool[arm]["duration_ms"]["values"]) / 1000
-        process = median(pool[arm]["elapsed_s"]["values"])
-        row = f"| {label} | {solver:.3f} s | {process:.3f} s |"
-        if row not in report or (arm == "main" and f"**{solver:.3f} s**" not in home):
-            raise ValueError(f"Check the GasLib-135 timing for {label}")
-    for step in ("75", "37.5"):
-        seconds = f'{runs[step]["elapsed_s"]:,.0f} s'
-        if seconds.replace(",", " ") not in report or (
-            step == "75" and f"**{seconds}**" not in home
-        ):
-            raise ValueError(f"Check the GasLib-4197 timing at {step} s")
+        durations = pool[arm]["duration_ms"]["values"]
+        processes = pool[arm]["elapsed_s"]["values"]
+        if (len(durations) != pool["pairs"] or len(processes) != pool["pairs"]
+                or not all(isfinite(x) and x > 0 for x in durations + processes)):
+            raise ValueError("Invalid GasLib-135 timing series")
+        solver, process = median(durations) / 1000, median(processes)
+        if solver <= 2:
+            raise ValueError("Review GasLib-135 target verdict")
+        rows.append(f"| {label} | {solver:.3f} s | {process:.3f} s |")
+    main = median(pool["main"]["duration_ms"]["values"]) / 1000
+    count = 2 * (pool["pairs"] + pool["warmup_pairs"])
+    steps = pool["identity"]["accepted_steps"]
+    pipes = len(selection["settings"]["pipes"])
+    if (set(runs) != {"75", "37.5"} or combined["passed"] is not True
+            or not 0 <= combined["time"]["gap_pa"] < 5
+            or combined["time"]["under_5_pa"] is not True
+            or abs(runs["75"]["stock_change_kg"]) >= 0.05):
+        raise ValueError("Review GasLib-4197 combined verification")
+    for step, run in runs.items():
+        if (run["origin_sha256"] != selection["runs"]["front" + step]["origin"]
+                or not isfinite(run["elapsed_s"]) or run["elapsed_s"] <= 300
+                or not abs(run["balance_kg"]) <= 1e-7 or run["gates"]["limits_and_mass"] is not True
+                or run["gates"]["inventory_within_1kg"] is not True
+                or not -1 <= run["stock_change_kg"] < 0):
+            raise ValueError("Unexpected GasLib-4197 run or verdict")
+    coarse, fine = runs["75"], runs["37.5"]
+    coarse_time = f'{coarse["elapsed_s"]:,.0f}'
+    fine_time = f'{fine["elapsed_s"]:,.0f}'
+    home = f"""For a simulated day on **GasLib-135**, the median solver time was
+**{main:.3f} s** in the [isothermal benchmark](docs/science/validation/benchmarks/d14-full-networks/pool66/README.md)
+with all 29 stations in bypass. On **GasLib-4197**, one run with thermal
+relaxation and a maximum step of 75 s took **{coarse_time} s**, excluding the
+setpoint search. These workloads differ in physics as well as size."""
+    d14 = f"""### GasLib-135 on 28 December 2026
+
+The [thread placement experiment](science/validation/benchmarks/d14-full-networks/pool66/README.md) used isothermal storage, the embedded TR-BDF2 estimator, a 300 s maximum step and a 0.01% withdrawal ramp. All 29 stations stayed in bypass. Each run accepted {steps} steps. All {count} runs, including warm-up, reproduced the reference trajectories and final state fingerprints.
+
+| Where the solver ran | Median simulation time | Median process time |
+|---|---:|---:|
+{rows[0]}
+{rows[1]}
+
+Neither variant reached the 2 s target. The experiment changes where the solver starts within the same two-worker configuration. It does not measure scaling with the number of threads."""
+    c05 = f"""On [GasLib-4197, nomination 1590](science/validation/transient/c05/pilotage60/README.md#cross-check-without-new-correction), the controller adjusts the final
+pressure at one source. With the same setpoint and {pipes} refined pipes,
+one day takes **{coarse_time.replace(",", " ")} s at a maximum step of 75 s** and **{fine_time.replace(",", " ")} s at
+37.5 s**. The corresponding linepack deficits are {-coarse["stock_change_kg"]:.3f} and {-fine["stock_change_kg"]:.3f} kg.
+These individual timings exclude the setpoint search. They exceed the
+target of 300 s per day."""
+    return [
+        (root / "README.md", [("GasLib-135-4197", lambda: home)]),
+        (root / "docs/performance.md", [("GasLib-135", lambda: d14), ("GasLib-4197", lambda: c05)]),
+        (pilot / "README.md", [("parcel-width", lambda: parcel_width_table(pilot, selection))]),
+    ]
+
+
+def parcel_width_table(pilot, selection):
+    previous = read(pilot.parent / "fenetre59/resultats.json")
+    short = read(pilot / "front-resultat.json")
+    rows = [
+        "| Selection | Deviation from fine classes at 75 s (Pa) | At 37.5 s (Pa) | Deviation between steps (Pa) | Parcel peak at 37.5 s | Durations at 75 s and then at 37.5 s (s) |",
+        "|---|---:|---:|---:|---:|---:|",
+    ]
+
+    def spaced(value):
+        return f"{value:,.0f}".replace(",", " ")
+
+    def append(label, source, prefix, gap):
+        a, b = [source["runs"][prefix + t] for t in ("75", "37.5")]
+        gaps = source["gaps"]
+        deviation = ("Reference | Reference" if prefix == "fines" else
+                     " | ".join(f'{gaps[prefix + t]["gap_pa"]:.3f}' for t in ("75", "37.5")))
+        rows.append(f'| {label} | {deviation} | {gap:.3f} | {spaced(b["peak_total_parcels"])} | '
+                    f'{spaced(a["elapsed_s"])} / {spaced(b["elapsed_s"])} |')
+
+    def temporal(key):
+        series = previous["hourly"][key]
+        if [r["t_s"] for r in series] != list(range(3600, 86401, 3600)):
+            raise ValueError("Incomplete hourly series")
+        for t in ("75", "37.5"):
+            name = key + t
+            if previous["runs"][name]["sha256"] != selection["runs"][name]["sha256"]:
+                raise ValueError("Incompatible parcel reference")
+        return max(r["gap_pa"] for r in series)
+
+    append("[0.001 everywhere](../fenetre59/resultats.json)", selection, "milieu", temporal("milieu"))
+    for source, file in ((short, "front"), (selection, "amont")):
+        size = len(source["settings"]["pipes"])
+        append(f"[{size} pipes]({file}-resultat.json)", source, "front", source["gaps"]["time"]["gap_pa"])
+    append("0.0001 everywhere", selection, "fines", temporal("fines"))
+    size = len(selection["settings"]["pipes"])
+    gaps = selection["gaps"]
+    a, b, delta = [gaps[key] for key in ("front75", "front37.5", "time")]
+    if (not all(0 <= g["gap_pa"] < 5 and g["under_5_pa"] is True and g["pairs"] == 4197 * 24
+                for g in (a, b, delta)) or a["node"] != b["node"] or delta["t_s"] != 86400):
+        raise ValueError("Review the 5 Pa comparison")
+    rows.append(f"""
+With uniform 0.001 bins, the largest hourly difference from the fine
+reference occurs at `{gaps["milieu75"]["node"]}` at {gaps["milieu75"]["t_s"]/3600:g} h on the 75 s grid and
+at `{gaps["milieu37.5"]["node"]}` at {gaps["milieu37.5"]["t_s"]/3600:g} h on the 37.5 s grid. Refining {size}
+pipes shifts that maximum to `{a["node"]}` at {a["t_s"]/3600:g} h on the 75 s grid and
+{b["t_s"]/3600:g} h on the 37.5 s grid. The largest difference between the two refined
+runs occurs at `{delta["node"]}` at midnight. **All three hourly maxima for
+the {size}-pipe selection are below 5 Pa.** The [recorded comparisons](amont-resultat.json)
+cover {a["pairs"]:,} node-time pairs each.""")
+    return "\n".join(rows)
 
 
 def check_coverage(root):
@@ -1071,7 +1179,6 @@ def main():
         files.extend((ROOT / "docs" / folder).rglob("*.md"))
     files = sorted(set(files))
     check_coverage(ROOT)
-    check_public_timings(ROOT)
     count = check_links(ROOT, files)
     print(
         f"{count} local links checked in {len(files)} documents, {tables} tables and {len(figures)} figures verified."

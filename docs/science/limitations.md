@@ -4,6 +4,20 @@ Results apply to the network, controls and conditions used for the calculation. 
 
 [Science documentation](README.md) · [Validation matrix](validation/README.md) · [Use case register](../plans/plan-implementation-simone.md#register-of-23-use-cases)
 
+## Resolution and transfer to new networks
+
+A tight discrete mass balance can coexist with an error in the integrated
+supply flow. The [reserved tests](validation/holdout69/protocol.md) compare
+both against a wave solution. The [five-run comparison](model/refinement68.md)
+can flag unstable differences at common instants. It cannot certify peaks
+between samples. Its thresholds are absolute and specific to the study.
+
+[Local refinement](../architecture/refinement71.md) is optional. A step ceiling
+can conflict with the mesh-dependent lower bound. Composition refinement ranks
+pipes in the initial steady state. A later reversal can redirect a front
+outside that selection. Repeat with finer global classes before relying on
+a local result.
+
 ## Scope of work packages 61 to 66
 
 The [matrix](validation/README.md#work-packages-61-to-66) distinguishes analytical validation, agreement between
@@ -353,7 +367,7 @@ The time steps differ.
 - Point checks distinguish nomination pressure margins from network pressure margins. The network summary covers only outlets with known bounds and pressure. An absent bound implies neither zero nor infinite margin. A margin in bar cannot be converted directly to deliverable capacity. The CSV includes raw margins and available tolerances in Pa.
 - Local execution covers steady state, batch transient and NoVa on the installed catalog outside protected mode. Fingerprints check network data and the referenced nomination. They cannot guarantee identical software versions, libraries or bitwise agreement across platforms. Browser and CLI comparison checks integration of the shared engine. Independent physical validation requires other references.
 - NoVa certifies feasibility of a replayed point under declared conditions. Proven infeasibility rests on the supplied structural proof. Interrupted searches, solver failure or lack of a verified point leave the verdict open. Available points or proofs bound capacity. The N-1 catalog depends on the equipment and controls supplied. [Statuses and review](model/08-nova.md)
-- The GasLib-11 UI demonstrations obtain a verified point for both day and peak with G20 and a withdrawal factor of 1. With the default H gas, the same peak search ends without a verified point. [Calculation assumptions](validation/nominations/README.md#gaslib-11-demonstrations-in-the-interface) differ between the UI and the `nominated_study` research benchmark. The [local engine](../quickstart.md#run-calculations-from-the-command-line) executes the form request on installed data. A diagram of a network without complete coordinates shows connections and cannot be used to measure distances. [Demo workflow](../quickstart.md#4-validate-a-nomination)
+- The [GasLib-11 search defaults](../architecture/demo72.md) are study assumptions restricted to the original catalogue examples. The GasLib-11 UI demonstrations obtain a verified point for both day and peak with G20 and a withdrawal factor of 1. With the default H gas, the same peak search ends without a verified point. [Calculation assumptions](validation/nominations/README.md#gaslib-11-demonstrations-in-the-interface) differ between the UI and the `nominated_study` research benchmark. The [local engine](../quickstart.md#run-calculations-from-the-command-line) executes the form request on installed data. A diagram of a network without complete coordinates shows connections and cannot be used to measure distances. [Demo workflow](../quickstart.md#4-validate-a-nomination)
 - For the published nominations on GasLib-582 (`mild_618`) and GasLib-135, the search ends without a verified point (`not_found`) and no infeasibility is proven. On GasLib-582, all 76 published decision combinations are ruled out with explicit reasons in the log. Discrete decisions are selected by filtered, ordered enumeration. There is no mixed-integer optimization (MILP) stage. [Full nominations](validation/nominations/README.md)
 - NoVa excludes isolated components with zero nominations at all boundaries, checks the balance of the others and replays each active zone with a published pressure reference. Direct steady-state calculation requires a reference pressure per component. The study log retains the decisions evaluated and the first diagnostic for each. [Replay principles](model/08-nova.md)
 - On failure, the steady-state diagnostic identifies a zone with demand isolated from all pressure references at the last iterate. It describes the calculation state at that time. In NoVa, a flow-based balance filter screens out configurations with impossible balances before solving. This necessary condition cannot prove the feasibility of the remaining configurations. An approximate pressure score then orders budgeted trials. It provides no problem relaxation and eliminates no configurations. Full replay remains the sole feasibility criterion. [582 feasibility study](validation/diagnostics/gaslib582-nomination-feasibility/README.md) · [NoVa algorithm](model/08-nova.md)

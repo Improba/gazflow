@@ -38,3 +38,45 @@ budgets, much tighter than the published physical discrepancies. Require the
 same input digest and schedule. Reject missing hosts or comparators, duplicate
 cases, malformed reports and emulation as performance evidence. A failed
 comparison must remain visible even if both individual runs succeed.
+
+## Findings and use
+
+* **67**. [History eligibility](../science/model/checkpoint67.md) now depends on
+  shared physical inputs and the commands on each side of a knot. Synthetic
+  planning replays cover a 75 s frozen period and two locked periods. Keep
+  a cold replay and measure the actual benefit before enabling reuse. This
+  remains behind `c12-prefix`.
+* **68**. The [five-run comparison](../science/model/refinement68.md) tests
+  spatial and temporal contraction separately. Local reversals, incompatible
+  event sequences and noncontracting errors can leave a case unresolved.
+  A declining maximum over the network alone is insufficient.
+* **69**. [All four reserved tests](../science/validation/holdout69/README.md)
+  fail the 1 g inventory criterion. The short pulses exceed the local 5%
+  target at 19 of 21 probes. [One further halving](../science/validation/holdout69/followup.md)
+  improves 42 of 42 signals at shared times but leaves all four inventory
+  failures. The largest defect in the internal balance is below 3 × 10⁻¹¹ kg.
+  Compute the error in the integrated supply separately. Refining only in
+  space often increases the error here. These experiments cannot validate
+  active stations, mixture transport or the GasLib-4197 startup settings.
+* **70**. [Compute budgets](../testing/cpu-budget.md) bound local worker pools
+  and managed launches. Multiple independent processes need a shared quota
+  to enforce an aggregate limit. A host with 32 visible CPUs allows at most
+  four compute workers per local budget.
+* **71**. [Local step ceilings and parcel refinement](../architecture/refinement71.md)
+  are explicit study options. They are distinct from the five-run diagnostic.
+  Keep a control case when the direction of transport changes.
+* **72**. The [versioned demo profile](../architecture/demo72.md) requires
+  matching provenance. Imported networks and custom nominations require
+  their own operating assumptions.
+* **73**. The [public timing examples](../../README.md#performance),
+  [benchmark report](../performance.md) and [width comparison](../science/validation/transient/c05/pilotage60/README.md)
+  use generated passages. Run `python3 -B scripts/check_science.py` to check
+  them or add `--write-tables` to regenerate. The archived runs are unchanged.
+* **74**. The [native workflow](../../.github/workflows/native74.yml) retains
+  both sets of trajectories as artifacts for 30 days. Its comparison job
+  checks the largest pairwise difference at each sample over all twelve
+  runs, including warm-ups. Recheck downloaded reports from the same
+  checkout with `python3 -B scripts/native74/triangle.py "$(git rev-parse HEAD)" X64.json ARM64.json`.
+  The report records the exposed CPU description, affinity, visible cgroup
+  quota, kernel, compiler and binary digest. Unit tests exercise malformed
+  reports, mismatched host labels and missing hosts. Single-machine repeats only test reproducibility on that host.

@@ -1,0 +1,64 @@
+name: Native triangle
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/native74.yml'
+      - 'scripts/native74/**'
+      - 'back/crates/gazflow-core/**'
+      - 'back/Cargo.*'
+      - 'docs/science/validation/transient/osiadacz_triangle/reference-input.json'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native74-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  measure:
+    strategy:
+      fail-fast: false
+      matrix:
+        host: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.host }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and measure in a native Linux container
+        run: |
+          docker run --rm --cpus=2 -e CARGO_BUILD_JOBS=2 -e RUNNER_ARCH \
+            -e GITHUB_SHA -v "$PWD:/repo" -w /repo/back rust:1.88-bookworm \
+            sh -ec '
+              command -v python3 || (apt-get update && apt-get install -y --no-install-recommends python3)
+              test "$(uname -m)" = "$(rustc -vV | sed -n "s/^host: \([^-]*\).*/\1/p")"
+              cargo build --locked --release -p gazflow-core --example simone_triangle
+              python3 -B ../scripts/native74/triangle.py "$GITHUB_SHA" "../$RUNNER_ARCH.json" \
+                --binary target/release/examples/simone_triangle
+            '
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: triangle-${{ runner.arch }}
+          path: ${{ runner.arch }}.json
+          if-no-files-found: error
+          retention-days: 30
+  compare:
+    needs: measure
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: triangle-*
+          merge-multiple: true
+          path: reports
+      - name: Check all signals and print the paired report
+        shell: bash
+        run: |
+          echo '### Native triangle comparison' >> "$GITHUB_STEP_SUMMARY"
+          python3 -B scripts/native74/triangle.py "$GITHUB_SHA" reports/{X64,ARM64}.json | tee comparison.json
+          sed 's/^/    /' comparison.json >> "$GITHUB_STEP_SUMMARY"

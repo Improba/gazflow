@@ -10,6 +10,7 @@ A first trial over a six-hour transit period retains 32 pipes out of 3,537. Afte
 
 The [control](controle.py) reads the 24 outputs on 4,197 nodes per pair, including those at fixed pressure. It compares separately the classes with fixed steps and steps with fixed classes. The strict threshold of 5 Pa applies to the hourly maximum. A uniform width of 0.0001 preserves an unknown discretization error. Maxima between two observations may be larger.
 
+<!-- chiffres:parcel-width -->
 | Selection | Deviation from fine classes at 75 s (Pa) | At 37.5 s (Pa) | Deviation between steps (Pa) | Parcel peak at 37.5 s | Durations at 75 s and then at 37.5 s (s) |
 |---|---:|---:|---:|---:|---:|
 | [0.001 everywhere](../fenetre59/resultats.json) | 10.656 | 10.866 | 3.561 | 31 218 | 730 / 1 124 |
@@ -18,12 +19,14 @@ The [control](controle.py) reads the 24 outputs on 4,197 nodes per pair, includi
 | 0.0001 everywhere | Reference | Reference | 3.397 | 174 623 | 2 842 / 3 632 |
 
 With uniform 0.001 bins, the largest hourly difference from the fine
-reference occurs at `sink_704` at 14 h on both time grids. Refining 120
+reference occurs at `sink_704` at 14 h on the 75 s grid and
+at `sink_704` at 14 h on the 37.5 s grid. Refining 120
 pipes shifts that maximum to `sink_186` at 6 h on the 75 s grid and
 17 h on the 37.5 s grid. The largest difference between the two refined
 runs occurs at `innode_2099` at midnight. **All three hourly maxima for
 the 120-pipe selection are below 5 Pa.** The [recorded comparisons](amont-resultat.json)
 cover 100,728 node-time pairs each.
+<!-- fin:parcel-width -->
 
 At 37.5 s, the maximum number of parcels on the network decreases by 74.4% compared to uniform fine classes. These times are isolated measurements on a shared workstation. The uniform reference cases originate from the previous series. The gain in accuracy relative to the intermediate width increases the cost, and the objective of 300 s per day remains unattainable for these passages.
 

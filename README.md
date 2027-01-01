@@ -56,7 +56,7 @@ reach the API. For a shared installation, see [web deployment](deployment/README
 A *nomination* specifies the flows to inject and withdraw. Compare two
 nominations on the same network to see when compression becomes necessary.
 
-1. Open **Étude de réseau**, select **GasLib-11** and choose **Nomination**.
+1. Open **Étude de réseau**, select the original **GasLib-11** network and choose **Nomination**.
 2. Select **Charger le jour**. Check that the gas is **G20, méthane pur**
    and the withdrawal factor is **1**. Select **Vérifier la nomination**.
 3. Repeat with **Charger la pointe**. Compare the station modes and the
@@ -71,6 +71,10 @@ explains how to read both margins.
 If the solver reports **Faisabilité indéterminée**, the search found no
 verified operating point. Feasibility remains open. See the
 [verdict guide](docs/quickstart.md#interpret-the-verdict).
+
+For a transient study, start with the defaults and use the
+[optional refinement settings](docs/architecture/refinement71.md) to check
+how time resolution affects the result.
 
 To stop the local services, run `./scripts/stop.sh` in a second terminal
 at the repository root.
@@ -103,11 +107,14 @@ to a different network.
 
 ## Performance
 
+<!-- chiffres:GasLib-135-4197 -->
 For a simulated day on **GasLib-135**, the median solver time was
 **3.450 s** in the [isothermal benchmark](docs/science/validation/benchmarks/d14-full-networks/pool66/README.md)
 with all 29 stations in bypass. On **GasLib-4197**, one run with thermal
 relaxation and a maximum step of 75 s took **1,169 s**, excluding the
 setpoint search. These workloads differ in physics as well as size.
+<!-- fin:GasLib-135-4197 -->
+
 See [benchmark conditions, targets and reproduction](docs/performance.md).
 
 ## Documentation

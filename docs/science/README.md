@@ -173,6 +173,10 @@ if the calorific values differ.
 
 ## Checking the numerical solution
 
+To separate numerical effects, compare [five nested runs](model/refinement68.md)
+at common times. For a planning study, check the [history eligible for reuse](model/checkpoint67.md)
+and retain a fresh replay for confirmation.
+
 The [solver](model/07-numerics.md) assembles residuals and their derivatives, solves sparse linear
 systems and updates the unknowns using Newton's method. The core defaults
 to backward Euler with adaptive step doubling. TR-BDF2 is available with two

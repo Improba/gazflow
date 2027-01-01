@@ -6,8 +6,14 @@
 
 Start with the same network revision, demand, station controls, gas properties and time step policy. Compare the resulting pressures, delivered flows and final linepack before comparing speed. Record the processor, [thread limit](../deployment/README.md#thread-count), solver revision and whether initialization, setpoint search and export are timed.
 
+The [native triangle protocol](plans/qualification-67-74.md#native-architecture-protocol)
+compares complete processes on two Linux architectures. One process solves
+ten cases, each lasting one simulated day. Its timings have a different scope
+from the following network benchmarks.
+
 ## Runtime for one simulated day
 
+<!-- chiffres:GasLib-135 -->
 ### GasLib-135 on 28 December 2026
 
 The [thread placement experiment](science/validation/benchmarks/d14-full-networks/pool66/README.md) used isothermal storage, the embedded TR-BDF2 estimator, a 300 s maximum step and a 0.01% withdrawal ramp. All 29 stations stayed in bypass. Each run accepted 288 steps. All 42 runs, including warm-up, reproduced the reference trajectories and final state fingerprints.
@@ -18,6 +24,7 @@ The [thread placement experiment](science/validation/benchmarks/d14-full-network
 | Rayon worker | 3.447 s | 4.422 s |
 
 Neither variant reached the 2 s target. The experiment changes where the solver starts within the same two-worker configuration. It does not measure scaling with the number of threads.
+<!-- fin:GasLib-135 -->
 
 ### Results from 27 December 2026
 
@@ -31,12 +38,14 @@ on eligible TR-BDF2 stages with fixed composition and a GERG table. The
 table is opt-in. Direct calculations and mixture transport use the
 reference method.
 
+<!-- chiffres:GasLib-4197 -->
 On [GasLib-4197, nomination 1590](science/validation/transient/c05/pilotage60/README.md#cross-check-without-new-correction), the controller adjusts the final
 pressure at one source. With the same setpoint and 120 refined pipes,
 one day takes **1 169 s at a maximum step of 75 s** and **1 556 s at
 37.5 s**. The corresponding linepack deficits are 0.042 and 0.809 kg.
 These individual timings exclude the setpoint search. They exceed the
 target of 300 s per day.
+<!-- fin:GasLib-4197 -->
 
 The [controller with a restart at hour 23](science/validation/transient/c05/reprise62/README.md) reproduces the eight days
 of the uniform-class configuration. Running the two cold-start checks

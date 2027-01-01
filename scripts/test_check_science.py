@@ -23,7 +23,7 @@ class TestScience(unittest.TestCase):
                 science.vessel_passage_table()
 
     def test_public_timings(self):
-        science.check_public_timings(science.ROOT)
+        science.check_tables(False)
         read = science.read
         for dataset, error in (("pool66.json", "GasLib-135"), ("combine.json", "GasLib-4197")):
             def altered(path):
@@ -37,7 +37,53 @@ class TestScience(unittest.TestCase):
 
             with self.subTest(dataset=dataset), patch.object(science, "read", altered):
                 with self.assertRaisesRegex(ValueError, error):
-                    science.check_public_timings(science.ROOT)
+                    science.check_tables(False)
+
+    def test_public_workload_cannot_change_behind_rounded_numbers(self):
+        for file, path, value in (
+            ("pool66.json", ("identity", "simulated_seconds"), 43200),
+            ("pool66.json", ("identity", "station_modes_at_end", "compressorStation_1"), "active"),
+            ("combine.json", ("time", "gap_pa"), 5),
+            ("combine.json", ("runs", "75", "balance_kg"), float("nan")),
+            ("combine.json", ("runs", "75", "stock_change_kg"), -0.05),
+            ("combine.json", ("runs", "75", "origin_sha256"), "unrelated"),
+        ):
+            original = science.read
+
+            def altered(filename):
+                data = original(filename)
+                if filename.name == file:
+                    current = data
+                    for part in path[:-1]:
+                        current = current[part]
+                    current[path[-1]] = value
+                return data
+
+            with self.subTest(path=path), patch.object(science, "read", altered):
+                with self.assertRaises(ValueError):
+                    science.public_passages(science.ROOT)
+
+    def test_swapped_public_results_and_units(self):
+        original = Path.read_text
+        for filename, a, b in (
+            ("README.md", "3.450 s", "1,169 s"),
+            ("README.md", "**GasLib-135**", "**GasLib-4197**"),
+            ("docs/performance.md", "1 169 s", "1 556 s"),
+            ("docs/performance.md", "3.450 s", "3.450 ms"),
+            ("docs/performance.md", "0.042", "0.809"),
+            ("docs/performance.md", "<!-- fin:GasLib-135 -->", ""),
+            ("docs/science/validation/transient/c05/pilotage60/README.md", "1.874", "1.940"),
+        ):
+            def altered(path, *args, **kwargs):
+                text = original(path, *args, **kwargs)
+                if path == science.ROOT / filename:
+                    self.assertIn(a, text)
+                    return text.replace(a, "#swap#").replace(b, a).replace("#swap#", b) if b else text.replace(a, "")
+                return text
+
+            with self.subTest(file=filename, value=a), patch.object(Path, "read_text", altered):
+                with self.assertRaises(ValueError):
+                    science.check_tables(False)
 
     def test_public_coverage(self):
         science.check_coverage(science.ROOT)
@@ -197,6 +243,7 @@ class TestScience(unittest.TestCase):
                 patch.object(science, "pressure_table", return_value="nouvelle valeur"),
                 patch.object(science, "stock_table", return_value="stock"),
                 patch.object(science, "ROOT", Path(d)),
+                patch.object(science, "public_passages", return_value=[]),
             ):
                 with self.assertRaisesRegex(ValueError, "Table differs"):
                     science.check_tables(False)

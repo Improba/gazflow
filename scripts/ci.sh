@@ -40,6 +40,8 @@ else
   python3 -B /repo/docs/science/validation/transient/b13/pointes/campagne/cache_cli.py
   python3 -B /repo/docs/science/validation/transient/e06/tube49/mesures/interface.py /repo/front/src/fixtures/nitrogen11.json
   python3 -B /repo/docs/science/validation/transient/e06/tube49/figure.py --check
+  python3 -B -m unittest discover -s /repo/scripts/cpu
+  python3 -B -m unittest discover -s /repo/scripts/native74
   python3 -B /repo/scripts/test_check_science.py
   python3 -B /repo/scripts/check_science.py
   python3 -B -m unittest discover -s /repo/scripts/forecast-d03
@@ -62,7 +64,7 @@ else
   do
     python3 -B -m unittest discover -s "/repo/docs/science/validation/transient/$suite"
   done
-  for suite in transient/c05/relaxation57 transient/c05/convergence58 transient/c05/stock58 benchmarks/d14-full-networks planning/estime56 planning/report55 planning/matin55 planning/regimes54 transient/c05/composition56 transient/c05/pas55 transient/c05/isolement55 transient/e06/ramifie54 hydrates-e08/melanges54 \
+  for suite in holdout69 transient/c05/relaxation57 transient/c05/convergence58 transient/c05/stock58 benchmarks/d14-full-networks planning/estime56 planning/report55 planning/matin55 planning/regimes54 transient/c05/composition56 transient/c05/pas55 transient/c05/isolement55 transient/e06/ramifie54 hydrates-e08/melanges54 \
     planning/replan50 transient/c05/nomination50 transient/c05/melange50 transient/e06/branches50 transient/b14/precision50 hydrates-e08/melanges50 \
     planning/replan49 transient/regulation49 transient/e06/tube49/paroi planning/cache42 hydrates-e08/rosee42 planning/replan42 transient/c05/pilotage42 transient/c05/stabilite46 transient/regulation46 transient/regulation47 transient/e06/retours47 planning/actif40 transient/b13/pointes/campagne/stock hydrates-e08/validation40 transient/e06/rupture40
   do
@@ -80,7 +82,7 @@ else
   echo ""
   echo "--- [4/8] Rust : cargo test ---"
   docker compose run --rm back cargo test --workspace --locked
-  docker compose run --rm --no-deps -T back cargo test --locked -p gazflow-study --features c12-prefix --test pilotage
+  docker compose run --rm --no-deps -T back cargo test --locked -p gazflow-study --features c12-prefix --test pilotage --test multi_period_planning
   docker compose run --rm --no-deps -T back cargo test --locked -p gazflow-core --features c12-prefix --lib transient::step_control::stock
   docker compose run --rm --no-deps -T back cargo test --locked -p gazflow-core --example transhyde_stock --example transhyde_pressure --example rupture40 --example ondes45
   docker compose run --rm --no-deps -T back cargo test --locked -p gazflow-io --example echelle40

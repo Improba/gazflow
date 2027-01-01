@@ -31,6 +31,8 @@ with the decision. To work offline, [export a calculation and replay it from the
 
 ## Scientists
 
+The [generality campaign](plans/qualification-67-74.md) separates accuracy against an analytical solution, grid sensitivity and reproducibility across processors.
+
 1. Check [units and conventions](science/model/00-conventions.md), the [physical model](science/README.md) and its [limits](science/limitations.md).
 2. Inspect [pipe flow](science/model/02-pipe.md), [station controls](science/model/04-station-control.md), [thermal coupling](science/model/05b-transient-thermal-coupling.md) or [gas quality](science/model/06-quality-energy.md).
 3. Review the [numerical method](science/model/07-numerics.md) and the [time step and output frequency](performance.md#sampling-and-time-step). A pressure minimum can fall between two reported times.

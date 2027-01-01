@@ -4,6 +4,17 @@
 
 Start by [choosing a check](#choosing-a-check) and identifying [what the evidence supports](#types-of-evidence-and-scope-of-acceptance-tests). For each case, compare the inputs, reference, tolerance and observed result. The dated reports below preserve both accepted and rejected runs.
 
+## Work packages 67 to 74
+
+The [campaign protocol](../../plans/qualification-67-74.md) defines separate acceptance criteria.
+
+| Comparison | Evidence | What it establishes |
+|---|---|---|
+| [Common history](../model/checkpoint67.md) | Replay against a fresh integration | Eligible schedules share a prefix. A moved ramp endpoint can invalidate a preceding interval. |
+| [Spatial and temporal controls](../model/refinement68.md) | Five numerical solutions | A sample can remain unresolved even when a global maximum decreases. |
+| [Reserved acoustic trees](holdout69/README.md) | Analytical wave propagation on two trees with two nominations | All four original inventory errors exceed 1 g. Both pulse cases exceed 5% local error. The additional grid improves every common-time signal but retains failures. |
+| [Native triangle](../../plans/qualification-67-74.md#native-architecture-protocol) | Cross-platform reproduction of one code | Check pressure, standard flows, linepack and mass balance over ten full days per run. See the [independent comparison](transient/osiadacz_triangle/simone.md) for the physical discrepancies. |
+
 ## Work packages 61 to 66
 
 The [test plan](../../plans/calculs-61-66.md) specifies the criteria and the checks added after reviewing initial results.

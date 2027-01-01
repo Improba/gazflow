@@ -1,5 +1,10 @@
 # Core plan v2 - work packages
 
+**Work packages 67 to 74.** The [generality campaign](qualification-67-74.md)
+covers restart eligibility, separate grid controls, reserved wave tests, CPU
+limits, request options, demonstration data, generated results and native
+reproducibility. The reserved tests retain failures.
+
 **Work packages 61 to 66 completed.** The [plan and results](calculs-61-66.md) cover startup, restart at 23 h, transport profile, pipe selection, bounded parallelism, and validation on a bifurcation. The linepack pilot passes one hour on benchmark 1590. The daily duration targets and network instrumented validation remain open. See the [matrix](../science/validation/README.md#work-packages-61-to-66).
 
 **Work package 60 completed.** The [results](qualification-60.md#results) cover parcel refinement, linepack restitution on GasLib-4197, Newton Auto by default on acceptable stages, and thermal startup. The duration objectives remain open for GasLib-135 and GasLib-4197 days.
