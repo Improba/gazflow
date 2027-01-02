@@ -19,6 +19,7 @@ campaign is a comparison with an instrumented operating network.
 | [Pressure jumps](front90/README.md) | Incident characteristics and separate discrete recurrence | 84 completed trials and 21 expected refusals. All 167 resolved widths exceed 125 ms. One is unresolved. |
 | [Manufactured states](manufactured92/README.md) | Direct substitution and analytical forcing | All 120 local truncation checks pass. No conclusion on global order through discontinuities. |
 | [Matched paths](holdout97/README.md) | Reserved analytical solution including reflected waves | All 141 signals and nine inventories improve. On the finer grid 77 signals and nine inventories still miss their limits. |
+| [Constant commands](holdout97/constant-boundaries.md) | Exact interpolation identity, regression and two independent networks | Candidate passes 3,474/3,474 and 146/146 fixed pressures, but stalls at station startup and changes frozen traces. Withdrawn. |
 | [Gas coupling](../model/coupling94.md) | Analytical mixture and energy checks with reversal | Density contrast alone can miss a gas change. Fresh replay corrects the tested field errors. The blend pressure lacks an independent reference. |
 | [Bypass laws](../model/04-stations.md#bypass-equations-and-catalogue-conventions) | Constitutive and compatibility tests | Signed bounds, zero-flow coincidence and existing serialized names are preserved. |
 | [Box assembly](../model/assembly96.md) | Serial and parallel arithmetic comparisons | Ordered scatter agrees bit for bit in the targeted checks. See [measured network times](../../performance.md). |
@@ -182,6 +183,13 @@ from other independent networks.
    design, that case becomes development data. Use new independent
    networks for the next qualification. A synthetic verification supports
    only the stated property, not general industrial validation.
+
+Select the networks to cover the regimes affected by shared code. In
+the [constant-command experiment](holdout97/constant-boundaries.md),
+two passive networks supported exact interpolation while a station
+startup failed. Passing a local invariant cannot override such a
+regression. Include independent active regimes when claiming transfer
+to equipment switching.
 
 ## Choosing a check
 

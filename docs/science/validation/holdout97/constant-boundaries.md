@@ -57,23 +57,55 @@ Require a varying flow to demonstrate real excitation, no step reductions,
 and both step and cumulative mass residuals within 10⁻⁷ kg. This tests
 the constant input invariant, without claiming wave accuracy.
 
-## Results
+## Results for candidate `5ddb1277`
 
-The [independent network tests](../../../../back/crates/gazflow-core/tests/transient_constant_boundaries.rs)
+**Rejected for production.** Run the following transfer tests at the
+[experimental revision](https://github.com/Improba/gazflow/commit/5ddb1277bc735e1998fdfeaa56c7f3c1cac78ef8).
+The independent network tests in `transient_constant_boundaries.rs`
 pass the fixed-pressure, excitation, step and balance criteria on both
 graphs. The tree and mesh each reproduce 73/73 pressures exactly. The
 previous weighted expression evaluated on the same dates misses six
-and one respectively. Run from `back/` in Docker with
+and one respectively. Run from `back/` in Docker at that revision with
 
 ```sh
 cargo test --locked --profile validation -p gazflow-core --test transient_constant_boundaries -- --nocapture
 ```
 
-The [known-case replay](README.md#replay) now has zero fixed-pressure
+The [known-case replay](README.md#replay) has zero fixed-pressure
 discrepancies in 3,474 observations, down from 42. The diagnostic against
-the original weighted formula now records a nonzero gap as expected.
+the original weighted formula records a nonzero gap as expected.
 The independent analytical verdicts remain negative. On the finer grid,
 77/141 signal checks and 9/9 inventory checks still fail. The two
 area-equivalence failures on the fork persist. This establishes exact
 reproduction of a constant command in the common scalar interpolator.
 It does not establish accuracy of wave propagation or inventory.
+
+## Broader regression and decision
+
+The full validation-profile suite on the same candidate fails four tests.
+Repeat with the following command at `5ddb1277`.
+
+```sh
+cargo test --locked --profile validation -p gazflow-core --test station_ramp --test transient_reference
+```
+
+* In [C8](../../../../back/crates/gazflow-core/tests/station_ramp.rs)
+  the Newton merit function stalls over [899.125, 900.125] s after
+  18 iterations. The largest reported residual is the unit speed equation.
+  The station fails to complete its startup. This is a convergence failure.
+* In the [meshed reference](../../../../back/crates/gazflow-core/tests/transient_reference.rs)
+  both storage laws change stored trajectories. Thermal relaxation still
+  uses 34 samples and seven rejections. Its first stored time changes from
+  158.9266519091306 to 158.92828647501992 s. The parallel test compares
+  against the same archived values. Its failure alone does not demonstrate
+  disagreement between sequential and parallel assembly.
+
+Returning to the original interpolation restores the station solve and
+all three frozen trajectory checks. No baselines, tolerances or controller
+limits were changed. The 42 pressure discrepancies remain in production.
+The experiment establishes the local algebraic property on passive
+networks only. It also exposes sensitivity of an active solve to a small
+change in its input history. The largest residual does not identify the
+cause of stagnation. A future study should isolate the active constraints,
+linearization and accepted step near switching, then transfer any remedy
+to independent active networks before reconsidering exact interpolation.
