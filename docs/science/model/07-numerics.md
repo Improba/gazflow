@@ -189,7 +189,7 @@ On the scalar equation with frozen velocity, the lower bound `Δt_étage > Δx/(
 
 The Euler test `implicit_euler_closure_front_has_no_cell_to_cell_overshoot` requires a total variation of at most 1.001 times the jump, i.e., the monotonic value at Newton residual precision. A linear independent replay yielded a persistent overshoot of 16–21% and a total variation of 1.46–1.78 times the jump for Courant numbers ranging from 1.8 to 3. The values in the network above are of this order of magnitude, slightly lower. This table measures TR-BDF2 alone, at the imposed time step, with a single Euler step at the jump. The transient study (`simulate`) adds the smooth restart described in [Restart after discontinuity](#restart-after-discontinuity). A 20% jump overshoot threshold and a total variation ratio of 1.6 bracket these three TR-BDF2 tests. They do not guarantee performance on another mesh or another closure speed. [Acoustic tests](../../../back/crates/gazflow-core/tests/transient_acoustics.rs)
 
-The convergence criterion for a cell checks the norm relative to the linepacks and the defect relative to the dynamic terms after an eight-fold rounding margin `ε × échelle de stock`. Both measures maintain the same balance tolerance. The ideal EOS directly evaluates the isothermal variation via `Δp/(Rₛ T)` when historical pressure is available. The history correction preserves the effectively stored density value. The raw dimensional and relative ratios remain available.
+The convergence criterion for a cell checks the norm relative to the linepacks and the defect relative to the dynamic terms after an eight-fold rounding margin `ε × inventory scale`. Both measures maintain the same balance tolerance. The ideal EOS directly evaluates the isothermal variation via `Δp/(Rₛ T)` when historical pressure is available. The history correction preserves the effectively stored density value. The raw dimensional and relative ratios remain available.
 
 A `TransientStepper` reuses the symbolic analysis of a CSC pattern of identical structure. On passive branches, it retains a numerical factorization as long as the step ratio remains between `1/1,5` and `1,5`, the scale ratios are within `1/1,25` and `1,25`, and the residual norm decreases by at least half. The control applies these ratios to the last real factorization. A linear search failure triggers a refactorization. Explicitly opened bypass GasLibs have an affine line and benefit from the same reuse, with invalidation if the list of stations or the commanded direction changes. For other retained organs, the solver factorizes the current branch's Jacobian. The result indicates the number of numerical factorizations. The passive ramp test imposes fewer than twelve out of forty steps. [Reuse Sentinel](../../../back/crates/gazflow-core/tests/transient_network.rs)
 
@@ -217,7 +217,7 @@ E = max |a − b| / [(2^r − 1) (atol + rtol max(|a|, |b|))]
 
 The order `r` is two for TR-BDF2 without delayed transport and one for Euler, thermal model, or transport of a non-uniform composition. If `E > 1`, the controller rejects the trial solutions. Otherwise, it retains the two half-steps and adds their balances. Each implicit stage, including that of a half-step, must exceed the Courant inverse floor. The calculation signals a failure if the minimal step, the floor, or a dated rupture prevents reducing the step while remaining admissible.
 
-After a rejection due to an error, the step can be reduced again without a lower ratio bound, down to the minimal step of the study and the Courant inverse floor, which remain in effect. The maximum ratio limits only the first attempt of a step (`dernier pas accepté / rapport`) and the subsequent growth. Previously, only a single level of reduction was possible, and the study would stop at `IllPosed` when the error exceeded one, even though the step could still be reduced. A prescribed pressure slope break remains a calendar stop point; it may release the acoustic lag from the ramp. The adaptive isothermal controller prepares the node by geometrically decreasing the steps and then uses an implicit Euler method with an error estimation during recovery. The quadrature defect is half the difference between the Euler increment and the step multiplied by the initial derivative of each cell. The final tangent filters the defect on the differential continuity and momentum balance lines. Algebraic lines maintain a zero right-hand side. The result is normalized using the study's absolute and relative tolerances. The step respects the Euler floor, and the initial attempts continue to respect the ratio bound. TR-BDF2 resumes when the proposed step provides the required reduction margin above its floor. [Diagnostic C5 and refinement](../validation/transient/b02-c5-pressure-slope.md)
+After a rejection due to an error, the step can be reduced again without a lower ratio bound, down to the minimal step of the study and the Courant inverse floor, which remain in effect. The maximum ratio limits only the first attempt of a step (`last accepted step / ratio`) and the subsequent growth. Previously, only a single level of reduction was possible, and the study would stop at `IllPosed` when the error exceeded one, even though the step could still be reduced. A prescribed pressure slope break remains a calendar stop point; it may release the acoustic lag from the ramp. The adaptive isothermal controller prepares the node by geometrically decreasing the steps and then uses an implicit Euler method with an error estimation during recovery. The quadrature defect is half the difference between the Euler increment and the step multiplied by the initial derivative of each cell. The final tangent filters the defect on the differential continuity and momentum balance lines. Algebraic lines maintain a zero right-hand side. The result is normalized using the study's absolute and relative tolerances. The step respects the Euler floor, and the initial attempts continue to respect the ratio bound. TR-BDF2 resumes when the proposed step provides the required reduction margin above its floor. [Diagnostic C5 and refinement](../validation/transient/b02-c5-pressure-slope.md)
 
 When TR-BDF2 is adaptive, without composition or heat transport, with an inverse Courant floor and a maximum step ratio `R > 1`, the controller retains the final date `u` of the rejected trial for mode change. Starting from the last accepted state at `t`, it caps the proposed Euler step at `(u − t)/R` before applying the usual bounds on step ratio, schedule, and floor. These bounds may lead to reaching or exceeding `u`. Each resolution redetermines the active equations and events. If the operating mode remains unchanged, the filtered Euler defect must remain less than or equal to one. This control adds a factorization. On the step where the operating mode changes, the defect is undefined and the series retains an absent estimate. The memorized date is discarded at the actual change, at maturity, at a jump, during a new conditional action, or upon a logical station closure modification. If the change does not recur, `u` remains fixed and the strictly positive minimum step interrupts the geometric decay. The restart ends as soon as `t ≥ u`. An inability to satisfy the bounds or to advance in floating-point remains an error. The date `u` is used to propose steps and certifies no physical crossing. See the [replay C4 and C5](../validation/transient/b13/README.md#switching-replay-on-27-december-2026).
 
@@ -227,11 +227,11 @@ After a confirmed switch verified by the Euler restart step, the first adaptive 
 
 At a declared calendar step, the controller resets the factors and sets an initial implicit Euler step equal to the previous step divided by the maximum ratio. After this single step, TR-BDF2 still exceeded the 15–20% plateau in the following tests. The controller thus extends the restart as long as at least one pipe presents a stiff front.
 
-For a pipe of at least 21 cells, `N` is the number of points, `Δᵢ = pᵢ(t) − pᵢ(avant la rupture)` and `p̄` are the current pressure averages. The function `front_is_steep` requires simultaneously
+For a pipe of at least 21 cells, `N` is the number of points, `Δᵢ = pᵢ(t) − pᵢ(before the jump)` and `p̄` are the current pressure averages. The function `front_is_steep` requires simultaneously
 
 ```text
 V = Σ |Δᵢ₊₁ − Δᵢ| > 10⁻⁵ p̄
-max |Δᵢ₊₁ − Δᵢ| > max(0,05, 3/(N−1)) V
+max |Δᵢ₊₁ − Δᵢ| > max(0.05, 3/(N−1)) V
 ```
 
 The term `3/(N−1)` avoids considering a smooth variation on a sparsely meshed pipe as stiff. The counter `TransientSeries::restart_euler_steps` counts accepted restart steps. Each restart is limited to 64 steps. Euler steps that smooth a declared discontinuity remain without local estimation. They grow at most according to the maximum ratio and the requested ceiling, subject to the calendar and the Courant floor. An internal mode-only switch does not trigger this front tracking.
@@ -247,6 +247,30 @@ The [restart tests](../../../back/crates/gazflow-core/tests/transient_restart.rs
 | doubled, 60 cells, max transit/10 | 14.7 % → 0.5 % | 1.49 → 1.013 | 20 → 20 |
 
 These doubled-restart tests use a relative tolerance of 10 to observe the effect of the floor on an unresolved front. During restart, integration is first-order in time and spreads the front over approximately 20 cells. The wall jump is preserved in this case. The ramp test `transient_reference` remains unchanged to the octet.
+
+### Optional acoustic front diagnostic
+
+The [one-step forecast](../../../back/crates/gazflow-core/src/transient/step_control/front.rs)
+uses the signed mass flow and pressure increments relative to a pre-jump
+state. It is defined on a uniform horizontal frictionless pipe with
+constant area A and isothermal sound speed c, neglecting convection.
+For each direction it transports the pressure component
+`(Δp ± c Δq/A)/2` at speed ±c. It holds the incoming characteristic fixed
+at the current endpoint and lets the outgoing one leave freely. Each
+direction therefore has a scalar box recurrence, even for one cell.
+
+For a nominal step h, the diagnostic requires `d c h / Δx > 1/2`
+where `d = 1 − 1/√2`. Let E be implicit Euler over time d h on this
+scalar problem. The [TR-BDF2 stability function](../validation/front90/protocol.md)
+gives the forecast `E² + √2 (E² − E)` without solving a coupled system.
+The Rust function `transient::front::Screen::assess` reports excess above
+and below the current range of each characteristic in Pa. Its
+`at_risk()` flag uses 5% of that range and ignores components whose range
+is at most 10⁻⁵ times mean absolute pressure. This diagnostic has no effect
+on production stepping. A clear flag cannot guarantee subsequent accuracy
+when the step changes, reflections or new forcing arrive, or errors
+accumulate. See the [front experiments](../validation/front90/README.md)
+for pressure, flow, timing and numerical diffusion results.
 
 ### Fixed-step operation mode
 
@@ -338,10 +362,10 @@ When gas is homogeneous with a fixed pressure table, the [mesh sweeping](../vali
 The bound may increase between the start and end of a step. The [controller](../../../back/crates/gazflow-core/src/transient/step_control.rs) applies five rules.
 
 1. It places a step at the floor with a relative margin of `10⁻⁶` and an absolute rounding margin linked to absolute time.
-2. If a stage rejects a step due to its new bound, it attempts once `pas × (plancher / durée de l’étage reçu)` with the same margin.
+2. If a stage rejects a step due to its new bound, it attempts once `step × (floor / actual stage duration)` with the same margin.
 3. The physical floor takes precedence over the growth limit upon return from an Euler restart.
 4. Before a break, it reserves space for the next step using the integrator's floor from the study. The floor of an Euler restart step may be too low to guarantee return to TR-BDF2.
-5. The reserve takes into account the growth ceiling of the next time step, `rapport × pas`, which yields only at the floor of that next step. A remainder longer than this span but shorter than two floors cannot be covered: the step is then extended up to `reste / (1 + rapport)` so that the next step reaches failure, or shortened to leave two floors. With thermal relaxation (adiabatic wave speed), a bisection of the Euler floor event at 1.09 s left 8.41 s before end, beyond `max(4 × 1,09 ; 7,45)` s, and the study stops. The step is now 1.9 s (`a_restart_bisection_leaves_a_tail_that_the_next_tr_step_reaches`). For a ratio of at least two and a reserve equal to the floor of the step, the rule is never applied.
+5. The reserve takes into account the growth ceiling of the next time step, `ratio × step`, which yields only at the floor of that next step. A remainder longer than this span but shorter than two floors cannot be covered. The step is then extended to `remaining time / (1 + ratio)` so that the next step reaches the calendar stop, or shortened to leave two floors. With thermal relaxation (adiabatic wave speed), a bisection of the Euler floor event at 1.09 s left 8.41 s before end, beyond `max(4 × 1.09, 7.45)` s, and the study stops. The step is now 1.9 s (`a_restart_bisection_leaves_a_tail_that_the_next_tr_step_reaches`). For a ratio of at least two and a reserve equal to the floor of the step, the rule is never applied.
 
 Tests `a_step_set_on_the_floor_clears_a_floor_that_grew_by_8e_9` and `a_refusal_on_the_candidate_state_redoes_the_step_above_the_candidate_floor` control the margin and restart on an increased bound.
 

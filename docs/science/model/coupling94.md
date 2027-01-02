@@ -113,3 +113,69 @@ the homogeneous control. Require the field criteria, the independent
 balances and restart agreement above. Check identical serialized results
 with observation and without it. Preserve an explicit rejection when
 the correction budget is exhausted. Record the mode in the diagnostics.
+
+## Results of 2 January 2027
+
+The [Euler reversal test](../../../back/crates/gazflow-core/tests/transient_coupling_audit.rs)
+reproduced both failure mechanisms. The values in the table are the first
+candidate that meets the production stopping condition. Differences are
+absolute maxima against a fresh replay. The pressure column reports the
+change in mean pressure at 10 s when enabling correction.
+
+| Injection | Indicator | Δx H₂ | ΔT (K) | Δh (J/kg) | Relative Δρ | Change in mean pressure (Pa) |
+|---|---:|---:|---:|---:|---:|---:|
+| Methane, 300 K | 0 | 0 | 0 | 0 | 0 | 0 |
+| Blend, 273.76977097 K | 3.26 × 10⁻¹⁷ | 0.00743712 | 1.791861 | 8,959.30 | 0.000533175 | +2,125.04 |
+| Blend, relative perturbation +10⁻⁸ | 1.47 × 10⁻⁹ | 0.00743712 | 1.791861 | 8,959.30 | 0.000533176 | +2,125.05 |
+| Blend, 285 K | 0 | 0.00743712 | 1.024692 | 5,123.46 | 0.00310714 | +11,450.44 |
+
+The uncorrected pressure was 3,246,356.36 Pa in all four cases. The
+first two blends stopped immediately. At 285 K the end-mass adjustment
+matched the new flow after one iteration but retained methane. The
+analytical cell checks passed in each case. The experimental correction
+used one additional hydraulic solve for each blend and none for methane.
+After correction all four measured field residuals were zero on the
+first step. The pressure changes measure sensitivity to the stage gas.
+The test supplies no independent pressure reference.
+
+The reconstructed constituent and mass increments passed on both steps,
+including after restart. The largest absolute error in reconstructed
+internal energy change was 3.06 × 10⁻⁷ J or less. The existing thermal
+ledger checks also passed. The two-stage test checked the two replay
+spans on a homogeneous reversal, then verified that lagged coupling
+cleared the diagnostics. Separate unit checks exercise the unavailable
+replay and the shared correction budget at the decision level.
+
+The first restart comparison mixed a newly created stepper with one
+retaining its factors. On the second homogeneous step they took seven
+and ten Newton iterations respectively. Their mean pressures differed
+by 4.49 × 10⁻⁷ Pa. This comparison cannot isolate the effect of observation.
+With matching fresh steppers, the complete serialized solution after
+state round-trip in audit mode was byte-identical to the unobserved one
+on each step. The analogous comparison with correction enabled on both
+sides was also byte-identical. Keeping the separate warm trajectory
+gave at most 4.50 × 10⁻⁷ Pa difference in mean pressure across the tests.
+
+## Use and interpretation
+
+The [Rust stepper](../../../back/crates/gazflow-core/src/transient/study/coupling_audit.rs)
+defaults to `CouplingReplay::Off`. For direct `euler` or `tr_bdf2` calls
+with predicted transport, select `CouplingReplay::Audit` or explicitly
+opt into `CouplingReplay::Correct` with `set_coupling_replay`. Inspect
+`coupling_audit()` before the next call. It records each candidate,
+including the selected mode, elapsed span, correction count, stopping
+indicator, absolute temperature limit and residuals or replay error.
+A repeated span denotes another attempt. The mode is local to the
+stepper. Record it separately and reapply it on restart. The model stamp,
+scheduled solver and HTTP API remain unchanged.
+
+Each replay requires another parcel advance and evaluation of both gas
+fields at both ends of each pipe cell. The maxima exclude nodes and
+algebraic elements. The reversal count compares strict flow signs in
+the last prediction and the replay, without a zero-flow dead band.
+The check concerns the stage field before storage offsets. It cannot
+certify fuel, wall temperatures, pressure work or the ordered quadrature
+used for accepted transport. In particular, two opposite signed transfers
+can cancel in a span average while exchanging different constituents.
+No conclusion on network convergence, experimental accuracy or industrial
+qualification follows from this control.
