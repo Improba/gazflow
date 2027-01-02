@@ -9,6 +9,17 @@ import loop
 
 
 class GraphReference(unittest.TestCase):
+    def test_junction_retains_the_small_unbalanced_wave(self):
+        # Equal travel times and areas. The two large incident waves
+        # cancel, leaving twice the small load divided by four admittances.
+        tiny = 2.0**-60
+        pipes = [(n, n, "j", 400, 1) for n in "abcs"]
+        loads = [{}, {"a": 1., "b": tiny, "c": -1.}, {}]
+        expected = 2*tiny / (4 * math.pi / 1600)
+        for order in (pipes, [pipes[i] for i in [0, 2, 1, 3]]):
+            samples = list(acoustics.solve(order, {"s"}, loads, hz=1, c=400, p0=3e6))
+            self.assertAlmostEqual(samples[2][0]["j"] / expected, 1., places=14)
+
     def test_one_tick_parallel_pipes_and_multiple_pressure_ports(self):
         # Both remote ends reflect the incident wave with opposite pressure.
         # The second port is oriented towards the injection.

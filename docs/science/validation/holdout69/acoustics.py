@@ -4,7 +4,7 @@ Only the delay history required by each pipe is retained. The input describes
 a graph and oriented ports explicitly. Names never encode the topology.
 """
 from collections import defaultdict, deque
-from math import isfinite, pi
+from math import fsum, isfinite, pi
 
 
 def positive(x):
@@ -42,7 +42,9 @@ def solve(pipes, fixed, injections, *, hz, c, p0):
                        or (i == 0 and q != 0) for q in loads.values())):
             raise ValueError("unknown, overdetermined or invalid node load")
         pressure, flows, outgoing = {}, {}, {}
-        total = sum(loads.values())
+        # Fix the summation algorithm across Python versions. The built-in
+        # floating-point sum changed between the 3.11 and 3.12 runtimes.
+        total = fsum(loads.values())
         for node, edges in ports.items():
             incoming = {}
             for e, other, _ in edges:
@@ -50,8 +52,8 @@ def solve(pipes, fixed, injections, *, hz, c, p0):
                 incoming[e] = queue[0] if len(queue) == queue.maxlen else 0.
             p = 0.
             if node not in fixed:
-                reflected = sum(2*y[e]*w for e, w in incoming.items())
-                p = (loads.get(node, 0.) + reflected) / sum(y[e] for e in incoming)
+                reflected = fsum(2*y[e]*w for e, w in incoming.items())
+                p = (loads.get(node, 0.) + reflected) / fsum(y[e] for e in incoming)
             pressure[node] = p
             for e, _, sign in edges:
                 outgoing[node, e] = p - incoming[e]

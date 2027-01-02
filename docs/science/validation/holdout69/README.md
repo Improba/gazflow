@@ -20,6 +20,11 @@ The [loop experiment](transfer75.md) uses a separate graph with two paths.
 It tests invariance under renaming, reordering and pipe reversal, and
 records the response to scaling all injections.
 
+The reference uses `math.fsum` for signed loads, reflected waves and
+junction admittances. This retains small residuals under cancellation
+and avoids dependence on the built-in summation algorithm across Python
+3.11 and 3.12. The archived trajectories and scoring limits are unchanged.
+
 ## Original results
 
 The table gives maxima over all 320 step ends at 12.5 m and 62.5 ms.
