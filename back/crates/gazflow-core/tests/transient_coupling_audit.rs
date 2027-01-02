@@ -289,6 +289,63 @@ fn equal_inlet_density_can_hide_a_front_while_the_accepted_balances_close() {
 }
 
 #[test]
+fn methane_pressure_rise_and_parcel_closure_under_time_refinement() {
+    experiment(0.0, T0, |network, config, initial, reverse| {
+        let model = stamp(
+            true,
+            Integrator::ImplicitEuler,
+            CompositionCoupling::Predicted,
+        );
+        // For pure methane, integrating rho * u = (cp / Rs - 1) * p
+        // requires neither a uniform temperature nor a pressure history.
+        let rs = R / M0;
+        let rise = INPUT_KG * CP * T0 / (VOLUME * (CP / rs - 1.0));
+        let p0 = mean_pressure(initial);
+        println!("methane start {p0:.9} Pa, analytical rise {rise:.9} Pa");
+        let mut errors = Vec::new();
+        for count in [1, 2, 4, 8, 16, 32, 64] {
+            let dt = DT / f64::from(count);
+            let injected = INPUT_KG / f64::from(count);
+            let mut stepper = TransientStepper::new(network, config);
+            stepper.set_coupling_replay(CouplingReplay::Audit);
+            let mut state = initial.clone();
+            let mut floor = 0.0_f64;
+            for _ in 0..count {
+                let solved = stepper.euler(reverse, &state, dt, model.clone()).unwrap();
+                let result = solved.values();
+                let minimum = result.inverse_cfl.as_ref().unwrap().seconds;
+                assert!(dt > minimum && minimum > 0.0);
+                floor = floor.max(minimum);
+                let (before, _, u0) = inventory(&state);
+                let (after, _, u) = inventory(&result.state);
+                assert!((after - before - injected).abs() <= 1e-10 * after);
+                assert!((after - result.linepack_kg).abs() <= 1e-10 * after);
+                assert!((u - u0 - injected * CP * T0).abs() <= 1e-10 * u.abs());
+                state = result.state.clone();
+            }
+            let p = mean_pressure(&state);
+            let column = &state.quality.as_ref().unwrap().transport.columns()["p"];
+            let mass = column.parcels().map(|parcel| parcel.mass_kg).sum::<f64>();
+            let mass_temperature = column
+                .parcels()
+                .map(|parcel| parcel.mass_kg * parcel.temperature().unwrap().kelvin())
+                .sum::<f64>();
+            let dp = (p - p0) - rise;
+            let gap = (p * VOLUME / rs - mass_temperature) / mass;
+            println!(
+                "{count} steps, dt {dt} s, max floor {floor:.9} s, rise error {dp:.9} Pa, EOS gap {gap:.9e} K"
+            );
+            errors.push((dp.abs(), gap.abs()));
+        }
+        for pair in errors.windows(2) {
+            let (p, t) = pair[0];
+            let (next_p, next_t) = pair[1];
+            assert!(next_p < p && next_t < t, "{errors:?}");
+        }
+    });
+}
+
+#[test]
 fn two_stage_replay_uses_the_physical_span_and_no_stale_audit_for_lagged_steps() {
     experiment(0.0, T0, |network, config, initial, reverse| {
         let mut stepper = TransientStepper::new(network, config);

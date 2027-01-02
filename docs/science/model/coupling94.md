@@ -179,3 +179,38 @@ used for accepted transport. In particular, two opposite signed transfers
 can cancel in a span average while exchanging different constituents.
 No conclusion on network convergence, experimental accuracy or industrial
 qualification follows from this control.
+
+## Independent pressure check for pure methane
+
+### Protocol fixed before the refinement runs
+
+The published single-step methane result above motivated this check.
+Keep the same horizontal, rigid, adiabatic 100 m cell and constant
+`cp`. Retain Darcy friction in momentum and neglect kinetic energy
+in the low-Mach energy balance. With pure methane throughout,
+`Rs = Rᵤ/M₀` is constant. Integrating `ρ u = (cp/Rs − 1) p` over the
+volume gives `U = (cp/Rs − 1) V p̄`, even for nonuniform temperature.
+Use the box average of the two end pressures to approximate the volume
+mean. Measure its rise from the initial state. The prescribed 40 kg
+injection gives an independent [adiabatic filling](../validation/transient/couplage56/README.md)
+reference at 10 s of `Δp̄ = 40 cp T₀ / [V (cp/Rs − 1)]`.
+This identity gives no pressure reference for the hydrogen blends,
+where the specific gas constant varies between parcels.
+
+Run 1, 2, 4, 8, 16, 32 and 64 equal implicit Euler steps to 10 s
+from the same state, using predicted coupling in observation mode.
+Keep the mesh fixed. The initial inverse CFL floor `100 m / (2 cₛ)`
+is about 0.120 s, below the finest step of 0.15625 s. The next
+halving would violate it. Check the actual floor on every step and
+retain the original mass and energy balance tolerances. Record the
+largest floor at each level.
+
+The accepted parcels provide a separate closure check. Compare
+`p̄ V / (m Rs)` to `Σ mⱼ Tⱼ / m` at 10 s, where `m = Σ mⱼ`.
+The hypothesis is that both the absolute pressure rise error and
+the absolute temperature gap decrease with every halving. Record
+the signed errors and any failures. The two errors are related by
+the energy balance, so they do not count as independent evidence.
+No order, pressure accuracy threshold or spatial convergence is
+assumed. This numerical test does not qualify the equipment or a
+physical network.
