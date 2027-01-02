@@ -6,6 +6,17 @@ This page lists the main sources. Each validation report retains its
 detailed references, including the page or figure consulted. Scripts
 download large datasets, which are excluded from the repository.
 
+## Experimental data for validation
+
+The [public measurement inventory](science/validation/data106/README.md)
+distinguishes measured series from computed benchmarks and lists access
+and licensing limits. Two new CC BY 4.0 extracts support offline checks.
+
+| Laboratory source | Measurements used | GazFlow comparison |
+|---|---|---|
+| [Betken et al.](https://doi.org/10.1007/s10765-023-03328-6) | 36 capillary viscosities of pure hydrogen and a methane blend | [Viscosity and friction sensitivity](science/validation/viscosity107/README.md) |
+| [Owuna et al.](https://doi.org/10.1016/j.ijhydene.2024.04.244) | 305 vibrating-tube densities at three hydrogen fractions in methane | [Density, inventory and uncertainty](science/validation/density108/README.md) |
+
 ## Networks and nominations
 
 | Source | Content used | License or access |

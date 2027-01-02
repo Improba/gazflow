@@ -4,6 +4,16 @@
 
 Start by [choosing a check](#choosing-a-check) and identifying [what the evidence supports](#types-of-evidence-and-scope-of-acceptance-tests). For each case, compare the inputs, reference, tolerance and observed result. The dated reports below preserve both accepted and rejected runs.
 
+## Work packages 104 to 108
+
+| Check | Evidence | Result and scope |
+|---|---|---|
+| [104. Thermal composition front](front104/README.md) | 72 pipe runs and four runs on two additional geometries, against parcel integrals and the segregated slow-fill limit | Finer spatial resolution reduced the final mean gap on all three layouts. A local pressure defect of 6.21 kPa remained in the finest equal-density case. |
+| [105. Full implicit waves](waves105/README.md) | Analytical travel delays and separate grid controls on 28 networks | Joint refinement reduces errors on 26 comparable graphs. The finest grid passes all screens on 8/28. Both new graphs fail exact boundary and inventory checks. One also misses the free-signal target. |
+| [106. Public data inventory](data106/README.md) | Laboratory, operator and research archives | A test bench provides 5,000 measured pressures but insufficient boundary and geometry data for a GazFlow replay. |
+| [107. Capillary viscosity](viscosity107/README.md) | 36 measured viscosities with expanded uncertainties | 13/18 blend predictions and 0/18 pure hydrogen predictions within the published uncertainties. |
+| [108. Binary gas density](density108/README.md) | 305 vibrating-tube measurements independent of C01 | All differences are inside the printed uncertainties. Their derivation is unresolved and the largest relative discrepancy reaches 1.18%. |
+
 ## Work packages 100 to 103
 
 | Check | Evidence | Result and scope |

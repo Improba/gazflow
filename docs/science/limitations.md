@@ -38,7 +38,20 @@ keeps the existing inverse Courant check. It cannot establish that an
 undamped method is suitable for abrupt controls, friction or changing
 wave speed. For [thermal mixtures](model/coupling101.md), mass and energy
 closure alone do not tell us how much gas mixed across a front. The
-pressure diagnostic applies to ideal gas and reports a pipe mean only.
+[cell audit](validation/front104/README.md) for ideal gas reveals
+local inconsistencies hidden by a pipe average. It cannot infer a
+physical mixing rate or guarantee pressure accuracy at a sensor.
+For [rapid ramps](validation/waves105/README.md), refining the pipe
+mesh at fixed time step can worsen phase error. Interpolated samples
+carry reconstruction error even when sampled endpoints are exact.
+
+The [new density measurements](validation/density108/README.md)
+contain an unresolved uncertainty discrepancy. Agreement within their
+printed limits does not establish sub-percent accuracy. The
+[viscosity comparison](validation/viscosity107/README.md) finds
+systematic underprediction for pure hydrogen in the measured range.
+The [data inventory](validation/data106/README.md) identifies which
+measurements are missing for a coupled field replay.
 
 The [laboratory detector study](validation/experimental103/README.md)
 uses nitrogen in a tube, hypothetical thresholds and a finite time
