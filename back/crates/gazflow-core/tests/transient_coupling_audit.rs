@@ -148,10 +148,16 @@ fn inventory(state: &TransientState) -> (f64, [f64; COMPONENT_COUNT], f64) {
     (total, n, u)
 }
 
-fn check_balance(start: &TransientState, solved: &TransientResult, x: f64, tin: f64) {
+fn check_balance(
+    start: &TransientState,
+    solved: &TransientResult,
+    x: f64,
+    tin: f64,
+    injected: f64,
+) -> f64 {
     let (m0, n0, u0) = inventory(start);
     let (m, n, u) = inventory(&solved.state);
-    assert!((m - m0 - INPUT_KG).abs() <= 1e-10 * m);
+    assert!((m - m0 - injected).abs() <= 1e-10 * m);
     assert!((m - solved.linepack_kg).abs() <= 1e-10 * m);
     for component in Component::ALL {
         let i = component as usize;
@@ -160,13 +166,13 @@ fn check_balance(start: &TransientState, solved: &TransientResult, x: f64, tin: 
             Component::Hydrogen => x,
             _ => 0.0,
         };
-        let delta = INPUT_KG * fraction / mass(x);
+        let delta = injected * fraction / mass(x);
         assert!(
             (n[i] - n0[i] - delta).abs() <= 1e-10 * n[i],
             "{component:?}"
         );
     }
-    let discrepancy = u - u0 - INPUT_KG * CP * tin;
+    let discrepancy = u - u0 - injected * CP * tin;
     assert!(discrepancy.abs() <= 1e-10 * u.abs(), "{discrepancy} J");
     let thermal = solved.thermal.as_ref().unwrap();
     let limit =
@@ -174,7 +180,7 @@ fn check_balance(start: &TransientState, solved: &TransientResult, x: f64, tin: 
     assert!(thermal.internal_energy_residual_j.abs() <= limit);
     assert!(thermal.balance.enthalpy_residual_j().abs() <= limit);
     assert!((thermal.balance.pressure_work_j - thermal.pressure_integral_change_j).abs() <= limit);
-    println!("independent internal energy discrepancy {discrepancy:e} J");
+    discrepancy
 }
 
 fn check_prediction(initial: &TransientState, audit: &StageCouplingAudit, x: f64, tin: f64) {
@@ -275,9 +281,11 @@ fn equal_inlet_density_can_hide_a_front_while_the_accepted_balances_close() {
                         assert!(last.within_limits());
                         assert!(last.stopping_indicator <= 1e-5);
                     }
-                    check_balance(&restored, solved.values(), x, tin);
+                    let discrepancy = check_balance(&restored, solved.values(), x, tin, INPUT_KG);
+                    println!("independent internal energy discrepancy {discrepancy:e} J");
                     let next = warm.euler(reverse, &continuous, DT, model.clone()).unwrap();
-                    check_balance(&continuous, next.values(), x, tin);
+                    let discrepancy = check_balance(&continuous, next.values(), x, tin, INPUT_KG);
+                    println!("independent internal energy discrepancy {discrepancy:e} J");
                     continuous = next.values().state.clone();
                     let dp =
                         (mean_pressure(&solved.values().state) - mean_pressure(&continuous)).abs();
@@ -371,5 +379,171 @@ fn two_stage_replay_uses_the_physical_span_and_no_stale_audit_for_lagged_steps()
         let model = stamp(true, Integrator::ImplicitEuler, CompositionCoupling::Lagged);
         stepper.euler(reverse, initial, DT, model).unwrap();
         assert!(stepper.coupling_audit().is_empty());
+    });
+}
+
+// Slow segregated filling at common pressure (coupling101). Only the old
+// gas needs an isentrope. Eliminate the new gas temperature by energy balance.
+fn filling_pressure(p0: f64, x: f64, tin: f64, injected: f64) -> f64 {
+    let r0 = R / M0;
+    let ri = R / mass(x);
+    let m0 = p0 * VOLUME / (r0 * T0);
+    let u = m0 * CP * T0 - p0 * VOLUME + injected * CP * tin;
+    let energy = |p: f64| {
+        (CP / ri - 1.0) * VOLUME * p + CP * (1.0 - r0 / ri) * m0 * T0 * (p / p0).powf(r0 / CP)
+    };
+    let (mut low, mut high) = (p0, 2.0 * p0);
+    assert!(energy(low) <= u && u <= energy(high));
+    for _ in 0..55 {
+        let middle = 0.5 * (low + high);
+        if energy(middle) < u {
+            low = middle;
+        } else {
+            high = middle;
+        }
+    }
+    if x == 0.0 {
+        let exact = p0 + injected * CP * tin / (VOLUME * (CP / r0 - 1.0));
+        assert!((low - exact).abs() < 1e-7);
+    }
+    low
+}
+
+// A distinct limiting case with complete mixing. For prescribed mass
+// and energy, the difference from this pressure follows from D + C.
+fn check_mixed_closure(p0: f64, x: f64, tin: f64, b: f64, p: f64, defect_plus_covariance: f64) {
+    let m0 = p0 * VOLUME * M0 / (R * T0);
+    let r_mean = R * (m0 / M0 + b / mass(x)) / (m0 + b);
+    let u = (m0 * T0 + b * tin) * CP - p0 * VOLUME;
+    let mixed = u / (VOLUME * (CP / r_mean - 1.0));
+    let residual = (p - mixed) * (1.0 - r_mean / CP) - defect_plus_covariance;
+    assert!(
+        residual.abs() < 1e-5,
+        "mixed closure identity: {residual} Pa"
+    );
+}
+
+fn pressure_and_covariance(state: &TransientState) -> (f64, f64) {
+    let column = &state.quality.as_ref().unwrap().transport.columns()["p"];
+    let mut pv = 0.0;
+    let mut mr = 0.0;
+    let mut mt = 0.0;
+    for parcel in column.parcels() {
+        let x = parcel.composition.fractions()[Component::Hydrogen as usize];
+        let t = parcel.temperature().unwrap().kelvin();
+        let mol = parcel.mass_kg / mass(x);
+        pv += mol * R * t;
+        mr += mol * R;
+        mt += parcel.mass_kg * t;
+    }
+    (pv / VOLUME, (pv - mr * mt / column.mass_kg()) / VOLUME)
+}
+
+#[test]
+fn pressure_closure_across_a_thermal_composition_front() {
+    for (x, tin) in [
+        (0.0, T0),
+        (0.1, T0 * mass(0.1) / M0),
+        (0.1, 285.0),
+        (0.1, 315.0),
+    ] {
+        experiment(x, tin, |network, config, initial, reverse| {
+            let model = stamp(
+                true,
+                Integrator::ImplicitEuler,
+                CompositionCoupling::Predicted,
+            );
+            let p0 = mean_pressure(initial);
+            for mode in [CouplingReplay::Off, CouplingReplay::Correct] {
+                let mut previous = (f64::INFINITY, f64::INFINITY);
+                for count in [1, 2, 4, 8, 16, 32, 64] {
+                    let dt = DT / f64::from(count);
+                    let injected = INPUT_KG / f64::from(count);
+                    let mut state = initial.clone();
+                    let mut stepper = TransientStepper::new(network, config);
+                    stepper.set_coupling_replay(mode);
+                    let mut work = 0;
+                    let mut peak = (0.0_f64, 0.0_f64);
+                    let mut floor = 0.0_f64;
+                    let mut max_energy = 0.0_f64;
+                    for step in 1..=count {
+                        if step > 1 && step == count / 2 + 1 {
+                            let bytes = serde_json::to_vec(&state).unwrap();
+                            state = serde_json::from_slice(&bytes).unwrap();
+                            stepper = TransientStepper::new(network, config);
+                            stepper.set_coupling_replay(mode);
+                        }
+                        let solved = stepper.euler(reverse, &state, dt, model.clone()).unwrap();
+                        let result = solved.values();
+                        let minimum = result.inverse_cfl.as_ref().unwrap().seconds;
+                        assert!(dt > minimum && minimum > 0.0);
+                        floor = floor.max(minimum);
+                        work += result.numeric_factorizations;
+                        let du = check_balance(&state, result, x, tin, injected);
+                        max_energy = max_energy.max(du.abs());
+                        state = result.state.clone();
+                        let d = stepper.ideal_pressure_defects_pa(&state).unwrap()["p"];
+                        let (pq, covariance) = pressure_and_covariance(&state);
+                        let p = mean_pressure(&state);
+                        assert!((p - pq - d).abs() < 1e-5);
+                        let b = injected * f64::from(step);
+                        check_mixed_closure(p0, x, tin, b, p, d + covariance);
+                        let reference = filling_pressure(p0, x, tin, b);
+                        let error = p - reference;
+                        peak = (peak.0.max(d.abs()), peak.1.max(error.abs()));
+                        if step == count {
+                            println!(
+                                "fill Tin {tin:.3} {mode:?} n {count} ref {reference:.4} D {d:.5} C {covariance:.5} E {error:.5} peaks {peak:.3?} work {work} floor {floor:.6} du {max_energy:.2e}"
+                            );
+                            if x == 0.0 {
+                                assert!(d.abs() < previous.0 && error.abs() < previous.1);
+                            }
+                            previous = (d.abs(), error.abs());
+                        }
+                    }
+                }
+            }
+        });
+    }
+}
+
+#[test]
+fn pressure_audit_weights_interior_points_twice_and_honors_prescribed_gas_constant() {
+    experiment(0.0, T0, |network, config, initial, _| {
+        let stepper = TransientStepper::new(network, config);
+        let mut profile = initial.clone();
+        let points = profile.pipes.get_mut("p").unwrap();
+        let mut middle = points[0];
+        let p0 = mean_pressure(initial);
+        middle.pressure_pa_abs = p0 + 2000.0;
+        points.insert(1, middle);
+        let d = stepper.ideal_pressure_defects_pa(&profile).unwrap()["p"];
+        assert!((d - 1000.0).abs() < 1e-5);
+
+        // A synthetic change of R at fixed parcel inventory scales PV.
+        let gas = IdealGas::with_specific_gas_constant(CP, 1.1 * R / M0).unwrap();
+        let mut fixed = config.clone();
+        fixed.hydraulic.eos = &gas;
+        let stepper = TransientStepper::new(network, &fixed);
+        let d = stepper.ideal_pressure_defects_pa(initial).unwrap()["p"];
+        assert!((d + 0.1 * p0).abs() < 1e-5);
+    });
+}
+
+#[test]
+fn pressure_audit_rejects_missing_profiles_and_nonideal_models() {
+    experiment(0.0, T0, |network, config, initial, _| {
+        let stepper = TransientStepper::new(network, config);
+        assert!(stepper.ideal_pressure_defects_pa(initial).unwrap()["p"].abs() < 1e-5);
+        let mut incomplete = initial.clone();
+        incomplete.pipes.clear();
+        assert!(stepper.ideal_pressure_defects_pa(&incomplete).is_err());
+        let mut incomplete = initial.clone();
+        incomplete.quality = None;
+        assert!(stepper.ideal_pressure_defects_pa(&incomplete).is_err());
+        let mut real = config.clone();
+        real.hydraulic.eos = &gazflow_core::gas::eos::Gerg2008;
+        let stepper = TransientStepper::new(network, &real);
+        assert!(stepper.ideal_pressure_defects_pa(initial).is_err());
     });
 }

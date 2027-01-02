@@ -1,7 +1,11 @@
 //! Optional check of a candidate stage by fresh advection from its accepted origin.
 
-use super::{SpanFlows, SteadyConfig, TransientState, TransientStepper, quality};
+use std::collections::BTreeMap;
+
+use super::{Element, SpanFlows, SteadyConfig, TransientState, TransientStepper, quality};
+use crate::elements::pipe::cross_section;
 use crate::gas::composition::COMPONENT_COUNT;
+use crate::transient::CompensatedSum;
 
 /// Absolute molar scale (10 ppm), independent of the relative density scale.
 const REPLAY_MOLE_FRACTION_TOLERANCE: f64 = 1e-5;
@@ -53,6 +57,78 @@ pub struct CouplingResidual {
 }
 
 impl TransientStepper<'_, '_> {
+    /// Signed volume-mean pressure defects (Pa) by pipe in an accepted
+    /// thermal state from this study. Subtract the ideal-gas parcel integral
+    /// Σ m R T / V from the hydraulic box mean. Includes storage, averaging
+    /// and transport effects, which can cancel within a pipe.
+    ///
+    /// Requires explicit molecular compositions and ideal gas. No solve,
+    /// replay or modification of the accepted state is performed.
+    pub fn ideal_pressure_defects_pa(
+        &self,
+        state: &TransientState,
+    ) -> Result<BTreeMap<String, f64>, String> {
+        let config = &self.config.hydraulic;
+        let eos = config
+            .eos
+            .specification()
+            .filter(|spec| spec.model() == crate::options::EosModel::IdealGas)
+            .filter(|_| config.source_gas.is_none() && config.thermal.is_some())
+            .ok_or("pressure closure requires ideal gas with thermal molecular transport")?;
+        let columns = state
+            .quality
+            .as_ref()
+            .ok_or("missing parcel state")?
+            .transport
+            .columns();
+        let mut defects = BTreeMap::new();
+        for element in &self.network.elements {
+            let Element::Pipe {
+                link,
+                diameter_m,
+                length_m,
+                ..
+            } = element
+            else {
+                continue;
+            };
+            let id = &link.id;
+            let points = state
+                .pipes
+                .get(id)
+                .filter(|points| points.len() >= 2)
+                .ok_or_else(|| format!("{id}: missing pressure profile"))?;
+            let mut pressure = CompensatedSum::default();
+            for pair in points.windows(2) {
+                let [a, b] = [pair[0].pressure_pa_abs, pair[1].pressure_pa_abs];
+                if !(a > 0.0 && b > 0.0) {
+                    return Err(format!("{id}: invalid absolute pressure"));
+                }
+                pressure.add(0.5 * a + 0.5 * b);
+            }
+            let column = columns
+                .get(id)
+                .ok_or_else(|| format!("{id}: missing parcels"))?;
+            let mut integral = CompensatedSum::default();
+            for parcel in column.parcels() {
+                let t = parcel
+                    .temperature()
+                    .ok_or_else(|| format!("{id}: missing temperature"))?;
+                let rt = eos
+                    .ideal_isothermal_coefficient(t, &parcel.composition)
+                    .ok_or_else(|| format!("{id}: expected ideal gas"))?;
+                integral.add(parcel.mass_kg * rt);
+            }
+            let volume = cross_section(diameter_m.metres()) * length_m.metres();
+            let defect = pressure.value() / (points.len() - 1) as f64 - integral.value() / volume;
+            if !defect.is_finite() {
+                return Err(format!("{id}: nonfinite pressure defect"));
+            }
+            defects.insert(id.clone(), defect);
+        }
+        Ok(defects)
+    }
+
     /// Change the policy and discard prior observations. This only affects
     /// predicted stages of subsequent direct `euler` and `tr_bdf2` calls.
     pub fn set_coupling_replay(&mut self, mode: CouplingReplay) {
