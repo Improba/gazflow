@@ -645,8 +645,7 @@ fn blend(
                 (None, None) => None,
                 (a, b) => {
                     let (a, b) = (a.unwrap_or(1.0), b.unwrap_or(1.0));
-                    // Equal ends stay exact: `(1 - w)·1 + w·1` need not round to one.
-                    Some(if a == b { a } else { lerp(a, b, w) })
+                    Some(lerp(a, b, w))
                 }
             };
             Ok(StationControl::InService(intermediate))
@@ -657,7 +656,9 @@ fn blend(
 }
 
 fn lerp(a: f64, b: f64, w: f64) -> f64 {
-    (1.0 - w) * a + w * b
+    // A linear schedule may hold one command while another changes.
+    // Rounding two separate products can perturb even a constant command.
+    if a == b { a } else { (1.0 - w) * a + w * b }
 }
 
 fn incompatible() -> ScheduleError {
@@ -697,6 +698,64 @@ fn optional<T>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn constant_commands_are_fixed_points_of_linear_interpolation() {
+        for magnitude in [
+            0.0,
+            f64::from_bits(1),
+            f64::MIN_POSITIVE,
+            1.0e-12,
+            0.3,
+            7.41,
+            101_325.0,
+            4_121_559.0,
+            f64::MAX,
+        ] {
+            for a in [magnitude, -magnitude] {
+                for k in 0..=73 {
+                    let w = f64::from(k) / 73.0;
+                    assert_eq!(lerp(a, a, w).to_bits(), a.to_bits());
+                    for b in [a.next_up(), -a, 17.0] {
+                        if b.is_finite() && a != b {
+                            let old = (1.0 - w) * a + w * b;
+                            assert_eq!(lerp(a, b, w).to_bits(), old.to_bits());
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn varying_withdrawal_does_not_move_fixed_pressure_or_flow() {
+        let knot = |time_s, rate| {
+            let mut conditions = SimulationConditions::default();
+            conditions.pressure_pa_abs.insert(
+                "s".into(),
+                Pressure::from_pascals(4_121_559.0).unwrap(),
+            );
+            for (id, flow) in [("entry", 7.41), ("exit", rate)] {
+                conditions
+                    .mass_injection_kg_s
+                    .insert(id.into(), MassFlow::from_kg_per_second(flow).unwrap());
+            }
+            BoundaryKnot {
+                time_s,
+                conditions,
+                transition: Transition::Linear,
+            }
+        };
+        let plan = BoundarySchedule::new(vec![knot(0., -1.), knot(73., -3.)]).unwrap();
+        for time in 1..73 {
+            let t = f64::from(time);
+            let state = plan.sample(t).unwrap();
+            assert_eq!(state.pressure_pa_abs["s"].pascals(), 4_121_559.0);
+            assert_eq!(state.mass_injection_kg_s["entry"].kg_per_second(), 7.41);
+            let flow = state.mass_injection_kg_s["exit"].kg_per_second();
+            assert!((flow + 1.0 + 2.0 * (t / 73.0)).abs() <= 4.0 * f64::EPSILON);
+        }
+    }
 
     #[test]
     fn a_zero_time_knot_can_describe_both_sides_of_a_restart() {

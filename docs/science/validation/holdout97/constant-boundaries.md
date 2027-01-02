@@ -56,3 +56,24 @@ accepted end, including when a naive interpolation would differ.
 Require a varying flow to demonstrate real excitation, no step reductions,
 and both step and cumulative mass residuals within 10⁻⁷ kg. This tests
 the constant input invariant, without claiming wave accuracy.
+
+## Results
+
+The [independent network tests](../../../../back/crates/gazflow-core/tests/transient_constant_boundaries.rs)
+pass the fixed-pressure, excitation, step and balance criteria on both
+graphs. The tree and mesh each reproduce 73/73 pressures exactly. The
+previous weighted expression evaluated on the same dates misses six
+and one respectively. Run from `back/` in Docker with
+
+```sh
+cargo test --locked --profile validation -p gazflow-core --test transient_constant_boundaries -- --nocapture
+```
+
+The [known-case replay](README.md#replay) now has zero fixed-pressure
+discrepancies in 3,474 observations, down from 42. The diagnostic against
+the original weighted formula now records a nonzero gap as expected.
+The independent analytical verdicts remain negative. On the finer grid,
+77/141 signal checks and 9/9 inventory checks still fail. The two
+area-equivalence failures on the fork persist. This establishes exact
+reproduction of a constant command in the common scalar interpolator.
+It does not establish accuracy of wave propagation or inventory.

@@ -99,6 +99,9 @@ repeated. A subsequent diagnostic applies the [schedule interpolation](../../../
 `(1-w)*p0 + w*p0` at each date. It reproduces every observed supply
 pressure exactly. This diagnostic leaves the original failure in place.
 
+The [subsequent interpolation study](constant-boundaries.md) keeps this
+result separate from the corrected replay and two independent networks.
+
 ## Replay
 
 Run from the repository root with Python 3.10 or later. The controls
@@ -117,7 +120,10 @@ contains only lines beginning with `H97 `, compressed with `gzip -n -9`.
 Its SHA-256 is `edcd0d2656f5b0f1cba141f6a442a9caceb8e077e1b6fe0655d1d85739f2ba5e`.
 
 For new simulations run the ignored test in Docker with a single test
-thread, then pass the resulting log to the scorer.
+thread, then pass the resulting log to the scorer. For the historical
+trajectories use solver revision `a6348e46` and score with the current
+scorer (`fa6c01ea` or later). The current solver preserves constant
+commands exactly and produces different records.
 
 ```sh
 python3 -B scripts/cpu/budget.py --workers 1 -- \
