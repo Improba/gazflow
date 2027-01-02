@@ -228,3 +228,58 @@ fn refine_implicit_waves() {
         }
     }
 }
+
+#[test]
+#[ignore = "emit trajectories and grid plans for waves110/audit.py"]
+fn budget_implicit_waves() {
+    use crate::transient::dispersion::{Grid, Screen};
+
+    const RESERVED: &str =
+        include_str!("../../../../../../../docs/science/validation/waves110/reserved.jsonl");
+    let cap_m = 0.99 * TR_BDF2_GAMMA * 400. / 8.;
+    for input in ORIGINAL
+        .lines()
+        .chain(TRANSFER.lines())
+        .chain(RESERVED.lines())
+    {
+        let case: Value = serde_json::from_str(input).unwrap();
+        let column = |data: &Value, key: &str| {
+            data.as_array()
+                .unwrap()
+                .iter()
+                .map(|r| r[key].as_f64().unwrap())
+                .collect::<Vec<_>>()
+        };
+        let screen = Screen {
+            speed_m_s: 400.,
+            lengths_m: &column(&case["network"]["edges"], "length_m"),
+            dates_s: &column(&case["conditions"], "time_s"),
+            frequencies_hz: &[0.25, 0.5, 1., 2.],
+            min_step_s: 0.001,
+            max_cells: 1024,
+            max_steps: 320,
+        };
+        let baseline = |hz: f64, divisor: f64| {
+            screen
+                .assess(Grid {
+                    step_s: 1. / hz,
+                    max_cell_length_m: cap_m / divisor,
+                })
+                .unwrap()
+        };
+        let c = baseline(16., 2.);
+        let d = baseline(16., 4.);
+        let e = baseline(32., 4.);
+        let steps = [1. / 8., 1. / 16., 1. / 32., 1. / 64.];
+        let trials = steps.map(|dt| screen.assess_step(dt));
+        let p = screen.plan(&steps, d.cell_steps()).unwrap();
+        let q = screen.plan(&steps, e.cell_steps()).unwrap();
+        for (arm, plan) in [("C", c), ("D", d), ("E", e), ("P", p), ("Q", q)] {
+            let hz = plan.grid.step_s.recip() as usize;
+            let trace = replay(input, true, hz, plan.grid.max_cell_length_m, hz);
+            let row = json!({"id":case["id"], "arm":arm, "grid":plan.grid,
+                "assessment":plan, "trace":trace, "trials":trials});
+            println!("W110 {row}");
+        }
+    }
+}

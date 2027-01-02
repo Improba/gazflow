@@ -54,6 +54,21 @@ pub struct Assessment {
     pub worst: Mode,
 }
 
+impl Assessment {
+    /// Number of cells advanced over all full steps. Excludes factorization,
+    /// network size effects and implementation overhead.
+    pub fn cell_steps(&self) -> u128 {
+        self.steps as u128 * self.cells as u128
+    }
+
+    fn rank(&self, other: &Self) -> std::cmp::Ordering {
+        self.worst
+            .error_per_s
+            .total_cmp(&other.worst.error_per_s)
+            .then_with(|| self.cell_steps().cmp(&other.cell_steps()))
+    }
+}
+
 /// First reason a candidate cannot be evaluated.
 #[derive(Clone, Copy, Debug, PartialEq, thiserror::Error, Serialize)]
 pub enum Refusal {
@@ -148,16 +163,34 @@ impl Screen<'_> {
     /// Ties prefer fewer cell-steps, then input order. Returns no grid if
     /// none qualify. Use [Self::assess] for individual refusals.
     pub fn choose(&self, grids: &[Grid]) -> Option<Assessment> {
-        let work = |a: &Assessment| a.steps as u128 * a.cells as u128;
         grids
             .iter()
             .filter_map(|&g| self.assess(g).ok())
-            .min_by(|a, b| {
-                a.worst
-                    .error_per_s
-                    .total_cmp(&b.worst.error_per_s)
-                    .then_with(|| work(a).cmp(&work(b)))
-            })
+            .min_by(Assessment::rank)
+    }
+
+    /// Assess one fixed step with a cell cap just below the inverse Courant
+    /// limit. For long waves, increasing the cell length reduces the leading
+    /// phase lag throughout the admissible range. The small clearance assumes
+    /// constant speed and no shortened steps. See [Self::assess] for checks.
+    pub fn assess_step(&self, step_s: f64) -> Result<Assessment, Refusal> {
+        self.assess(Grid {
+            step_s,
+            max_cell_length_m: 2. * IMPLICIT_WEIGHT * self.speed_m_s * step_s / (1. + 1e-6),
+        })
+    }
+
+    /// Plan a fixed grid from a list of trial steps and a cell-step ceiling.
+    /// Uses one cap per step from [Self::assess_step], with the same ranking
+    /// as [Self::choose]. Returns None if no trial qualifies. Inspect each
+    /// assessment and [Assessment::cell_steps] to diagnose rejected trials.
+    /// This does not change solver settings or guarantee a network accuracy.
+    pub fn plan(&self, steps_s: &[f64], max_cell_steps: u128) -> Option<Assessment> {
+        steps_s
+            .iter()
+            .filter_map(|&dt| self.assess_step(dt).ok())
+            .filter(|a| a.cell_steps() <= max_cell_steps)
+            .min_by(Assessment::rank)
     }
 }
 
@@ -204,4 +237,45 @@ fn plane_wave(pipe: usize, frequency_hz: f64, dt: f64, transit: f64) -> Result<M
         attenuation_per_s,
         error_per_s,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn budget_uses_realized_cells_and_whole_calendar() {
+        let screen = Screen {
+            speed_m_s: 400.,
+            lengths_m: &[625., 12.],
+            dates_s: &[0., 0.5, 1.],
+            frequencies_hz: &[0.25, 1.],
+            min_step_s: 0.001,
+            max_cells: 1024,
+            max_steps: 128,
+        };
+        let slow = screen.assess_step(0.125).unwrap();
+        let fast = screen.assess_step(0.0625).unwrap();
+        assert_eq!(slow.cell_steps(), (22 + 1) * 8);
+        assert_eq!(fast.cell_steps(), (43 + 1) * 16);
+        let steps = [0.0625, 0.125, 0.3, f64::NAN];
+        assert_eq!(screen.plan(&steps, 183), None);
+        assert_eq!(screen.plan(&steps, 184), Some(slow));
+        assert_eq!(screen.plan(&steps, 703), Some(slow));
+        assert_eq!(screen.plan(&steps, 704), Some(fast));
+        assert_eq!(screen.plan(&[], 704), None);
+        assert_eq!(
+            screen.assess_step(0.3),
+            Err(Refusal::OffGrid { time_s: 0.5 })
+        );
+        let higher = Screen {
+            frequencies_hz: &[4.],
+            ..screen
+        };
+        assert_eq!(higher.plan(&steps, 703), None);
+        assert!(matches!(
+            higher.assess_step(0.125),
+            Err(Refusal::Aliasing { .. })
+        ));
+    }
 }
