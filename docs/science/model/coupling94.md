@@ -73,3 +73,43 @@ Test that hypothesis with the same analytical residuals, thresholds and
 restart checks. Count reversed ports between the *last* prediction and
 the replay, so this count can be zero after correction even though the
 boundary reversed.
+
+## Candidate replay rule and independent scales
+
+A pressure and flow solve with the predicted gas defines a map to
+realized mean flows. One fresh advection from the accepted origin at
+those flows gives a second gas field. Their difference measures the
+fixed-point residual of that mean-flow model in the pipe cells.
+
+Keep the production algorithm as the default. Compare an observational
+replay and a separately enabled correction on the same four controls.
+Whenever the original stopping indicator is satisfied, the correction
+requires all of the following maxima to pass.
+
+- Require relative density residual at most 10⁻⁵, using the existing
+  density scale now applied directly to the EOS residual.
+- Require the absolute residual of each mole fraction to be at most
+  10⁻⁵ (10 ppm molar). This is an independent engineering scale for
+  the experiment. No density estimate implies this accuracy.
+- Require the temperature residual in K to stay within the configured
+  absolute temperature scale of the time step controller (0.001 K by
+  default), independently of the relative controller term.
+
+Record the absolute specific enthalpy residual separately. An arbitrary
+additive enthalpy datum would change a relative enthalpy test. Use the
+existing energy checks on accepted transport. The criteria are local
+numerical controls, without a custody-transfer or safety interpretation.
+
+On failure of a field test, replace the prediction by the fresh replay,
+clear secant history and solve the stage again. Continue to require the
+original stopping condition. Keep the existing limit of thirty total
+corrections, counting both kinds. An unavailable replay is diagnostic
+in observation mode and must fail closed in correction mode.
+
+For prescribed endpoint flows and one cell the fresh gas is independent
+of the next pressure iterate under these ideal, adiabatic assumptions.
+Expect one additional solve in each nonuniform Euler control and none for
+the homogeneous control. Require the field criteria, the independent
+balances and restart agreement above. Check identical serialized results
+with observation and without it. Preserve an explicit rejection when
+the correction budget is exhausted. Record the mode in the diagnostics.
