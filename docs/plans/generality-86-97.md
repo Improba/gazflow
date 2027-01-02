@@ -72,19 +72,29 @@ were changed.
 * **94.** [Stage replay](../science/model/coupling94.md) exposes a
   composition and temperature defect hidden by near-equal density. Its
   optional correction remains experimental pending independent networks
-  and an independent pressure reference.
+  and an independent pressure reference for blends.
 * **96.** [Single-worker assembly](../science/model/assembly96.md)
   fuses local evaluation and ordered scatter on eligible implicit boxes.
   Keep the split path for mixed equipment and multiple workers.
   See the [paired comparison](../science/validation/benchmarks/d14-full-networks/assembly96/README.md)
   for trajectory and timing checks.
 
+## Scientific review
+
+The [review dossier](../science/validation/review97.md) adds an independent
+graph solution, a fresh versus reused tangent test, a pure methane pressure
+reference and a front sampling control. The solver and original scientific
+thresholds remain unchanged.
+
 ## Local verification
 
 Both `cargo test --locked --workspace --no-fail-fast` and the same
-command with `--profile validation` pass in Docker. Each ran 1,065
-tests and skipped 64 marked ignored. The counts overlap. Separate
-native and prefix checks, strict workspace Clippy, offline Python
+command with `--profile validation` pass in Docker. Before the follow-up review each ran
+1,065 tests and skipped 64 marked ignored. After adding two review tests
+the complete validation profile passes 1,067 with 64 ignored. Both
+affected test binaries also pass in the default profile. The counts
+overlap. Separate native and prefix checks, strict workspace Clippy,
+offline Python
 controls and the documentation audit passed. Passing software checks
 includes reproducing negative scientific results. The ignored studies
 reported above were run separately under their own protocols.

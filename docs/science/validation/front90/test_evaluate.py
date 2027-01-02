@@ -1,7 +1,7 @@
 """Regression tests for crossing ambiguity, integration and trial accounting."""
 from pathlib import Path
 import unittest
-from evaluate import forecast, compare, evaluate, metrics, spread
+from evaluate import forecast, compare, evaluate, metrics, sampling_control, spread
 
 
 class FrontTests(unittest.TestCase):
@@ -28,6 +28,42 @@ class FrontTests(unittest.TestCase):
         self.assertEqual(report["delay_s"], 0.)
         self.assertEqual(report["misses"], 0)
         self.assertTrue(report["pass"])
+
+    def test_exact_step_and_joint_bounds_on_an_asymmetric_interval(self):
+        control = sampling_control([0., 1., 1.25, 2.], 1.03125)
+        exact = control["exact_step"]
+        self.assertAlmostEqual(exact["width_s"], 0.2)
+        self.assertAlmostEqual(exact["diffusion_s"], 0.25 / 6)
+        self.assertAlmostEqual(exact["delay_s"], 0.09375)
+        bounds = control["joint_lower_bounds"]
+        self.assertEqual(bounds["interval_s"], [1., 1.25])
+        self.assertAlmostEqual(bounds["width_s"], 0.25 * 8 / 11)
+        self.assertAlmostEqual(bounds["diffusion_s"], 0.25 * (59 / 375) / 1.1)
+        self.assertAlmostEqual(bounds["abs_delay_s"], 0.25 * 8 / 19 - 0.03125)
+        aligned = sampling_control([0., 0.125, 0.25], 0.125)
+        self.assertIsNone(aligned["joint_lower_bounds"])
+        self.assertAlmostEqual(aligned["exact_step"]["delay_s"], -0.0625)
+
+    def test_archived_sampling_limits_and_excess_spreading(self):
+        report = evaluate(Path(__file__).with_name("trace.log.gz"))
+        rows = [r for r in report["trials"] if r["grid"] != "D"]
+        smaller_delay = 0
+        for row in rows:
+            exact = row["sampling"]["exact_step"]
+            bounds = row["sampling"]["joint_lower_bounds"]
+            self.assertEqual(exact["pass"], row["grid"] == "C")
+            self.assertEqual(bounds["width_s"] > 0.125, row["grid"] != "C")
+            self.assertEqual(bounds["diffusion_s"] > 0.03125, row["grid"] != "C")
+            self.assertEqual(bounds["abs_delay_s"] > 0.0625,
+                             (row["grid"], row["policy"]) == ("B", "split"))
+            self.assertEqual(exact["above"] + exact["below"] + exact["precursor"], 0.)
+            self.assertEqual(exact["unresolved"] + exact["misses"], 0)
+            for signal in (row["p"], row["q"]):
+                if "width_s" in signal:
+                    self.assertGreater(signal["width_s"] - exact["width_s"], 0.20138)
+                self.assertGreater(signal["diffusion_s"] - exact["diffusion_s"], 0.05513)
+                smaller_delay += abs(signal["delay_s"]) < abs(exact["delay_s"])
+        self.assertEqual(smaller_delay, 64)
 
     def test_saturated_integral(self):
         self.assertAlmostEqual(spread(-1., 2.), 1/18)

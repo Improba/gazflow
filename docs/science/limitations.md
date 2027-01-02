@@ -26,6 +26,12 @@ and accumulated supply error still matter. On the reserved loop, all
 grid E. This screen has no demonstrated accuracy for active stations,
 variable wave speeds or adaptive time steps.
 
+The [review](validation/review97.md) shows that a reused Newton
+factorization can miss a small flow increment after a step change.
+In a separate filling problem a closed energy balance coexists with
+a pressure rise error of 0.393% on one large step. Neither observation
+provides a general bound on network errors.
+
 The [guarded Newton correction](model/scaling87.md) meets all 144
 similarity and representation checks in the generated cases. The
 [reduced pressure system](validation/generated78/schur87.md) confirms the

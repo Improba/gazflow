@@ -6,6 +6,10 @@ Start by [choosing a check](#choosing-a-check) and identifying [what the evidenc
 
 ## Work packages 86 to 97
 
+The [scientific review](review97.md) cross-checks the analytical solution
+by local wave propagation, quantifies the limits of front measurements
+and examines Newton stopping and pressure closure separately.
+
 The [campaign protocol](../../plans/generality-86-97.md) distinguishes
 consistency of the equations, convergence of the numerical solve and
 agreement with an independent continuous solution. No run in this
@@ -16,7 +20,7 @@ campaign is a comparison with an instrumented operating network.
 | [Numerical settings](constants86/README.md) | Source review | 128 scalar declarations and defaults traced. Unnamed literals remain outside the check. |
 | [Newton](../model/scaling87.md) | Same discrete equations with two tangent policies | Refine passes 144/144 transformations compared with 73/144. Factorizations rise from 716 to 76,440. |
 | [Pressure reduction](generated78/schur87.md) | Independent elimination of both end flows of each cell | All 24 Refine trajectories agree within budgets. The same 367/534 signals fail against analytical delays. |
-| [Pressure jumps](front90/README.md) | Incident characteristics and separate discrete recurrence | 84 completed trials and 21 expected refusals. All 167 resolved widths exceed 125 ms. One is unresolved. |
+| [Pressure jumps](front90/README.md) | Incident characteristics and separate discrete recurrence | 84 completed trials and 21 expected refusals. All 167 resolved widths exceed 125 ms. One is unresolved. [Sampling](front90/README.md#sampling-control) prevents a joint pass on 126/168 signals. |
 | [Manufactured states](manufactured92/README.md) | Direct substitution and analytical forcing | All 120 local truncation checks pass. No conclusion on global order through discontinuities. |
 | [Matched paths](holdout97/README.md) | Reserved analytical solution including reflected waves | All 141 signals and nine inventories improve. On the finer grid 77 signals and nine inventories still miss their limits. |
 | [Constant commands](holdout97/constant-boundaries.md) | Exact interpolation identity, regression and two independent networks | Candidate passes 3,474/3,474 and 146/146 fixed pressures, but stalls at station startup and changes frozen traces. Withdrawn. |

@@ -136,7 +136,9 @@ analytical cell checks passed in each case. The experimental correction
 used one additional hydraulic solve for each blend and none for methane.
 After correction all four measured field residuals were zero on the
 first step. The pressure changes measure sensitivity to the stage gas.
-The test supplies no independent pressure reference.
+The reversal test alone supplies no independent pressure reference.
+The [separate filling check](#independent-pressure-check-for-pure-methane)
+below covers the pure methane control.
 
 The reconstructed constituent and mass increments passed on both steps,
 including after restart. The largest absolute error in reconstructed
@@ -214,3 +216,35 @@ the energy balance, so they do not count as independent evidence.
 No order, pressure accuracy threshold or spatial convergence is
 assumed. This numerical test does not qualify the equipment or a
 physical network.
+
+### Results of the refinement runs
+
+The [test](../../../back/crates/gazflow-core/tests/transient_coupling_audit.rs)
+at protocol revision `d13f33f6` started at a mean pressure of
+2,999,991.356 Pa. The analytical rise was 245,401.507 Pa, giving
+3,245,392.863 Pa at 10 s. The maximum measured inverse CFL floor was
+0.120050838 s at every level. All 127 steps passed the mass, linepack
+and internal energy checks. The table gives the computed rise minus
+the analytical rise and the EOS temperature minus the parcel mean.
+
+| Steps | Step (s) | Rise error (Pa) | Temperature gap (K) |
+|---:|---:|---:|---:|
+| 1 | 10 | +963.501022 | +0.08046341 |
+| 2 | 5 | +240.060397 | +0.02004780 |
+| 4 | 2.5 | +60.085813 | +0.00501786 |
+| 8 | 1.25 | +15.025656 | +0.00125481 |
+| 16 | 0.625 | +3.756672 | +0.00031373 |
+| 32 | 0.3125 | +0.939184 | +0.00007843 |
+| 64 | 0.15625 | +0.234797 | +0.00001961 |
+
+Both errors decreased at every halving. The pressure error fell by
+roughly a factor of four each time, with observed orders from 1.998
+to 2.005 for this final mean pressure only. This result gives no
+general second-order estimate for implicit Euler or for local pressures.
+The single-step result overestimates the rise by 0.393% even though the
+homogeneous replay gives zero residual. The replay compares the gas
+before the [storage response](02-pipe.md#coupled-thermal-analysis).
+The accepted energy ledger uses the computed pressure work and can
+close while hydraulic storage and parcel temperatures still disagree.
+In fact, for this control with exact mass and energy balances, a rise
+error `δp` implies a temperature gap `V (1/Rs − 1/cp) δp / m`.

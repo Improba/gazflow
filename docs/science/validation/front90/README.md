@@ -12,9 +12,11 @@
 in restart duration between 20 and 21 cells here. Neither experimental
 policy meets all predeclared targets, and neither does production. All
 167 resolved widths exceed 125 ms and all 168 diffusion integrals exceed
-31.25 ms. One flow width remains unresolved. The experiment measures
-linear numerical dissipation and phase against an analytical solution.
-It supplies no measurement or industrial qualification.
+31.25 ms. One flow width remains unresolved. The [sampling control](#sampling-control)
+shows that 126 of 168 signals cannot meet the joint targets on their
+accepted calendars. Every resolved simulated front is also wider than
+the exact step reconstructed on the same calendar. This analytical
+experiment supplies no field measurement or industrial qualification.
 
 ## What the forecast measures
 
@@ -139,6 +141,46 @@ The accepted endpoints used for peaks can differ between methods.
   about 6.091 s. Here the large pressure excess comes almost entirely
   from the numerical precursor of the reflection.
 
+## Sampling control
+
+This retrospective check leaves the frozen protocol and verdicts intact.
+For each completed run, sample the exact unit step at the accepted times
+and apply the same linear reconstruction to both normalized signals.
+Only the calendar comes from the simulation. The exact arrival lies
+strictly between consecutive times a and b in every run. With h = b − a,
+the reconstructed step has width 0.8h, diffusion h/6 and midpoint
+error (a + b)/2 minus the exact arrival time.
+
+| Grid | h (ms) | Exact step width (ms) | Exact step diffusion (ms) | Joint width bound (ms) | Joint diffusion bound (ms) | Exact step passes |
+|---|---:|---:|---:|---:|---:|---:|
+| A and B | 312.50 | 250 | 52.08 | 227.27 | 44.70 | 0/84 |
+| C | 156.25 | 125 | 26.04 | 113.64 | 22.35 | 42/42 |
+| Reserved | 250.00 | 200 | 41.67 | 181.82 | 35.76 | 0/42 |
+
+The **joint lower bounds** apply to any trace satisfying the excursion
+and crossing requirements. All three rising brackets must contain the
+exact arrival, so they must share the segment [a, b]. Its endpoints lie
+in [−0.05, 0.1] and [0.9, 1.05]. The slope is at most 1.1/h. Width is
+therefore at least 0.8h/1.1. The integral of u(1 − u) from 0.1 to 0.9
+is 59/375, giving diffusion of at least (h/1.1) × 59/375.
+Both bounds exceed the budgets on A, B and Reserved.
+
+The same endpoint ranges put the midpoint between a + 8h/19 and
+a + 11h/19. On B with split steps this implies at least 90.58 ms
+absolute error if the other crossing and excursion checks pass. The
+sampled exact step is 115.26 ms late there. Across all grids, 64 of
+168 simulated midpoints are closer to the arrival than the sampled
+exact midpoint. Interpolation and propagation errors can cancel, so
+these delays cannot isolate a physical phase error.
+
+**What the simulations add.** Compared with the sampled step, all 167
+resolved widths are larger by at least 201.38 ms and all 168 diffusion
+integrals by at least 55.13 ms. All 42 signals on C fail both budgets
+even though the sampled step passes. The exact samples have no overshoot,
+precursor, ambiguous crossing or bracket miss. The corresponding simulated
+departures therefore require changes in the endpoint values. The control
+does not separate the effects of the mesh, time integrator and restart.
+
 ## Software and conservation checks
 
 All 21 D trials stop before advancing. The 156.25 ms ceiling lies below
@@ -184,3 +226,8 @@ rising flag. Each `comparisons` vector counts decreases, ties, increases
 and unavailable pairs on absolute values. Single-grid names compare
 against production. Two-grid names compare the latter grid to the former
 under the same policy.
+
+Each completed trial also records `sampling.exact_step` and
+`sampling.joint_lower_bounds` in seconds for time quantities. The bounds
+are null if arrival coincides with a sample, since adjacent brackets
+can then share that endpoint. The exact step takes its new value at arrival.

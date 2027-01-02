@@ -14,6 +14,7 @@ GRIDS = {"A": (62.5, 0.3125), "B": (31.25, 0.3125),
          "C": (31.25, 0.15625), "D": (62.5, 0.15625), "reserved": (50., 0.25)}
 POLICIES = ("production", "full", "split")
 LEVELS = (0.1, 0.5, 0.9)
+MAX_EXCURSION = 0.05
 P0 = 5e6
 
 
@@ -71,10 +72,37 @@ def metrics(values, arrival):
     if t10 is not None and t90 is not None:
         result["width_s"] = t90-t10
     result["pass"] = (not result["unresolved"] and not result["misses"]
-                      and max(result["above"], result["below"]) <= 0.05
+                      and max(result["above"], result["below"]) <= MAX_EXCURSION
                       and abs(result["delay_s"]) <= 0.0625 and result["width_s"] <= 0.125
                       and result["diffusion_s"] <= 0.03125)
     return result
+
+
+def sampling_control(times, arrival):
+    """Score an exact unit step on the accepted calendar, without any simulated amplitudes."""
+    exact = metrics([(t, float(t >= arrival)) for t in times], arrival)
+    control = {"exact_step": exact, "joint_lower_bounds": None}
+    for left, right in pairwise(times):
+        if not left < arrival < right:
+            continue
+        # All three brackets must contain arrival, hence use this same segment.
+        # The excursion budget bounds its slope and the possible 50% crossing.
+        h = right - left
+        low, middle, high = LEVELS
+        min_seconds_per_unit = h / (1 + 2 * MAX_EXCURSION)
+        earliest = left + h * (middle - low) / (1 + MAX_EXCURSION - low)
+        latest = left + h * (middle + MAX_EXCURSION) / (high + MAX_EXCURSION)
+        # Integrate only the 10% to 90% part. The rest is nonnegative.
+        integral = (high**2 - low**2) / 2 - (high**3 - low**3) / 3
+        control["joint_lower_bounds"] = {
+            "interval_s": [left, right],
+            "width_s": (high - low) * min_seconds_per_unit,
+            "diffusion_s": integral * min_seconds_per_unit,
+            "abs_delay_s": max(0., earliest - arrival, arrival - latest),
+        }
+        break
+    # At a sample time adjacent brackets may both contain arrival.
+    return control
 
 
 def frozen_trial(wave, courant):
@@ -162,6 +190,7 @@ def assess(run):
     check(time == end and p_trace[0][0] == start, "calendar")
     check(summary["accepted"] == len(rows) and summary["restart"] == eulers, "counters")
     report.update(errors=errors, forecasts=predictions, methods="".join(methods), arrival_s=arrival,
+                  sampling=sampling_control([t for t, _ in p_trace], arrival),
                   p=metrics(p_trace, arrival), q=metrics(q_trace, arrival))
     report["solver"] = (not summary["rejected"] and not summary["reductions"]
                         and 0 < eulers < 64 and methods[-1] == "T"
