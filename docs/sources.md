@@ -10,12 +10,14 @@ download large datasets, which are excluded from the repository.
 
 The [public measurement inventory](science/validation/data106/README.md)
 distinguishes measured series from computed benchmarks and lists access
-and licensing limits. Two new CC BY 4.0 extracts support offline checks.
+and licensing limits. The reports specify which data can be redistributed for offline checks.
 
 | Laboratory source | Measurements used | GazFlow comparison |
 |---|---|---|
 | [Betken et al.](https://doi.org/10.1007/s10765-023-03328-6) | 36 capillary viscosities of pure hydrogen and a methane blend | [Viscosity and friction sensitivity](science/validation/viscosity107/README.md) |
 | [Owuna et al.](https://doi.org/10.1016/j.ijhydene.2024.04.244) | 305 vibrating-tube densities at three hydrogen fractions in methane | [Density, inventory and uncertainty](science/validation/density108/README.md) |
+| [Owuna et al.](https://doi.org/10.1007/s10765-024-03394-4) | 12 additional normal hydrogen viscosities | [Muzny correlation and 18 Betken controls](science/validation/viscosity111/README.md) |
+| [Princeton Superpipe](https://swh.princeton.edu/~gasdyn/#superpipe_data) | 26 steady air profiles, downloaded separately | [Pressure loss and velocity sensitivity](science/validation/field112/README.md) |
 
 ## Networks and nominations
 

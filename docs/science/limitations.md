@@ -41,15 +41,26 @@ closure alone do not tell us how much gas mixed across a front. The
 [cell audit](validation/front104/README.md) for ideal gas reveals
 local inconsistencies hidden by a pipe average. It cannot infer a
 physical mixing rate or guarantee pressure accuracy at a sensor.
+[Parcel volume storage](validation/front109/README.md) improves the mean
+for ideal segregated parcels under equal compression work per unit mass.
+This direct Euler option excludes heat transfer, active equipment and
+real gases. The local error can still exceed the mean by orders of magnitude.
 For [rapid ramps](validation/waves105/README.md), refining the pipe
 mesh at fixed time step can worsen phase error. Interpolated samples
 carry reconstruction error even when sampled endpoints are exact.
+The [acoustic planner](validation/waves110/README.md) budgets cell-steps,
+not elapsed time. Its linear constant-speed assumptions exclude active
+switching. Neither reserved graph passes all checks.
 
 The [new density measurements](validation/density108/README.md)
 contain an unresolved uncertainty discrepancy. Agreement within their
 printed limits does not establish sub-percent accuracy. The
 [viscosity comparison](validation/viscosity107/README.md) finds
 systematic underprediction for pure hydrogen in the measured range.
+The [optional correlation](validation/viscosity111/README.md) applies
+only to pure normal hydrogen. The [Princeton comparison](validation/field112/README.md)
+retains a roughly 4% discrepancy in steady air pressure gradients at
+Reynolds numbers above three million. Input and surface uncertainties remain.
 The [data inventory](validation/data106/README.md) identifies which
 measurements are missing for a coupled field replay.
 

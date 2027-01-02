@@ -4,6 +4,15 @@
 
 Start by [choosing a check](#choosing-a-check) and identifying [what the evidence supports](#types-of-evidence-and-scope-of-acceptance-tests). For each case, compare the inputs, reference, tolerance and observed result. The dated reports below preserve both accepted and rejected runs.
 
+## Work packages 109 to 112
+
+| Check | Evidence | Result and scope |
+|---|---|---|
+| [109. Parcel volume storage](front109/README.md) | Matched ideal-gas reversals on a pipe, fork and diamond. Parcel integrals and independent slow-fill reference | All 76 pass the 1 kPa mean pressure checks, up from 64. One small increase in final absolute consistency error. Direct implicit Euler only. |
+| [110. Acoustic grid planning](waves110/README.md) | 140 full implicit runs against linear acoustic references | The finer planned grid improves pressure, flow and inventory errors over the fine reference grid on all 28 networks with fewer cell-steps. Only 9 pass every check. Both reserved networks fail. |
+| [111. Pure hydrogen viscosity](viscosity111/README.md) | 18 Betken and 12 Owuna capillary measurements | The optional corrected Muzny correlation matches all 30 within published expanded uncertainties, compared with 8 for the default. Mixtures excluded. |
+| [112. Superpipe](field112/README.md) | 26 steady air profiles and 156 friction calculations including speed sensitivity | Both friction laws underpredict all ten high-Reynolds-number gradients by about 4% on average. No transient network comparison. |
+
 ## Work packages 104 to 108
 
 | Check | Evidence | Result and scope |

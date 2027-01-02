@@ -1,5 +1,13 @@
 # Core plan v2 - work packages
 
+**Work packages 109 to 112.** The [four studies](../science/validation/README.md#work-packages-109-to-112)
+add experimental Rust options for ideal parcel volumes, acoustic grid
+selection and normal hydrogen viscosity. The Princeton comparison
+retains a pressure-loss discrepancy at high Reynolds number. Before
+any promotion, test other work distributions at material interfaces,
+check local wave extrema and inventory on the reserved networks, and
+obtain independent measurements for blends and coupled transients.
+
 **Work packages 104 to 108.** The [results](../science/validation/README.md#work-packages-104-to-108)
 separate pressure consistency at a material front from acoustic resolution.
 The [data inventory](../science/validation/data106/README.md) led to 341

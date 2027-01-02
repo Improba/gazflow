@@ -29,6 +29,9 @@ balance residual alone cannot establish that the minimum is accurate.
 | Is the wave travelling and reflecting as predicted? | A separate [Rust characteristic calculation](validation/acoustic99/README.md) follows waves on horizontal, lossless networks with constant wave speed and grid-aligned travel times. |
 | How well does the main solver reproduce a pressure dip? | The [matched-stage comparison](validation/waves100/README.md) examines phase error and damping on passive networks. The [full TR-BDF2 comparison](validation/waves105/README.md) separates space and time refinement. |
 | Is the pressure consistent with the transported gas? | The [parcel integral](model/coupling101.md) checks an ideal gas with composition and temperature fronts. Use the [cell audit](validation/front104/README.md) to detect errors hidden in a pipe mean. |
+| Can an ideal gas front be captured without adding cells? | [Volume-based storage](validation/front109/README.md) retains the covariance between specific gas constant and temperature on adiabatic pipes. |
+| Which grid fits my acoustic calculation budget? | [Planning by cell-steps](validation/waves110/README.md) compares fixed steps on a linear wave model and tests them on the implicit solver. |
+| How well are transport properties and friction constrained? | [Pure hydrogen viscosity](validation/viscosity111/README.md) tests a corrected correlation on two experiments. [Superpipe](validation/field112/README.md) compares steady pressure gradients in air at measured gas properties. |
 | Would a pressure error change a detector decision? | [Test 11](validation/experimental103/README.md) compares hypothetical trigger times with laboratory nitrogen records on a fixed clock. |
 | Has the implicit stage converged? | The optional [Newton direction check](model/verify98.md) examines a passive stage at its returned state. It cannot certify the wave shape. |
 
