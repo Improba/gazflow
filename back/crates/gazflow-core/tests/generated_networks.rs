@@ -443,6 +443,12 @@ fn emit_scaling88_refine() {
     collect_campaign(1e-8, Some(NewtonPolicy::Refine));
 }
 
+#[test]
+#[ignore = "work package 98, verify the current step on each passive acceptance"]
+fn emit_verify98() {
+    collect_campaign(1e-8, Some(NewtonPolicy::Verify));
+}
+
 fn collect_campaign(relative_tolerance: f64, policy: Option<NewtonPolicy>) {
     for line in INPUTS.lines() {
         let case: Case = serde_json::from_str(line).unwrap();

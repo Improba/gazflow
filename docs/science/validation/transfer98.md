@@ -81,3 +81,27 @@ Run in the backend Docker environment from `back/`.
 cargo test --locked --profile validation -p gazflow-core \
   --test transient_transfer98 -- --nocapture
 ```
+
+## Outcomes on the two transfer graphs
+
+All 24 solves met the specified criteria. The initial maximum increment
+error was 7.49015 × 10⁻⁹ kg/s or less for both policies on both graphs.
+They both allow that small impulse to be missed. On continuation Auto
+reused the LU and returned no change, missing up to 1.12353 × 10⁻⁸ kg/s.
+Verify recovered the second impulse with at most 1.66 × 10⁻²⁴ kg/s
+error on the fork and 1.20 × 10⁻¹⁷ kg/s on the bypass. Both signs
+passed. Both policies met the same error bounds on restart. At the second
+step Verify needed two numerical factorizations on continuation and on
+restart. Auto needed zero on continuation and one on restart.
+
+## Additional cost and transfer study
+
+Repeat the [168 known simulations](generated78/protocol88.md) with
+Verify at the same tolerances, on the same TR-BDF2 grids. Keep the
+original gap and continuous-solution budgets. Compare all 144 pairs,
+the 24 original inventories and 534 local signals. Record unavailable
+pairs, factorization counts and failures. The new policy targets a
+local stopping property only. The first small impulse can still be
+missed. A comparison with the archived Auto and Refine counts tests
+whether verifying only converged candidates is cheaper than refining
+every stage. This is a count comparison, not elapsed time.
