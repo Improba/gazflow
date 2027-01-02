@@ -1,5 +1,8 @@
 //! Dynamic viscosity for homogeneous pipeline gases.
 
+mod muzny;
+
+pub use muzny::muzny_normal_hydrogen;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
@@ -18,6 +21,10 @@ pub enum TransportError {
     InvalidDensity,
     #[error("hydrogen blends require the Lennard-Jones viscosity model")]
     HydrogenNotCovered,
+    #[error("the Muzny correlation requires pure normal hydrogen")]
+    NormalHydrogenRequired,
+    #[error("Muzny gas evaluation requires 200 to 400 K and density at most 25 kg/m³")]
+    MuznyOutsideDomain,
     #[error("viscosity model does not yield a finite, positive value")]
     InvalidViscosity,
 }
