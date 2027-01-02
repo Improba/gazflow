@@ -26,6 +26,20 @@ and accumulated supply error still matter. On the reserved loop, all
 grid E. This screen has no demonstrated accuracy for active stations,
 variable wave speeds or adaptive time steps.
 
+The [guarded Newton correction](model/scaling87.md) meets all 144
+similarity and representation checks in the generated cases. The
+[reduced pressure system](validation/generated78/schur87.md) confirms the
+discrete trajectories. All three methods still miss the continuous
+reference on 367 of 534 signals. The condition bound applies only to
+the reduced linear system at the given Courant number. It is not a
+guarantee for the full Newton matrix.
+
+A constant command inside a linear interval can move by one binary64
+spacing in the [matched-path study](validation/holdout97/README.md).
+The [exact interpolation candidate](validation/holdout97/constant-boundaries.md)
+passes two additional passive networks but stalls on an active station
+startup. The original interpolation remains in use.
+
 On [generated acoustic networks](validation/generated78/README.md), the
 same representation checks can pass while geometric similarity fails.
 [Tightening Newton](validation/generated78/tolerance.md) helps available
@@ -384,6 +398,8 @@ The time steps differ.
 - CSV round trips preserve machine and drive measurement points. This data transfer check qualifies neither interpolation nor the operating ranges of these machines. Strict GasLib-39 import rejects six ambiguous minima. Review preserves original values and requires a sourced decision for each component before creating a revision. Import after review does not establish nomination feasibility. [GasLib-39 acceptance test](../testing/corpus/README.md#gaslib-39-boundary-zero-diagnosis)
 
 - Unconverged states and interrupted integrations carry explicit statuses. By default, a stopped transient retains all accepted steps. With on-demand output, only requested results at times reached are available. A curve can hide a peak between outputs. The summary for new studies gives global extrema observed across accepted steps and their coverage. It cannot guarantee capture of a maximum between calculation steps. The initial state is counted separately. [Station minima](model/04-station-control.md#observation-of-stations-in-transient-operation) cover constraints evaluated at accepted steps. A stopped or bypassed station may have no evaluated machine constraints. Nodal bounds remain checked only at published states. Nodal margins assume a verified network revision and apply to that network's bounds. The hydraulic ZIP omits additional nomination bounds. Checking them requires the separate reference case from GasLib-11 acceptance testing. Point-by-point comparison requires a common revision and identical published times without interpolation of differences. Study replay uses the destination server's engine. Adding output times imposes extra step ends and may alter the numerical trajectory. For thermal and quality calculations, hydraulic closure uses the field from the last accepted step, reducing nominal coupling order to one. Mesh, step size and boundary conditions affect discretization error. [Numerics and performance](model/07-numerics.md)
+- In the [pressure jump study](validation/front90/README.md), a single extra cell can prolong Euler smoothing. The two experimental variants avoid that switch in the tested case but miss the width budget. The optional wave prediction assumes fixed incoming characteristics and cannot predict later reflections from a network.
+
 - The monotonicity floor `Δt_étage > Δx/(2Λ)` suppresses cell-to-cell oscillation behind a front for backward Euler only. TR-BDF2 can overshoot the plateau behind a steep front even above the floor. After instantaneous closure, the characterization test measures overshoot of 14 to 15% of the Joukowsky jump and total variation in `p` of 1.40 to 1.51 times that jump (Courant numbers from 1.8 to 3), versus 1.0000 for Euler. An independent linear replay gave 16 to 21% and 1.46 to 1.78. The wall jump remains exact. After a declared discontinuity, the transient study (`simulate`, API v2) takes progressively larger backward Euler steps while the front is steep (one cell accounts for more than `max(5 %, 3/(N−1))` of the pressure variation, pipes with at least 22 points). Measured overshoot falls from 15 to 20% to less than 2% without extra steps, at the cost of spreading the front over roughly twenty cells ([Restart after a discontinuity](model/07-numerics.md#restart-after-discontinuity)). The initial measurement here applies to the bare integrator. Pipes with fewer than 22 points receive no smoothing. [TR-BDF2](model/07-numerics.md#tr-bdf2-and-continuity-diagnosis)
 - The API uses the convective term for steady-state calculations and transient initialization if `convective_term = true`. Cells explicitly treated as quasi-steady in the core retain their algebraic law without convection. Thermal and gas quality closures retain their qualification scope. [Pipe law](model/02-pipe.md)
 - In the absence of `max_cell_length_m`, the [default study mesh](model/07-numerics.md#default-transient-mesh-via-api) uses 80% of minimum sound speed and half the maximum step. The cap of 1,000 cells per pipe can make the step incompatible with the inverse Courant floor. Excessive explicit cell length carries the same risk. Without a limit, the core primitive retains one cell per pipe.

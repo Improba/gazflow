@@ -87,3 +87,10 @@ From `back/` in Docker, run the focused suite with
 ```sh
 cargo test --locked --profile validation -p gazflow-core --lib assembly::system::reuse_tests
 ```
+
+## Network verification
+
+The [D14 comparison](../validation/benchmarks/d14-full-networks/assembly96/README.md)
+checks complete simulation outputs before comparing elapsed times. The
+candidate includes the other changes of the generality campaign, so the
+timings cannot isolate the contribution of the fused pass.

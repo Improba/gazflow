@@ -1,5 +1,11 @@
 # Core plan v2 - work packages
 
+**Work packages 86 to 97.** The [generality campaign](generality-86-97.md)
+separates algebraic accuracy, wave resolution, coupled transport and
+assembly cost. See the [validation matrix](../science/validation/README.md#work-packages-86-to-97)
+for the remaining analytical failures. Newton refinement and stage replay
+are optional Rust controls.
+
 **Work packages 82 to 85.** The [plan and results](precision-82-85.md)
 cover acoustic grid selection, saved pressure diagnostics, implicit stages
 and the cost of the friction law. Only one of six constructed wave cases

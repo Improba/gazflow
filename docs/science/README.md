@@ -183,6 +183,16 @@ if the calorific values differ.
 
 ## Checking the numerical solution
 
+Start with the [numerical settings](validation/constants86/README.md)
+and identify the equations, units and resolution. A manufactured field
+tests [individual cell residuals](validation/manufactured92/README.md).
+On ideal linear waves a [pressure-only reduction](validation/generated78/schur87.md)
+checks the same discrete equations independently of Newton. A
+[travelling-wave solution](validation/holdout97/README.md) instead tests
+the error of the numerical trajectory against the continuous equations.
+For changing gas, check [stage composition and temperature](model/coupling94.md)
+even if the accepted balances close.
+
 To separate numerical effects, compare [five nested runs](model/refinement68.md)
 at common times. For a planning study, check the [history eligible for reuse](model/checkpoint67.md)
 and retain a fresh replay for confirmation.

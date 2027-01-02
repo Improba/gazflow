@@ -6,6 +6,13 @@
 
 Start with the same network revision, demand, station controls, gas properties and time step policy. Compare the resulting pressures, delivered flows and final linepack before comparing speed. Record the processor, [thread limit](../deployment/README.md#thread-count), solver revision and whether initialization, setpoint search and export are timed.
 
+The [generality campaign](science/validation/benchmarks/d14-full-networks/assembly96/README.md)
+preserved GasLib-135 trajectories and counters in all 36 runs. Median
+paired times decreased by 8.0% under isothermal storage and 2.0% under
+thermal relaxation. The respective candidate medians of 5.047 s and
+7.333 s both miss the 2 s target. The test uses one worker and forced
+bypasses. It does not isolate a single code change.
+
 In the [Colebrook follow-up](science/validation/benchmarks/d14-full-networks/friction85/README.md)
 the candidate took 5.041 s in isothermal mode and 7.507 s with thermal
 relaxation (medians for a GasLib-135 day). Both laws miss the 2 s target.

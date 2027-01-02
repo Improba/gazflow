@@ -38,3 +38,59 @@ the experiment is invalid, documenting the reason. No retuning on the
 reserved networks. Record negative outcomes and separate evidence from
 synthetic inputs, code comparisons and measurements. Test the Rust
 workspace, native solver checks and offline references locally.
+
+## Outcomes and engineering decisions
+
+The [validation matrix](../science/validation/README.md#work-packages-86-to-97)
+lists each result and its evidence. Candidate `a6348e46` was evaluated
+before the constant-command experiment. Its solver code is retained. No analytical acceptance limits
+were changed.
+
+* **86, 95.** The [inventory](../science/validation/constants86/README.md)
+  tracks named scalar settings and selected defaults. The
+  [station equations](../science/model/04-stations.md#bypass-equations-and-catalogue-conventions)
+  use physical laws independently of catalogue spelling. Keep stored
+  names for compatibility.
+* **87, 88.** [Guarded refinement](../science/model/scaling87.md)
+  passes 144/144 transformations but requires over 100 times as many
+  numerical factorizations in this study. Keep it opt-in. The
+  [reduced pressure system](../science/validation/generated78/schur87.md)
+  reproduces its discrete results. The same 367/534 signals still fail
+  against the continuous solution, even after independent elimination.
+* **89 through 92.** The [front study](../science/validation/front90/README.md)
+  finds a trade-off between peak suppression and spreading. Keep the
+  alternative smoothing triggers experimental. All 120 checks of
+  [local truncation](../science/validation/manufactured92/README.md)
+  pass on smooth fields. They provide no order guarantee at a jump.
+* **93, 97.** The [reserved experiment](../science/validation/holdout97/README.md)
+  still fails on two matched branch comparisons and on fine-grid
+  wave and inventory accuracy. A separate [constant-command correction](../science/validation/holdout97/constant-boundaries.md)
+  passes on two independent passive networks but fails an active station
+  startup. The [transfer rule](../science/validation/README.md#generalizing-a-correction)
+  rules out treating it as a general fix. The candidate was withdrawn.
+  Keep the original result visible and use new cases for future holdouts.
+* **94.** [Stage replay](../science/model/coupling94.md) exposes a
+  composition and temperature defect hidden by near-equal density. Its
+  optional correction remains experimental pending independent networks
+  and an independent pressure reference.
+* **96.** [Single-worker assembly](../science/model/assembly96.md)
+  fuses local evaluation and ordered scatter on eligible implicit boxes.
+  Keep the split path for mixed equipment and multiple workers.
+  See the [paired comparison](../science/validation/benchmarks/d14-full-networks/assembly96/README.md)
+  for trajectory and timing checks.
+
+## Local verification
+
+Both `cargo test --locked --workspace --no-fail-fast` and the same
+command with `--profile validation` pass in Docker. Each ran 1,065
+tests and skipped 64 marked ignored. The counts overlap. Separate
+native and prefix checks, strict workspace Clippy, offline Python
+controls and the documentation audit passed. Passing software checks
+includes reproducing negative scientific results. The ignored studies
+reported above were run separately under their own protocols.
+
+The next accuracy question is how the scheme transports a disturbance
+over many cells and across junctions. Compare phase, spreading and
+inventory against exact propagation at fixed physical times, separating
+time and space refinement where the step floor permits. Tightening a
+nonlinear residual alone cannot remove the measured discretization error.
