@@ -78,6 +78,7 @@ pub(super) struct Newton<'a, 'system> {
     numeric: Option<Numerical>,
     reuse_numeric: bool,
     refine: bool,
+    verify: bool,
     used_cached_direction: bool,
     trial: policy::Trial,
     factorizations: u32,
@@ -272,6 +273,7 @@ pub(crate) fn solve_step(
     // have an affine pressure row, independent of flow and the NCP method.
     let fixed_bypasses = system.fixed_bypasses();
     solver.refine = cache.schedule.refines(system);
+    solver.verify = cache.schedule.verifies(system);
     solver.reuse_numeric = fixed_bypasses.is_some() && !solver.refine;
     // Isothermal TR and BDF retain the single shared factorization of Reference.
     let slot = if context.model.pipe_storage.is_isothermal() {
@@ -363,6 +365,7 @@ impl<'a, 'system> Newton<'a, 'system> {
             numeric: None,
             reuse_numeric: false,
             refine: false,
+            verify: false,
             used_cached_direction: false,
             trial: policy::Trial::default(),
             factorizations: 0,
@@ -654,7 +657,7 @@ impl Newton<'_, '_> {
                 report = self.assemble_current(method, pseudo, true, scaled_step)?;
             }
             if method == NcpMethod::Min {
-                if step_computed && converged(&report, self.options) {
+                if !self.verify && step_computed && converged(&report, self.options) {
                     // This exit has the current Jacobian but no direction yet.
                     // A failed optional solve leaves the certified state intact.
                     if self.iteration < final_iteration
@@ -667,13 +670,40 @@ impl Newton<'_, '_> {
                     }
                     return Ok(report);
                 }
-                if report.scaled_residual == 0.0 && report.relative_mass_imbalance == 0.0 {
+                if report.scaled_residual == 0.0
+                    && report.relative_mass_imbalance == 0.0
+                    && (!self.verify || self.eval.residual.iter().all(|&r| r == 0.0))
+                {
                     return Ok(ConvergenceReport {
                         scaled_step: 0.0,
                         ..report
                     });
                 }
             }
+            // The previous displacement may have been damped, and a cached
+            // LU can belong to a different step. Check the actual endpoint
+            // before the update limit. A check does not move the state.
+            let checked = if self.verify && self.residual_converged(&report) {
+                debug_assert!(derivatives);
+                self.numeric = None;
+                let direction = self.direction().map_err(|reason| Failure {
+                    reason,
+                    report: report.clone(),
+                })?;
+                if direction.len() != self.state.len() {
+                    return Err(Failure {
+                        reason: "missing current Newton direction".into(),
+                        report,
+                    });
+                }
+                report.scaled_step = step_norm(&self.state, &direction, 1.0);
+                if converged(&report, self.options) {
+                    return Ok(report);
+                }
+                Some(direction)
+            } else {
+                None
+            };
             if self.iteration >= final_iteration || stagnant_steps == MAX_STAGNANT_STEPS {
                 let reason = if self.iteration >= final_iteration {
                     "Newton iteration limit reached"
@@ -685,8 +715,8 @@ impl Newton<'_, '_> {
                     report,
                 });
             }
-            let cached = if derivatives {
-                None
+            let available = if derivatives {
+                checked
             } else {
                 let cached = self.cached_direction();
                 if cached.is_none() {
@@ -695,7 +725,7 @@ impl Newton<'_, '_> {
                 }
                 cached
             };
-            let mut direction = match cached.map_or_else(|| self.direction(), Ok) {
+            let mut direction = match available.map_or_else(|| self.direction(), Ok) {
                 Ok(direction) => direction,
                 Err(_) if self.system.has_active() => {
                     // The other generalized derivative can supply a pivot without changing the state.
@@ -712,7 +742,8 @@ impl Newton<'_, '_> {
                 Err(reason) => return Err(Failure { reason, report }),
             };
             let mut full_step = step_norm(&self.state, &direction, 1.0);
-            if method == NcpMethod::Min
+            if !self.verify
+                && method == NcpMethod::Min
                 && self.residual_converged(&report)
                 && full_step <= self.options.relative_tolerance
             {

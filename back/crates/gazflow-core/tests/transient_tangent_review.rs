@@ -70,7 +70,11 @@ fn one_box_pressure_impulse_with_reused_and_fresh_tangents() {
         let rate = FRAC_PI_4 * DIAMETER.powi(2) * (left - right) / LENGTH;
         assert!(h1 * rate.abs() < options.relative_tolerance);
         assert!(h2 * rate.abs() > options.relative_tolerance);
-        for policy in [NewtonPolicy::Auto, NewtonPolicy::Refine] {
+        for policy in [
+            NewtonPolicy::Auto,
+            NewtonPolicy::Refine,
+            NewtonPolicy::Verify,
+        ] {
             config.newton_policy = policy;
             let mut session = TransientStepper::new(&network, &config);
             let first = session.euler(&boundary, &rest, h1, stamp.clone()).unwrap();
@@ -97,10 +101,12 @@ fn one_box_pressure_impulse_with_reused_and_fresh_tangents() {
                         result.report().scaled_step,
                         data.numeric_factorizations,
                     );
-                    // A fresh tangent resolves the larger impulse. Refine also
-                    // resolves the smaller one. Permit future improvements to
-                    // Auto without requiring it to reproduce a missed impulse.
-                    if policy == NewtonPolicy::Refine || name == "restart" {
+                    // Verify must resolve the second impulse on either path.
+                    // Only Refine is expected to resolve the smaller first one.
+                    if policy == NewtonPolicy::Refine
+                        || name == "restart"
+                        || (policy == NewtonPolicy::Verify && name == "warm")
+                    {
                         assert!(error <= 1e-15);
                     } else {
                         assert!(error <= h * rate.abs());

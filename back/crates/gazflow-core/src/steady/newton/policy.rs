@@ -102,6 +102,10 @@ impl Schedule {
         self.policy == Policy::Refine && !system.has_active()
     }
 
+    pub(super) fn verifies(&self, system: &System<'_>) -> bool {
+        self.policy == Policy::Verify && !system.has_active()
+    }
+
     pub(super) fn new(policy: Policy) -> Self {
         Self {
             policy,
@@ -116,7 +120,7 @@ impl Schedule {
         solver: &mut Newton<'_, '_>,
         context: LinearizationContext,
     ) -> bool {
-        if matches!(self.policy, Policy::Reference | Policy::Refine) {
+        if matches!(self.policy, Policy::Reference | Policy::Refine | Policy::Verify) {
             return false;
         }
         let history = std::mem::take(&mut self.history[context.slot]);
@@ -153,7 +157,7 @@ impl Schedule {
             return true;
         }
         match self.policy {
-            Policy::Reference | Policy::Refine | Policy::Auto => unreachable!(),
+            Policy::Reference | Policy::Refine | Policy::Verify | Policy::Auto => unreachable!(),
             Policy::Predict => solver.trial.target = history.last_updates,
             #[cfg(any(test, feature = "d14-timings"))]
             Policy::Refresh if history.excess >= EXTRA_UPDATES => {

@@ -113,9 +113,12 @@ impl<'a> TransientConfig<'a> {
         if self.prefix.is_some() {
             return TransientLinearCache::default();
         }
-        // Endpoint refinement uses the actual assembled Jacobian, independent
-        // of the table and closure restrictions on trial prediction below.
-        if self.newton_policy == super::NewtonPolicy::Refine {
+        // Endpoint checks use the assembled Jacobian, independent of the
+        // table and closure restrictions on trial prediction below.
+        if matches!(
+            self.newton_policy,
+            super::NewtonPolicy::Refine | super::NewtonPolicy::Verify
+        ) {
             return TransientLinearCache::with_policy(self.newton_policy);
         }
         let h = &self.hydraulic;

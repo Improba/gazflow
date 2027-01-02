@@ -130,6 +130,7 @@ fn pseudo_time_recovers_and_checks_the_undamped_equations() {
         numeric: None,
         reuse_numeric: false,
         refine: false,
+        verify: false,
         used_cached_direction: false,
         trial: policy::Trial::default(),
         factorizations: 0,
@@ -204,6 +205,7 @@ fn pseudo_time_can_open_a_blocked_loaded_zone_without_restarting_cold() {
         numeric: None,
         reuse_numeric: false,
         refine: false,
+        verify: false,
         used_cached_direction: false,
         trial: policy::Trial::default(),
         factorizations: 0,
@@ -371,7 +373,7 @@ fn opt_in_correction_preserves_the_budget_and_uses_current_factors() {
         };
         seed[inlet..].fill(f64::EPSILON);
         use crate::transient::NewtonPolicy;
-        for policy in [NewtonPolicy::Reference, NewtonPolicy::Refine] {
+        for policy in [NewtonPolicy::Reference, NewtonPolicy::Refine, NewtonPolicy::Verify] {
             let mut cache = TransientLinearCache::with_policy(policy);
             for cold in [true, false] {
                 let solved = solve_step(
@@ -396,12 +398,83 @@ fn opt_in_correction_preserves_the_budget_and_uses_current_factors() {
                 let refining = policy == NewtonPolicy::Refine;
                 assert!(converged(&solved.report, &options));
                 assert_eq!(solved.report.iterations, u32::from(refining));
-                assert_eq!(solved.factorizations, u32::from(cold || refining));
+                let fresh = cold || policy != NewtonPolicy::Reference;
+                assert_eq!(solved.factorizations, u32::from(fresh));
                 if refining {
                     assert!(solved.state[inlet..].iter().all(|q| q.abs() < f64::EPSILON));
                 } else {
                     assert_eq!(solved.state, seed);
                 }
+            }
+        }
+    });
+}
+
+#[test]
+fn verify_requires_a_tangent_only_for_a_nonzero_residual() {
+    resting_box(|system, mut seed, time| {
+        let options = SolverOptions::default();
+        for flow in [0., f64::EPSILON] {
+            seed[system.pressure_count..].fill(flow);
+            let mut solver = Newton::new(system, &options, None, time, seed.clone(), None);
+            solver.verify = true;
+            let result = solver.stage(None, 1);
+            assert_eq!(result.is_ok(), flow == 0.);
+            assert_eq!(solver.iteration, 0);
+            assert_eq!(solver.factorizations, 0);
+        }
+    });
+}
+
+#[test]
+fn verify_checks_the_endpoint_after_damping_even_at_the_update_limit() {
+    resting_box(|system, mut seed, time| {
+        // Construct a stale LU by rescaling its two flow columns. In units
+        // of the step tolerance the proposed flow change is (-0.2, 1.95).
+        // The merit increases on a full update and decreases at half length.
+        // Set the synthetic mass test between the initial and trial defects.
+        let options = SolverOptions {
+            continuity_tolerance: 1e-5,
+            max_iterations: 1,
+            ..Default::default()
+        };
+        let tol = options.relative_tolerance;
+        let inlet = system.pressure_count;
+        seed[inlet..].copy_from_slice(&[1.5 * tol, -0.1 * tol]);
+        for verify in [false, true] {
+            let symbolic = analyze(system).unwrap_or_else(|e| panic!("{}", e.reason));
+            let mut solver = Newton::new(system, &options, symbolic, time, seed.clone(), None);
+            solver.verify = verify;
+            let initial = solver
+                .assemble_current(NcpMethod::Min, None, true, 0.)
+                .unwrap_or_else(|e| panic!("{}", e.reason));
+            assert!(!solver.residual_converged(&initial));
+            let pattern = system.pattern.as_ref().unwrap();
+            let offsets = pattern.col_offsets();
+            let mut matrix = solver.eval.jacobian.clone();
+            for (col, factor) in [(inlet, 7.5), (inlet + 1, 1. / 19.5)] {
+                for value in &mut matrix[offsets[col]..offsets[col + 1]] {
+                    *value *= factor;
+                }
+            }
+            let lu = FaerSparseLu
+                .factorize(solver.symbolic.as_ref().unwrap(), pattern, &matrix)
+                .unwrap();
+            #[cfg(feature = "c12-prefix")]
+            let lu = std::sync::Arc::new(lu);
+            solver.numeric = Some(lu);
+            let result = solver.stage(None, 1);
+            assert_eq!(solver.iteration, 1);
+            assert!((solver.state[inlet] / tol - 1.4).abs() < 1e-10);
+            assert!((solver.state[inlet + 1] / tol - 0.875).abs() < 1e-10);
+            if verify {
+                let failure = result.unwrap_err();
+                assert!(solver.residual_converged(&failure.report));
+                assert!((failure.report.scaled_step / tol - 1.4).abs() < 1e-10);
+                assert_eq!(solver.factorizations, 1);
+            } else {
+                let report = result.unwrap_or_else(|e| panic!("{}", e.reason));
+                assert!((report.scaled_step / tol - 0.975).abs() < 1e-10);
             }
         }
     });

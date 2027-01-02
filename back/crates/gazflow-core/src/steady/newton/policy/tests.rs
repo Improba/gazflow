@@ -511,6 +511,8 @@ fn retained_regulator_and_euler_clear_both_auto_ranks() {
         assert_eq!(system.has_active(), active);
         assert_eq!(Schedule::new(Policy::Refine).refines(&system), !active);
         assert!(!Schedule::new(Policy::Auto).refines(&system));
+        assert_eq!(Schedule::new(Policy::Verify).verifies(&system), !active);
+        assert!(!Schedule::new(Policy::Auto).verifies(&system));
         let context = LinearizationContext {
             seconds: 30.,
             model,

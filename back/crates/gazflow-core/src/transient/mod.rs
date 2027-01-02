@@ -3,6 +3,7 @@
 pub mod adaptation;
 pub use adaptation::posterior;
 pub mod balance;
+pub mod characteristic_network;
 pub mod characteristic_pipe;
 pub mod dispersion;
 pub mod integrator;
@@ -43,6 +44,9 @@ pub enum NewtonPolicy {
     /// implicit solves. This can change rounded trajectories and increases work.
     /// Active systems and the C12 prefix path follow Reference.
     Refine,
+    /// Check the full current Newton direction at each nonzero-residual
+    /// passive implicit endpoint. Active systems and C12 prefixes use Reference.
+    Verify,
     /// D14 experiment only. Refresh the tangent when extra corrections accumulate.
     #[cfg(any(test, feature = "d14-timings"))]
     Refresh,
