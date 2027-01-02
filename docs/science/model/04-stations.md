@@ -1,5 +1,29 @@
 # Compressors and compression stations
 
+## Bypass equations and catalogue conventions
+
+With signed mass flow q from suction to discharge and Δp = p_out − p_in,
+an engaged ideal open valve imposes Δp = 0. A check valve imposes q ≥ 0,
+Δp ≥ 0 and q Δp = 0. At zero flow and equal pressure both check-valve
+constraints are tight. Only this law reports that coincidence. The open
+valve has a single affine pressure row even at q = 0. Signed link bounds
+and a commanded direction further restrict admissible flow.
+
+The [equipment contract](../../../back/crates/gazflow-core/src/network/compression.rs)
+maps the existing serialized names `native_check_valve` and
+`gas_lib_open_valve` to `BypassLaw::CheckValve` and `BypassLaw::OpenValve`.
+A network builder can use either law independently of the import format.
+An omitted characteristic still means a check valve. Reversibility cannot
+be inferred from the station name or from a negative minimum flow alone.
+The [local equations](../../../back/crates/gazflow-core/src/elements/station/law.rs),
+structural reduction, discrete screening and continuous search use this
+same distinction. A relaxed feasibility check still needs hydraulic replay.
+
+The [drive catalogue](../../../back/crates/gazflow-core/src/elements/station/drive.rs)
+requires explicit polynomial curves with the prescribed RPM, °C and kW
+basis. The compatibility constructor `from_gaslib` delegates to
+`from_catalogue`. Supplying measurements alone does not define a curve.
+
 ## Height and power of a compressor
 
 The adiabatic height from GasLib H is the isentropic work per unit mass. The suction closure uses the isentropic coefficient κ, the absolute pressure p₁, and the density ρ₁ from the EOS. With e = (κ−1)/κ and r = p₂/p₁, the height in J/kg is (p₁/ρ₁)·(rᵉ−1)/e. The quantity p₁/ρ₁ is Z₁ Rₛ T₁ for the selected gas. The suction volumetric flow rate is Q₁ = ṁ/ρ₁. The shaft power is ṁH/η. Pressures are absolute, and κ comes from the same EOS as the density.

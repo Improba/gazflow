@@ -1,4 +1,4 @@
-//! Shaft-power limits and energy/fuel balances for GasLib compressor drives.
+//! Shaft-power limits and energy/fuel balances for compressor drives.
 
 use thiserror::Error;
 
@@ -101,7 +101,7 @@ enum MaximumPower {
 
 /// Validated drive curves for an installed equipment ID.
 ///
-/// GasLib's coefficients are preserved in their declared RPM, degree Celsius and kW basis.
+/// Coefficients use the declared RPM, degree Celsius and kW basis.
 #[derive(Clone, Debug)]
 pub struct DriveLaw {
     id: String,
@@ -111,9 +111,14 @@ pub struct DriveLaw {
 }
 
 impl DriveLaw {
+    /// Compatibility constructor for callers using the original catalogue name.
+    pub fn from_gaslib(drive: &Drive) -> Result<Self, DriveError> {
+        Self::from_catalogue(drive)
+    }
+
     /// Loads the calibrated catalogue curves. Measurements alone do not
     /// define an interpolation or the units of any replacement curve.
-    pub fn from_gaslib(drive: &Drive) -> Result<Self, DriveError> {
+    pub fn from_catalogue(drive: &Drive) -> Result<Self, DriveError> {
         if drive.id.trim().is_empty() {
             return Err(DriveError::Parameter("drive ID"));
         }
@@ -152,7 +157,7 @@ impl DriveLaw {
         &self.id
     }
 
-    /// Installed GasLib drive type.
+    /// Installed drive type.
     pub fn kind(&self) -> DriveKind {
         self.kind
     }

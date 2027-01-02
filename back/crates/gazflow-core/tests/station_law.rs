@@ -11,7 +11,9 @@ use gazflow_core::{
         composition::{Component, Composition},
         eos::IdealGas,
     },
-    network::{Element, StationBypassCharacteristic, StationBypassDirection, StationControl},
+    network::{
+        BypassLaw, Element, StationBypassCharacteristic, StationBypassDirection, StationControl,
+    },
     units::Temperature,
 };
 use serde_json::{Value, json};
@@ -381,6 +383,39 @@ fn turbo_speed_and_chart_head_close_the_station_row() {
     close(report.machines[0].head_j_kg, 12400.0);
     close(report.machines[0].speed_per_s, 4.0);
     close(report.drives[0].shaft_power_w, 124000.0);
+}
+
+#[test]
+fn bypass_law_is_independent_of_catalogue_and_preserves_wire_names() {
+    for (relation, wire, min, zero_mode) in [
+        (
+            BypassLaw::CheckValve,
+            "native_check_valve",
+            0.0,
+            StationMode::BypassCoincident,
+        ),
+        (
+            BypassLaw::OpenValve,
+            "gas_lib_open_valve",
+            -50.0,
+            StationMode::Bypass,
+        ),
+    ] {
+        let characteristic = StationBypassCharacteristic::from(relation);
+        assert_eq!(json!(characteristic), json!(wire));
+        let stored: StationBypassCharacteristic = serde_json::from_value(json!(wire)).unwrap();
+        assert_eq!(stored.law(), relation);
+        let mut element = single(10000.0, json!({"internal_bypass_required":true}), false);
+        element["mass_flow_bounds_kg_s"] = json!({"min": -50.0, "max": 80.0});
+        element["equipment"]["bypass_characteristic"] = json!(characteristic);
+        let law = prepare(element, json!({"command":"forced_bypass"})).unwrap();
+        assert_eq!(law.bypass_bounds_kg_s(), [Some(min), Some(80.0)]);
+        assert_eq!(evaluate(&law, ports(3e6, 0.0), &[]).mode, zero_mode);
+        assert_eq!(
+            evaluate(&law, ports(3e6, 3.0), &[]).mode,
+            StationMode::Bypass
+        );
+    }
 }
 
 fn with_gaslib_bypass(mut element: Value) -> Value {

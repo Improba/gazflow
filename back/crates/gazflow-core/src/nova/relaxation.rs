@@ -8,8 +8,8 @@ use crate::{
     },
     gas::transport::ViscosityModel,
     network::{
-        CompressorKind, Element, Network, RegulationControl, SimulationConditions,
-        StationBypassCharacteristic, StationControl,
+        BypassLaw, CompressorKind, Element, Network, RegulationControl, SimulationConditions,
+        StationControl,
     },
     options::FrictionLaw,
     steady::SteadyConfig,
@@ -199,9 +199,9 @@ pub(super) fn score(
                     }
                 }
                 StationControl::ForcedBypass
-                    if equipment.as_ref().is_some_and(|e| {
-                        e.bypass_characteristic == StationBypassCharacteristic::GasLibOpenValve
-                    }) =>
+                    if equipment
+                        .as_ref()
+                        .is_some_and(|e| e.bypass_characteristic.law() == BypassLaw::OpenValve) =>
                 {
                     add(from, to, 1.0, 0.0);
                     add(to, from, 1.0, 0.0);

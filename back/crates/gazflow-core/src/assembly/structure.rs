@@ -6,8 +6,8 @@ use crate::elements::active::ActiveMode;
 use crate::elements::regulator::{PressureBranch, RegulatorMode};
 use crate::elements::station::law::compression_target_below_suction;
 use crate::network::{
-    Element, Network, NetworkError, RegulationControl, Resistance, SimulationConditions,
-    StationBypassCharacteristic, StationControl,
+    BypassLaw, Element, Network, NetworkError, RegulationControl, Resistance, SimulationConditions,
+    StationControl,
 };
 use thiserror::Error;
 
@@ -94,7 +94,7 @@ fn lossless(e: &Element) -> bool {
 fn is_forced_open_station_bypass(element: &Element, conditions: &SimulationConditions) -> bool {
     matches!(element, Element::CompressorStation { link, limits, equipment: Some(equipment), .. }
         if limits.internal_bypass_required == Some(true)
-            && equipment.bypass_characteristic == StationBypassCharacteristic::GasLibOpenValve
+            && equipment.bypass_characteristic.law() == BypassLaw::OpenValve
             && matches!(conditions.stations.get(&link.id), Some(StationControl::ForcedBypass)))
 }
 
@@ -387,11 +387,11 @@ fn build_with_mode(
                 });
             }
             if equipment.as_ref().is_some_and(|equipment| {
-                equipment.bypass_characteristic == StationBypassCharacteristic::GasLibOpenValve
+                equipment.bypass_characteristic.law() == BypassLaw::OpenValve
             }) {
                 return Err(StructureError::IllPosed {
                     objects: vec![id.clone()],
-                    reason: "GasLib open bypass requires equal port pressures",
+                    reason: "open bypass requires equal port pressures",
                 });
             }
         }

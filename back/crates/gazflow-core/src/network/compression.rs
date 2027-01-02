@@ -6,7 +6,9 @@ use crate::units::Temperature;
 
 use super::Bounds;
 
-/// Bypass characteristic of an installed station. Native stations use a check valve.
+/// Stable serialized description of a station bypass. Retain the original
+/// variant names for stored studies and downstream Rust clients. Equation
+/// assembly uses [BypassLaw], independently of the source of the equipment.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum StationBypassCharacteristic {
@@ -14,6 +16,34 @@ pub enum StationBypassCharacteristic {
     NativeCheckValve,
     /// GasLib group in bypass mode, Pfetsch et al. §2.3 and equation (12).
     GasLibOpenValve,
+}
+
+/// Hydraulic relation of an engaged bypass, before any study-specific
+/// direction and signed flow bounds are imposed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BypassLaw {
+    /// q ≥ 0, p_out − p_in ≥ 0 and q (p_out − p_in) = 0.
+    CheckValve,
+    /// p_out = p_in, with either flow direction.
+    OpenValve,
+}
+
+impl StationBypassCharacteristic {
+    pub const fn law(self) -> BypassLaw {
+        match self {
+            Self::NativeCheckValve => BypassLaw::CheckValve,
+            Self::GasLibOpenValve => BypassLaw::OpenValve,
+        }
+    }
+}
+
+impl From<BypassLaw> for StationBypassCharacteristic {
+    fn from(law: BypassLaw) -> Self {
+        match law {
+            BypassLaw::CheckValve => Self::NativeCheckValve,
+            BypassLaw::OpenValve => Self::GasLibOpenValve,
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

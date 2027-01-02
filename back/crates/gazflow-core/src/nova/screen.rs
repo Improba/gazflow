@@ -7,8 +7,8 @@ use super::{
 };
 use crate::{
     network::{
-        Bounds, DriveKind, Element, Network, RegulationControl, SimulationConditions,
-        StationBypassCharacteristic, StationBypassDirection, StationControl,
+        Bounds, BypassLaw, DriveKind, Element, Network, RegulationControl, SimulationConditions,
+        StationBypassDirection, StationControl,
     },
     units::MassFlow,
 };
@@ -178,14 +178,13 @@ pub(super) fn check(
                                 lower = f64::NEG_INFINITY;
                             }
                         }
-                        // A GasLib station whose target falls below the suction pressure (known
+                        // A station whose target falls below the suction pressure (known
                         // only with the pressures) passes the gas through its open internal
                         // bypass, in either direction, as the replay law does. The flow stays
                         // nonnegative only when compressing or when the bypass is forward.
                         let open_bypass = limits.internal_bypass_required == Some(true)
                             && equipment.as_ref().is_some_and(|equipment| {
-                                equipment.bypass_characteristic
-                                    == StationBypassCharacteristic::GasLibOpenValve
+                                equipment.bypass_characteristic.law() == BypassLaw::OpenValve
                             });
                         if !open_bypass
                             || commands.bypass_directions.get(id)

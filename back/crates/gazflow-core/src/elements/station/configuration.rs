@@ -107,7 +107,7 @@ impl Configuration {
                     group.members.push(index);
                 } else {
                     drives.push(DriveGroup {
-                        law: DriveLaw::from_gaslib(drive)?,
+                        law: DriveLaw::from_catalogue(drive)?,
                         members: vec![index],
                     });
                 }

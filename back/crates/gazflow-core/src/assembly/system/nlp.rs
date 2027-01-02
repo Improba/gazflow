@@ -142,8 +142,8 @@ impl System<'_> {
                     rows
                 }
                 Some(StationControl::ForcedBypass) => {
-                    let equality = station.law.bypass_characteristic()
-                        == crate::network::StationBypassCharacteristic::GasLibOpenValve;
+                    let equality = station.law.bypass_characteristic().law()
+                        == crate::network::BypassLaw::OpenValve;
                     let headroom = b - a;
                     let mut rows = if equality {
                         vec![(RowType::Equality, headroom)]
