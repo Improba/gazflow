@@ -39,3 +39,63 @@ Require improvements on both unseen graphs before calling the effect
 transferable, and all screens before considering broader qualification.
 No stage-only experiment may generate a stamped TR-BDF2 solution or
 enter the adaptive controller.
+
+## Results
+
+The 16 Hz stage reduces maximum pressure and port flow errors on each
+of the 24 original graphs and both new graphs. **It still fails on
+21 original graphs and both new ones.** At half that frequency it
+increases both errors on every graph. Damping and phase must be
+considered together. Keep the existing integrator.
+
+Each entry below is a maximum over the sampled times and locations
+of one graph, then the median or maximum over the 24 original graphs.
+The common cap differs from the original 25 m in 78. Compare arms
+within this experiment. Each trajectory needed one numeric factorization.
+Stage count and factorization count do not measure elapsed time.
+
+| Method | Pressure median / max (Pa) | Port flow median / max (kg/s) | Max inventory error (g) | Max excess / excursion | Failed signals / 534 | Failed inventories / 24 | All checks passed / 24 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| TR-BDF2, 8 Hz | 299 / 1,138 | 0.233 / 0.600 | 87.14 | 13.83% | 378 | 24 | 0 |
+| TR, 16 Hz | 130 / 587 | 0.107 / 0.315 | 15.27 | 7.33% | 275 | 19 | 3 |
+| TR, 8 Hz | 578 / 2,672 | 0.523 / 1.468 | 193.67 | 39.02% | 495 | 24 | 0 |
+
+All 78 runs pass the discrete mass checks. The inventory error above
+compares with integrated supply from the analytical wave history.
+Even exact balance of numerical boundary flows cannot guarantee that
+those flows are physically accurate.
+
+| New graph | Method | Max pressure error (Pa) | Max port error (kg/s) | Max inventory error (g) | Failed signals |
+|---|---|---:|---:|---:|---:|
+| Fork | TR-BDF2, 8 Hz | 877 | 0.356 | 60.94 | 7/7 |
+| Fork | TR, 16 Hz | 324 | 0.165 | 11.12 | 0/7 |
+| Fork | TR, 8 Hz | 1,274 | 0.725 | 153.79 | 7/7 |
+| Bridge | TR-BDF2, 8 Hz | 690 | 0.285 | 59.38 | 15/15 |
+| Bridge | TR, 16 Hz | 409 | 0.153 | 12.73 | 8/15 |
+| Bridge | TR, 8 Hz | 1,756 | 0.747 | 162.66 | 15/15 |
+
+### Pressure decision
+
+At n4 on `tree-0-pulse` the reference minimum at 7 s is 29.95247 bar
+absolute. TR-BDF2 gives 29.96385 bar and TR at 16 Hz gives 29.95779 bar,
+both at 7 s. A low-pressure setting strictly between reference and
+prediction would miss a sampled crossing. That interval narrows from
+11.38 to 5.32 mbar, still 11% of the 47.53 mbar reference excursion.
+At 8 Hz TR reaches its minimum at 7.125 s and misses by 16.32 mbar.
+No operating margin or sub-sample extremum is known.
+
+### Reproduce
+
+From `back/` in Docker, run the [stage experiment](../../../../back/crates/gazflow-core/src/transient/study/tests/waves.rs)
+and [score the resulting log](compare.py).
+
+```sh
+cargo test --locked --profile validation -p gazflow-core --lib matched_wave_stages -- --ignored --nocapture > /tmp/waves.log
+python3 -B ../docs/science/validation/waves100/compare.py /tmp/waves.log
+```
+
+The Rust test verifies the grid and balances. The Python check requires
+complete traces, checks port balances and returns nonzero for the
+retained 16 Hz accuracy failures. The 8 Hz arm changes both the stage
+count and the Courant number. It tests sensitivity without isolating
+the causes. No method is selected by graph name or geometry.

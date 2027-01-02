@@ -1,3 +1,5 @@
+mod waves;
+
 use super::*;
 use crate::gas::{composition::Component, eos::IdealGas};
 use crate::options::{EosModel, ModelOptions, SolverOptions};
