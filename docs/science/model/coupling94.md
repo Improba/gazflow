@@ -60,3 +60,16 @@ accepted results. Exercise both stages of TR-BDF2 separately. A fresh
 mean-flow prediction is a diagnostic of the stage model only. Ordered
 transport after acceptance can differ, especially at a reversal. No
 physical validation or time-discretization error bound follows.
+
+## Additional reversal control
+
+Keep the same Euler experiment and set `Tᵢ = 285 K` for the 10 mol %
+hydrogen blend. This distinguishes failure of the initial stopping test
+from failure of the shortcut after correction. The nominal indicator
+`(80 kg / m) × (Tᵢ M₀ / (T₀ Mᵢ) − 1)` lies between 10⁻⁵ and 0.02.
+The code should correct the flow once. Merely extending the outlet
+parcel during this reversal would retain methane despite the new recipe.
+Test that hypothesis with the same analytical residuals, thresholds and
+restart checks. Count reversed ports between the *last* prediction and
+the replay, so this count can be zero after correction even though the
+boundary reversed.
