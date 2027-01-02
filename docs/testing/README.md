@@ -6,8 +6,9 @@ The tests run in Docker. The [automatic suite](../../scripts/ci.sh) also control
 
 For transient runs, use the [pressure summary checks](transient83.md)
 to distinguish partial calculations from reduced output. The
-[wave experiment](../science/validation/dispersion82/README.md) tests
-the numerical solution against an independent reference.
+[wave guide](../science/README.md#pressure-waves-in-gas-networks) separates
+grid selection, sampling and propagation. Reproduce the [Newton transfer tests](../science/validation/transfer98.md) and [wave comparisons](../science/validation/acoustic99/README.md#repeat-locally)
+locally. Compare discrepancies with the [engineering quantities at stake](../science/validation/impact98.md).
 
 ## Hosted budget and local suites
 

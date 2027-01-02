@@ -9,10 +9,28 @@ and [between-sample excursions](validation/precision80/README.md). The
 [compact comparison](model/memory79.md) retains fewer states. Use full
 histories for independent probes and balance audits.
 
-For small disturbances under the linear acoustic assumptions, the
-[optional grid selector](validation/dispersion82/README.md) ranks fixed
-steps and cell lengths before a run. Verify the resulting pressure, flow
-and inventory separately against a reference.
+## Pressure waves in gas networks
+
+A valve manoeuvre changes pressure at the valve and launches a wave
+along the pipe. A change in gas composition travels with the gas. These
+signals can arrive at very different times. In a gas initially at rest,
+a wave travelling at an assumed 400 m/s takes 25 s to cross 10 km.
+At a junction, part of the wave can return along the incident pipe.
+
+The standard transient solver integrates the [pipe equations](model/02-pipe.md).
+For a rapid event, check the pressure minimum, its timing and the
+[available operating margin](validation/impact98.md). A small mass
+balance residual alone cannot establish that the minimum is accurate.
+
+| Question | Check |
+|---|---|
+| Can the selected grid resolve a small disturbance? | The [grid selector](validation/dispersion82/README.md) ranks fixed steps and cell lengths under linear acoustic assumptions. |
+| Can the observations resolve the front? | The [sampling control](validation/front90/README.md#sampling-control) applies the same reconstruction to an exact step. |
+| Is the wave travelling and reflecting as predicted? | A separate [Rust characteristic calculation](validation/acoustic99/README.md) follows waves on horizontal, lossless networks with constant wave speed and grid-aligned travel times. |
+| Has the implicit stage converged? | The optional [Newton direction check](model/verify98.md) examines a passive stage at its returned state. It cannot certify the wave shape. |
+
+The characteristic calculation and Newton check are developer tools.
+Neither changes the solver used by default in the web, desktop or CLI workflows.
 
 ## Principles
 

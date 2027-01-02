@@ -1,8 +1,24 @@
 # Steady state and transient numerical solution
 
-The [kernel](../../../back/crates/gazflow-core/src/options.rs) and [study pre-tuning](../../../back/crates/gazflow-study/src/config.rs) select by default implicit Euler with doubled time step in transient mode. TR-BDF2 tests select `integrator = "tr_bdf2"`. Both integrators share the same [conduit equations](02-pipe.md). The [conventions](00-conventions.md#serialized-options) provide default settings and tolerances.
+The [core defaults](../../../back/crates/gazflow-core/src/options.rs) and
+[study configuration](../../../back/crates/gazflow-study/src/config.rs)
+use implicit Euler with step doubling for adaptive error estimation.
+Step doubling compares one full step with two half steps. Set
+`integrator = "tr_bdf2"` for TR-BDF2. Both integrators use the same
+[pipe equations](02-pipe.md). See the [serialized options](00-conventions.md#serialized-options)
+for defaults and tolerances.
 
-The steady-state result publishes the actually used equation of state, its composition, and the gas perfect or pseudo-critical parameters. The solver compares the identity declared in the fingerprint to that of the evaluator. With a table, its data must originate from the same equation and the same parameters as the direct reference. Test `steady_eos_stamp` applies an erroneous GERG label and two perfect gas models with different mass constants.
+For [pressure waves](../README.md#pressure-waves-in-gas-networks), distinguish
+the implicit solver from the separate linear characteristic calculation.
+The latter requires a constant wave speed and exact alignment of delays
+and boundary knots. It is not a third value of `integrator`.
+
+The steady-state result records the equation of state, gas composition
+and ideal-gas or pseudo-critical parameters used in the calculation.
+The solver checks the fingerprint against the evaluator. A property
+table must use the same equation and parameters as the direct reference.
+The `steady_eos_stamp` test covers an incorrect GERG label and two ideal
+gas models with different specific gas constants.
 
 ## State and assembly
 
@@ -35,6 +51,14 @@ On an implicit step with continuity required at 64 epsilon or less, the residual
 The continuation adds a fictitious storage `(p* − p*ancien) / Δτ` to the node-free balances, with normalized pressure `p*` and numerical step `Δτ`. The initial step size is 1. A successful iteration that reduces the steady-state residual multiplies the step size by four and triggers a new attempt without storage. With active components, a sub-step may also be accepted if pressure actually moves and the steady-state residual remains constant to rounding. Thus, a loaded zone downstream of a temporarily closed regulator may reach opening before the steady-state residual decreases. A rejection restores the previous state and divides the step size by four. Eight consecutive rejections or exhaustion of the global budget terminate the continuation. Only equations without fictitious storage certify the published state. [Newton](../../../back/crates/gazflow-core/src/steady/newton.rs) [Pseudo-transient continuation](../../../back/crates/gazflow-core/src/steady/ptc.rs)
 
 ## Criteria and diagnostics
+
+The default Rust policy is `Auto`. For passive implicit stages,
+[Verify](verify98.md) checks the full direction with the current
+Jacobian before accepting a state with a small nonzero residual.
+[Refine](scaling87.md)
+uses fresh directions and may try an additional correction. Both are
+optional. The [comparison on generated networks](../validation/transfer98.md#additional-cost-and-transfer-study)
+reports the numerical work and the remaining wave errors.
 
 The fingerprint contains tolerances, the model, and the EOS operating mode. The result closure record stores composition, temperature, effective friction, prescribed viscosity if applicable, mesh setting, warning speed threshold, assembly mode, and parameters of the used table.
 

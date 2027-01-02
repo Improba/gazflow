@@ -101,9 +101,9 @@ A schedule can meet demand by drawing down linepack, so compare plans at
 equivalent service and final inventory.
 
 The [validation matrix](docs/science/validation/README.md) distinguishes
-analytical checks, numerical comparisons and measured data. Read the
-[model limitations](docs/science/limitations.md) before applying a result
-to a different network.
+analytical checks, numerical comparisons and measured data. Check the
+[model limitations](docs/science/limitations.md) and [how numerical errors affect a pressure margin](docs/science/validation/impact98.md) before
+applying a result to another network.
 
 ## Performance
 

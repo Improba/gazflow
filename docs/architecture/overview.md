@@ -20,7 +20,16 @@ the step against both the starting guess and the converged solution.
 | `gazflow-study` | Study preparation and execution for transient simulations, nominations, planning, cost, state estimation and isolated studies. Provides the `gazflow-pipe` binary | `gazflow-core`, `gazflow-io` |
 | `gazflow-server` | `gazflow-back` binary, API v2, WebSocket streaming and SQLite study persistence | `gazflow-core`, `gazflow-io`, `gazflow-study` |
 
-The core receives all parameters and study data through its Rust API. Adapters handle file access, HTTP networking and process settings. Each result includes separate fingerprints for the network and boundary conditions, together with the EOS, options and model references. [Conventions](../science/model/00-conventions.md)
+The core receives parameters and study data through its Rust API. Adapters
+handle files, HTTP and process settings. Stamped study results identify the
+network and boundary conditions separately, along with the equation of
+state, options and model references. See [conventions](../science/model/00-conventions.md).
+
+Two verification tools are available directly in Rust. The
+[characteristic calculation](../science/validation/acoustic99/README.md#use-and-limits)
+returns samples directly to an observer. The optional [Newton direction check](../science/model/verify98.md#optional-rule) is a stepper policy.
+Record its selection separately for replay. Neither is a public API v2
+integrator option.
 
 ## Development workflow
 
@@ -37,9 +46,30 @@ The server image installs IPOPT and enables `nlp-ipopt` for NoVa, capacity and N
 
 Review the [numerical method](../science/model/07-numerics.md) and [performance reports](../performance.md) when a change affects runtime or solver accuracy.
 
+### Cursor Cloud
+
+In a VM configured for Docker-in-Docker, check `docker info` first.
+If the snapshot provides Docker but the daemon is stopped, start it
+with `sudo dockerd > /tmp/dockerd.log 2>&1 &` and wait for `docker info`
+to succeed. Use `sudo docker` if the current session lacks Docker group
+access. Follow the [local installation](../../README.md#local-web-application)
+for data and services. With elevated access, the equivalent startup
+command is `sudo docker compose up --build` from the repository root.
+
 ## Checks
 
-The workspace manifest is in `back/Cargo.toml`. Docker mounts the workspace at `/app/back`, unversioned data at `/app/back/dat` and documentation at `/app/docs`. The `scripts/verify_test_corpus.sh` script checks external test datasets. The frontend has a separate mount and its own Vitest tests.
+[Compose](../../docker-compose.yml) mounts the backend at `/app/back`
+and unversioned data at `/app/back/dat`. Keep both documentation mounts.
+Rust embeds fixtures from `/app/docs` and the frontend generates API
+types from `/docs/contracts/openapi-v2.yaml`. Keep the single-threaded
+native library settings for reproducible IPOPT tests.
+
+The [backend](../../docker/Dockerfile.back) uses `cargo watch` for source
+changes. Rebuild the image with `docker compose build back` after changing
+its system packages. The [frontend](../../docker/Dockerfile.front) runs
+`npm install` on startup and caches dependencies in a named volume.
+Use `docker compose config --volumes` to identify the project volumes
+before troubleshooting a stale cache.
 
 The [five-minute GitHub check](../testing/README.md#hosted-budget-and-local-suites)
 covers core compilation and offline references. Run complete crate tests
@@ -51,4 +81,10 @@ The [architecture decisions](adr/) connect scientific requirements to code bound
 
 ## Desktop application
 
-The `desktop/` directory contains the Tauri window and its own Cargo workspace. It starts the `gazflow-back` binary on the loopback interface and displays the same UI. Tauri code stays outside `back/`. [Build and local data](../../deployment/README.md#desktop-application)
+The Tauri shell in `desktop/` has its own Cargo workspace and toolchain.
+It starts `gazflow-back` on the loopback interface and displays the same UI.
+Keep Tauri dependencies out of `back/`. Study archives use `back/Cargo.lock`
+to identify the engine dependencies. Shared pages use `isDesktop` through
+the [desktop service](../../front/src/services/desktop.ts).
+See the [desktop guide](../../deployment/README.md#desktop-application)
+for builds and local data.

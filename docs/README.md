@@ -31,7 +31,11 @@ with the decision. To work offline, [export a calculation and replay it from the
 
 ## Scientists
 
-The [generality campaign](plans/qualification-67-74.md) separates accuracy against an analytical solution, grid sensitivity and reproducibility across processors.
+Start with the [solver review](science/validation/review97.md) and the
+[pressure margin example](science/validation/impact98.md). They show how
+to distinguish a convergence check from an error that could change a
+delivery decision. For cross-platform reproducibility, see the
+[qualification study](plans/qualification-67-74.md).
 
 1. Check [units and conventions](science/model/00-conventions.md), the [physical model](science/README.md) and its [limits](science/limitations.md).
 2. Inspect [pipe flow](science/model/02-pipe.md), [station controls](science/model/04-station-control.md), [thermal coupling](science/model/05b-transient-thermal-coupling.md) or [gas quality](science/model/06-quality-energy.md).
