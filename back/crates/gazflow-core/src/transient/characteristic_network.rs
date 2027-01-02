@@ -93,6 +93,74 @@ struct Node {
     x: Limits,
 }
 
+impl Node {
+    fn scatter(&mut self, drive: Limits, rates: &mut [Sum; 2]) {
+        for side in 0..2 {
+            let incident = self.incoming[side].value();
+            let y = self.y.value();
+            self.x[side] = if self.pressure {
+                rates[side].add(y * drive[side] - incident);
+                drive[side]
+            } else {
+                rates[side].add(drive[side]);
+                (drive[side] + incident) / y
+            };
+        }
+    }
+}
+
+impl Pipe {
+    fn gather(&self, nodes: &mut [Node]) {
+        // Prior age N-1 reaches the opposite port on this tick.
+        let last = self.history[self.history.len() - 2];
+        for (d, &node) in self.ends.iter().enumerate() {
+            for side in 0..2 {
+                nodes[node].incoming[side].add(2. * self.y * last[1 - d][side]);
+            }
+        }
+    }
+
+    fn advance(
+        &mut self,
+        nodes: &[Node],
+        p0: f64,
+        dt: f64,
+        change: &mut Sum,
+    ) -> Result<(), &'static str> {
+        self.history.pop_back();
+        let last = *self.history.back().unwrap();
+        let departures = std::array::from_fn(|d| {
+            std::array::from_fn(|s| nodes[self.ends[d]].x[s] - last[1 - d][s])
+        });
+        self.history.push_front(departures);
+        let count = self.history.len() - 1;
+        // When two fronts meet, the temporal limits can differ from
+        // both spatial limits. Check coincident arrivals explicitly.
+        for j in 1..count {
+            let u = self.history[j][0];
+            let v = self.history[count - j][1];
+            for side in 0..2 {
+                if !positive(p0 + (u[side] + v[side]))
+                    || !(self.y * (u[side] - v[side])).is_finite()
+                {
+                    return Err("invalid wave intersection");
+                }
+            }
+        }
+        // At a jump, each cell sees the limits from its own interior.
+        for j in 0..count {
+            let l = self.history[j][0][0] + self.history[count - j][1][1];
+            let r = self.history[j + 1][0][1] + self.history[count - j - 1][1][0];
+            if !positive(p0 + l) || !positive(p0 + r) {
+                return Err("invalid interior pressure");
+            }
+            change.add(0.5 * dt * self.y * (l + r));
+        }
+
+        Ok(())
+    }
+}
+
 fn commands(
     net: &Network,
     c: &SimulationConditions,
@@ -229,13 +297,7 @@ impl Grid {
                 n.incoming = Default::default();
             }
             for p in &pipes {
-                // Prior age N-1 reaches the opposite port on this tick.
-                let last = p.history[p.history.len() - 2];
-                for (d, &node) in p.ends.iter().enumerate() {
-                    for side in 0..2 {
-                        nodes[node].incoming[side].add(2. * p.y * last[1 - d][side]);
-                    }
-                }
+                p.gather(&mut nodes);
             }
             let mut rates = [Sum::default(); 2];
             for (i, n) in nodes.iter_mut().enumerate() {
@@ -246,17 +308,7 @@ impl Grid {
                     let w = (k - t) as f64 / (times[segment] - t) as f64;
                     [start[i] + w * (end[i] - start[i]); 2]
                 };
-                for side in 0..2 {
-                    let incident = n.incoming[side].value();
-                    let y = n.y.value();
-                    n.x[side] = if n.pressure {
-                        rates[side].add(y * drive[side] - incident);
-                        drive[side]
-                    } else {
-                        rates[side].add(drive[side]);
-                        (drive[side] + incident) / y
-                    };
-                }
+                n.scatter(drive, &mut rates);
             }
             if k > 0 {
                 transfer.add(0.5 * dt * (prior_rate + rates[0].value()));
@@ -264,22 +316,8 @@ impl Grid {
             prior_rate = rates[1].value();
             let mut change = Sum::default();
             for p in &mut pipes {
-                p.history.pop_back();
-                let last = *p.history.back().unwrap();
-                let departures = std::array::from_fn(|d| {
-                    std::array::from_fn(|s| nodes[p.ends[d]].x[s] - last[1 - d][s])
-                });
-                p.history.push_front(departures);
-                let count = p.history.len() - 1;
-                // At a jump, each cell sees the limits from its own interior.
-                for j in 0..count {
-                    let l = p.history[j][0][0] + p.history[count - j][1][1];
-                    let r = p.history[j + 1][0][1] + p.history[count - j - 1][1][0];
-                    if !positive(p0 + l) || !positive(p0 + r) {
-                        return Err(format!("invalid interior pressure at tick {k}"));
-                    }
-                    change.add(0.5 * dt * p.y * (l + r));
-                }
+                p.advance(&nodes, p0, dt, &mut change)
+                    .map_err(|why| format!("{why} at tick {k}"))?;
             }
             let linepack = initial_mass.value() + change.value();
             let error = change.value() - transfer.value();

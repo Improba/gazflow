@@ -240,3 +240,21 @@ fn emit_known_graphs() {
         .unwrap();
     }
 }
+
+#[test]
+fn coincident_pressure_drops_are_checked_at_the_crossing() {
+    // When the two fronts meet at the midpoint, either outgoing side
+    // separately is positive but their sum at the new time is not.
+    let pipe = network(&[("st", 25., 0.5)]);
+    let knot = |t, p| drive(t, json!({"s":p,"t":p}), Transition::Hold);
+    let plan = BoundarySchedule::new(vec![
+        knot(0., 4e6),
+        knot(GRID.tick_s, 1.5e6),
+        knot(2. * GRID.tick_s, 1.5e6),
+    ])
+    .unwrap();
+    let mut valid = 0;
+    let err = GRID.solve(&pipe, &plan, |_| valid += 1).unwrap_err();
+    assert_eq!(valid, 2);
+    assert!(err.contains("wave intersection"), "{err}");
+}

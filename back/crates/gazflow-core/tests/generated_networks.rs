@@ -450,6 +450,31 @@ fn emit_verify98() {
 }
 
 fn collect_campaign(relative_tolerance: f64, policy: Option<NewtonPolicy>) {
+    emit(relative_tolerance, policy, |case, change| {
+        solve(
+            case,
+            change,
+            80,
+            relative_tolerance,
+            policy.unwrap_or_default(),
+        )
+    });
+}
+
+#[path = "support/acoustic99.rs"]
+mod acoustic99;
+
+#[test]
+#[ignore = "work package 99, lossless waves on the generated graph suite"]
+fn emit_characteristics99() {
+    emit(1e-8, None, acoustic99::solve);
+}
+
+fn emit(
+    relative_tolerance: f64,
+    policy: Option<NewtonPolicy>,
+    simulate: impl Fn(&Case, Change) -> Result<Run, String>,
+) {
     for line in INPUTS.lines() {
         let case: Case = serde_json::from_str(line).unwrap();
         let mut base: Option<Run> = None;
@@ -469,13 +494,7 @@ fn collect_campaign(relative_tolerance: f64, policy: Option<NewtonPolicy>) {
             if relative_tolerance != 1e-8 || policy.is_some() {
                 record["relative_tolerance"] = json!(relative_tolerance);
             }
-            match solve(
-                &case,
-                change,
-                80,
-                relative_tolerance,
-                policy.unwrap_or_default(),
-            ) {
+            match simulate(&case, change) {
                 Err(error) => record["error"] = json!(error),
                 Ok(mut run) => {
                     record["audit"] = json!(run.audit);

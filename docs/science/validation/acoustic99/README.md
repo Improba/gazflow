@@ -76,3 +76,90 @@ the 534 original signals and 24 inventories. This comparator uses the
 same local wave physics, a separate Python implementation and boundary
 integration. It tests agreement and transfer. The 97 analytical reduction
 and the two new controls above provide independent predictions.
+
+## Results and interpretation
+
+* The unmatched tee reproduces transmission and the reflected arrival
+  at the specified ticks for both signs. The two-source loop reproduces
+  the two junction pressures, both branch flows and constant total
+  inventory through repeated reflections. The input refusals and a
+  nonpositive front collision are tested separately.
+* On the nine known graphs, all 141 free signals and nine inventories
+  meet the original budgets over 257 dates per graph. Maximum differences
+  are below 10⁻⁹ Pa, 10⁻¹⁴ kg/s and 10⁻¹⁰ kg. This near-roundoff agreement
+  is expected because the analytical reduction solves the same lossless
+  propagation problem. It does not imply sensor-level accuracy.
+* On the 168 generated runs, all 144 transformation pairs pass. All 534
+  free signals and 24 inventories pass the separate code comparison.
+  Maximum stage-to-stage and cumulative inventory balance defects are
+  below 10⁻¹³ kg, with maximum nodal imbalance below 10⁻¹⁴ kg/s. Both
+  codes use the same physical characteristics. The Rust calculation
+  integrates inventory over space and the Python one over time.
+* The [implicit failures](../generated78/README.md) remain. The grid,
+  update rule and numerical work differ. This is not a speed comparison.
+  See [physical scales and decision relevance](../impact98.md).
+
+## Use and limits
+
+The [Rust module](../../../../back/crates/gazflow-core/src/transient/characteristic_network.rs)
+is a separate low-level calculation. It does not select a solver for
+a study or change the web or CLI defaults. Given an existing network
+and schedule, call from Rust with explicit caller budgets, for example
+
+```rust
+use gazflow_core::transient::characteristic_network::Grid;
+
+let grid = Grid {
+    rest_pa: 3e6,
+    speed_m_s: 400.,
+    tick_s: 1. / 32.,
+    max_cells: 4096,
+    max_steps: 256,
+};
+grid.solve(&network, &schedule, |sample| {
+    // At pipe 0's inlet, use the right time limit.
+    let inlet = sample.point(0, 0).unwrap()[1];
+    println!("{} {} {}", sample.time_s, inlet.pressure_pa, sample.linepack_kg);
+})?;
+```
+
+All inputs start at uniform rest. Supply a connected horizontal pipe
+network and an explicit fixed set of pressure ports. The other nodes
+take signed mass injections, zero when unspecified. Linear ramps and
+held steps may include distinct left limits. A tick must exactly divide
+each knot time and c Δt must exactly divide each length in the implemented
+binary64 checks. Some decimal inputs will therefore be refused.
+An observer sees both temporal limits and can receive an incomplete
+prefix on a later error. Always check the returned result.
+
+Each history holds both time limits of the two outgoing waves for
+one transit including both ends. Per tick, gathering and scattering
+cost linear work in the number of pipes and nodes. The independent
+spatial inventory integral and pressure checks cost linear work in
+the number of travel cells. The observer need not retain any history.
+The solver checks grid states. It cannot certify extrema between ticks.
+
+Use only when the linear equations are justified. This calculation
+explicitly assumes zero drag, ignores thermal exchange and catalogue
+gas metadata, and does not check operating limits. It does not support
+moving boundaries, equipment, conditional actions, gas fronts, general
+real gas storage, variable wave speeds or adaptive steps. With other
+physics a pressure discrepancy may reflect the model itself.
+
+## Repeat locally
+
+With the repository mounted in Docker, start in `back/`. The
+[direct tests](../../../../back/crates/gazflow-core/tests/transient_acoustic99.rs)
+check the independent networks. Both offline scorers reject missing
+records and return nonzero on failed criteria.
+
+```sh
+cargo test --locked --profile validation -p gazflow-core --test transient_acoustic99
+cargo test --locked --profile validation -p gazflow-core --test transient_acoustic99 \
+  emit_known_graphs -- --ignored --nocapture > /tmp/matched99.log
+cargo test --locked --profile validation -p gazflow-core --test generated_networks \
+  emit_characteristics99 -- --ignored --nocapture > /tmp/generated99.log
+cd ../docs/science/validation
+python3 -B acoustic99/check.py /tmp/matched99.log
+python3 -B generated78/score.py /tmp/generated99.log --summary
+```

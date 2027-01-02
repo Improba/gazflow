@@ -26,11 +26,11 @@ pub use windows::{
     PostJump, StepWindow, maneuver_windows, pressure_refinement, validate as validate_step_windows,
 };
 
-/// Per-study work scheduling for the implicit solver. No variant
-/// changes tolerances, Armijo acceptance or the step controller.
+/// Per-study Newton policy for the implicit solver. The tolerances,
+/// Armijo condition and time-step controller stay unchanged.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum NewtonPolicy {
-    /// Evaluate scalar trials and confirm convergence with a fresh Jacobian.
+    /// Reassemble at convergence. A direction may reuse numerical factors.
     Reference,
     /// Try the Jacobian on the predicted last full update of a smooth TR-BDF2
     /// stage. Unsupported configurations automatically use the reference path.
