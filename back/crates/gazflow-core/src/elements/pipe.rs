@@ -608,4 +608,6 @@ pub use relaxation::{
 };
 
 #[cfg(test)]
+mod manufactured92;
+#[cfg(test)]
 mod prepared_tests;
