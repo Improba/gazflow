@@ -64,3 +64,50 @@ to the reduced one using the original 0.001 Pa, 10⁻⁸ kg/s and 10⁻⁷ kg
 budgets. Keep missing cases and all negative verdicts. The analytical
 comparison and agreement with the discrete solution are separate.
 Do not infer production runtime from this Python reference.
+
+## Results
+
+The [independent solver](schur87.py) uses pressure excursions throughout,
+without the stationary initializer, factors or stage iterates from Rust.
+The [full report](schur87.json) keeps every failed analytical signal and
+the peak differences at all 81 sampled times per case.
+
+At θ = 0.853553 the worst row contraction is 0.157037 or smaller.
+The scaled spectral condition number is bounded by 1.373. At all 3,840
+stages the solve required at most 17 residual evaluations. The largest
+scaled pressure residual was below 10⁻⁹ Pa, corresponding to at most
+1.187 × 10⁻⁹ Pa of algebraic error in exact arithmetic for that stage
+with its given history. The largest original row and node defects were
+1.76 × 10⁻¹⁵ and 3.23 × 10⁻¹² kg/s or less. Neither the bound nor these
+defects account for accumulated errors from earlier states or rounding.
+
+| Rust policy compared to the reduced solve | Cases passing all three budgets | Maximum Δp (Pa) | Maximum Δq (kg/s) | Maximum ΔM (kg) |
+|---|---:|---:|---:|---:|
+| Auto | 2/24 | 4.08 × 10⁻⁴ | 2.56 × 10⁻⁷ | 1.18 × 10⁻⁷ |
+| Refine | 24/24 | 1.02 × 10⁻⁷ | 1.06 × 10⁻¹⁰ | 2.04 × 10⁻¹⁰ |
+
+All 22 Auto misses involve a flow, with one additional inventory miss.
+The same **367 of 534** free signals fail against continuous delays in
+the reduced solve and both Rust policies. All 24 maximum inventory errors
+of the reduced solve exceed 1 g, ranging from 2.44 to 78.13 g.
+This isolates an error of the discrete model on these grids, even after
+the algebraic disagreement becomes negligible. A useful next experiment
+is to vary grid resolution or the wave representation. Further nonlinear
+iterations alone cannot bring these discrete trajectories within target.
+
+### Reproduce
+
+Follow the [paired collection procedure](../../model/scaling87.md#reproduction)
+at the solver revision `a6348e46`. Then run the commands below. The
+[controls](test_schur87.py) cover direct one-cell elimination, signed and
+scaled five-cell histories, missing data and refusal at the step floor.
+
+```sh
+dir=docs/science/validation/generated78
+python3 -B -m unittest discover -s "$dir" -p test_schur87.py
+python3 -B "$dir/schur87.py" /tmp/auto.log /tmp/refine.log > /tmp/schur87.json
+```
+
+The program emits a diagnostic report even on scientific misses. It
+rejects malformed or incomplete controls. Timings of the Python solver
+have no bearing on the D14 network benchmark.
