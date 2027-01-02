@@ -130,6 +130,19 @@ impl ThermalResponse {
         }
     }
 
+    /// Equal tabulated pressure responses, including the signs of zero coefficients.
+    /// Keep exact and expanded EOS corrections on their own evaluation path.
+    pub(crate) fn same_tabulated_response(&self, other: &Self) -> bool {
+        self.tabulated
+            && other.tabulated
+            && self.expansion.is_none()
+            && other.expansion.is_none()
+            && self.pressure_pa.to_bits() == other.pressure_pa.to_bits()
+            && self.offset_k.to_bits() == other.offset_k.to_bits()
+            && self.linear_k_pa.to_bits() == other.linear_k_pa.to_bits()
+            && self.quadratic_k_pa2.to_bits() == other.quadratic_k_pa2.to_bits()
+    }
+
     /// Vrai si `θ(p)` est identiquement nul : la masse volumique est alors l'isotherme.
     fn vanishes(&self) -> bool {
         self.offset_k == 0.0 && self.linear_k_pa == 0.0 && self.quadratic_k_pa2 == 0.0

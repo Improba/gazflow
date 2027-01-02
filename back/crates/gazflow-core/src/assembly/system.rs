@@ -838,7 +838,8 @@ impl<'a> System<'a> {
             output.spatial_layout = None;
             let evaluate = move |index: usize,
                                  pipe: &transient::BoxCell,
-                                 terms: &mut transient::BoxEvaluation| {
+                                 terms: &mut transient::BoxEvaluation,
+                                 inlet| {
                 pipe.evaluate(
                     self,
                     &self.cells[index],
@@ -849,11 +850,12 @@ impl<'a> System<'a> {
                     } else {
                         BoxWork::Residual(reuse.then_some(terms))
                     },
+                    inlet,
                 )
             };
             let compute = |(index, ((local, result), terms)): (usize, ((_, &mut _), _))| {
                 if let Some(pipe) = &layout.cells[index] {
-                    *result = evaluate(index, pipe, terms);
+                    *result = evaluate(index, pipe, terms, None).map(|(value, _)| value);
                 } else {
                     solve_cell((index, local));
                 }
@@ -864,7 +866,8 @@ impl<'a> System<'a> {
                 mode if layout.count == self.cells.len()
                     && (mode == AssemblyMode::Sequential || rayon::current_num_threads() == 1) =>
                 {
-                    inline_box = Some(evaluate);
+                    let share = self.cell_gases.is_empty() && self.gas.has_pressure_spline();
+                    inline_box = Some((evaluate, share, forcing));
                 }
                 AssemblyMode::Sequential => output
                     .local
@@ -897,13 +900,25 @@ impl<'a> System<'a> {
                 output.throughflow[row] = point.injection.abs();
             }
         }
+        let mut last_outlet = None;
         for (index, cell) in self.cells.iter().enumerate() {
             let row = self.pressure_count + index;
             if let Some((layout, _)) = box_step
                 && let Some(pipe) = &layout.cells[index]
             {
-                let value = if let Some(evaluate) = inline_box {
-                    evaluate(index, pipe, &mut output.box_evaluations[index])?
+                let value = if let Some((evaluate, share, forcing)) = inline_box {
+                    // Inline boxes follow pipe and history order. Only the same
+                    // internal point can pass a density to the next half-volume.
+                    let inlet = last_outlet.filter(|_| {
+                        share
+                            && cell.local_index > 0
+                            && self.cells[index - 1].to == cell.from
+                            && forcing[pipe.old_index].shares_outlet_law(&forcing[pipe.old_index - 1])
+                    });
+                    let (value, outlet) =
+                        evaluate(index, pipe, &mut output.box_evaluations[index], inlet)?;
+                    last_outlet = Some(outlet);
+                    value
                 } else {
                     *output.box_residuals[index].as_ref().map_err(Clone::clone)?
                 };

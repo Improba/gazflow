@@ -17,7 +17,7 @@ use crate::{
         integrator::{INITIAL_BDF_WEIGHT, StageScheme},
         pipe::{
             CellStorage, CflSweep, MomentumModel, PipeForcing, PipeHistory, PipePorts,
-            PipeSpatial, StorageLaw, box_with_forcing, inverse_cfl_bound_seconds,
+            PipeSpatial, StorageLaw, box_with_inlet, inverse_cfl_bound_seconds,
             inverse_cfl_bound_with_storage, previous_momentum_rate, storage_density,
         },
     },
@@ -153,7 +153,8 @@ impl BoxCell {
         state: &[f64],
         forcing: &PipeForcing,
         work: BoxWork<'_>,
-    ) -> Result<BoxResidual, String> {
+        inlet_density: Option<Dual<4>>,
+    ) -> Result<(BoxResidual, Dual<4>), String> {
         let Law::Pipe(pipe) = &cell.law else {
             unreachable!("box must belong to a pipe");
         };
@@ -177,8 +178,18 @@ impl BoxCell {
             BoxWork::Differentiate(target) => {
                 let dual: [Dual<4>; 4] = std::array::from_fn(|i| Dual::variable(input[i], i));
                 let ports = scaled_ports(dual, system.pressure_ref, q);
-                let (result, terms) = box_with_forcing(pipe, ports, forcing, gas, self.model, None)
-                    .map_err(compute)?;
+                // The preceding outlet was seeded in pressure lane 1. This
+                // inlet uses lane 0. Preserve even signed zeros in the other lanes.
+                let (result, terms, outlet) = box_with_inlet(
+                    pipe,
+                    ports,
+                    forcing,
+                    gas,
+                    self.model,
+                    None,
+                    inlet_density.map(|rho| rho.swap_lanes(0, 1)),
+                )
+                .map_err(compute)?;
                 let normalized = [
                     result.momentum_pa_squared / Dual::from_f64(p2),
                     result.continuity_kg_s / Dual::from_f64(q),
@@ -196,27 +207,34 @@ impl BoxCell {
                     gradient,
                     spatial: Some(terms),
                 };
-                Ok(BoxResidual {
-                    residual: normalized.map(Real::value),
-                    continuity_scale: result.continuity_scale_kg_s / q,
-                    dynamic_scale: result.dynamic_scale_kg_s / q,
-                })
+                Ok((
+                    BoxResidual {
+                        residual: normalized.map(Real::value),
+                        continuity_scale: result.continuity_scale_kg_s / q,
+                        dynamic_scale: result.dynamic_scale_kg_s / q,
+                    },
+                    outlet,
+                ))
             }
             BoxWork::Residual(previous) => {
-                let (result, _) = box_with_forcing(
+                let (result, _, outlet) = box_with_inlet(
                     pipe,
                     scaled_ports(input, system.pressure_ref, q),
                     forcing,
                     gas,
                     self.model,
                     previous.and_then(|value| value.spatial.as_ref()),
+                    inlet_density.map(Real::value),
                 )
                 .map_err(compute)?;
-                Ok(BoxResidual {
-                    residual: [result.momentum_pa_squared / p2, result.continuity_kg_s / q],
-                    continuity_scale: result.continuity_scale_kg_s / q,
-                    dynamic_scale: result.dynamic_scale_kg_s / q,
-                })
+                Ok((
+                    BoxResidual {
+                        residual: [result.momentum_pa_squared / p2, result.continuity_kg_s / q],
+                        continuity_scale: result.continuity_scale_kg_s / q,
+                        dynamic_scale: result.dynamic_scale_kg_s / q,
+                    },
+                    Dual::from_f64(outlet),
+                ))
             }
         }
     }

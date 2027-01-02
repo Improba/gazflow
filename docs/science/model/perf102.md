@@ -35,3 +35,39 @@ The decision is whether a study can run more scenarios in a fixed time
 budget. No pressure, flow, inventory, switching or step change is allowed.
 These are computational checks. The bypassed D14 stations do not establish
 performance under active controls or agreement with field measurements.
+
+## Implementation and local control
+
+[System assembly](../../../back/crates/gazflow-core/src/assembly/system.rs)
+enables reuse only with no cell-specific gases. The inline pass has
+one box per retained cell, in history order. It reads the same pressure
+point from the same immutable state with the same scaling. The previous
+outlet cannot cross a pipe boundary. [Storage laws](../../../back/crates/gazflow-core/src/transient/pipe.rs)
+must both be isothermal, or both use thermal rows with identical
+reference pressure, offset, linear and quadratic coefficients by bits
+and no expansion. Isentropic and separately expanded responses remain
+independent. The ordinary isothermal cache still takes precedence.
+
+At fixed gas and response the density is a unary function of pressure.
+The two ports' normalized dual seeds differ by a permutation of the
+pressure lanes. The same permutation commutes with the lane-wise
+operations of the interpolant and its correction. [Box evaluation](../../../back/crates/gazflow-core/src/assembly/system/transient.rs)
+therefore moves the derivative bits directly. There is no division by
+the pressure scale or reconstruction of a slope. A scalar pass carries
+only the primal value in a constant dual. No density survives the pass
+in the new temporary.
+
+From `back/` in Docker, run the [focused suite](../../../back/crates/gazflow-core/src/assembly/system/reuse_tests.rs)
+with
+
+```sh
+cargo test --locked --profile validation -p gazflow-core --lib assembly::system::reuse_tests
+```
+
+The two-cell control counts calls on the single worker and compares
+outputs to two-worker assembly. For each of the scalar and differentiated
+passes the expected counts are three for shared isothermal, near-line
+and between-line responses, four for changed laws, offsets or slopes.
+An invalid second inlet must fail on call three at the second box.
+Both schedules use the same local equations. This is a regression and
+work-count check, independent of any measurements of gas properties.

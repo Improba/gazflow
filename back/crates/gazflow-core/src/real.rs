@@ -270,6 +270,12 @@ impl<const N: usize> Dual<N> {
         &self.gradient
     }
 
+    /// Relabel two independent variables without arithmetic on their derivatives.
+    pub(crate) fn swap_lanes(mut self, a: usize, b: usize) -> Self {
+        self.gradient.swap(a, b);
+        self
+    }
+
     fn product(self, rhs: Self) -> Self {
         Self {
             value: self.value * rhs.value,

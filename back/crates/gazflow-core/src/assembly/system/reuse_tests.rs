@@ -350,6 +350,114 @@ fn tabulated_spatial_terms_match_cold_assembly_across_stages() {
 }
 
 #[test]
+fn shared_storage_relabels_the_pressure_lane_and_checks_each_response() {
+    use crate::{
+        elements::pipe::ThermalResponse,
+        gas::{
+            eos::Gerg2008,
+            table::{GasTable, GridAxis, TableSpec, TemperatureGrid},
+        },
+        transient::pipe::{STORAGE_EVALUATIONS, StorageLaw},
+    };
+
+    let (network, conditions, previous) = fixture();
+    let t = Temperature::from_kelvin(288.15).unwrap();
+    let mix = Composition::pure(Component::Methane);
+    let table = GasTable::build(
+        &Gerg2008,
+        &TableSpec {
+            pressure: GridAxis::new(1e5, 25e6, 121).unwrap(),
+            temperature: TemperatureGrid::Isothermal(t),
+            sources: vec![mix],
+            simplex_degree: 0,
+        },
+    )
+    .unwrap();
+    let mut hydraulic = SteadyConfig::new(&Gerg2008, &mix, t);
+    hydraulic.max_cell_length_m = Some(1000.);
+    hydraulic.table = Some((&table, &[1.]));
+    hydraulic.assembly = AssemblyMode::Parallel;
+    let config = TransientConfig::new(hydraulic);
+    let options = ModelOptions {
+        convective_term: true,
+        ..Default::default()
+    };
+    let topology = structure::build_transient(&network, &conditions, false).unwrap();
+    let system = System::prepare_transient(
+        &network,
+        &topology,
+        &config,
+        &options,
+        &conditions,
+        &previous,
+        None,
+        None,
+    )
+    .unwrap();
+    let (state, history) = system.transient_seed(&previous).unwrap();
+    let base = system
+        .transient_forcing(&history, 60., StageScheme::Euler, None)
+        .unwrap();
+    let Law::Pipe(pipe) = &system.cells[0].law else {
+        unreachable!()
+    };
+    let relaxed = |offset, elapsed| {
+        let (response, _) = system
+            .gas
+            .tabulated_response(pipe, 3e6, offset, 0.5, elapsed, 1.)
+            .unwrap()
+            .unwrap();
+        StorageLaw::Relaxation(response)
+    };
+    let iso = StorageLaw::Isothermal;
+    let near = relaxed(-0.1, 60.);
+    let between = relaxed(0.55, 60.);
+    let invalid = StorageLaw::Relaxation(ThermalResponse::frozen(3e6, 1e6));
+    let workers = |n| {
+        rayon::ThreadPoolBuilder::new()
+            .num_threads(n)
+            .build()
+            .unwrap()
+    };
+    let (one, two) = (workers(1), workers(2));
+    for (outlet, inlet, calls) in [
+        (iso, iso, 3),
+        (near, near, 3),
+        (between, between, 3),
+        (near, between, 4),
+        (iso, near, 4),
+        // Same offset at the reference pressure, different pressure slopes.
+        (relaxed(0., 5.), relaxed(0., 90.), 4),
+        (near, invalid, 3),
+    ] {
+        let forcing = [
+            base[0].with_storage([iso, outlet]),
+            base[1].with_storage([inlet, iso]),
+        ];
+        let time = TimeTerm::Implicit { forcing: &forcing };
+        for derivatives in [false, true] {
+            let mut direct = system.evaluation();
+            let mut split = system.evaluation();
+            let result = one.install(|| {
+                STORAGE_EVALUATIONS.set(0);
+                let result = system.assemble(&state, time, None, derivatives, &mut direct);
+                assert_eq!(STORAGE_EVALUATIONS.get(), calls);
+                result
+            });
+            let expected =
+                two.install(|| system.assemble(&state, time, None, derivatives, &mut split));
+            assert_eq!(result, expected);
+            if inlet == invalid {
+                assert!(result.unwrap_err().starts_with("p[2]:"));
+            } else {
+                result.unwrap();
+                assert_same_outputs(&direct, &split);
+            }
+        }
+    }
+}
+
+#[test]
 fn single_worker_skips_staging_and_matches_ordered_parallel_scatter() {
     let (mut network, conditions, mut previous) = fixture();
     // Three contributions to the same free pressure. Reordering the tiny

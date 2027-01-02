@@ -128,6 +128,11 @@ impl CellStorage {
     }
 }
 
+#[cfg(test)]
+thread_local! {
+    pub(crate) static STORAGE_EVALUATIONS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 /// Masse volumique du terme de stockage à un port selon sa loi.
 #[inline]
 pub(crate) fn storage_density<R: Real, E: Eos + ?Sized>(
@@ -135,6 +140,8 @@ pub(crate) fn storage_density<R: Real, E: Eos + ?Sized>(
     pressure: R,
     law: &StorageLaw,
 ) -> Result<R, ElementError> {
+    #[cfg(test)]
+    STORAGE_EVALUATIONS.with(|count| count.set(count.get() + 1));
     match law {
         StorageLaw::Isothermal => gas.density_only(pressure),
         StorageLaw::Isentropic { origin_pa } => gas.isentropic_density(pressure, *origin_pa),
@@ -381,6 +388,17 @@ impl PipeForcing {
         &self.storage
     }
 
+    /// Storage must be the same function of pressure on both sides of the point.
+    pub(crate) fn shares_outlet_law(&self, previous: &Self) -> bool {
+        match (&self.storage[0], &previous.storage[1]) {
+            (StorageLaw::Isothermal, StorageLaw::Isothermal) => true,
+            (StorageLaw::Relaxation(a), StorageLaw::Relaxation(b)) => {
+                a.same_tabulated_response(b)
+            }
+            _ => false,
+        }
+    }
+
     pub fn equilibrium(history: PipeHistory) -> Self {
         Self {
             seconds: None,
@@ -543,6 +561,21 @@ pub(crate) fn box_with_forcing<R: Real, E: Eos + ?Sized>(
     model: MomentumModel,
     cached: Option<&PipeSpatial>,
 ) -> Result<(PipeBoxResidual<R>, PipeSpatial), ElementError> {
+    box_with_inlet(cell, current, forcing, gas, model, cached, None)
+        .map(|(result, terms, _)| (result, terms))
+}
+
+/// The optional inlet density must have the same gas, pressure, storage
+/// law and derivative seeds. Return the outlet density for the next box.
+pub(crate) fn box_with_inlet<R: Real, E: Eos + ?Sized>(
+    cell: &PipeCell,
+    current: PipePorts<R>,
+    forcing: &PipeForcing,
+    gas: &IsothermalGas<'_, E>,
+    model: MomentumModel,
+    cached: Option<&PipeSpatial>,
+    inlet_density: Option<R>,
+) -> Result<(PipeBoxResidual<R>, PipeSpatial, R), ElementError> {
     if forcing.seconds.is_some_and(|s| !s.is_finite() || s <= 0.0) {
         return Err(ElementError::InvalidParameter("implicit box time step"));
     }
@@ -560,7 +593,7 @@ pub(crate) fn box_with_forcing<R: Real, E: Eos + ?Sized>(
     } else {
         let [inlet, outlet] = &forcing.storage;
         [
-            storage_density(gas, p_in, inlet)?,
+            inlet_density.map_or_else(|| storage_density(gas, p_in, inlet), Ok)?,
             storage_density(gas, p_out, outlet)?,
         ]
     };
@@ -637,6 +670,7 @@ pub(crate) fn box_with_forcing<R: Real, E: Eos + ?Sized>(
             inertia: inertia.value(),
             area,
         },
+        density[1],
     ))
 }
 
