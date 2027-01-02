@@ -62,6 +62,15 @@ fn experiment(
     tin: f64,
     run: impl FnOnce(&Network, &TransientConfig<'_>, &TransientState, &SimulationConditions),
 ) {
+    experiment_on_grid(hydrogen, tin, 1, run)
+}
+
+fn experiment_on_grid(
+    hydrogen: f64,
+    tin: f64,
+    cells: usize,
+    run: impl FnOnce(&Network, &TransientConfig<'_>, &TransientState, &SimulationConditions),
+) {
     let network: Network = serde_json::from_value(json!({
         "nodes": [
             {"id":"a","kind":"entry","elevation_m":0.0},
@@ -81,6 +90,27 @@ fn experiment(
         "mass_injection_kg_s":{"a":0.0,"b":4.0}
     }))
     .unwrap();
+    with_study(
+        &network,
+        &forward,
+        hydrogen,
+        tin,
+        (cells > 1).then_some(100. / cells as f64),
+        |net, cfg, initial| {
+            assert_eq!(initial.pipes["p"].len(), cells + 1);
+            run(net, cfg, initial, &reverse)
+        },
+    );
+}
+
+fn with_study(
+    network: &Network,
+    forward: &SimulationConditions,
+    hydrogen: f64,
+    tin: f64,
+    cap: Option<f64>,
+    run: impl FnOnce(&Network, &TransientConfig<'_>, &TransientState),
+) {
     let methane = Composition::pure(Component::Methane);
     let inlet = Composition::from_components([
         (Component::Methane, 1.0 - hydrogen),
@@ -91,9 +121,10 @@ fn experiment(
     let eos = IdealGas::new(CP).unwrap();
     let mut hydraulic = SteadyConfig::new(&eos, &methane, kelvin(T0));
     hydraulic.friction = Some(PipeFriction::Constant(0.02));
+    hydraulic.max_cell_length_m = cap;
     let steady = steady::solve(
-        &network,
-        &forward,
+        network,
+        forward,
         &hydraulic,
         None,
         stamp(
@@ -104,14 +135,23 @@ fn experiment(
     )
     .unwrap();
     let mut quality = QualityInput::new(CombustionTemperature::C25, MeteringTemperature::C15);
-    quality.injection_composition = [("a".into(), methane), ("b".into(), inlet)].into();
+    let mut temperatures = std::collections::BTreeMap::new();
+    for node in &network.nodes {
+        let (gas, t) = match node.kind {
+            gazflow_core::network::NodeKind::Entry => (methane, T0),
+            gazflow_core::network::NodeKind::Exit => (inlet, tin),
+            _ => continue,
+        };
+        quality.injection_composition.insert(node.id.clone(), gas);
+        temperatures.insert(node.id.clone(), kelvin(t));
+    }
     let thermal = ThermalInput {
         dynamic: None,
         ground_temperature_k: Some(kelvin(T0)),
         pipe_ground_temperature_k: Default::default(),
         default_heat_transfer_w_m2_k: Some(0.0),
         pipe_heat_transfer_w_m2_k: Default::default(),
-        injection_temperature_k: [("a".into(), kelvin(T0)), ("b".into(), kelvin(tin))].into(),
+        injection_temperature_k: temperatures,
         max_iterations: 80,
         damping: 0.8,
         temperature_tolerance_k: 1e-8,
@@ -120,23 +160,42 @@ fn experiment(
     hydraulic.thermal = Some(&thermal);
     hydraulic.quality = Some(&quality);
     let config = TransientConfig::new(hydraulic);
-    let initial = initial_state(&network, &config, &steady).unwrap();
-    assert_eq!(initial.pipes["p"].len(), 2);
-    run(&network, &config, &initial, &reverse);
+    let initial = initial_state(network, &config, &steady).unwrap();
+    run(network, &config, &initial);
 }
 
 fn mean_pressure(state: &TransientState) -> f64 {
-    (state.pressure_pa_abs["a"] + state.pressure_pa_abs["b"]) / 2.0
+    if state.pipes["p"].len() == 2 {
+        // Preserve the original independent nodal measurement for 94 and 101.
+        return (state.pressure_pa_abs["a"] + state.pressure_pa_abs["b"]) / 2.0;
+    }
+    let points = &state.pipes["p"];
+    points
+        .windows(2)
+        .map(|p| 0.5 * (p[0].pressure_pa_abs + p[1].pressure_pa_abs))
+        .sum::<f64>()
+        / (points.len() - 1) as f64
 }
 
 // Sum the parcels directly. Use prescribed boundary increments, without reading
 // the simulated fluxes, component inventory helpers, work or residuals.
 fn inventory(state: &TransientState) -> (f64, [f64; COMPONENT_COUNT], f64) {
+    inventory_in(state, VOLUME * mean_pressure(state))
+}
+
+fn inventory_in(state: &TransientState, pv: f64) -> (f64, [f64; COMPONENT_COUNT], f64) {
     let mut total = 0.0;
     let mut n = [0.0; COMPONENT_COUNT];
-    let mut u = -VOLUME * mean_pressure(state);
-    let column = &state.quality.as_ref().unwrap().transport.columns()["p"];
-    for parcel in column.parcels() {
+    let mut u = -pv;
+    for parcel in state
+        .quality
+        .as_ref()
+        .unwrap()
+        .transport
+        .columns()
+        .values()
+        .flat_map(|column| column.parcels())
+    {
         let x = parcel.composition.fractions();
         let mol = parcel.mass_kg / mass(x[Component::Hydrogen as usize]);
         for (sum, fraction) in n.iter_mut().zip(x) {
@@ -154,6 +213,17 @@ fn check_balance(
     x: f64,
     tin: f64,
     injected: f64,
+) -> f64 {
+    check_volume_balance(start, solved, x, tin, injected, &inventory)
+}
+
+fn check_volume_balance(
+    start: &TransientState,
+    solved: &TransientResult,
+    x: f64,
+    tin: f64,
+    injected: f64,
+    inventory: &impl Fn(&TransientState) -> (f64, [f64; COMPONENT_COUNT], f64),
 ) -> f64 {
     let (m0, n0, u0) = inventory(start);
     let (m, n, u) = inventory(&solved.state);
@@ -385,12 +455,16 @@ fn two_stage_replay_uses_the_physical_span_and_no_stale_audit_for_lagged_steps()
 // Slow segregated filling at common pressure (coupling101). Only the old
 // gas needs an isentrope. Eliminate the new gas temperature by energy balance.
 fn filling_pressure(p0: f64, x: f64, tin: f64, injected: f64) -> f64 {
+    segregated_pressure(p0, x, tin, injected, VOLUME)
+}
+
+fn segregated_pressure(p0: f64, x: f64, tin: f64, injected: f64, volume: f64) -> f64 {
     let r0 = R / M0;
     let ri = R / mass(x);
-    let m0 = p0 * VOLUME / (r0 * T0);
-    let u = m0 * CP * T0 - p0 * VOLUME + injected * CP * tin;
+    let m0 = p0 * volume / (r0 * T0);
+    let u = m0 * CP * T0 - p0 * volume + injected * CP * tin;
     let energy = |p: f64| {
-        (CP / ri - 1.0) * VOLUME * p + CP * (1.0 - r0 / ri) * m0 * T0 * (p / p0).powf(r0 / CP)
+        (CP / ri - 1.0) * volume * p + CP * (1.0 - r0 / ri) * m0 * T0 * (p / p0).powf(r0 / CP)
     };
     let (mut low, mut high) = (p0, 2.0 * p0);
     assert!(energy(low) <= u && u <= energy(high));
@@ -403,7 +477,7 @@ fn filling_pressure(p0: f64, x: f64, tin: f64, injected: f64) -> f64 {
         }
     }
     if x == 0.0 {
-        let exact = p0 + injected * CP * tin / (VOLUME * (CP / r0 - 1.0));
+        let exact = p0 + injected * CP * tin / (volume * (CP / r0 - 1.0));
         assert!((low - exact).abs() < 1e-7);
     }
     low
@@ -484,6 +558,9 @@ fn pressure_closure_across_a_thermal_composition_front() {
                         state = result.state.clone();
                         let d = stepper.ideal_pressure_defects_pa(&state).unwrap()["p"];
                         let (pq, covariance) = pressure_and_covariance(&state);
+                        let cell = stepper.ideal_cell_pressure_audit(&state).unwrap()["p"][0];
+                        assert!((cell.defect_pa - d).abs() < 1e-5);
+                        assert!((cell.covariance_pa - covariance).abs() < 1e-5);
                         let p = mean_pressure(&state);
                         assert!((p - pq - d).abs() < 1e-5);
                         let b = injected * f64::from(step);
@@ -547,3 +624,9 @@ fn pressure_audit_rejects_missing_profiles_and_nonideal_models() {
         assert!(stepper.ideal_pressure_defects_pa(initial).is_err());
     });
 }
+
+#[path = "transient_coupling_audit/front104.rs"]
+mod front104;
+
+#[path = "transient_coupling_audit/transfer.rs"]
+mod transfer;

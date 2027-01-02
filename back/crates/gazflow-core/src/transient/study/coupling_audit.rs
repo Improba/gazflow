@@ -56,7 +56,120 @@ pub struct CouplingResidual {
     pub reversed_ports: usize,
 }
 
+/// Ideal-gas consistency in one equal-volume hydraulic cell. Positive
+/// defects mean that the hydraulic pressure exceeds the parcel integral.
+#[derive(Clone, Copy, Debug)]
+pub struct CellPressureAudit {
+    /// Mean hydraulic pressure minus the integral of parcel m R T per volume.
+    pub defect_pa: f64,
+    /// Mass-weighted covariance of specific R and temperature times mass / volume.
+    /// Adding this to the defect compares with a product of separate means.
+    pub covariance_pa: f64,
+    /// More than one parcel composition overlaps this cell.
+    pub heterogeneous: bool,
+}
+
 impl TransientStepper<'_, '_> {
+    fn ideal_pressure_eos(&self) -> Result<crate::gas::eos::EosSpecification, String> {
+        let config = &self.config.hydraulic;
+        config
+            .eos
+            .specification()
+            .filter(|spec| spec.model() == crate::options::EosModel::IdealGas)
+            .filter(|_| config.source_gas.is_none() && config.thermal.is_some())
+            .ok_or_else(|| {
+                "pressure closure requires ideal gas with thermal molecular transport".into()
+            })
+    }
+
+    /// Resolve the signed pressure defect in each cell of an accepted state
+    /// from this study, in pipe order. Map parcel boundaries by normalized
+    /// mass as in transport. The covariance describes unresolved composition
+    /// and temperature structure. It is not a pressure correction.
+    pub fn ideal_cell_pressure_audit(
+        &self,
+        state: &TransientState,
+    ) -> Result<BTreeMap<String, Vec<CellPressureAudit>>, String> {
+        let eos = self.ideal_pressure_eos()?;
+        let gas = state.quality.as_ref().ok_or("missing parcel state")?;
+        let mut result = BTreeMap::new();
+        for element in &self.network.elements {
+            let Element::Pipe {
+                link,
+                diameter_m,
+                length_m,
+                ..
+            } = element
+            else {
+                continue;
+            };
+            let id = &link.id;
+            let stocks = quality::cell_stocks(state, element)?;
+            let linepack = stocks.iter().sum::<f64>();
+            let column = gas
+                .transport
+                .columns()
+                .get(id)
+                .ok_or_else(|| format!("{id}: missing parcels"))?;
+            let mass = column.mass_kg();
+            let balance = gas
+                .pipe_linepack_error_kg
+                .get(id)
+                .ok_or_else(|| format!("{id}: missing inventory balance"))?;
+            if !(mass > 0.
+                && linepack.is_finite()
+                && (mass - linepack - balance).abs() <= 64. * f64::EPSILON * linepack)
+            {
+                return Err(format!(
+                    "{id}: inconsistent hydraulic and transport inventories"
+                ));
+            }
+            let volume =
+                cross_section(diameter_m.metres()) * (length_m.metres() / stocks.len() as f64);
+            let mut rows = Vec::with_capacity(stocks.len());
+            let mut scan = column.scan();
+            let (mut left, mut cumulative) = (0., 0.);
+            for (stock, pair) in stocks.into_iter().zip(state.pipes[id].windows(2)) {
+                cumulative += stock;
+                let right = (cumulative / linepack) * mass;
+                let mut rt = CompensatedSum::default();
+                let mut r = CompensatedSum::default();
+                let mut t = CompensatedSum::default();
+                let mut m = CompensatedSum::default();
+                let mut first = None;
+                let mut heterogeneous = false;
+                scan.visit_interval(left, right, |parcel, dm| {
+                    let temp = parcel.temperature().ok_or("missing temperature")?;
+                    let product = eos
+                        .ideal_isothermal_coefficient(temp, &parcel.composition)
+                        .ok_or("expected ideal gas")?;
+                    let k = temp.kelvin();
+                    m.add(dm);
+                    rt.add(dm * product);
+                    r.add(dm * (product / k));
+                    t.add(dm * k);
+                    heterogeneous |= *first.get_or_insert(parcel.composition) != parcel.composition;
+                    Ok(())
+                })
+                .map_err(|why| format!("{id}[{}]: {why}", rows.len() + 1))?;
+                let [a, b] = [pair[0].pressure_pa_abs, pair[1].pressure_pa_abs];
+                let defect_pa = 0.5 * a + 0.5 * b - rt.value() / volume;
+                let covariance_pa = (rt.value() - r.value() * (t.value() / m.value())) / volume;
+                if !(a > 0. && b > 0. && defect_pa.is_finite() && covariance_pa.is_finite()) {
+                    return Err(format!("{id}: invalid cell pressure audit"));
+                }
+                rows.push(CellPressureAudit {
+                    defect_pa,
+                    covariance_pa,
+                    heterogeneous,
+                });
+                left = right;
+            }
+            result.insert(id.clone(), rows);
+        }
+        Ok(result)
+    }
+
     /// Signed volume-mean pressure defects (Pa) by pipe in an accepted
     /// thermal state from this study. Subtract the ideal-gas parcel integral
     /// Σ m R T / V from the hydraulic box mean. Includes storage, averaging
@@ -68,13 +181,7 @@ impl TransientStepper<'_, '_> {
         &self,
         state: &TransientState,
     ) -> Result<BTreeMap<String, f64>, String> {
-        let config = &self.config.hydraulic;
-        let eos = config
-            .eos
-            .specification()
-            .filter(|spec| spec.model() == crate::options::EosModel::IdealGas)
-            .filter(|_| config.source_gas.is_none() && config.thermal.is_some())
-            .ok_or("pressure closure requires ideal gas with thermal molecular transport")?;
+        let eos = self.ideal_pressure_eos()?;
         let columns = state
             .quality
             .as_ref()

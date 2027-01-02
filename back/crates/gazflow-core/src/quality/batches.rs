@@ -240,7 +240,7 @@ impl CellScan<'_> {
         Ok((mix, value))
     }
 
-    fn visit_interval(
+    pub(crate) fn visit_interval(
         &mut self,
         left_kg: f64,
         right_kg: f64,

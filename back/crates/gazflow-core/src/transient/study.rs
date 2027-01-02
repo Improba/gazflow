@@ -37,7 +37,9 @@ mod coupling_audit;
 mod initial;
 mod stage;
 
-pub use self::coupling_audit::{CouplingReplay, CouplingResidual, StageCouplingAudit};
+pub use self::coupling_audit::{
+    CellPressureAudit, CouplingReplay, CouplingResidual, StageCouplingAudit,
+};
 pub use self::initial::{InitialEquilibrium, initial_state};
 pub(super) use self::initial::{ExitOrigin, initial_equilibrium};
 use self::coupling::Span;

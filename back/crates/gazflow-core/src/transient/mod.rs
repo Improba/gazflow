@@ -71,9 +71,9 @@ pub use step_control::{
     simulate_while,
 };
 pub use study::{
-    CellBalance, CouplingReplay, CouplingResidual, InitialEquilibrium, InverseCourantFloor,
-    ModeSnapshot, PipePointState, StageCouplingAudit, TransientConfig, TransientResult,
-    TransientState, TransientStepper, initial_state, step_euler, step_tr_bdf2,
+    CellBalance, CellPressureAudit, CouplingReplay, CouplingResidual, InitialEquilibrium,
+    InverseCourantFloor, ModeSnapshot, PipePointState, StageCouplingAudit, TransientConfig,
+    TransientResult, TransientState, TransientStepper, initial_state, step_euler, step_tr_bdf2,
 };
 pub use thermal::TransientThermalResult;
 
