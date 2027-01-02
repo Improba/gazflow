@@ -49,7 +49,7 @@ impl TransientStepper<'_, '_> {
         let Some(span) = span.filter(|_| {
             stamp.solver_options().composition_coupling == CompositionCoupling::Predicted
         }) else {
-            let gas = quality::field(self.network, config, origin, None).map_err(error)?;
+            let gas = quality::field(self.network, config, origin, None, false).map_err(error)?;
             let nodes = gas.as_ref().map(|gas| gas.nodes);
             let conditions =
                 resolve_normal_volumes(self.config, conditions, nodes, &boundary.recipes)
@@ -80,8 +80,14 @@ impl TransientStepper<'_, '_> {
         let mut corrections = 0;
         let mut start = None;
         loop {
-            let gas = quality::field(self.network, config, origin, Some(&prediction))
-                .map_err(error)?;
+            let gas = quality::field(
+                self.network,
+                config,
+                origin,
+                Some(&prediction),
+                stamp.uses_parcel_volumes(),
+            )
+            .map_err(error)?;
             let nodes = gas.as_ref().map(|gas| gas.nodes);
             let resolved = resolve_normal_volumes(self.config, conditions, nodes, &boundary.recipes)
                 .map_err(error)?;
@@ -113,7 +119,13 @@ impl TransientStepper<'_, '_> {
                 if self.coupling_replay != CouplingReplay::Off {
                     let replay = predict(&realized, None);
                     let residual = replay.as_ref().map_err(Clone::clone).and_then(|replay| {
-                        let fresh = quality::field(self.network, config, origin, Some(replay))?;
+                        let fresh = quality::field(
+                            self.network,
+                            config,
+                            origin,
+                            Some(replay),
+                            stamp.uses_parcel_volumes(),
+                        )?;
                         CouplingResidual::measure(
                             config,
                             &stage.state,

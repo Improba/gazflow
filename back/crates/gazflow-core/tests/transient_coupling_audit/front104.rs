@@ -12,7 +12,7 @@ fn parcel_energy(s: &TransientState) -> f64 {
         .sum()
 }
 
-fn run(cells: usize, steps: u32, x: f64, tin: f64) {
+fn run(volumes: bool, cells: usize, steps: u32, x: f64, tin: f64) {
     experiment_on_grid(x, tin, cells, |network, config, initial, reverse| {
         let dt = DT / f64::from(steps);
         let injected = INPUT_KG / f64::from(steps);
@@ -33,11 +33,17 @@ fn run(cells: usize, steps: u32, x: f64, tin: f64) {
         let mut ledger = 0.;
         let mut peak_ledger = 0_f64;
         for i in 1..=steps {
-            let solved = match stepper.euler(reverse, &state, dt, model.clone()) {
+            let solve = if volumes {
+                TransientStepper::euler_with_parcel_volumes
+            } else {
+                TransientStepper::euler
+            };
+            let tag = if volumes { "FRONT109" } else { "FRONT104" };
+            let solved = match solve(&mut stepper, reverse, &state, dt, model.clone()) {
                 Ok(s) => s,
                 Err(e) => {
                     println!(
-                        "FRONT104 {}",
+                        "{tag} {}",
                         json!({"cells":cells,"steps":steps,"tin":tin,"refusal_step":i,"reason":e.to_string(),"work_before":work,"peak_d":peak.0,"peak_e":peak.1})
                     );
                     return;
@@ -81,7 +87,7 @@ fn run(cells: usize, steps: u32, x: f64, tin: f64) {
                 let spread = pressures.clone().fold(f64::NEG_INFINITY, f64::max)
                     - pressures.fold(f64::INFINITY, f64::min);
                 println!(
-                    "FRONT104 {}",
+                    "{tag} {}",
                     json!({"cells":cells,"steps":steps,"tin":tin,"d":d,"e":e,"peak_d":peak.0,"peak_e":peak.1,"avg_abs_c":c,"max_abs_d":local,"max_rest":rest,"mixed":mixed,"spread":spread,"work":work,"floor":floor,"parcel_energy_j":du,"max_ledger_j":peak_ledger})
                 );
             }
@@ -92,6 +98,16 @@ fn run(cells: usize, steps: u32, x: f64, tin: f64) {
 #[test]
 #[ignore = "emit the full front104 campaign with unresolved trajectories"]
 fn refine_thermal_front() {
+    refine_thermal_front_mode(false);
+}
+
+#[test]
+#[ignore = "front109 fixed-grid storage comparison"]
+fn volume109_refine_thermal_front() {
+    refine_thermal_front_mode(true);
+}
+
+fn refine_thermal_front_mode(volumes: bool) {
     for (x, tin) in [
         (0., T0),
         (0.1, T0 * mass(0.1) / M0),
@@ -100,7 +116,7 @@ fn refine_thermal_front() {
     ] {
         for cells in [1, 4, 8, 16, 32, 64] {
             for steps in [16, 32, 64] {
-                run(cells, steps, x, tin);
+                run(volumes, cells, steps, x, tin);
             }
         }
     }

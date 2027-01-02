@@ -627,6 +627,8 @@ fn pressure_audit_rejects_missing_profiles_and_nonideal_models() {
 
 #[path = "transient_coupling_audit/front104.rs"]
 mod front104;
+#[path = "transient_coupling_audit/parcel_volume.rs"]
+mod parcel_volume;
 
 #[path = "transient_coupling_audit/transfer.rs"]
 mod transfer;

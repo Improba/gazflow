@@ -306,7 +306,7 @@ impl<E: Eos + ?Sized> IsothermalGas<'_, E> {
         {
             return Err(ElementError::InvalidParameter("coupled gas-wall exchange"));
         }
-        let t = self.temperature().kelvin() + offset_k;
+        let t = self.storage_temperature().kelvin() + offset_k;
         let state = self.isentropic_state(pressure_pa, t)?;
         let kappa = temperature_slope(&state, t);
         let h = pressure_pa * f64::EPSILON.cbrt();
@@ -669,7 +669,7 @@ impl<E: Eos + ?Sized> IsothermalGas<'_, E> {
         pressure_pa: f64,
     ) -> Result<(f64, f64), ElementError> {
         let (theta, theta_slope) = self.checked_offset(response, pressure_pa)?;
-        let reference = self.temperature().kelvin();
+        let reference = self.storage_temperature().kelvin();
         let warm = self.isentropic_state(pressure_pa, reference + theta)?;
         let gradient = warm.density_gradient;
         if self.table.is_none() {

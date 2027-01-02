@@ -63,6 +63,8 @@ pub struct ModelStamp {
     network_sha256: Fingerprint,
     boundaries_sha256: Fingerprint,
     eos_evaluation: EosEvaluation,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) parcel_volume_storage: bool,
 }
 
 /// Key of the transient pipe storage law in the model options of a stamp.
@@ -163,8 +165,14 @@ impl ModelStamp {
             network_sha256,
             boundaries_sha256,
             eos_evaluation,
+            parcel_volume_storage: false,
         })
     }
+    /// Whether storage uses the predicted parcel volume moment.
+    pub fn uses_parcel_volumes(&self) -> bool {
+        self.parcel_volume_storage
+    }
+
     /// Equation-of-state evaluation regime actually selected before solving.
     pub fn eos_evaluation(&self) -> EosEvaluation {
         self.eos_evaluation

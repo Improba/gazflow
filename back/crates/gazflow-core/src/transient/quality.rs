@@ -30,6 +30,42 @@ use super::{
 
 mod prediction;
 
+/// For ideal parcels at common pressure, pV/M = mean(RT). Keep the
+/// caloric temperature for enthalpy and use mean(RT)/R_mix for storage.
+fn volume_temperature(
+    scan: &mut crate::quality::batches::CellScan<'_>,
+    left: f64,
+    right: f64,
+    config: &SteadyConfig<'_>,
+    mixture: &Composition,
+) -> Result<Option<Temperature>, String> {
+    let spec = config.eos.specification().ok_or("missing ideal EOS")?;
+    let mut mass = super::CompensatedSum::default();
+    let mut rt = super::CompensatedSum::default();
+    let mut first = None;
+    let mut uniform = true;
+    scan.visit_interval(left, right, |parcel, dm| {
+        let (cp, r) = spec
+            .ideal_parameters(&parcel.composition)
+            .ok_or("expected ideal gas")?;
+        if !(0. < r && r < cp) {
+            return Err("nonphysical ideal gas heat capacity".into());
+        }
+        uniform &= *first.get_or_insert(r) == r;
+        let t = parcel.temperature().ok_or("missing thermal parcel")?;
+        mass.add(dm);
+        rt.add(dm * r * t.kelvin());
+        Ok(())
+    })?;
+    if uniform {
+        return Ok(None);
+    }
+    let (_, r) = spec.ideal_parameters(mixture).ok_or("expected ideal gas")?;
+    Temperature::from_kelvin(rt.value() / (mass.value() * r))
+        .map(Some)
+        .map_err(|why| why.to_string())
+}
+
 pub(super) use self::prediction::{Prediction, SpanFlows, predict};
 
 /// Restartable parcel history at an accepted hydraulic instant.
@@ -75,6 +111,7 @@ pub(crate) struct GasField<'a> {
 }
 
 pub(crate) struct LocalGas {
+    pub volume_temperature: Option<Temperature>,
     pub composition: LocalComposition,
     pub temperature: Temperature,
 }
@@ -201,6 +238,7 @@ pub(super) fn field<'a>(
     config: &SteadyConfig<'_>,
     state: &'a TransientState,
     prediction: Option<&'a Prediction>,
+    parcel_volumes: bool,
 ) -> Result<Option<GasField<'a>>, String> {
     let Some(quality) = &state.quality else {
         if tracks_parcels(config) || !state.pipe_cell_density_kg_m3.is_empty() {
@@ -243,6 +281,7 @@ pub(super) fn field<'a>(
             let convert = |mix, temperature| {
                 local_composition(config, mix)
                     .map(|composition| LocalGas {
+                        volume_temperature: None,
                         composition,
                         temperature,
                     })
@@ -293,6 +332,7 @@ pub(super) fn field<'a>(
                 let mut left = 0.0;
                 let mut cells = Vec::with_capacity(masses.len());
                 let mut thermal_cells = batches.scan();
+                let mut volumes = parcel_volumes.then(|| batches.scan());
                 for (index, (stock, ports)) in
                     masses.iter().zip(state.pipes[id].windows(2)).enumerate()
                 {
@@ -319,7 +359,18 @@ pub(super) fn field<'a>(
                             config.temperature,
                         )
                     };
-                    cells.push(convert(mixture, temperature)?);
+                    let mut cell = convert(mixture, temperature)?;
+                    if let Some(scan) = &mut volumes {
+                        cell.volume_temperature = volume_temperature(
+                            scan,
+                            left,
+                            right,
+                            config,
+                            &cell.composition.mixture,
+                        )
+                        .map_err(|why| format!("{id}[{}]: {why}", index + 1))?;
+                    }
+                    cells.push(cell);
                     left = right;
                 }
                 cells
@@ -697,7 +748,7 @@ fn thermal_result(
     let temperatures = transport
         .node_temperatures()
         .expect("accepted thermal temperatures");
-    let gas = field(network, config, state, None)?.expect("active thermal gas field");
+    let gas = field(network, config, state, None, false)?.expect("active thermal gas field");
     let cell_temperature_k = gas
         .elements
         .into_iter()

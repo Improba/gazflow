@@ -68,7 +68,7 @@ pub(in crate::transient) fn initial_equilibrium(
     let conditions = resolve_normal_volumes(config, conditions, nodes, &right.recipes)
         .map_err(report_error)?;
     let conditions = conditions.as_ref();
-    let quality = quality::field(network, &config.hydraulic, state, None).map_err(report_error)?;
+    let quality = quality::field(network, &config.hydraulic, state, None, false).map_err(report_error)?;
     let topology = structure::build_transient(network, conditions, false)
         .map_err(|error| ill_posed(stamp, &error, error.objects()))?;
     let system = System::prepare_transient(

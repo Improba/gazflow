@@ -437,6 +437,12 @@ fn solve_hydraulic(
         objects,
         model_stamp: Box::new(stamp.clone()),
     };
+    if stamp.uses_parcel_volumes() {
+        return Err(ill_posed(
+            "parcel volumes require a transient step".into(),
+            vec![],
+        ));
+    }
     config
         .validate_steady(stamp.model_options(), stamp.eos_evaluation())
         .map_err(|reason| ill_posed(reason.into(), vec![]))?;

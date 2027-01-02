@@ -2,7 +2,7 @@
 use super::*;
 use std::collections::BTreeMap;
 
-fn circuit(diamond: bool, cap: Option<f64>) {
+fn circuit(use_moment: bool, diamond: bool, cap: Option<f64>) {
     let (links, loads) = if diamond {
         (
             vec![
@@ -94,11 +94,21 @@ fn circuit(diamond: bool, cap: Option<f64>) {
         );
         let name = if diamond { "diamond" } else { "fork" };
         for step in 1..=64 {
-            let solved = match stepper.euler(&reverse, &state, DT / 64., model.clone()) {
+            let solve = if use_moment {
+                TransientStepper::euler_with_parcel_volumes
+            } else {
+                TransientStepper::euler
+            };
+            let tag = if use_moment {
+                "TRANSFER109"
+            } else {
+                "TRANSFER104"
+            };
+            let solved = match solve(&mut stepper, &reverse, &state, DT / 64., model.clone()) {
                 Ok(s) => s,
                 Err(err) => {
                     println!(
-                        "TRANSFER104 {}",
+                        "{tag} {}",
                         json!({"name":name,"cells":cells,"refusal_step":step,"reason":err.to_string()})
                     );
                     return;
@@ -127,7 +137,7 @@ fn circuit(diamond: bool, cap: Option<f64>) {
             peak = (peak.0.max(d.abs()), peak.1.max(e.abs()));
             if step == 64 {
                 println!(
-                    "TRANSFER104 {}",
+                    "{tag} {}",
                     json!({"name":name,"cells":cells,"d":d,"e":e,"peak_d":peak.0,"peak_e":peak.1,"max_abs_d":max_local})
                 );
             }
@@ -138,9 +148,19 @@ fn circuit(diamond: bool, cap: Option<f64>) {
 #[test]
 #[ignore = "additional spatial transfer studies for front104"]
 fn thermal_front_on_two_circuits() {
+    thermal_front_on_two_circuits_mode(false);
+}
+
+#[test]
+#[ignore = "front109 fixed-grid storage comparison"]
+fn volume109_thermal_front_on_two_circuits() {
+    thermal_front_on_two_circuits_mode(true);
+}
+
+fn thermal_front_on_two_circuits_mode(use_moment: bool) {
     for diamond in [false, true] {
         for cap in [None, Some(2.5)] {
-            circuit(diamond, cap);
+            circuit(use_moment, diamond, cap);
         }
     }
 }

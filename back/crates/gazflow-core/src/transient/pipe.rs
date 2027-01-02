@@ -180,6 +180,10 @@ fn cfl_properties(
     pressure: f64,
     law: &StorageLaw,
 ) -> Result<CflProperties, ElementError> {
+    // Bound waves from the same reference volume as the storage law.
+    // The momentum and enthalpy models still use the caloric temperature.
+    let volume_gas = gas.volume_reference();
+    let gas = volume_gas.as_ref().unwrap_or(gas);
     let isothermal = if let StorageLaw::Relaxation(_) = law {
         &StorageLaw::Isothermal
     } else {

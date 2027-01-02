@@ -296,9 +296,15 @@ impl CouplingResidual {
                     let gas =
                         quality::initial_pipe_gas(config, &cell.composition, cell.temperature)?;
                     let at = |i: usize| {
-                        gas.density(ends[i].pressure_pa_abs)
-                            .map(|(_, values)| values)
-                            .map_err(|why| format!("{id}[{index}]: {why}"))
+                        let p = ends[i].pressure_pa_abs;
+                        let mut values = gas.density(p)
+                            .map_err(|why| format!("{id}[{index}]: {why}"))?.1;
+                        if let Some(t) = cell.volume_temperature {
+                            let storage = quality::initial_pipe_gas(config, &cell.composition, t)?;
+                            values.density_kg_m3 = storage.density_only(p)
+                                .map_err(|why| format!("{id}[{index}]: {why}"))?;
+                        }
+                        Ok::<_, String>(values)
                     };
                     Ok::<_, String>([at(0)?, at(1)?])
                 };

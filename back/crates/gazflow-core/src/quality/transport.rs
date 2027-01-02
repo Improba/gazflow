@@ -223,6 +223,9 @@ impl ParcelRefinement {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TransportState {
+    /// Preserve the closure across thermal restarts, including an explicit switch back.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) parcel_volume_storage: bool,
     #[serde(skip)]
     execution: TransportExecution,
     columns: BTreeMap<String, BatchColumn>,
@@ -321,6 +324,7 @@ impl TransportState {
             BTreeMap::new()
         };
         let result = Self {
+            parcel_volume_storage: false,
             execution: TransportExecution::default(),
             columns,
             nodes,

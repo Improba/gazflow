@@ -344,6 +344,15 @@ fn integrate_inner(
     #[cfg(test)] experiment: Option<front90::Experiment>,
     #[cfg(feature = "c12-prefix")] mut stock: Option<&mut stock::Slot>,
 ) -> Result<Option<TransientSeries>, SolveError> {
+    if stamp.uses_parcel_volumes()
+        || initial.quality.as_ref().is_some_and(|q| q.transport.parcel_volume_storage)
+    {
+        return Err(super::study::ill_posed(
+            &stamp,
+            "parcel volumes require direct implicit Euler steps",
+            vec![],
+        ));
+    }
     let boundary = setup::initial_boundary(network, schedule, config, duration_s, &stamp)?;
     let (initial_equilibrium, initial_stations, initial_jump) =
         initial_equilibrium(network, schedule, config, initial, &boundary, &stamp)?;

@@ -35,6 +35,7 @@ use super::{
 mod coupling;
 mod coupling_audit;
 mod initial;
+mod parcel_volume;
 mod stage;
 
 pub use self::coupling_audit::{
@@ -488,6 +489,7 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
             seconds,
             &stamp,
         )?;
+        self.check_parcel_volumes(previous, &stamp)?;
         let span = previous.quality.as_ref().map(|quality| Span {
             origin: previous,
             seconds,
@@ -523,6 +525,15 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
                 boundary,
             },
         )?;
+        if stamp.uses_parcel_volumes() {
+            stage
+                .state
+                .quality
+                .as_mut()
+                .expect("checked thermal history")
+                .transport
+                .parcel_volume_storage = true;
+        }
         let mode_changed = modes_changed(previous, &stage.state);
         finish(
             stage,
@@ -793,6 +804,19 @@ fn validate_step(
     if !seconds.is_finite() || seconds <= 0.0 {
         return Err(ill_posed(stamp, "invalid physical time step", vec![]));
     }
+    if expected != Integrator::ImplicitEuler
+        && (stamp.uses_parcel_volumes()
+            || previous
+                .quality
+                .as_ref()
+                .is_some_and(|q| q.transport.parcel_volume_storage))
+    {
+        return Err(ill_posed(
+            stamp,
+            "parcel volumes require implicit Euler",
+            vec![],
+        ));
+    }
     if stamp.solver_options().integrator != expected {
         return Err(ill_posed(
             stamp,
@@ -830,6 +854,13 @@ fn validate_config(
 ) -> Result<(), SolveError> {
     let mut options = *stamp.model_options();
     if from_stationary {
+        if stamp.uses_parcel_volumes() {
+            return Err(ill_posed(
+                stamp,
+                "initialize parcel volumes from a conventional stationary solve",
+                vec![],
+            ));
+        }
         options.quality = config.hydraulic.quality.is_some();
         options.thermal = config.hydraulic.thermal.is_some();
     }

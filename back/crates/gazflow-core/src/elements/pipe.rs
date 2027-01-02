@@ -42,6 +42,8 @@ pub struct IsothermalGas<'a, E: Eos + ?Sized> {
     pub(super) eos: &'a E,
     pub(super) composition: &'a Composition,
     temperature: Temperature,
+    // Optional volume moment for ideal-gas transient storage only.
+    pub(crate) volume_temperature: Option<Temperature>,
     viscosity: ViscosityModel,
     constant_viscosity_pa_s: Option<f64>,
     pub(super) table: Option<(&'a GasTable, &'a [f64])>,
@@ -59,6 +61,7 @@ impl<'a, E: Eos + ?Sized> IsothermalGas<'a, E> {
             eos,
             composition,
             temperature,
+            volume_temperature: None,
             viscosity: ViscosityModel::from_composition(composition),
             constant_viscosity_pa_s: None,
             table: None,
@@ -68,6 +71,15 @@ impl<'a, E: Eos + ?Sized> IsothermalGas<'a, E> {
             #[cfg(feature = "nlp-ipopt")]
             calibrated_domain_only: false,
         }
+    }
+
+    /// Direct ideal-gas reference for the optional acoustic bound.
+    pub(crate) fn volume_reference(&self) -> Option<Self> {
+        self.volume_temperature.map(|t| Self::new(self.eos, self.composition, t))
+    }
+
+    pub(crate) fn storage_temperature(&self) -> Temperature {
+        self.volume_temperature.unwrap_or(self.temperature)
     }
 
     pub fn temperature(&self) -> Temperature {

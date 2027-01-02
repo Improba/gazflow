@@ -553,7 +553,7 @@ impl System<'_> {
                             pipe,
                             h.pressure_pa_abs[side],
                             offsets[side],
-                            wall_k - gas.temperature().kelvin(),
+                            wall_k - gas.storage_temperature().kelvin(),
                             transfer_w_m2_k,
                             elapsed_s,
                         )
