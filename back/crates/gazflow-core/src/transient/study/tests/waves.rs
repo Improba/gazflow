@@ -35,7 +35,7 @@ fn record(t: f64, net: &Network, state: &TransientState) -> Value {
     ])
 }
 
-fn replay(input: &str, paired: bool, hz: usize) -> Value {
+fn replay(input: &str, paired: bool, hz: usize, cap_m: f64, output_hz: usize) -> Value {
     let case: Value = serde_json::from_str(input).unwrap();
     let net: Network = serde_json::from_value(case["network"].clone()).unwrap();
     let schedule = BoundarySchedule::new(
@@ -65,7 +65,7 @@ fn replay(input: &str, paired: bool, hz: usize) -> Value {
     let mix = Composition::pure(Component::Methane);
     let mut hydraulic = SteadyConfig::new(&eos, &mix, Temperature::from_kelvin(320.).unwrap());
     hydraulic.friction = Some(PipeFriction::Frictionless);
-    hydraulic.max_cell_length_m = Some(24.5);
+    hydraulic.max_cell_length_m = Some(cap_m);
     let config = TransientConfig::new(hydraulic);
     let dt = 1. / hz as f64;
     let mut solver = SolverOptions {
@@ -99,7 +99,7 @@ fn replay(input: &str, paired: bool, hz: usize) -> Value {
     .unwrap();
     let mut state = initial_state(&net, &config, &stationary).unwrap();
     for edge in case["network"]["edges"].as_array().unwrap() {
-        let n = (edge["length_m"].as_f64().unwrap() / 24.5).ceil() as usize;
+        let n = (edge["length_m"].as_f64().unwrap() / cap_m).ceil() as usize;
         assert_eq!(state.pipes[edge["id"].as_str().unwrap()].len(), n + 1);
     }
     let mut stepper = TransientStepper::new(&net, &config);
@@ -152,7 +152,7 @@ fn replay(input: &str, paired: bool, hz: usize) -> Value {
         assert!(defect.abs() <= 1e-7 && state.cumulative_balance_error_kg.abs() <= 1e-7);
         step_kg = step_kg.max(defect.abs());
         cumulative_kg = cumulative_kg.max(state.cumulative_balance_error_kg.abs());
-        if i % (hz / 8) == 0 {
+        if i % (hz / output_hz) == 0 {
             rows.push(record(t, &net, &state));
         }
     }
@@ -165,7 +165,66 @@ fn replay(input: &str, paired: bool, hz: usize) -> Value {
 fn matched_wave_stages() {
     for input in ORIGINAL.lines().chain(TRANSFER.lines()) {
         for (paired, hz) in [(true, 8), (false, 16), (false, 8)] {
-            println!("W100 {}", replay(input, paired, hz));
+            println!("W100 {}", replay(input, paired, hz, 24.5, 8));
+        }
+    }
+}
+
+#[test]
+#[ignore = "emit trajectories and grid refusals for waves105/audit.py"]
+fn refine_implicit_waves() {
+    use crate::transient::dispersion::{Grid, Refusal, Screen};
+
+    const RESERVED: &str =
+        include_str!("../../../../../../../docs/science/validation/waves105/reserved.jsonl");
+    let cap_m = 0.99 * TR_BDF2_GAMMA * 400. / 8.;
+    for input in ORIGINAL
+        .lines()
+        .chain(TRANSFER.lines())
+        .chain(RESERVED.lines())
+    {
+        let case: Value = serde_json::from_str(input).unwrap();
+        let column = |data: &Value, key: &str| {
+            data.as_array()
+                .unwrap()
+                .iter()
+                .map(|r| r[key].as_f64().unwrap())
+                .collect::<Vec<_>>()
+        };
+        let screen = Screen {
+            speed_m_s: 400.,
+            lengths_m: &column(&case["network"]["edges"], "length_m"),
+            dates_s: &column(&case["conditions"], "time_s"),
+            frequencies_hz: &[0.25, 0.5, 1., 2.],
+            min_step_s: 0.001,
+            max_cells: 1024,
+            max_steps: 320,
+        };
+        // At each doubling, screen the unchanged coarse mesh without trying
+        // a solver step that violates the strict floor.
+        for (arm, hz, divisor) in [
+            ("A", 8, 1.),
+            ("B", 8, 2.),
+            ("C", 16, 2.),
+            ("D", 16, 4.),
+            ("E", 32, 4.),
+            ("A16", 16, 1.),
+            ("C32", 32, 2.),
+        ] {
+            let grid = Grid {
+                step_s: 1. / hz as f64,
+                max_cell_length_m: cap_m / divisor,
+            };
+            let mut row = json!({"id":case["id"], "arm":arm, "grid":grid});
+            let trial = screen.assess(grid);
+            if matches!(arm, "A16" | "C32") {
+                assert!(matches!(trial, Err(Refusal::InverseCourant { .. })));
+                row["refusal"] = json!(trial.unwrap_err());
+            } else {
+                row["assessment"] = json!(trial.unwrap());
+                row["trace"] = replay(input, true, hz, grid.max_cell_length_m, hz);
+            }
+            println!("W105 {row}");
         }
     }
 }
