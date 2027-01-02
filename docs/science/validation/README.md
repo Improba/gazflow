@@ -4,6 +4,18 @@
 
 Start by [choosing a check](#choosing-a-check) and identifying [what the evidence supports](#types-of-evidence-and-scope-of-acceptance-tests). For each case, compare the inputs, reference, tolerance and observed result. The dated reports below preserve both accepted and rejected runs.
 
+## Work packages 98 and 99
+
+Start with the [engineering relevance review](impact98.md). Keep
+verification tolerances separate from operating margins. A failed
+verification budget reports a discrepancy. Its importance depends on
+the quantity, decision, time scale and uncertainty.
+
+| Check | Evidence | Result and scope |
+|---|---|---|
+| [Newton acceptance](../model/verify98.md) | [Two new independent discrete controls](transfer98.md) and 168 previous simulations | Both controls pass. Verify improves the transformation count to 131/144 but barely changes the pressure traces and costs substantially more factorizations. |
+| [Characteristic transport](acoustic99/README.md) | Reflections, asymmetric branching, antisymmetry, a matched-pipe reduction and a second implementation | All 141 signals in 97 and 534 in 78 pass for the new restricted linear solver. The original implicit solver results are unchanged. |
+
 ## Work packages 86 to 97
 
 The [scientific review](review97.md) cross-checks the analytical solution

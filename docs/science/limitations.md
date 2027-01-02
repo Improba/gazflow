@@ -26,6 +26,13 @@ and accumulated supply error still matter. On the reserved loop, all
 grid E. This screen has no demonstrated accuracy for active stations,
 variable wave speeds or adaptive time steps.
 
+The [characteristic network calculation](validation/acoustic99/README.md)
+only resolves linear, lossless transients with aligned delays and constant
+wave speed. It is not a production substitute for the implicit solver.
+[Current-direction verification](model/verify98.md) is expensive and
+cannot resolve discretization error. See the [scale comparison](validation/impact98.md)
+for the difference between mathematical and operational evidence.
+
 The [review](validation/review97.md) shows that a reused Newton
 factorization can miss a small flow increment after a step change.
 In a separate filling problem a closed energy balance coexists with

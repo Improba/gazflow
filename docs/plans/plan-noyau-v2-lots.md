@@ -1,5 +1,11 @@
 # Core plan v2 - work packages
 
+**Work packages 98 and 99.** [Current-direction verification](../science/model/verify98.md)
+and [lossless characteristic transport](../science/validation/acoustic99/README.md)
+are available in Rust. Both remain optional. The
+[decision review](../science/validation/impact98.md) prioritizes pressure
+extrema and timing over tiny changes in the Newton stopping test.
+
 **Work packages 86 to 97.** The [generality campaign](generality-86-97.md)
 separates algebraic accuracy, wave resolution, coupled transport and
 assembly cost. See the [validation matrix](../science/validation/README.md#work-packages-86-to-97)

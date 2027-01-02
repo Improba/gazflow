@@ -47,6 +47,25 @@ unavailable comparisons. If transfer is unverified, label the correction
 experimental or limited to its demonstrated scope. Follow the
 [validation protocol](docs/science/validation/README.md#generalizing-a-correction).
 
+### Engineering relevance of scientific work
+
+Before a solver campaign, at each major result and before promoting a
+change, step back and identify the physical quantity and the decision
+that could change. Report discrepancies in engineering units against the
+operating scale, the actual excursion, duration or accumulated transfer,
+and available measurement and input uncertainties. Explain where each
+limit comes from. Distinguish mathematical invariants and regression
+sentinels from operational acceptance criteria. If no operating margin
+or uncertainty is known, say so explicitly.
+
+Do not optimize the last digits or add special cases solely to make
+a diagnostic pass. Check whether a small defect can accumulate, change
+a switch, compromise conservation or indicate instability. If no
+material effect is demonstrated, retain useful diagnostics, document
+the scope and prioritize larger sources of error. Weigh accuracy against
+runtime, complexity and robustness. Do not silently relax frozen criteria.
+See the [review example](docs/science/validation/impact98.md).
+
 ### Automated checks
 
 Keep GitHub Actions to one core job with a five-minute maximum. Run full tests,
