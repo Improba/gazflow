@@ -1,0 +1,40 @@
+# Generality of the hydraulic solver
+
+Reference `623c3cdf`. The question is whether changing the representation,
+scale, regime or discretization of a study preserves the appropriate
+physical laws and numerical orders. Do not select a solver by network
+identity. A tighter nonlinear residual, a closed mass balance and a small
+error against an independent solution are three distinct observations.
+
+## Decisions fixed before the campaign
+
+| Work | Hypothesis and implementation | Falsification or control |
+|---|---|---|
+| 86 | Separate mathematical constants, policy thresholds, physical data and resource limits. Inventory numerical decisions in the core. | Record provenance and domains, expose unreviewed thresholds and identify changes to the inventory. |
+| 87 | Analyze pressure, flow and continuity scaling under a change of network and signal scale. | Keep the original absolute and relative tolerances in the generated network study. |
+| 88 | Additional numerical work at a converged state can reduce algebraic error. | Check residuals, completion, representation, sign and scale transformations. Keep the existing policy as a control. |
+| 89 | A hard threshold in cell count can change the treatment of a pressure front. | Vary the discretization around the transition and keep the original controller as a control. |
+| 90 | Use propagation physics to assess smoothing needs. | Examine dissipation, phase, precursor and overshoot separately. A smaller peak alone is insufficient. |
+| 91 | Isolate spatial and temporal truncation before interpreting an observed order. | Use fields with zero truncation in the other coordinate, with the actual step floor. |
+| 92 | Substitute manufactured states into the implemented cell equations. | Derive the forcing independently and measure defects at each implicit stage for both flow signs. |
+| 93 | Generate equivalent networks by transformations of the pipe equations. | Compare both the original and the transformed signals with an analytical reference. |
+| 94 | Low density contrast can conceal composition and thermal errors. | Compare a fresh replay with the predicted gas and separate accepted conservation ledgers. |
+| 95 | The constitutive law should depend on equipment behavior, independently of import format. | Preserve serialized contracts, native and imported station behavior, and decisions at zero flow. |
+| 96 | Reduce assembly work without altering equation order. | Require complete trajectory identity, check single and multiple worker behavior and retain timing misses. |
+| 97 | Assess transfer on networks reserved before solver changes. | Freeze inputs and criteria before evaluating the candidate. Keep every failure, including unavailable pairs. |
+
+### Evaluation policy
+
+Commit protocols before running each experiment. Leave experimental
+methods outside the default path. No tolerance changes, new benchmark
+conditions in the solver, or changes to the hosted CI budget. Repeat
+the [paired network study](../science/validation/benchmarks/d14-full-networks/friction85/README.md)
+on the baseline and final solver with separate Cargo targets. Pin both
+binaries to CPU 16 on the same host, one worker with both storage laws,
+one excluded warm-up pair and eight alternating measured pairs each.
+Require complete agreement across all 36 runs, no more than 20% regression
+of median time and record the 2 s objective separately. Repeat only if
+the experiment is invalid, documenting the reason. No retuning on the
+reserved networks. Record negative outcomes and separate evidence from
+synthetic inputs, code comparisons and measurements. Test the Rust
+workspace, native solver checks and offline references locally.
