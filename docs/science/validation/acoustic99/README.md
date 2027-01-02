@@ -62,3 +62,17 @@ sides of discontinuities and all inventory balances.
 
 Also refuse a noncommensurate pipe, an unaligned knot, a missing
 resource budget, a nonhorizontal network and unsupported equipment.
+
+### Generated graphs
+
+Replay the [78 transformations](../generated78/protocol.md) using the
+same 25 m observation grid and 81 comparison dates on the original
+domain. At 400 m/s the characteristic calculation takes two 62.5 ms
+ticks per reported interval. Scale space and time together as in 78.
+Apply the unchanged scorer and reversal checks. Compare every spatial
+point on the common dates in the 144 transformed pairs. Require mass
+and junction audits at **all** ticks. Keep the 5% and 1 g budgets for
+the 534 original signals and 24 inventories. This comparator uses the
+same local wave physics, a separate Python implementation and boundary
+integration. It tests agreement and transfer. The 97 analytical reduction
+and the two new controls above provide independent predictions.

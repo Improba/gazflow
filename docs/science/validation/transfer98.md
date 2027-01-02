@@ -105,3 +105,28 @@ local stopping property only. The first small impulse can still be
 missed. A comparison with the archived Auto and Refine counts tests
 whether verifying only converged candidates is cheaper than refining
 every stage. This is a count comparison, not elapsed time.
+
+All 168 Verify runs completed. Verify passes 131/144 pairs. All 72
+representation pairs pass, as do all 24 half-size pairs, 12/24
+double-size pairs and 23/24 signed amplitude pairs. In the last two
+groups the largest flow gaps are 3.87 × 10⁻⁸ and 1.05 × 10⁻⁸ kg/s,
+above 10⁻⁸. The same 367/534 signals and all 24 inventories miss their
+continuous-solution budgets. Verify required 25,958 numerical
+factorizations against [716 for Auto and 76,440 for Refine](../model/scaling87.md).
+It improves on Auto's 73/144 pairs but remains costly and falls short
+of Refine's 144/144. Keep the default policy.
+
+From `back/` in Docker, reproduce the candidate report with
+
+```sh
+cargo test --locked --profile validation -p gazflow-core --test generated_networks \
+  emit_verify98 -- --ignored --nocapture > /tmp/verify98.log
+cd ../docs/science/validation/generated78
+python3 -B - <<'PY'
+from pathlib import Path
+import paired88, score
+runs = paired88.evaluate(score.records(Path('/tmp/verify98.log')), 'Verify')
+print(paired88.comparison({'Verify': runs}))
+paired88.summarize('Verify', runs)
+PY
+```
