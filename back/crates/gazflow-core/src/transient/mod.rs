@@ -39,6 +39,10 @@ pub enum NewtonPolicy {
     /// Unsupported configurations follow Reference without learning a rank.
     #[default]
     Auto,
+    /// Use current tangents and try one guarded endpoint correction for passive
+    /// implicit solves. This can change rounded trajectories and increases work.
+    /// Active systems and the C12 prefix path follow Reference.
+    Refine,
     /// D14 experiment only. Refresh the tangent when extra corrections accumulate.
     #[cfg(any(test, feature = "d14-timings"))]
     Refresh,
@@ -56,15 +60,16 @@ pub use schedule::{
 };
 #[cfg(feature = "c12-prefix")]
 pub use step_control::{StockPrefix, StockReport, StockWork};
+pub use step_control::front;
 pub use step_control::{
     InterruptedTransient, StationSwitchInterval, StepReduction, TimedSample, TransientDiagnostics,
     TransientSeries, simulate, simulate_observed, simulate_observed_with_diagnostics,
     simulate_while,
 };
 pub use study::{
-    CellBalance, InitialEquilibrium, InverseCourantFloor, ModeSnapshot, PipePointState,
-    TransientConfig, TransientResult, TransientState, TransientStepper, initial_state, step_euler,
-    step_tr_bdf2,
+    CellBalance, CouplingReplay, CouplingResidual, InitialEquilibrium, InverseCourantFloor,
+    ModeSnapshot, PipePointState, StageCouplingAudit, TransientConfig, TransientResult,
+    TransientState, TransientStepper, initial_state, step_euler, step_tr_bdf2,
 };
 pub use thermal::TransientThermalResult;
 

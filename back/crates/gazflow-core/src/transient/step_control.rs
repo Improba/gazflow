@@ -33,6 +33,9 @@ mod calendar;
 mod checkpoints;
 mod conditional;
 mod error;
+pub mod front;
+#[cfg(test)]
+mod front90;
 mod setup;
 mod sizing;
 mod trial;
@@ -241,6 +244,8 @@ pub(super) fn integrate_observed(
         last_only,
         observe,
         diagnostics,
+        #[cfg(test)]
+        None,
         #[cfg(feature = "c12-prefix")]
         None,
     )
@@ -278,6 +283,8 @@ struct Restart {
     // State before the discontinuity, retained while its front is steep.
     smoothing: Option<TransientState>,
     smoothing_steps: usize,
+    #[cfg(test)]
+    experiment: Option<front90::Experiment>,
 }
 
 // All retries from a single accepted state share this calendar and origin.
@@ -334,6 +341,7 @@ fn integrate_inner(
     last_only: bool,
     mut observe: impl FnMut(&TransientState, &TimedSample, &TransientDiagnostics) -> bool,
     diagnostics: &mut TransientDiagnostics,
+    #[cfg(test)] experiment: Option<front90::Experiment>,
     #[cfg(feature = "c12-prefix")] mut stock: Option<&mut stock::Slot>,
 ) -> Result<Option<TransientSeries>, SolveError> {
     let boundary = setup::initial_boundary(network, schedule, config, duration_s, &stamp)?;
@@ -351,6 +359,10 @@ fn integrate_inner(
         thermal_growth,
         diagnostics,
     )?;
+    #[cfg(test)]
+    {
+        run.restart.experiment = experiment;
+    }
     let mut samples: Vec<TimedSample> = Vec::new();
     #[cfg(feature = "c12-prefix")]
     let mut experiment = config

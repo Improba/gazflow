@@ -251,7 +251,7 @@ impl StageEquations<'_> {
             },
         )
         .map_err(|failure| SolveError::NotConverged {
-            reason: failure.reason,
+            reason: failure.reason.to_string(),
             report: failure.report,
             model_stamp: Box::new(stamp.clone()),
         })

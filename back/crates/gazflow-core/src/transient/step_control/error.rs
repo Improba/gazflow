@@ -126,7 +126,7 @@ pub(super) const FRONT_MAX_CELL_SHARE: f64 = 0.05;
 const FRONT_UNIFORM_FACTOR: f64 = 3.0;
 
 /// Pressure changes below this fraction of the pipe pressure are not fronts.
-const FRONT_MIN_CHANGE: f64 = 1e-5;
+pub(super) const FRONT_MIN_CHANGE: f64 = 1e-5;
 
 /// Bound on the Euler run after one discontinuity, a guard that the criterion is not expected to reach.
 pub(super) const FRONT_MAX_EULER_STEPS: usize = 64;

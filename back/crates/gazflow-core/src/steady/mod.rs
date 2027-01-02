@@ -469,7 +469,7 @@ fn solve_hydraulic(
                 return ill_posed(reason, objects);
             }
             SolveError::NotConverged {
-                reason: failure.reason,
+                reason: failure.reason.to_string(),
                 report: failure.report,
                 model_stamp: Box::new(stamp.clone()),
             }

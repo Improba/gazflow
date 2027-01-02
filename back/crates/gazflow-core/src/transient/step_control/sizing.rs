@@ -7,11 +7,15 @@ use super::*;
 /// larger; a step set exactly on the first floor is then refused. The margin dominates that
 /// variation, measured on GasLib-4197 at the order of 1e-8 per step reduction.
 pub(super) const INVERSE_CFL_MARGIN: f64 = 1e-6;
+/// Relative roundoff allowance on absolute calendar instants.
+const CALENDAR_ROUNDOFF: f64 = 8.0 * f64::EPSILON;
+/// Safety factor for proposals only. Acceptance still uses unit normalized error.
+pub(super) const ERROR_SAFETY: f64 = 0.9;
 
 /// Smallest step set above an inverse-CFL `bound`: the relative margin, plus a few ulps of the
 /// absolute time so that the end of the step moves in floating point.
 pub(super) fn step_above_floor(bound: f64, time: f64) -> f64 {
-    bound * (1.0 + INVERSE_CFL_MARGIN) + 8.0 * f64::EPSILON * (time + bound).max(1.0)
+    bound * (1.0 + INVERSE_CFL_MARGIN) + CALENDAR_ROUNDOFF * (time + bound).max(1.0)
 }
 
 /// Step redone after a refusal on a state of the step: the received `seconds` scaled by the
@@ -49,7 +53,7 @@ pub(super) fn fit_interval(
     }
     // Reserve the absolute-time roundoff allowance through the end of the interval.
     // The physical floor used to accept a step is still evaluated on its actual state.
-    let later_floor = physical_minimum + 8.0 * f64::EPSILON * remaining;
+    let later_floor = physical_minimum + CALENDAR_ROUNDOFF * remaining;
     if choice.is_some_and(|step| {
         let tail = remaining - step;
         tail == 0.0 || (tail / study_ceiling).ceil() <= (tail / later_floor).floor()
@@ -164,7 +168,7 @@ pub(super) fn step_end(
 
 pub(super) fn resize_factor(error: f64, method: Integrator, quality: bool, controls: StepControl) -> f64 {
     let exponent = -1.0 / (order(method, quality) + 1.0);
-    (0.9 * error.powf(exponent)).clamp(controls.max_step_ratio.recip(), controls.max_step_ratio)
+    (ERROR_SAFETY * error.powf(exponent)).clamp(controls.max_step_ratio.recip(), controls.max_step_ratio)
 }
 
 pub(super) fn order(method: Integrator, lagged_transport: bool) -> f64 {

@@ -33,9 +33,11 @@ use super::{
 };
 
 mod coupling;
+mod coupling_audit;
 mod initial;
 mod stage;
 
+pub use self::coupling_audit::{CouplingReplay, CouplingResidual, StageCouplingAudit};
 pub use self::initial::{InitialEquilibrium, initial_state};
 pub(super) use self::initial::{ExitOrigin, initial_equilibrium};
 use self::coupling::Span;
@@ -77,8 +79,8 @@ pub struct TransientConfig<'a> {
     /// développement par étage. Réglage interne de comparaison, absent de l'API d'étude.
     #[doc(hidden)]
     pub exact_relaxed_storage: bool,
-    /// Study-local Jacobian scheduling, retained across factor resets.
-    /// This execution choice is not part of the serialized model stamp.
+    /// Study-local Newton policy, retained across factor resets. Record this
+    /// separately for replay. It is absent from the serialized model stamp.
     pub newton_policy: super::NewtonPolicy,
     /// Optional audited replay of a fixed-step hydraulic prefix.
     #[cfg(feature = "c12-prefix")]
@@ -110,6 +112,11 @@ impl<'a> TransientConfig<'a> {
         #[cfg(feature = "c12-prefix")]
         if self.prefix.is_some() {
             return TransientLinearCache::default();
+        }
+        // Endpoint refinement uses the actual assembled Jacobian, independent
+        // of the table and closure restrictions on trial prediction below.
+        if self.newton_policy == super::NewtonPolicy::Refine {
+            return TransientLinearCache::with_policy(self.newton_policy);
         }
         let h = &self.hydraulic;
         let factor = self.exchange_time_factor;
@@ -413,6 +420,8 @@ pub struct TransientStepper<'a, 'study> {
     config: &'a TransientConfig<'study>,
     pub(super) cache: TransientLinearCache,
     layout: LayoutCache,
+    coupling_replay: CouplingReplay,
+    coupling_audit: Vec<StageCouplingAudit>,
     /// Floor over the received stage of the last stage refused by the inverse-CFL control.
     cfl_refusal: Option<f64>,
     /// Request a defect estimate only for an adaptive Euler recovery trial.
@@ -427,6 +436,8 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
             config,
             cache: config.linear_cache(),
             layout: LayoutCache::default(),
+            coupling_replay: CouplingReplay::Off,
+            coupling_audit: Vec::new(),
             cfl_refusal: None,
             estimate_euler_error: false,
             euler_error: None,
@@ -451,6 +462,7 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
         seconds: f64,
         stamp: ModelStamp,
     ) -> Result<Solution<TransientResult>, SolveError> {
+        self.coupling_audit.clear();
         let boundary = self.transport_boundary(conditions, &stamp)?;
         self.euler_with_boundary(conditions, previous, seconds, &boundary, stamp, true)
     }
@@ -527,6 +539,7 @@ impl<'a, 'study> TransientStepper<'a, 'study> {
         seconds: f64,
         stamp: ModelStamp,
     ) -> Result<Solution<TransientResult>, SolveError> {
+        self.coupling_audit.clear();
         let boundary = self.transport_boundary(final_conditions, &stamp)?;
         self.tr_bdf2_with_boundary(
             intermediate_conditions,

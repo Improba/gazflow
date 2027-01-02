@@ -16,6 +16,7 @@ use super::{WarmStart, init, ptc};
 use std::collections::BTreeMap;
 
 mod policy;
+mod scaling;
 
 // A C12 branch holds a read-only reference to the factors at its accepted checkpoint.
 #[cfg(feature = "c12-prefix")]
@@ -32,10 +33,29 @@ const MAX_REUSED_STEP_RATIO: f64 = 1.5;
 pub(crate) const TANGENT_SLOTS: usize = 2;
 const MAX_REUSED_SCALE_RATIO: f64 = 1.25;
 const MIN_MODIFIED_NEWTON_CONTRACTION_SQUARED: f64 = 0.25;
-const ZERO_COLUMN: &str = "zero Jacobian column";
+
+#[derive(Debug, thiserror::Error)]
+pub(crate) enum FailureReason {
+    #[error("zero Jacobian column for {0} in the current active set")]
+    ZeroColumn(String),
+    #[error("{0}")]
+    Other(String),
+}
+
+impl From<String> for FailureReason {
+    fn from(reason: String) -> Self {
+        Self::Other(reason)
+    }
+}
+
+impl From<&str> for FailureReason {
+    fn from(reason: &str) -> Self {
+        Self::Other(reason.to_owned())
+    }
+}
 
 pub(crate) struct Failure {
-    pub reason: String,
+    pub reason: FailureReason,
     pub report: ConvergenceReport,
 }
 
@@ -57,6 +77,7 @@ pub(super) struct Newton<'a, 'system> {
     read_modes: Option<&'system ModeReader<'system>>,
     numeric: Option<Numerical>,
     reuse_numeric: bool,
+    refine: bool,
     used_cached_direction: bool,
     trial: policy::Trial,
     factorizations: u32,
@@ -103,7 +124,10 @@ pub(super) fn solve(
         if let Err(reason) = solver.direction() {
             return Err(StationaryFailure {
                 failure: Box::new(Failure {
-                    reason: format!("final stationary Jacobian at station operating point: {reason}"),
+                    reason: format!(
+                        "final stationary Jacobian at station operating point: {reason}"
+                    )
+                    .into(),
                     report,
                 }),
                 state: Some(solver.state),
@@ -120,7 +144,7 @@ fn analyze(system: &System<'_>) -> Result<Option<FaerSymbolicLu>, Failure> {
         .map(|pattern| FaerSparseLu.analyze(pattern))
         .transpose()
         .map_err(|error| Failure {
-            reason: error.to_string(),
+            reason: error.to_string().into(),
             report: unavailable_report(),
         })
 }
@@ -247,7 +271,8 @@ pub(crate) fn solve_step(
     // Branch-selecting laws need the current derivative. Explicit GasLib bypasses
     // have an affine pressure row, independent of flow and the NCP method.
     let fixed_bypasses = system.fixed_bypasses();
-    solver.reuse_numeric = fixed_bypasses.is_some();
+    solver.refine = cache.schedule.refines(system);
+    solver.reuse_numeric = fixed_bypasses.is_some() && !solver.refine;
     // Isothermal TR and BDF retain the single shared factorization of Reference.
     let slot = if context.model.pipe_storage.is_isothermal() {
         0
@@ -268,7 +293,11 @@ pub(crate) fn solve_step(
     }
     let track_stage = cache.schedule.prepare(&mut solver, context);
     let mut result = solver.stage(None, options.max_iterations);
-    if matches!(&result, Err(failure) if failure.reason.starts_with(ZERO_COLUMN)) {
+    if let Err(Failure {
+        reason: FailureReason::ZeroColumn(_),
+        ..
+    }) = &result
+    {
         // A closed regulator as the only supply of a zone without storage that carries a
         // demand: the active set must change before the zone pressure enters the Jacobian.
         // Nodal pseudo-time moves that pressure; the accepted state satisfies the undamped
@@ -289,7 +318,7 @@ pub(crate) fn solve_step(
         let rank_check = solver.direction();
         cache.symbolic = solver.symbolic.take();
         rank_check.map_err(|reason| Failure {
-            reason: format!("final implicit Jacobian at station operating point: {reason}"),
+            reason: format!("final implicit Jacobian at station operating point: {reason}").into(),
             report: report.clone(),
         })?;
     }
@@ -333,6 +362,7 @@ impl<'a, 'system> Newton<'a, 'system> {
             read_modes: None,
             numeric: None,
             reuse_numeric: false,
+            refine: false,
             used_cached_direction: false,
             trial: policy::Trial::default(),
             factorizations: 0,
@@ -372,7 +402,7 @@ impl Newton<'_, '_> {
     /// continuity tolerance and remaining Newton budget.
     fn check_pocket_history(&mut self, report: ConvergenceReport) -> Result<ConvergenceReport, Failure> {
         let repair = self.pocket_corrections().map_err(|reason| Failure {
-            reason,
+            reason: reason.into(),
             report: report.clone(),
         })?;
         if repair.is_empty() {
@@ -384,7 +414,7 @@ impl Newton<'_, '_> {
         self.numeric = None;
         let report = self.stage(None, self.options.max_iterations)?;
         let remaining = self.pocket_corrections().map_err(|reason| Failure {
-            reason,
+            reason: reason.into(),
             report: report.clone(),
         })?;
         if !remaining.is_empty() {
@@ -556,7 +586,7 @@ impl Newton<'_, '_> {
                 &mut self.eval,
             )
             .map_err(|reason| Failure {
-                reason,
+                reason: reason.into(),
                 report: unavailable_report_at(self.iteration),
             })?;
         Ok(self.system.report(&self.eval, self.iteration, scaled_step))
@@ -578,7 +608,7 @@ impl Newton<'_, '_> {
             .min(self.options.max_iterations);
         loop {
             let next_anchors = self.floating_at(&self.state).map_err(|reason| Failure {
-                reason,
+                reason: reason.into(),
                 report: unavailable_report_at(self.iteration),
             })?;
             if self.floating != next_anchors {
@@ -625,6 +655,16 @@ impl Newton<'_, '_> {
             }
             if method == NcpMethod::Min {
                 if step_computed && converged(&report, self.options) {
+                    // This exit has the current Jacobian but no direction yet.
+                    // A failed optional solve leaves the certified state intact.
+                    if self.iteration < final_iteration
+                        && self.wants_correction()
+                        && let Ok(direction) = self.direction()
+                        && let Some(improved) = self
+                            .refine_endpoint(&direction, step_norm(&self.state, &direction, 1.0))
+                    {
+                        return Ok(improved);
+                    }
                     return Ok(report);
                 }
                 if report.scaled_residual == 0.0 && report.relative_mass_imbalance == 0.0 {
@@ -685,7 +725,7 @@ impl Newton<'_, '_> {
                 } else {
                     self.options.relative_tolerance
                 };
-                if near_roundoff(tolerance)
+                if (near_roundoff(tolerance) || self.wants_correction())
                     && matches!(self.time, TimeTerm::Implicit { .. })
                     && pseudo.is_none()
                     && let Some(improved) = self.refine_endpoint(&direction, full_step)
@@ -752,6 +792,18 @@ impl Newton<'_, '_> {
         }
     }
 
+    fn wants_correction(&self) -> bool {
+        self.refine
+            && self.system.pattern.as_ref().is_some_and(|pattern| {
+                scaling::above_roundoff(
+                    pattern,
+                    &self.eval.jacobian,
+                    &self.state,
+                    &self.eval.residual,
+                )
+            })
+    }
+
     /// Try the already available direction once before returning a converged
     /// implicit state. Reassemble the full Jacobian for the endpoint.
     fn refine_endpoint(&mut self, direction: &[f64], mut step: f64) -> Option<ConvergenceReport> {
@@ -816,7 +868,7 @@ impl Newton<'_, '_> {
         Some(report)
     }
 
-    fn direction(&mut self) -> Result<Vec<f64>, String> {
+    fn direction(&mut self) -> Result<Vec<f64>, FailureReason> {
         self.used_cached_direction = false;
         let system = self.system;
         let Some(pattern) = &system.pattern else {
@@ -835,7 +887,7 @@ impl Newton<'_, '_> {
             // A provisionally blocked island can make the current generalized
             // Jacobian singular. Leave this expected case to globalization.
             let name = self.system.unknown_label(column);
-            return Err(format!("{ZERO_COLUMN} for {name} in the current active set"));
+            return Err(FailureReason::ZeroColumn(name.to_owned()));
         }
         if let Some(direction) = self.cached_direction() {
             return Ok(direction);
@@ -857,7 +909,7 @@ impl Newton<'_, '_> {
             })?;
         let result = FaerSparseLu
             .solve(&factors, &rhs)
-            .map_err(|error| error.to_string());
+            .map_err(|error| FailureReason::Other(error.to_string()));
         if self.reuse_numeric && result.is_ok() {
             #[cfg(feature = "c12-prefix")]
             let factors = std::sync::Arc::new(factors);

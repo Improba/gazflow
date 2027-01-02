@@ -28,7 +28,7 @@ impl Controller<'_, '_> {
                 // term. Dampen proposals only. The order used to test the
                 // two half steps and the reduction after refusal are unchanged.
                 let ratio = controls.max_step_ratio;
-                (0.9 / error.cbrt()).clamp(ratio.recip(), ratio)
+                (ERROR_SAFETY / error.cbrt()).clamp(ratio.recip(), ratio)
             } else {
                 resize_factor(error, method, self.study.lagged_transport, controls)
             }
@@ -101,10 +101,11 @@ impl Controller<'_, '_> {
             // Euler steps keep growing while the front stays steep, then TR-BDF2 resumes.
             recovery.smoothing_steps += 1;
             self.diagnostics.restart_euler_steps += 1;
+            let growth = (seconds * controls.max_step_ratio).min(controls.max_seconds);
             if recovery.smoothing_steps < FRONT_MAX_EULER_STEPS
-                && front_is_steep(&values.state, reference)
+                && let Some(next) = recovery.continuation(&values.state, reference, growth)
             {
-                self.proposed = (seconds * controls.max_step_ratio).min(controls.max_seconds);
+                self.proposed = next;
             } else {
                 recovery.smoothing = None;
             }
@@ -148,5 +149,20 @@ impl Controller<'_, '_> {
         }
         self.last_seconds = Some(seconds);
         self.time = end;
+    }
+}
+
+impl Restart {
+    fn continuation(
+        &self,
+        state: &TransientState,
+        reference: &TransientState,
+        growth: f64,
+    ) -> Option<f64> {
+        #[cfg(test)]
+        if let Some(trial) = self.experiment {
+            return trial.continuation(state, reference, growth);
+        }
+        front_is_steep(state, reference).then_some(growth)
     }
 }

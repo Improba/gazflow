@@ -11,7 +11,7 @@ use gazflow_core::{
     options::{EosModel, Integrator, ModelOptions, PipeStorage, SolverOptions, StepControl},
     steady::SteadyConfig,
     transient::{
-        BoundaryKnot, BoundarySchedule, TransientConfig, Transition,
+        BoundaryKnot, BoundarySchedule, NewtonPolicy, TransientConfig, Transition,
         adaptation::{RefinementPolicy, RefinementStudy, Replay},
     },
     units::{Length, Temperature},
@@ -177,6 +177,7 @@ struct Audit {
 
 struct Run {
     audit: Audit,
+    factorizations: u64,
     // All points in canonical order, including time zero.
     pressures: Vec<f64>,
     flows: Vec<f64>,
@@ -191,6 +192,7 @@ fn integrate(
     change: Change,
     steps: usize,
     relative_tolerance: f64,
+    policy: NewtonPolicy,
 ) -> Result<Replay, String> {
     let dt = change.length() / 8.;
     let eos = IdealGas::with_specific_gas_constant(1750., 500.).unwrap();
@@ -198,7 +200,8 @@ fn integrate(
     let mut hydraulic = SteadyConfig::new(&eos, &mix, Temperature::from_kelvin(320.).unwrap());
     hydraulic.friction = Some(PipeFriction::Frictionless);
     hydraulic.max_cell_length_m = Some(25. * change.length());
-    let config = TransientConfig::new(hydraulic);
+    let mut config = TransientConfig::new(hydraulic);
+    config.newton_policy = policy;
     let study = RefinementStudy {
         network,
         schedule,
@@ -251,6 +254,7 @@ fn solve(
     change: Change,
     steps: usize,
     relative_tolerance: f64,
+    policy: NewtonPolicy,
 ) -> Result<Run, String> {
     let Trial {
         network,
@@ -258,7 +262,14 @@ fn solve(
         nodes,
         pipes,
     } = transform(case, change);
-    let replay = integrate(&network, &schedule, change, steps, relative_tolerance)?;
+    let replay = integrate(
+        &network,
+        &schedule,
+        change,
+        steps,
+        relative_tolerance,
+        policy,
+    )?;
     let series = &replay.series;
     let initial_mass = replay.initial.linepack_kg(&network).unwrap();
     let states = std::iter::once((0., &replay.initial, initial_mass, 0.)).chain(
@@ -342,6 +353,11 @@ fn solve(
     audit.reversal = signs[pipes.len() - 2..].contains(&[true, true]);
     Ok(Run {
         audit,
+        factorizations: series
+            .samples
+            .iter()
+            .map(|s| u64::from(s.values.numeric_factorizations))
+            .sum(),
         pressures,
         flows,
         masses,
@@ -392,8 +408,8 @@ fn combined_change_moves_the_source_and_reverses_the_terminal_links() {
 fn signed_permutation_preserves_the_first_network() {
     let case = serde_json::from_str(INPUTS.lines().next().unwrap()).unwrap();
     // Exercise the start of the first ramp. The selective experiment checks reversals.
-    let base = solve(&case, Change::Baseline, 8, 1e-8).unwrap();
-    let other = solve(&case, Change::Combined, 8, 1e-8).unwrap();
+    let base = solve(&case, Change::Baseline, 8, 1e-8, NewtonPolicy::default()).unwrap();
+    let other = solve(&case, Change::Combined, 8, 1e-8, NewtonPolicy::default()).unwrap();
     for run in [&base, &other] {
         assert!(run.flows.iter().any(|q| q.abs() > 0.1));
         assert!(run.audit.step_kg <= 1e-7 && run.audit.cumulative_kg <= 1e-7);
@@ -406,16 +422,28 @@ fn signed_permutation_preserves_the_first_network() {
 #[test]
 #[ignore = "emit all 168 solves for generated78/score.py, which owns the campaign verdict"]
 fn emit_generated_networks() {
-    collect_campaign(1e-8);
+    collect_campaign(1e-8, None);
 }
 
 #[test]
 #[ignore = "secondary Newton tolerance control for generated78/score.py --tight"]
 fn emit_newton_control() {
-    collect_campaign(1e-10);
+    collect_campaign(1e-10, None);
 }
 
-fn collect_campaign(relative_tolerance: f64) {
+#[test]
+#[ignore = "work package 88, ordinary control with numerical factorization counts"]
+fn emit_scaling88_auto() {
+    collect_campaign(1e-8, Some(NewtonPolicy::Auto));
+}
+
+#[test]
+#[ignore = "work package 88, fresh Newton directions and endpoint refinement"]
+fn emit_scaling88_refine() {
+    collect_campaign(1e-8, Some(NewtonPolicy::Refine));
+}
+
+fn collect_campaign(relative_tolerance: f64, policy: Option<NewtonPolicy>) {
     for line in INPUTS.lines() {
         let case: Case = serde_json::from_str(line).unwrap();
         let mut base: Option<Run> = None;
@@ -429,13 +457,25 @@ fn collect_campaign(relative_tolerance: f64) {
             Change::Invert,
         ] {
             let mut record = json!({"id":case.id, "change":change});
-            if relative_tolerance != 1e-8 {
+            if let Some(policy) = policy {
+                record["newton_policy"] = json!(format!("{policy:?}"));
+            }
+            if relative_tolerance != 1e-8 || policy.is_some() {
                 record["relative_tolerance"] = json!(relative_tolerance);
             }
-            match solve(&case, change, 80, relative_tolerance) {
+            match solve(
+                &case,
+                change,
+                80,
+                relative_tolerance,
+                policy.unwrap_or_default(),
+            ) {
                 Err(error) => record["error"] = json!(error),
                 Ok(mut run) => {
                     record["audit"] = json!(run.audit);
+                    if policy.is_some() {
+                        record["factorizations"] = json!(run.factorizations);
+                    }
                     if change == Change::Baseline {
                         record["rows"] = Value::Array(std::mem::take(&mut run.rows));
                         base = Some(run);

@@ -196,6 +196,8 @@ impl<'a, 'study> StockPrefix<'a, 'study> {
                 true
             },
             &mut diagnostics,
+            #[cfg(test)]
+            None,
             compatible.then_some(&mut slot),
         )?
         .expect("unconditional observer");

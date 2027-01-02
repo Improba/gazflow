@@ -1,6 +1,6 @@
 //! Schedule a differentiated trial using preceding solves of the same stage.
 
-use super::{LinearizationContext, Newton, TANGENT_SLOTS};
+use super::{LinearizationContext, Newton, System, TANGENT_SLOTS};
 use crate::options::{EosModel, FrictionLaw, Integrator, PipeStorage};
 use crate::transient::NewtonPolicy as Policy;
 
@@ -98,6 +98,10 @@ impl Default for Schedule {
 }
 
 impl Schedule {
+    pub(super) fn refines(&self, system: &System<'_>) -> bool {
+        self.policy == Policy::Refine && !system.has_active()
+    }
+
     pub(super) fn new(policy: Policy) -> Self {
         Self {
             policy,
@@ -112,7 +116,7 @@ impl Schedule {
         solver: &mut Newton<'_, '_>,
         context: LinearizationContext,
     ) -> bool {
-        if self.policy == Policy::Reference {
+        if matches!(self.policy, Policy::Reference | Policy::Refine) {
             return false;
         }
         let history = std::mem::take(&mut self.history[context.slot]);
@@ -149,7 +153,7 @@ impl Schedule {
             return true;
         }
         match self.policy {
-            Policy::Reference | Policy::Auto => unreachable!(),
+            Policy::Reference | Policy::Refine | Policy::Auto => unreachable!(),
             Policy::Predict => solver.trial.target = history.last_updates,
             #[cfg(any(test, feature = "d14-timings"))]
             Policy::Refresh if history.excess >= EXTRA_UPDATES => {

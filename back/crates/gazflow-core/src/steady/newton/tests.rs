@@ -129,6 +129,7 @@ fn pseudo_time_recovers_and_checks_the_undamped_equations() {
         read_modes: None,
         numeric: None,
         reuse_numeric: false,
+        refine: false,
         used_cached_direction: false,
         trial: policy::Trial::default(),
         factorizations: 0,
@@ -202,6 +203,7 @@ fn pseudo_time_can_open_a_blocked_loaded_zone_without_restarting_cold() {
         read_modes: None,
         numeric: None,
         reuse_numeric: false,
+        refine: false,
         used_cached_direction: false,
         trial: policy::Trial::default(),
         factorizations: 0,
@@ -244,8 +246,7 @@ fn refinement_requires_a_measurable_decrease_in_merit() {
     assert!(!improves_merit(&[1e-200], &[0.0]));
 }
 
-#[test]
-fn implicit_refinement_keeps_a_converged_state_when_the_trial_is_worse() {
+fn resting_box(check: impl FnOnce(&System<'_>, Vec<f64>, TimeTerm<'_>)) {
     use crate::elements::pipe::PipeFriction;
     use crate::transient::{TransientConfig, TransientState, integrator::StageScheme};
 
@@ -285,51 +286,125 @@ fn implicit_refinement_keeps_a_converged_state_when_the_trial_is_worse() {
         None,
     )
     .unwrap();
-    let (mut seed, old) = system.transient_seed(&previous).unwrap();
+    let (seed, old) = system.transient_seed(&previous).unwrap();
     let forcing = system
         .transient_forcing(&old, 30., StageScheme::Euler, None)
         .unwrap();
-    let inlet = system.pressure_count;
-    let error = 8.0 * f64::EPSILON;
-    seed[inlet] = error;
-    for (tolerance, expected_steps) in [
-        (1e-8, 0),
-        (65.0 * f64::EPSILON, 0),
-        (64.0 * f64::EPSILON, 1),
-    ] {
+    check(&system, seed, TimeTerm::Implicit { forcing: &forcing });
+}
+
+#[test]
+fn one_cell_momentum_defect_has_the_predicted_flow_amplification() {
+    resting_box(|system, seed, time| {
+        let options = SolverOptions::default();
+        let symbolic = analyze(system).unwrap_or_else(|e| panic!("{}", e.reason));
+        let mut solver = Newton::new(system, &options, symbolic, time, seed, None);
+        solver
+            .assemble_current(NcpMethod::Min, None, true, 0.)
+            .unwrap_or_else(|e| panic!("{}", e.reason));
+        // Inject a unit right-hand side only in the normalized momentum
+        // equation. Neither the load nor the mass equation changes.
+        assert_eq!(solver.eval.residual, [0.; 3]);
+        solver.eval.residual[1] = -1.;
+        let delta = solver.direction().unwrap();
+        let c = (500_f64 * 300.).sqrt();
+        let theta = 200. / (2. * c * 30.);
+        let beta = std::f64::consts::PI * 0.3_f64.powi(2) * 3e6 / c;
+        let pressure = -0.5 / (1. + theta * theta);
+        let flow = beta * theta * pressure;
+        assert!((delta[0] - pressure).abs() <= 16. * f64::EPSILON);
+        assert!((delta[1] / flow - 1.).abs() <= 16. * f64::EPSILON);
+        assert_eq!(delta[2], 0.);
+    });
+}
+
+#[test]
+fn implicit_refinement_keeps_a_converged_state_when_the_trial_is_worse() {
+    resting_box(|system, mut seed, time| {
+        let inlet = system.pressure_count;
+        let error = 8.0 * f64::EPSILON;
+        seed[inlet] = error;
+        for (tolerance, expected_steps) in [
+            (1e-8, 0),
+            (65.0 * f64::EPSILON, 0),
+            (64.0 * f64::EPSILON, 1),
+        ] {
+            let options = SolverOptions {
+                relative_tolerance: tolerance,
+                max_iterations: 1,
+                ..Default::default()
+            };
+            let symbolic = analyze(system).unwrap_or_else(|e| panic!("{}", e.reason));
+            let mut solver = Newton::new(system, &options, symbolic, time, seed.clone(), None);
+            let report = solver
+                .stage(None, 1)
+                .unwrap_or_else(|e| panic!("{}", e.reason));
+            assert!(converged(&report, &options));
+            assert_eq!(report.iterations, expected_steps);
+            assert_eq!(solver.factorizations, 1);
+            if expected_steps == 0 {
+                assert_eq!(solver.state, seed);
+                continue;
+            }
+            assert!(solver.state[inlet].abs() < error);
+            let accepted = solver.state.clone();
+            let residual = solver.eval.residual.clone();
+            let mut wrong = vec![0.0; seed.len()];
+            wrong[inlet] = error;
+            assert!(solver.refine_endpoint(&wrong, error).is_none());
+            assert_eq!(solver.state, accepted);
+            assert_eq!(solver.eval.residual, residual);
+        }
+    });
+}
+
+#[test]
+fn opt_in_correction_preserves_the_budget_and_uses_current_factors() {
+    resting_box(|system, mut seed, time| {
+        let inlet = system.pressure_count;
+        // At rest a tiny uniform flow is strictly resolvable in the outlet
+        // equation. It already passes the ordinary dimensionless mass floor.
+        // Compare the same seed twice to exercise both cold and warm caches.
         let options = SolverOptions {
-            relative_tolerance: tolerance,
             max_iterations: 1,
             ..Default::default()
         };
-        let symbolic = analyze(&system).unwrap_or_else(|e| panic!("{}", e.reason));
-        let mut solver = Newton::new(
-            &system,
-            &options,
-            symbolic,
-            TimeTerm::Implicit { forcing: &forcing },
-            seed.clone(),
-            None,
-        );
-        let report = solver
-            .stage(None, 1)
-            .unwrap_or_else(|e| panic!("{}", e.reason));
-        assert!(converged(&report, &options));
-        assert_eq!(report.iterations, expected_steps);
-        assert_eq!(solver.factorizations, 1);
-        if expected_steps == 0 {
-            assert_eq!(solver.state, seed);
-            continue;
+        seed[inlet..].fill(f64::EPSILON);
+        use crate::transient::NewtonPolicy;
+        for policy in [NewtonPolicy::Reference, NewtonPolicy::Refine] {
+            let mut cache = TransientLinearCache::with_policy(policy);
+            for cold in [true, false] {
+                let solved = solve_step(
+                    system,
+                    StepSeed {
+                        initial: seed.clone(),
+                        correction: None,
+                    },
+                    time,
+                    &options,
+                    &mut cache,
+                    LinearizationContext {
+                        seconds: 30.,
+                        model: ModelOptions::default(),
+                        pressure_ref: system.pressure_ref,
+                        flow_ref: system.flow_ref,
+                        slot: 0,
+                    },
+                    &|_| None,
+                )
+                .unwrap_or_else(|e| panic!("{}", e.reason));
+                let refining = policy == NewtonPolicy::Refine;
+                assert!(converged(&solved.report, &options));
+                assert_eq!(solved.report.iterations, u32::from(refining));
+                assert_eq!(solved.factorizations, u32::from(cold || refining));
+                if refining {
+                    assert!(solved.state[inlet..].iter().all(|q| q.abs() < f64::EPSILON));
+                } else {
+                    assert_eq!(solved.state, seed);
+                }
+            }
         }
-        assert!(solver.state[inlet].abs() < error);
-        let accepted = solver.state.clone();
-        let residual = solver.eval.residual.clone();
-        let mut wrong = vec![0.0; seed.len()];
-        wrong[inlet] = error;
-        assert!(solver.refine_endpoint(&wrong, error).is_none());
-        assert_eq!(solver.state, accepted);
-        assert_eq!(solver.eval.residual, residual);
-    }
+    });
 }
 
 #[test]

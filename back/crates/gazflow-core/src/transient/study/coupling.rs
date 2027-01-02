@@ -3,10 +3,10 @@
 use super::*;
 use crate::options::PipeStorage;
 
-/// Largest relative density change left between the predicted gas and the solved flows.
-const COUPLING_TOLERANCE: f64 = 1e-5;
+/// Limit on the displacement indicator, not a bound on the actual EOS density residual.
+pub(super) const COUPLING_TOLERANCE: f64 = 1e-5;
 
-/// Largest relative density change followed without moving all the parcels again.
+/// Largest displacement indicator followed without moving all the parcels again.
 const SMALL_CORRECTION: f64 = 0.02;
 
 const MAX_COUPLING_CORRECTIONS: usize = 30;
@@ -29,8 +29,8 @@ impl TransientStepper<'_, '_> {
     /// Solves one implicit stage with the gas composition and temperature of its own instant.
     ///
     /// The composition depends on the flows of the span, which depend on the composition. The
-    /// first prediction uses `span.guess`. The solved flows then correct it, until the correction
-    /// no longer changes any cell density by more than `COUPLING_TOLERANCE`.
+    /// first prediction uses `span.guess`. The solved flows then correct it until the
+    /// displacement indicator meets `COUPLING_TOLERANCE`.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn solve_coupled_stage(
         &mut self,
@@ -104,19 +104,48 @@ impl TransientStepper<'_, '_> {
             let realized = SpanFlows::combine(&terms);
             let change = prediction.sensitivity(self.network, &constituents, boundary, &realized);
             let largest = change.iter().fold(0.0_f64, |top, effect| top.max(effect.abs()));
-            if largest <= COUPLING_TOLERANCE {
-                (stage.report.iterations, stage.numeric_factorizations) = work;
-                return Ok((stage, Some(prediction)));
-            }
-            corrections += 1;
             let failure = |reason| SolveError::NotConverged {
                 reason,
                 report: stage.report.clone(),
                 model_stamp: Box::new(stamp.clone()),
             };
-            if corrections > MAX_COUPLING_CORRECTIONS {
-                return Err(failure("gas composition and flows do not converge together".into()));
+            if largest <= COUPLING_TOLERANCE {
+                if self.coupling_replay != CouplingReplay::Off {
+                    let replay = predict(&realized, None);
+                    let residual = replay.as_ref().map_err(Clone::clone).and_then(|replay| {
+                        let fresh = quality::field(self.network, config, origin, Some(replay))?;
+                        CouplingResidual::measure(
+                            config,
+                            &stage.state,
+                            gas.as_ref().expect("predicted gas"),
+                            fresh.as_ref().expect("replayed gas"),
+                            &prediction.flows,
+                            &realized,
+                        )
+                    });
+                    let audit = StageCouplingAudit {
+                        mode: self.coupling_replay,
+                        temperature_tolerance_k: merge_k,
+                        span_seconds: span.seconds,
+                        corrections,
+                        stopping_indicator: largest,
+                        residual,
+                    };
+                    let repeat = audit.retry();
+                    self.coupling_audit.push(audit);
+                    if repeat.map_err(failure)? {
+                        reserve_correction(&mut corrections).map_err(failure)?;
+                        prediction = replay.map_err(failure)?;
+                        start = Some(stage.state);
+                        // The shortcut and the replay define different maps.
+                        last = None;
+                        continue;
+                    }
+                }
+                (stage.report.iterations, stage.numeric_factorizations) = work;
+                return Ok((stage, Some(prediction)));
             }
+            reserve_correction(&mut corrections).map_err(failure)?;
             // Secant step between the last two corrections. Its weight stays in [0, 1]: the
             // flows remain a mean of solved flows, hence balanced and without a new direction.
             let next = match &last {
@@ -137,5 +166,53 @@ impl TransientStepper<'_, '_> {
             start = Some(stage.state);
             last = Some((realized, change));
         }
+    }
+}
+
+fn reserve_correction(corrections: &mut usize) -> Result<(), String> {
+    if *corrections >= MAX_COUPLING_CORRECTIONS {
+        return Err("gas composition and flows do not converge together".into());
+    }
+    *corrections += 1;
+    Ok(())
+}
+
+impl StageCouplingAudit {
+    fn retry(&self) -> Result<bool, String> {
+        if self.mode != CouplingReplay::Correct {
+            return Ok(false);
+        }
+        self.residual
+            .as_ref()
+            .map_err(|why| format!("gas coupling replay failed: {why}"))?;
+        Ok(!self.within_limits())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn replay_fails_closed_and_shares_the_correction_budget() {
+        let mut audit = StageCouplingAudit {
+            mode: CouplingReplay::Audit,
+            temperature_tolerance_k: 0.001,
+            span_seconds: 10.0,
+            corrections: 0,
+            stopping_indicator: 0.0,
+            residual: Err("unavailable".into()),
+        };
+        assert!(!audit.retry().unwrap());
+        audit.mode = CouplingReplay::Correct;
+        assert!(audit.retry().unwrap_err().contains("unavailable"));
+        let mut d = CouplingResidual::default();
+        d.mole_fraction[0] = 0.1;
+        audit.residual = Ok(d);
+        for _ in 0..MAX_COUPLING_CORRECTIONS {
+            assert!(audit.retry().unwrap());
+            reserve_correction(&mut audit.corrections).unwrap();
+        }
+        assert!(reserve_correction(&mut audit.corrections).is_err());
     }
 }

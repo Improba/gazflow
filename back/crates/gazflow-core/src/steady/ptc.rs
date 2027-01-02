@@ -65,7 +65,7 @@ pub(super) fn recover(
             solver.floating = old_floating;
             rejection_reason = Some(stage.err().map_or_else(
                 || "fictitious step did not improve the undamped residual".into(),
-                |failure| failure.reason,
+                |failure| failure.reason.to_string(),
             ));
             rejected += 1;
             step *= 0.25;
@@ -78,6 +78,7 @@ pub(super) fn recover(
     failure.reason = format!(
         "{}; pseudo-transient continuation did not converge: {detail}",
         failure.reason
-    );
+    )
+    .into();
     Err(failure)
 }
