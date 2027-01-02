@@ -349,6 +349,83 @@ fn tabulated_spatial_terms_match_cold_assembly_across_stages() {
     }
 }
 
+#[test]
+fn single_worker_skips_staging_and_matches_ordered_parallel_scatter() {
+    let (mut network, conditions, mut previous) = fixture();
+    // Three contributions to the same free pressure. Reordering the tiny
+    // third outlet ahead of cancellation would lose its entire contribution.
+    for (name, outlet) in [("q", -1.0), ("r", 1e-18)] {
+        let mut edge = network.elements[0].clone();
+        let Element::Pipe { link, .. } = &mut edge else {
+            unreachable!()
+        };
+        link.id = name.into();
+        network.elements.push(edge);
+        let mut points = previous.pipes["p"].clone();
+        points.last_mut().unwrap().mass_flow_kg_s = outlet;
+        previous.pipes.insert(name.into(), points);
+    }
+    let eos = IdealGas::with_specific_gas_constant(1750., 500.).unwrap();
+    let mix = Composition::pure(Component::Methane);
+    let mut hydraulic = SteadyConfig::new(&eos, &mix, Temperature::from_kelvin(300.).unwrap());
+    hydraulic.max_cell_length_m = Some(1000.);
+    hydraulic.assembly = AssemblyMode::Parallel;
+    let config = TransientConfig::new(hydraulic);
+    let options = ModelOptions {
+        eos: EosModel::IdealGas,
+        convective_term: true,
+        ..Default::default()
+    };
+    let topology = structure::build_transient(&network, &conditions, false).unwrap();
+    let system = System::prepare_transient(
+        &network,
+        &topology,
+        &config,
+        &options,
+        &conditions,
+        &previous,
+        None,
+        None,
+    )
+    .unwrap();
+    let (state, mut history) = system.transient_seed(&previous).unwrap();
+    let workers = |n| {
+        rayon::ThreadPoolBuilder::new()
+            .num_threads(n)
+            .build()
+            .unwrap()
+    };
+    let (one, two) = (workers(1), workers(2));
+    let mut direct = system.evaluation();
+    let mut split = system.evaluation();
+    let outlet_row = system.points[topology.node_group[1]].column.unwrap();
+    for derivatives in [true, false, true] {
+        history[1].state.density_kg_m3[0] += 0.125;
+        let forcing = system
+            .transient_forcing(&history, 60., StageScheme::Euler, None)
+            .unwrap();
+        let time = TimeTerm::Implicit { forcing: &forcing };
+        for (pool, target) in [(&one, &mut direct), (&two, &mut split)] {
+            let mut invalid = state.clone();
+            invalid[system.pressure_count + 2] = f64::NAN;
+            invalid[system.pressure_count + 4] = f64::NAN;
+            let failure = pool
+                .install(|| system.assemble(&invalid, time, None, derivatives, target))
+                .unwrap_err();
+            assert!(failure.starts_with("q[1]:"), "{failure}");
+            assert!(!target.box_jacobian_ready);
+            target.box_residuals.fill(Err("stale".into()));
+            pool.install(|| system.assemble(&state, time, None, derivatives, target))
+                .unwrap();
+            assert_eq!(target.box_jacobian_ready, derivatives);
+        }
+        assert!(direct.box_residuals.iter().all(Result::is_err));
+        assert!(split.box_residuals.iter().all(Result::is_ok));
+        assert_eq!(direct.residual[outlet_row], -1e-18 / system.flow_ref);
+        assert_same_outputs(&direct, &split);
+    }
+}
+
 fn compare(
     seed: &[f64],
     derivatives: bool,
@@ -370,6 +447,10 @@ fn compare(
             )
             .unwrap();
     }
+    assert_same_outputs(reused, reference);
+}
+
+fn assert_same_outputs(reused: &Evaluation, reference: &Evaluation) {
     assert_eq!(bits(&reference.residual), bits(&reused.residual));
     assert_eq!(bits(&reference.jacobian), bits(&reused.jacobian));
     assert_eq!(bits(&reference.throughflow), bits(&reused.throughflow));

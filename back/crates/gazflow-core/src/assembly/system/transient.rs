@@ -224,13 +224,11 @@ impl BoxCell {
     pub fn scatter(
         &self,
         index: usize,
+        value: BoxResidual,
         state: &[f64],
         evaluation: &mut Evaluation,
         derivatives: bool,
-    ) -> Result<(), String> {
-        let value = evaluation.box_residuals[index]
-            .as_ref()
-            .map_err(Clone::clone)?;
+    ) {
         evaluation.throughflow[self.rows[1]] = value.continuity_scale;
         evaluation.dynamic_throughflow[self.rows[1]] = value.dynamic_scale;
         evaluation.residual[self.rows[0]] = value.residual[0];
@@ -262,7 +260,6 @@ impl BoxCell {
                 }
             }
         }
-        Ok(())
     }
 }
 

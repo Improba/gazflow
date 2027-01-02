@@ -51,6 +51,9 @@ use transient::{BoxLayout, BoxWork, TransientPreparation};
 
 const MIN_FLOW_SCALE_KG_S: f64 = 1.0;
 const MASS_NORM_FLOOR: f64 = 1e-3;
+/// Keep the normalized cold-start resistance positive at rest. This cap
+/// applies only to the initial linear solve, never to the physical residual.
+const INITIAL_SLOPE_CEILING: f64 = -1e-8;
 
 #[derive(Debug)]
 pub(crate) struct PreparationError {
@@ -826,30 +829,43 @@ impl<'a> System<'a> {
                 self.local(index, state, method, derivatives)
             };
         };
+        let mut inline_box = None;
         if let Some((layout, forcing)) = box_step {
             let reuse = output.has_spatial_terms(self);
             // The compact scalar pass leaves the old derivative storage untouched.
             // Publish it again only after every cell has differentiated successfully.
             output.box_jacobian_ready = false;
             output.spatial_layout = None;
+            let evaluate = move |index: usize,
+                                 pipe: &transient::BoxCell,
+                                 terms: &mut transient::BoxEvaluation| {
+                pipe.evaluate(
+                    self,
+                    &self.cells[index],
+                    state,
+                    &forcing[pipe.old_index],
+                    if derivatives {
+                        BoxWork::Differentiate(terms)
+                    } else {
+                        BoxWork::Residual(reuse.then_some(terms))
+                    },
+                )
+            };
             let compute = |(index, ((local, result), terms)): (usize, ((_, &mut _), _))| {
                 if let Some(pipe) = &layout.cells[index] {
-                    *result = pipe.evaluate(
-                        self,
-                        &self.cells[index],
-                        state,
-                        &forcing[pipe.old_index],
-                        if derivatives {
-                            BoxWork::Differentiate(terms)
-                        } else {
-                            BoxWork::Residual(reuse.then_some(terms))
-                        },
-                    );
+                    *result = evaluate(index, pipe, terms);
                 } else {
                     solve_cell((index, local));
                 }
             };
             match self.assembly {
+                // With one worker and only boxes, compute each value at its
+                // ordered scatter site. No box reads an assembled row.
+                mode if layout.count == self.cells.len()
+                    && (mode == AssemblyMode::Sequential || rayon::current_num_threads() == 1) =>
+                {
+                    inline_box = Some(evaluate);
+                }
                 AssemblyMode::Sequential => output
                     .local
                     .iter_mut()
@@ -886,7 +902,12 @@ impl<'a> System<'a> {
             if let Some((layout, _)) = box_step
                 && let Some(pipe) = &layout.cells[index]
             {
-                pipe.scatter(index, state, output, derivatives)?;
+                let value = if let Some(evaluate) = inline_box {
+                    evaluate(index, pipe, &mut output.box_evaluations[index])?
+                } else {
+                    *output.box_residuals[index].as_ref().map_err(Clone::clone)?
+                };
+                pipe.scatter(index, value, state, output, derivatives);
                 continue;
             }
             if let Law::Station(station) = &cell.law {
@@ -1006,14 +1027,14 @@ impl<'a> System<'a> {
             let probe = self.residual(cell, [a, b, 1.0], NcpMethod::Min, false);
             let reversed = self.residual(cell, [a, b, -1.0], NcpMethod::Min, false);
             let local = output.local[index].as_ref().map_err(Clone::clone)?;
-            let fallback = local.gradient[2].min(-1e-8);
+            let fallback = local.gradient[2].min(INITIAL_SLOPE_CEILING);
             let slope = probe
                 .ok()
                 .zip(reversed.ok())
                 .map_or(fallback, |(positive, negative)| {
                     let secant = 0.5 * (positive - negative);
                     if secant.is_finite() {
-                        secant.min(-1e-8)
+                        secant.min(INITIAL_SLOPE_CEILING)
                     } else {
                         fallback
                     }

@@ -60,3 +60,30 @@ and the 20% median regression gate. Report dispersion even if elapsed
 times are inconclusive. A combined build measures the net change. The
 forced bypasses and synthetic withdrawal ramp provide no validation of
 active controls or field accuracy.
+
+## Implementation and local checks
+
+[System assembly](../../../back/crates/gazflow-core/src/assembly/system.rs)
+chooses the schedule on each call. Both paths use the same local
+[evaluation and scatter functions](../../../back/crates/gazflow-core/src/assembly/system/transient.rs).
+The scratch array remains allocated for the split path. On failure,
+direct evaluation stops at the first failed box. Later boxes may already
+have been evaluated in parallel on the split path, but neither path
+publishes a partial Jacobian or authorizes reuse of partial spatial terms.
+
+The [reuse tests](../../../back/crates/gazflow-core/src/assembly/system/reuse_tests.rs)
+include three parallel pipes with outlet flows of +1, −1 and 10⁻¹⁸ kg/s.
+The last contribution would disappear if added before cancellation.
+With one and two Rayon workers, the same residual retains that flow
+and all compared arrays agree bitwise. The test changes a historical
+density, induces failures on two pipes after the first pipe succeeds,
+checks the first failing cell and retries with the same work arrays.
+Only the split schedule overwrites the deliberately stale scratch entries.
+The separate tabulated-gas control checks reused spatial terms against
+fresh evaluations, including one representable increment per unknown.
+
+From `back/` in Docker, run the focused suite with
+
+```sh
+cargo test --locked --profile validation -p gazflow-core --lib assembly::system::reuse_tests
+```
