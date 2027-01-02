@@ -4,6 +4,25 @@
 
 Start by [choosing a check](#choosing-a-check) and identifying [what the evidence supports](#types-of-evidence-and-scope-of-acceptance-tests). For each case, compare the inputs, reference, tolerance and observed result. The dated reports below preserve both accepted and rejected runs.
 
+## Work packages 86 to 97
+
+The [campaign protocol](../../plans/generality-86-97.md) distinguishes
+consistency of the equations, convergence of the numerical solve and
+agreement with an independent continuous solution. No run in this
+campaign is a comparison with an instrumented operating network.
+
+| Check | Evidence | Result and scope |
+|---|---|---|
+| [Numerical settings](constants86/README.md) | Source review | 128 scalar declarations and defaults traced. Unnamed literals remain outside the check. |
+| [Newton](../model/scaling87.md) | Same discrete equations with two tangent policies | Refine passes 144/144 transformations compared with 73/144. Factorizations rise from 716 to 76,440. |
+| [Pressure reduction](generated78/schur87.md) | Independent elimination of both end flows of each cell | All 24 Refine trajectories agree within budgets. The same 367/534 signals fail against analytical delays. |
+| [Pressure jumps](front90/README.md) | Incident characteristics and separate discrete recurrence | 84 completed trials and 21 expected refusals. All 167 resolved widths exceed 125 ms. One is unresolved. |
+| [Manufactured states](manufactured92/README.md) | Direct substitution and analytical forcing | All 120 local truncation checks pass. No conclusion on global order through discontinuities. |
+| [Matched paths](holdout97/README.md) | Reserved analytical solution including reflected waves | All 141 signals and nine inventories improve. On the finer grid 77 signals and nine inventories still miss their limits. |
+| [Gas coupling](../model/coupling94.md) | Analytical mixture and energy checks with reversal | Density contrast alone can miss a gas change. Fresh replay corrects the tested field errors. The blend pressure lacks an independent reference. |
+| [Bypass laws](../model/04-stations.md#bypass-equations-and-catalogue-conventions) | Constitutive and compatibility tests | Signed bounds, zero-flow coincidence and existing serialized names are preserved. |
+| [Box assembly](../model/assembly96.md) | Serial and parallel arithmetic comparisons | Ordered scatter agrees bit for bit in the targeted checks. See [measured network times](../../performance.md). |
+
 ## Work packages 82 to 85
 
 The [local campaign](../../plans/precision-82-85.md) keeps the production
@@ -141,6 +160,28 @@ Use case acceptance criteria remain unchanged.
 | [S4, radial diffusion](transient/radial57/README.md) | Independent continuous reference and [Leeds laboratory](transient/radial57/leeds.md) | Layer balances and discrepancies relative to measured temperatures on the water test rig answer different questions. |
 | [S5, adaptation](../model/adaptation57.md) | Analytical front and comparison across grids at common times | A finer mesh can degrade flow accuracy if the time step stays unchanged. |
 | [S6, pressure margins](planning/fiabilite57/README.md) | Predetermined cases and offline study | The envelope covers only the parameters, models, times and meshes studied. |
+
+## Generalizing a correction
+
+A network-specific observation starts an investigation. Before treating
+a correction as established, require both a general property and evidence
+from other independent networks.
+
+1. State the equations, physical domain and measurable consequence. Give
+   a counterexample that would refute the claim.
+2. Keep the original failure and test it separately as a regression.
+   Commit the independent inputs or generator and criteria before evaluating
+   them. Change topology, scales, loads or physical regimes as appropriate.
+   A renamed, rescaled or reoriented copy tests a useful invariant but does
+   not establish transfer to another network.
+3. Use a reference independent of the correction, such as a conservation
+   identity, a manufactured solution or reserved measurements. Check
+   numerical accuracy and robustness separately. Keep every failure,
+   interruption, missing pair and unresolved interval in the denominator.
+4. State exactly where the property held. If a failure suggests a new
+   design, that case becomes development data. Use new independent
+   networks for the next qualification. A synthetic verification supports
+   only the stated property, not general industrial validation.
 
 ## Choosing a check
 

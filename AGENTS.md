@@ -34,6 +34,19 @@ This file defines contribution rules for agents/assistants only. Detailed execut
 7. **Temporary plan files**: use `docs/temp/` (ignored by git; create it if absent).
 8. **If the study UI or demo path changes**: update `README.md` (First study), `docs/quickstart.md`, `docs/personas/ingenieur-reseau.md` §8, and `docs/science/limitations.md` §2.2.
 
+### Scientific corrections and generality
+
+Every correction discovered on a particular network must be formulated
+as a general property and validated on other independent networks before
+it can be considered established. Keep the triggering case as a regression.
+State the physical assumptions, the expected invariant, prediction or
+error bound, the independent cases and the acceptance criteria before
+running the transfer tests. Renaming, reorienting or retuning the original
+case alone does not count as independent validation. Record failures and
+unavailable comparisons. If transfer is unverified, label the correction
+experimental or limited to its demonstrated scope. Follow the
+[validation protocol](docs/science/validation/README.md#generalizing-a-correction).
+
 ### Automated checks
 
 Keep GitHub Actions to one core job with a five-minute maximum. Run full tests,

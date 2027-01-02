@@ -36,3 +36,23 @@ change their last bits and subsequent solver decisions.
    alters trajectories, check against the reference solver with exactly
    the same isolated interpolation change. Only compare timings with
    identical physics, controls and output records.
+
+## Independent transfer protocol
+
+The original 97 graphs have already been observed. Test instead two
+new networks with unequal path delays, from rest at 320 K and c = 400 m/s,
+horizontal frictionless pipes and isothermal storage. Pipe names encode
+the two endpoints. Each pair below gives length in m and diameter in m.
+
+* Asymmetric tree at 4,121,559 Pa. sj (375, 0.62), ja (175, 0.41),
+  jk (225, 0.56), kb (300, 0.39), kc (125, 0.27).
+* Bridged mesh at 5,351,111 Pa. sj (225, 0.44), sk (400, 0.73),
+  jk (175, 0.35), ja (150, 0.52), kb (325, 0.31), kc (250, 0.43).
+
+Use fixed 25 m cells, TR-BDF2 at 0.125 s, 73 intervals and a single
+linear transition from zero to signed injections (−0.5, 0.125, −0.25)
+kg/s at (a,b,c). Require bitwise constant source pressure at each
+accepted end, including when a naive interpolation would differ.
+Require a varying flow to demonstrate real excitation, no step reductions,
+and both step and cumulative mass residuals within 10⁻⁷ kg. This tests
+the constant input invariant, without claiming wave accuracy.
