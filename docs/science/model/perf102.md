@@ -71,3 +71,12 @@ and between-line responses, four for changed laws, offsets or slopes.
 An invalid second inlet must fail on call three at the second box.
 Both schedules use the same local equations. This is a regression and
 work-count check, independent of any measurements of gas properties.
+
+## Observed outcome
+
+All four focused tests passed, including the call counts above, the
+invalid second inlet and exact equality of the assembled quantities.
+On [GasLib-135](../validation/benchmarks/d14-full-networks/perf102/README.md)
+the trajectory checks agree in all runs. The observed benefit is confined
+to thermal relaxation. The complete day remains above budget with both
+laws. Call counts from the two-cell test cannot measure whole-day savings.

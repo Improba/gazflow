@@ -4,6 +4,15 @@
 
 Start by [choosing a check](#choosing-a-check) and identifying [what the evidence supports](#types-of-evidence-and-scope-of-acceptance-tests). For each case, compare the inputs, reference, tolerance and observed result. The dated reports below preserve both accepted and rejected runs.
 
+## Work packages 100 to 103
+
+| Check | Evidence | Result and scope |
+|---|---|---|
+| [100. Implicit wave resolution](waves100/README.md) | Analytical delays on 24 historical graphs and two new ones | At matched stage count the experimental 16 Hz stage reduces pressure errors on all 26 graphs. Only 3 pass all checks. At 8 Hz the stage increases errors on all 26. |
+| [101. Thermal composition front](../model/coupling101.md) | Parcel pressure identity and two limiting filling calculations | All 1,016 steps checked. The three blends miss the segregated pressure target by the end of the finest run. The single cell approaches complete mixing. |
+| [102. Storage evaluations](../model/perf102.md) | Equivalent assembly paths and [paired day simulations](benchmarks/d14-full-networks/perf102/README.md) | The two-cell control saves one evaluation in four when both local responses agree. Paired median duration falls 6.7% in relaxation and rises 1.6% in isothermal mode. |
+| [103. Pressure drop alerts](experimental103/README.md) | Retrospective comparison with 816 measured nitrogen pressure drops | 25 of 128 nominal decisions disagree for the ideal tube and 2 for the separate steel benchmark. Even with steel, 8 of 14 comparable trigger times differ by more than one sample. |
+
 ## Work packages 98 and 99
 
 Start with the [engineering relevance review](impact98.md). Keep

@@ -33,6 +33,18 @@ wave speed. It is not a production substitute for the implicit solver.
 cannot resolve discretization error. See the [scale comparison](validation/impact98.md)
 for the difference between mathematical and operational evidence.
 
+The [trapezoidal stage experiment](validation/waves100/README.md)
+keeps the existing inverse Courant check. It cannot establish that an
+undamped method is suitable for abrupt controls, friction or changing
+wave speed. For [thermal mixtures](model/coupling101.md), mass and energy
+closure alone do not tell us how much gas mixed across a front. The
+pressure diagnostic applies to ideal gas and reports a pipe mean only.
+
+The [laboratory detector study](validation/experimental103/README.md)
+uses nitrogen in a tube, hypothetical thresholds and a finite time
+window. Neither the number of triggers nor the timing errors qualify
+a field protection system or an operating gas network.
+
 The [review](validation/review97.md) shows that a reused Newton
 factorization can miss a small flow increment after a step change.
 In a separate filling problem a closed energy balance coexists with

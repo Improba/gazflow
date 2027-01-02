@@ -27,6 +27,9 @@ balance residual alone cannot establish that the minimum is accurate.
 | Can the selected grid resolve a small disturbance? | The [grid selector](validation/dispersion82/README.md) ranks fixed steps and cell lengths under linear acoustic assumptions. |
 | Can the observations resolve the front? | The [sampling control](validation/front90/README.md#sampling-control) applies the same reconstruction to an exact step. |
 | Is the wave travelling and reflecting as predicted? | A separate [Rust characteristic calculation](validation/acoustic99/README.md) follows waves on horizontal, lossless networks with constant wave speed and grid-aligned travel times. |
+| How well does the main solver reproduce a pressure dip? | The [matched-stage comparison](validation/waves100/README.md) separates phase error from damping on passive networks. |
+| Is the pressure consistent with the transported gas? | The [parcel integral](model/coupling101.md) checks an ideal gas with composition and temperature fronts. Opposite errors can cancel in a pipe mean. |
+| Would a pressure error change a detector decision? | [Test 11](validation/experimental103/README.md) compares hypothetical trigger times with laboratory nitrogen records on a fixed clock. |
 | Has the implicit stage converged? | The optional [Newton direction check](model/verify98.md) examines a passive stage at its returned state. It cannot certify the wave shape. |
 
 The characteristic calculation and Newton check are developer tools.

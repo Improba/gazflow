@@ -1,5 +1,10 @@
 # Core plan v2 - work packages
 
+**Work packages 100 to 103.** The [four studies](../science/validation/README.md#work-packages-100-to-103)
+address wave resolution at equal stage count, pressure closure in a
+thermal mixture, the cost of storage density and the effect of model
+errors on a sampled detector. None changes the default integrator.
+
 **Work packages 98 and 99.** [Current-direction verification](../science/model/verify98.md)
 and [lossless characteristic transport](../science/validation/acoustic99/README.md)
 are available in Rust. Both remain optional. The

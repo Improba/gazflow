@@ -6,6 +6,14 @@
 
 Start with the same network revision, demand, station controls, gas properties and time step policy. Compare the resulting pressures, delivered flows and final linepack before comparing speed. Record the processor, [thread limit](../deployment/README.md#thread-count), solver revision and whether initialization, setpoint search and export are timed.
 
+In the [shared-density study](science/validation/benchmarks/d14-full-networks/perf102/README.md),
+the thermal simulation ran faster in eight of eight pairs on GasLib-135,
+with a median paired time reduction of 6.7%. Isothermal runs were slower
+in six pairs, with a median paired increase of 1.6%. The respective
+candidate medians of 7.769 s and 5.843 s both exceed 2 s. The trajectories
+and counters matched in all 36 runs, including warm-ups. These numbers
+cover one worker with the stations bypassed.
+
 The [generality campaign](science/validation/benchmarks/d14-full-networks/assembly96/README.md)
 preserved GasLib-135 trajectories and counters in all 36 runs. Median
 paired times decreased by 8.0% under isothermal storage and 2.0% under
